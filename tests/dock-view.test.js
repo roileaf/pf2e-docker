@@ -1,0 +1,108 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { dockHtml, esc } from "../scripts/ui/dock-view.js";
+import { healthBand, healthTone } from "../scripts/domain/health.js";
+
+const data = () => ({
+  name: "Kael <the Bold>",
+  img: "kael.webp",
+  levelLabel: "Fighter 7",
+  isNpc: false,
+  hp: { value: 86, max: 112, temp: 6, ratio: 86 / 112, tone: "good" },
+  ac: 25,
+  shieldRaised: true,
+  shield: { hp: 20, max: 28 },
+  perception: 15,
+  speed: 25,
+  saves: [{ slug: "fortitude", label: "Fortitude", short: "Fort", mod: 17 }],
+  heroPoints: { value: 2, max: 3 },
+  conditions: [{ slug: "frightened", label: "Frightened", value: 1, img: "f.webp" }],
+  strikes: [{ index: 0, label: "Longsword", img: "s.webp", ready: true, traits: ["Versatile P"], variants: [{ index: 0, label: "+16" }, { index: 1, label: "+11" }, { index: 2, label: "+6" }], hasDamage: true }],
+  actions: [{ id: "a1", name: "Sudden Charge", img: "a.webp", glyph: "2" }],
+  basicActions: [{ slug: "seek", name: "Seek", img: "seek.webp", glyph: "1" }],
+  skills: [{ slug: "athletics", label: "Athletics", mod: 16, rank: 2 }],
+  spells: [],
+  inventory: [],
+  economy: { budget: 3, spent: 1, reactionUsed: false, attacks: 1 },
+});
+
+test("escapes names", () => {
+  assert.equal(esc(`<a href="x">`), "&lt;a href=&quot;x&quot;&gt;");
+  assert.match(dockHtml(data(), { tab: "strikes" }), /Kael &lt;the Bold&gt;/);
+});
+
+test("draws action glyphs with the PF2e font class, one spent", () => {
+  const html = dockHtml(data(), { tab: "strikes" });
+  assert.equal((html.match(/class="docker-act /g) ?? []).length, 3);
+  assert.equal((html.match(/docker-act docker-spent/g) ?? []).length, 1);
+  assert.match(html, /class="action-glyph docker-cost ">R</);
+});
+
+test("highlights the strike bonus for the next attack", () => {
+  const html = dockHtml(data(), { tab: "strikes" });
+  assert.match(html, /class="docker-next" data-action="strike" data-index="0" data-variant="1"/);
+});
+
+test("slowed shows a lost action glyph", () => {
+  const d = data();
+  d.economy.budget = 2;
+  assert.equal((dockHtml(d, { tab: "strikes" }).match(/docker-lost/g) ?? []).length, 1);
+});
+
+test("hides the economy row when the tracker is off", () => {
+  const d = data();
+  d.economy = null;
+  assert.doesNotMatch(dockHtml(d, { tab: "strikes" }), /docker-act/);
+});
+
+test("actions tab shows cost glyphs", () => {
+  const html = dockHtml(data(), { tab: "actions" });
+  assert.match(html, /Sudden Charge<\/b><\/span><span class="action-glyph docker-cost ">2</);
+});
+
+test("unknown tab falls back to strikes", () => {
+  assert.match(dockHtml(data(), { tab: "nope" }), /docker-strike/);
+});
+
+test("health bands and tones", () => {
+  assert.equal(healthBand({ value: 10, max: 10 }), "unharmed");
+  assert.equal(healthBand({ value: 4, max: 10 }), "bloodied");
+  assert.equal(healthBand({ value: 0, max: 10 }), "down");
+  assert.equal(healthTone({ value: 9, max: 10 }), "good");
+  assert.equal(healthTone({ value: 2, max: 10 }), "bad");
+});
+
+test("skills tab shows each skill's actions, with glyphs for encounter actions", () => {
+  const d = data();
+  d.skills[0].actions = [
+    { slug: "climb", name: "Climb", glyph: "1", kind: "" },
+    { slug: "earn-income", name: "Earn Income", glyph: "", kind: "downtime" },
+  ];
+  d.perceptionActions = [{ slug: "seek", name: "Seek", glyph: "1", kind: "" }];
+  const html = dockHtml(d, { tab: "skills" });
+  assert.match(html, /data-slug="climb" data-statistic="athletics"[^>]*>Climb<span class="action-glyph docker-cost ">1</);
+  assert.match(html, /docker-chip docker-chip-slow" data-action="basicAction" data-slug="earn-income"/);
+  assert.match(html, /data-slug="seek" data-statistic="perception"/);
+});
+
+test("strike shows weapon buttons and attack skill actions show the MAP", () => {
+  const d = data();
+  d.strikes[0].auxiliary = [{ index: 0, label: "Draw (1H)", glyph: "1", options: [] }];
+  d.strikes[0].versatile = [{ value: "piercing", label: "Piercing", glyph: "bow-arrow", selected: true }, { value: "slashing", label: "Slashing", glyph: "axe", selected: false }];
+  let html = dockHtml(d, { tab: "strikes" });
+  assert.match(html, /data-action="auxiliary" data-index="\d+" data-aux="0"[^>]*>Draw \(1H\)/);
+  assert.match(html, /class="docker-on" data-action="versatile"[^>]*data-value="piercing"/);
+  d.skills[0].actions = [{ slug: "trip", name: "Trip", glyph: "1", kind: "", attack: true }];
+  d.economy = { ...(d.economy ?? {}), attacks: 1 };
+  html = dockHtml(d, { tab: "skills" });
+  assert.match(html, /data-slug="trip"[^>]*>Trip<span[^>]*>1<\/span><span class="docker-map-tag"[^>]*>−5</);
+});
+
+test("spells tab is struck out and closed when there is no spellcasting", () => {
+  const d = data();
+  d.spells = [];
+  const html = dockHtml(d, { tab: "spells" });
+  assert.match(html, /class="docker-tab-empty" disabled[^>]*>Tabs\.spells</);
+  assert.doesNotMatch(html, /data-tab="spells"/);
+  assert.match(html, /class="docker-on" data-action="dockTab" data-tab="strikes"/);
+});

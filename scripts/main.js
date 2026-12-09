@@ -1,0 +1,59 @@
+import { MODULE_ID } from "./constants.js";
+import { registerSettings, setting } from "./settings.js";
+import { Dock, dockActor, registerDock } from "./ui/dock.js";
+import { registerHotbarKeys } from "./ui/hotbar.js";
+import { openSearch } from "./ui/search.js";
+import { registerRibbon } from "./ui/ribbon.js";
+import { registerParty } from "./ui/party.js";
+import { registerTargetCard } from "./ui/target-card.js";
+import { registerClock, registerDiceTray } from "./ui/clock.js";
+import { trackLayout } from "./ui/overlay.js";
+
+// Overlays by the client setting that shows or hides them.
+const overlays = {};
+
+Hooks.once("init", () => {
+  registerSettings((key) => {
+    const overlay = { ribbonShow: "ribbon", partyShow: "party", clockShow: "clock", diceShow: "dice" }[key];
+    if (overlay) {
+      overlays[overlay]?.scheduleRefresh();
+      return;
+    }
+    const dock = Dock.instance;
+    if (!dock) return;
+    if (key === "dockShow" || key === "dockHideHotbar") dock.follow(setting("dockShow") ? dockActor() : null);
+    else dock.scheduleRefresh();
+  });
+  registerHotbarKeys(() => Dock.instance);
+  game.keybindings.register(MODULE_ID, "search", {
+    name: "PF2E_DOCKER.Keys.Search",
+    editable: [{ key: "KeyK", modifiers: ["Control"] }],
+    precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY,
+    onDown: () => {
+      if (!Dock.instance?.actor) return false;
+      void openSearch(Dock.instance);
+      return true;
+    },
+  });
+});
+
+Hooks.once("ready", () => {
+  if (game.system.id !== "pf2e" && game.system.id !== "sf2e") return;
+  trackLayout();
+  const dock = setting("dockEnabled") ? registerDock() : null;
+  if (setting("ribbonEnabled")) overlays.ribbon = registerRibbon();
+  if (setting("partyEnabled")) overlays.party = registerParty();
+  if (setting("clockEnabled")) overlays.clock = registerClock();
+  if (setting("diceEnabled")) overlays.dice = registerDiceTray();
+  if (setting("targetCardEnabled")) registerTargetCard(() => Dock.instance?.actor ?? dockActor());
+
+  game.modules.get(MODULE_ID).api = Object.freeze({
+    dock: () => dock,
+    refresh: () => {
+      dock?.scheduleRefresh();
+      for (const overlay of Object.values(overlays)) overlay.scheduleRefresh();
+    },
+    overlays: () => ({ ...overlays }),
+  });
+  console.info(`${MODULE_ID} | Ready`);
+});

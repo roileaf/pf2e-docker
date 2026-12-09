@@ -1,0 +1,372 @@
+// Reads a PF2e actor into the plain view data the dock draws. No writes happen here.
+import { VALUED_CONDITIONS } from "../constants.js";
+import { actionGlyph, itemCost, spellCost } from "../domain/glyphs.js";
+import { healthTone, hpRatio } from "../domain/health.js";
+import { readSlots } from "../ui/hotbar.js";
+
+const SAVES = ["fortitude", "reflex", "will"];
+const loc = (key) => globalThis.game?.i18n?.localize?.(key) ?? key;
+const values = (collection) => (collection ? [...(collection.contents ?? collection)] : []);
+const num = (value, fallback = 0) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
+
+export function signed(value) {
+  const n = num(value);
+  return n >= 0 ? `+${n}` : `${n}`;
+}
+
+function conditionList(actor) {
+  return values(actor.conditions?.active ?? actor.itemTypes?.condition)
+    .filter((condition) => !condition.system?.references?.parent?.id) // granted by another condition (e.g. dying → unconscious)
+    .map((condition) => {
+      const slug = condition.slug ?? condition.system?.slug;
+      const value = condition.value ?? condition.system?.value?.value ?? null;
+      return {
+        id: condition.id,
+        slug,
+        // The system names valued conditions "Clumsy 1"; the dock shows the value on its own.
+        label: value ? String(condition.name).replace(new RegExp(`\\s*${value}$`), "") : condition.name,
+        value: value ?? null,
+        valued: VALUED_CONDITIONS.includes(slug),
+        img: condition.img,
+      };
+    });
+}
+
+// Effects on the creature (spell effects, stances, auras…). Counter badges carry a value; the rest a duration.
+function effectList(actor) {
+  return values(actor.itemTypes?.effect)
+    .filter((effect) => !effect.isExpired && (effect.system?.unidentified !== true || globalThis.game?.user?.isGM))
+    .map((effect) => {
+      const badge = effect.badge ?? effect.system?.badge;
+      return {
+        id: effect.id,
+        label: effect.name,
+        img: effect.img,
+        value: badge?.type === "counter" ? num(badge.value, null) : null,
+        counter: badge?.type === "counter",
+        remaining: effect.remainingDuration?.expired === false && effect.system?.duration?.unit !== "unlimited" ? effect.remainingDuration?.remaining ?? null : null,
+      };
+    });
+}
+
+// The sheet's checkboxes: roll-option toggles from rule elements ("Torch is lit", "Hunker Down"…).
+export function toggleList(actor) {
+  return Object.values(actor.synthetics?.toggles ?? {})
+    .flatMap((byOption) => Object.values(byOption ?? {}))
+    .filter((toggle) => toggle?.option && !toggle.alwaysActive)
+    .map((toggle) => ({
+      domain: toggle.domain,
+      option: toggle.option,
+      itemId: toggle.itemId ?? "",
+      label: loc(toggle.label ?? toggle.option),
+      checked: Boolean(toggle.checked),
+      enabled: toggle.enabled !== false,
+      suboptions: values(toggle.suboptions).map((s) => ({ value: s.value, label: loc(s.label ?? s.value), selected: Boolean(s.selected) })),
+    }));
+}
+
+// The best spellcasting entry's DC and attack, class DC, and immunities/weaknesses/resistances.
+function heroExtras(actor) {
+  const entries = values(actor.spellcasting?.regular ?? actor.spellcasting).filter((e) => e?.statistic);
+  const best = entries.reduce((top, e) => (num(e.statistic.dc?.value) > num(top?.statistic.dc?.value, -99) ? e : top), null);
+  const attrs = actor.system?.attributes ?? {};
+  const iwr = [
+    ...values(attrs.immunities).map((x) => ({ kind: "immunity", label: x.label ?? x.type })),
+    ...values(attrs.weaknesses).map((x) => ({ kind: "weakness", label: x.label ?? `${x.type} ${x.value}` })),
+    ...values(attrs.resistances).map((x) => ({ kind: "resistance", label: x.label ?? `${x.type} ${x.value}` })),
+  ].filter((x) => x.label);
+  return {
+    classDC: num(actor.classDC?.dc?.value ?? attrs.classDC?.value, 0) || null,
+    spellDC: best ? num(best.statistic.dc?.value) : null,
+    spellAttack: best ? num(best.statistic.check?.mod ?? best.statistic.mod) : null,
+    iwr,
+  };
+}
+
+export function conditionValue(actor, slug) {
+  return Math.max(0, ...conditionList(actor).filter((c) => c.slug === slug).map((c) => num(c.value, 1)));
+}
+
+// The system labels variants "+10 (MAP -4)"; the dock shows the bonus and puts the penalty in the tooltip.
+function variantList(strike) {
+  return values(strike?.variants).map((variant, v) => ({
+    index: v,
+    // NPC variants read "Strike +6"; keep the number only.
+    label: String(variant.label ?? "").replace(/\s*\(.*\)\s*$/, "").replace(/^[^+\-−\d]+(?=[+\-−]\d)/, ""),
+    title: variant.label,
+  }));
+}
+
+/** Draw, Sheathe, Drop, Change grip, Raise a Shield… as the system offers them for this weapon right now. */
+function auxiliaryList(strike) {
+  return values(strike.auxiliaryActions).map((aux, index) => ({
+    index,
+    label: aux.label,
+    glyph: aux.glyph ?? actionGlyph(aux.actions),
+    cost: aux.actions ? { type: "action", value: Number(aux.actions) } : null,
+    options: values(aux.options).map((option) => ({ value: option.value, label: loc(option.label) })),
+  }));
+}
+
+function versatileList(strike) {
+  const options = values(strike.versatileOptions);
+  if (options.length < 2) return [];
+  return options.map((option) => ({ value: option.value, label: loc(option.label), glyph: option.glyph, selected: Boolean(option.selected) }));
+}
+
+/** Another way to use the same weapon (a thrown dagger, a melee-usable ranged weapon). */
+function altUsageList(strike) {
+  return values(strike.altUsages).map((alt, index) => ({
+    index,
+    label: alt.item?.isThrown ? loc("PF2E.TraitThrown") : alt.item?.isRanged ? loc("PF2E.Item.Weapon.Ranged") : loc("PF2E.Item.Weapon.Melee"),
+    variants: variantList(alt),
+    hasDamage: typeof alt.damage === "function",
+  }));
+}
+
+/** Ammunition for weapons that use it: what is loaded, and what could be. */
+function ammoInfo(strike) {
+  const ammo = strike.ammunition;
+  if (!ammo) return null;
+  const capacity = num(ammo.capacity, 0);
+  return {
+    requiresReload: Boolean(ammo.requiresReload),
+    glyph: ammo.reloadGlyph ?? "",
+    capacity,
+    loaded: Math.max(0, capacity - num(ammo.remaining, 0)),
+    selected: ammo.selected?.id ?? null,
+    compatible: values(ammo.compatible).map((entry) => ({ id: entry.id, label: entry.label })),
+  };
+}
+
+// Token movement actions and the PF2e speed each one uses.
+const MOVE_SPEEDS = { walk: "land", travel: "travel", fly: "fly", swim: "swim", climb: "climb", burrow: "burrow" };
+
+function speedValue(speed) {
+  return num(speed?.total ?? speed?.value ?? speed, 0);
+}
+
+/** The speed for the token's current movement action, and the actions this creature can switch to. */
+function movementInfo(actor) {
+  const speeds = actor.system?.movement?.speeds ?? {};
+  const token = globalThis.canvas?.tokens?.controlled?.find((entry) => entry.actor === actor)?.document
+    ?? actor.getActiveTokens?.(false, true)?.[0] ?? null;
+  const labelOf = (action) => loc(globalThis.CONFIG?.Token?.movement?.actions?.[action]?.label ?? action);
+  const options = Object.entries(MOVE_SPEEDS)
+    .map(([action, key]) => ({ action, label: labelOf(action), value: speedValue(speeds[key] ?? (key === "travel" ? speeds.land : null)) }))
+    .filter((option) => option.value > 0 && (option.action !== "travel" || token?.movementAction === "travel"));
+  const action = token?.movementAction && MOVE_SPEEDS[token.movementAction] ? token.movementAction : "walk";
+  const current = options.find((option) => option.action === action) ?? options[0] ?? null;
+  return current ? { ...current, options, canChange: Boolean(token?.isOwner) && options.length > 1 } : null;
+}
+
+/** It is this creature's turn in a running encounter. */
+function isOwnTurn(actor) {
+  const combat = globalThis.game?.combat;
+  return Boolean(combat?.started && combat.combatant?.actor === actor && combat.combatant.isOwner);
+}
+
+function strikeList(actor) {
+  return values(actor.system?.actions)
+    .map((strike, index) => ({ strike, index }))
+    .filter(({ strike }) => strike?.type === "strike" && strike.visible !== false)
+    .map(({ strike, index }) => ({
+      index,
+      label: strike.label,
+      mod: num(strike.totalModifier),
+      img: strike.item?.img ?? strike.imageUrl ?? "icons/svg/sword.svg",
+      ready: strike.ready !== false,
+      agile: values(strike.traits).some((trait) => (trait.name ?? trait) === "agile"),
+      traits: values(strike.traits).map((trait) => ({ label: trait.label ?? trait.name ?? String(trait), description: loc(trait.description ?? "") })).slice(0, 4),
+      variants: variantList(strike),
+      hasDamage: typeof strike.damage === "function",
+      auxiliary: auxiliaryList(strike),
+      versatile: versatileList(strike),
+      altUsages: altUsageList(strike),
+      ammo: ammoInfo(strike),
+    }));
+}
+
+/** The character's exploration activities and which are active (system.exploration holds their ids). */
+function explorationList(actor) {
+  if (actor.type !== "character") return [];
+  const active = new Set(values(actor.system?.exploration));
+  return values(actor.itemTypes?.action)
+    .filter((item) => values(item.system?.traits?.value).includes("exploration"))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((item) => ({ id: item.id, name: item.name, img: item.img, active: active.has(item.id) }));
+}
+
+function actionList(actor) {
+  return values(actor.itemTypes?.action)
+    .concat(values(actor.itemTypes?.feat).filter((feat) => itemCost(feat)))
+    .map((item) => ({ item, cost: itemCost(item) }))
+    .filter(({ cost }) => cost)
+    .sort((a, b) => a.item.name.localeCompare(b.item.name))
+    .map(({ item, cost }) => ({
+      id: item.id,
+      name: item.name,
+      img: item.img,
+      glyph: actionGlyph(cost),
+      cost,
+      attack: values(item.system?.traits?.value).includes("attack"),
+    }));
+}
+
+const SAVE_STATS = ["fortitude", "reflex", "will", "unarmed"];
+
+/** The skills (and perception) an action rolls, from the system's action registry. */
+function actionStatistics(action) {
+  return [action.statistic].flat().filter((stat) => stat && !SAVE_STATS.includes(stat));
+}
+
+function actionEntry(action) {
+  const traits = values(action.traits);
+  return {
+    slug: action.slug,
+    name: loc(action.name),
+    img: action.img,
+    glyph: actionGlyph(action.cost),
+    // Exploration and downtime activities have no action cost; the dock names their kind instead.
+    kind: action.cost ? "" : traits.includes("downtime") ? "downtime" : traits.includes("exploration") ? "exploration" : "",
+    attack: traits.includes("attack"),
+  };
+}
+
+function registryActions() {
+  const registry = globalThis.game?.pf2e?.actions;
+  return registry ? values(registry) : [];
+}
+
+/** Actions that roll no skill: Aid, Interact, Take Cover, Raise a Shield and the like. */
+function basicActionList() {
+  return registryActions()
+    .filter((action) => !actionStatistics(action).length && action.cost)
+    .map(actionEntry)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** skill slug → its actions, e.g. athletics → Climb, Force Open, Grapple… */
+export function skillActionMap(actions = registryActions()) {
+  const map = {};
+  for (const action of actions) {
+    for (const stat of actionStatistics(action)) (map[stat] ??= []).push(actionEntry(action));
+  }
+  // Encounter actions first, then exploration, then downtime.
+  const order = (entry) => (entry.glyph ? 0 : entry.kind === "exploration" ? 1 : 2);
+  for (const list of Object.values(map)) list.sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name));
+  return map;
+}
+
+function skillList(actor) {
+  const actions = skillActionMap();
+  return Object.entries(actor.skills ?? {})
+    .map(([slug, skill]) => ({
+      slug, label: skill.label ?? slug, mod: num(skill.mod), rank: num(skill.rank, 0), lore: Boolean(skill.lore), actions: actions[slug] ?? [],
+      // NPCs list every skill; only the ones in their stat block are "proficient".
+      trained: actor.type === "npc" ? skill.proficient !== false : true,
+    }))
+    .sort((a, b) => Number(a.lore) - Number(b.lore) || a.label.localeCompare(b.label));
+}
+
+export function perceptionActions() {
+  return skillActionMap().perception ?? [];
+}
+
+async function spellEntries(actor) {
+  const entries = values(actor.spellcasting?.regular);
+  const out = [];
+  for (const entry of entries) {
+    const data = await entry.getSheetData?.().catch(() => null);
+    if (!data?.groups) continue;
+    out.push({
+      id: entry.id,
+      name: entry.name,
+      groups: data.groups.map((group) => ({
+        id: String(group.id),
+        label: loc(group.label),
+        // Spontaneous and flexible ranks keep a slot count on the entry; focus spells share the actor's focus pool.
+        // Prepared ranks report a max but no value: their spells are the slots, each expended on its own.
+        uses: group.uses?.max && group.uses.value !== undefined ? {
+          value: num(group.uses.value),
+          max: num(group.uses.max),
+          kind: entry.isFocusPool ? "focus" : "slot",
+          rank: group.number ?? null,
+        } : null,
+        spells: values(group.active).map((active, slot) => {
+          if (!active?.spell) return null;
+          const cost = spellCost(active.spell);
+          return {
+            id: active.spell.id,
+            name: active.spell.name,
+            img: active.spell.img,
+            slot,
+            rank: active.castRank ?? group.number ?? null,
+            expended: Boolean(active.expended),
+            prepared: Boolean(entry.isPrepared) && group.id !== "cantrips",
+            glyph: actionGlyph(cost) || (active.spell.system?.time?.value ?? ""),
+            cost,
+          };
+        }).filter(Boolean),
+      })).filter((group) => group.spells.length),
+    });
+  }
+  return out.filter((entry) => entry.groups.length);
+}
+
+function inventoryList(actor) {
+  return values(actor.itemTypes?.consumable).map((item) => ({
+    id: item.id,
+    name: item.name,
+    img: item.img,
+    quantity: num(item.quantity ?? item.system?.quantity, 1),
+    uses: item.uses?.max > 1 ? { value: num(item.uses.value), max: num(item.uses.max) } : null,
+    glyph: actionGlyph(1),
+  }));
+}
+
+/** Everything the dock shows for one actor. `record` is the resolved turn record. */
+export async function dockData(actor, { record, budget, trackActions = true, hotbar = false } = {}) {
+  const hpData = actor.system?.attributes?.hp ?? {};
+  const hp = { value: num(hpData.value), max: num(hpData.max), temp: num(hpData.temp) };
+  const shield = actor.attributes?.shield ?? actor.system?.attributes?.shield;
+  const heroPoints = actor.system?.resources?.heroPoints;
+  // PF2e 8.x keeps speeds under system.movement.speeds; older data used attributes.speed.
+  const speed = actor.system?.movement?.speeds?.land ?? actor.system?.attributes?.speed;
+  return {
+    name: actor.name,
+    img: actor.img,
+    levelLabel: actor.type === "character"
+      ? `${actor.class?.name ?? ""} ${actor.level ?? ""}`.trim()
+      : globalThis.game?.i18n?.format?.("PF2E.LevelN", { level: actor.level ?? "" }) ?? `Level ${actor.level ?? ""}`,
+    isNpc: actor.type === "npc",
+    hp: { ...hp, ratio: hpRatio(hp), tone: healthTone(hp) },
+    ac: num(actor.armorClass?.value ?? actor.system?.attributes?.ac?.value),
+    shieldRaised: Boolean(shield?.raised),
+    shield: shield?.itemId ? {
+      id: shield.itemId, name: shield.name, img: shield.icon, ac: num(shield.ac), hardness: num(shield.hardness),
+      hp: num(shield.hp?.value), max: num(shield.hp?.max), bt: num(shield.brokenThreshold ?? shield.hp?.brokenThreshold),
+      raised: Boolean(shield.raised), broken: Boolean(shield.broken), destroyed: Boolean(shield.destroyed),
+    } : null,
+    perception: num(actor.perception?.mod ?? actor.system?.perception?.mod),
+    speed: num(speed?.total ?? speed?.value),
+    movement: movementInfo(actor),
+    saves: SAVES.map((slug) => ({ slug, label: actor.saves?.[slug]?.label ?? slug, short: loc(`PF2E.Saves${slug[0].toUpperCase()}${slug.slice(1)}Short`), mod: num(actor.saves?.[slug]?.mod) })),
+    heroPoints: heroPoints ? { value: num(heroPoints.value), max: num(heroPoints.max, 3) } : null,
+    conditions: conditionList(actor),
+    effects: effectList(actor),
+    extras: heroExtras(actor),
+    toggles: toggleList(actor),
+    strikes: strikeList(actor),
+    actions: actionList(actor),
+    basicActions: basicActionList(),
+    exploration: explorationList(actor),
+    hotbar: hotbar ? readSlots(actor) : null,
+    endTurn: isOwnTurn(actor),
+    skills: skillList(actor),
+    perceptionActions: perceptionActions(),
+    spells: await spellEntries(actor),
+    inventory: inventoryList(actor),
+    economy: trackActions ? { budget, spent: record?.spent ?? 0, reactionUsed: Boolean(record?.reactionUsed), attacks: record?.attacks ?? 0 } : null,
+  };
+}

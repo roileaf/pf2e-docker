@@ -1,0 +1,169 @@
+// Base for the small frameless pieces around the canvas (initiative ribbon, party frames, clock, dice tray).
+// A subclass sets DEFAULT_OPTIONS.id/classes/actions and implements build() returning HTML ("" hides it).
+import { MODULE_ID } from "../constants.js";
+import { setting } from "../settings.js";
+
+const REFRESH_DELAY = 50;
+
+export class Overlay extends foundry.applications.api.ApplicationV2 {
+  static DEFAULT_OPTIONS = {
+    classes: [MODULE_ID, "docker-overlay"],
+    tag: "section",
+    window: { frame: false, positioned: false },
+  };
+
+  refreshTimer = null;
+
+  /** @returns {string|Promise<string>} */
+  build() {
+    return "";
+  }
+
+  /** Client setting that hides this piece for one player, if any. */
+  static SHOW = null;
+
+  async _renderHTML() {
+    const show = this.constructor.SHOW;
+    if (show && !setting(show)) return "";
+    return this.build();
+  }
+
+  _replaceHTML(result, content) {
+    content.innerHTML = result;
+    content.hidden = !result;
+  }
+
+  scheduleRefresh() {
+    clearTimeout(this.refreshTimer);
+    this.refreshTimer = setTimeout(() => void this.render({ force: true }), REFRESH_DELAY);
+  }
+
+  _onClose(options) {
+    super._onClose(options);
+    clearTimeout(this.refreshTimer);
+  }
+
+  _onFirstRender(context, options) {
+    super._onFirstRender?.(context, options);
+    makeDraggable(this.element);
+  }
+}
+
+const DRAG_THRESHOLD = 5;
+const INTERACTIVE = "button, input, a, li, [data-action]:not(.docker-clock), [data-combatant], [data-actor]";
+const storeKey = (id) => `${MODULE_ID}.position.${id}`;
+
+/**
+ * Drag an overlay by any part that isn't a control (Alt-drag works anywhere, controls included). The spot is
+ * kept per browser; double-click with Alt puts it back.
+ */
+export function makeDraggable(element) {
+  const key = storeKey(element.id);
+  const apply = (pos) => {
+    if (!pos) {
+      element.style.removeProperty("left");
+      element.style.removeProperty("top");
+      element.style.removeProperty("right");
+      element.style.removeProperty("bottom");
+      element.style.removeProperty("transform");
+      return;
+    }
+    const x = Math.max(0, Math.min(window.innerWidth - 40, pos.x));
+    const y = Math.max(0, Math.min(window.innerHeight - 30, pos.y));
+    Object.assign(element.style, { left: `${x}px`, top: `${y}px`, right: "auto", bottom: "auto", transform: "none" });
+  };
+  try {
+    apply(JSON.parse(localStorage.getItem(key) ?? "null"));
+  } catch {
+    // no stored spot
+  }
+
+  let drag = null;
+  let moved = false;
+  element.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || (!event.altKey && event.target.closest(INTERACTIVE))) return;
+    const rect = element.getBoundingClientRect();
+    drag = { dx: event.clientX - rect.left, dy: event.clientY - rect.top, x: event.clientX, y: event.clientY };
+    moved = false;
+  });
+  window.addEventListener("pointermove", (event) => {
+    if (!drag) return;
+    if (!moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < DRAG_THRESHOLD) return;
+    moved = true;
+    element.classList.add("docker-moving");
+    apply({ x: event.clientX - drag.dx, y: event.clientY - drag.dy });
+  });
+  window.addEventListener("pointerup", () => {
+    if (!drag) return;
+    drag = null;
+    element.classList.remove("docker-moving");
+    if (!moved) return;
+    const rect = element.getBoundingClientRect();
+    try {
+      localStorage.setItem(key, JSON.stringify({ x: Math.round(rect.left), y: Math.round(rect.top) }));
+    } catch {
+      // storage unavailable; the spot lasts until reload
+    }
+  });
+  // A drag that ends on a control must not also click it.
+  element.addEventListener("click", (event) => {
+    if (!moved) return;
+    moved = false;
+    event.stopImmediatePropagation();
+    event.preventDefault();
+  }, { capture: true });
+  element.addEventListener("dblclick", (event) => {
+    if (!event.altKey) return;
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // nothing stored
+    }
+    apply(null);
+  });
+}
+
+/** The token on the current scene for an actor: a controlled one first, else any this user can see. */
+export function tokenFor(actor) {
+  if (!actor || !globalThis.canvas?.tokens) return null;
+  return canvas.tokens.controlled.find((token) => token.actor === actor)
+    ?? canvas.tokens.placeables.find((token) => token.actor === actor && token.visible)
+    ?? null;
+}
+
+/** Pan to a token, and select it when this user owns it. */
+export async function focusToken(token) {
+  if (!token) return;
+  if (token.actor?.isOwner) token.control({ releaseOthers: true });
+  await canvas.animatePan({ x: token.center.x, y: token.center.y, duration: 250 });
+}
+
+/**
+ * Keeps the overlays clear of Foundry's own UI, wherever it is on this table: below a camera strip at the
+ * top, right of the scene controls, left of the sidebar. Sets CSS variables on <body> that the overlays use.
+ */
+export function trackLayout() {
+  const rect = (selector) => document.querySelector(selector)?.getBoundingClientRect() ?? null;
+  const update = () => {
+    const left = rect("#ui-left");
+    const controls = rect("#scene-controls");
+    const sidebar = rect("#sidebar");
+    const style = document.body.style;
+    style.setProperty("--docker-top", `${Math.round(left?.top ?? 0)}px`);
+    style.setProperty("--docker-left", `${Math.round((controls?.right ?? 60) + 8)}px`);
+    // The scene list hangs down beside the controls; the party frames go right of it.
+    const nav = document.getElementById("scene-navigation");
+    const navRight = nav && nav.offsetParent !== null ? nav.getBoundingClientRect().right : 0;
+    style.setProperty("--docker-party-left", `${Math.round(Math.max(controls?.right ?? 60, navRight) + 8)}px`);
+    style.setProperty("--docker-right", `${Math.round(window.innerWidth - (sidebar?.left ?? window.innerWidth) + 12)}px`);
+  };
+  update();
+  const observer = new ResizeObserver(update);
+  for (const selector of ["#ui-left", "#scene-controls", "#scene-navigation", "#sidebar", "#camera-views"]) {
+    const element = document.querySelector(selector);
+    if (element) observer.observe(element);
+  }
+  window.addEventListener("resize", update);
+  Hooks.on("collapseSidebar", () => setTimeout(update, 250));
+  return update;
+}

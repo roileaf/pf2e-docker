@@ -1,0 +1,276 @@
+{
+  "PF2E_DOCKER": {
+    "Settings": {
+      "dockEnabled": {
+        "Name": "Dock",
+        "Hint": "Show the dock at the bottom of the screen for everyone. Players can still hide it for themselves."
+      },
+      "dockShow": {
+        "Name": "Show the dock",
+        "Hint": "Show the dock on this client when you select a token you own, or for your assigned character."
+      },
+      "dockScale": {
+        "Name": "Dock size",
+        "Hint": "Make the dock larger or smaller on this client."
+      },
+      "dockHideHotbar": {
+        "Name": "Hide Foundry's macro bar while the dock is open",
+        "Hint": "The dock sits where the macro bar is. Turn this off to keep the macro bar visible."
+      },
+      "actionTracker": {
+        "Name": "Action tracker",
+        "Hint": "Show action and reaction glyphs and the multiple attack penalty in the dock. Actions reset at the start of each creature's turn; slowed, stunned and quickened change how many there are."
+      },
+      "actionAutoSpend": {
+        "Name": "Spend actions automatically",
+        "Hint": "Using a strike, action, spell or item from the dock spends its cost, and warns when the turn can't pay for it."
+      },
+      "dockHotbar": {
+        "Name": "Dock hotbar",
+        "Hint": "Ten slots under the dock. Drag any dock button or a macro onto a slot; number keys 1–0 use them."
+      },
+      "ribbonEnabled": {
+        "Name": "Initiative ribbon",
+        "Hint": "Turn order across the top of the screen during encounters. Players see health as a description for creatures they don't own."
+      },
+      "ribbonShow": {
+        "Name": "Show the initiative ribbon",
+        "Hint": "Hide the initiative ribbon just for you."
+      },
+      "partyEnabled": {
+        "Name": "Party frames",
+        "Hint": "Each party member's HP and conditions in the top left."
+      },
+      "partyShow": {
+        "Name": "Show party frames",
+        "Hint": "Hide the party frames just for you."
+      },
+      "targetCardEnabled": {
+        "Name": "Token hover card",
+        "Hint": "Hovering a token shows a card with its health, distance and conditions. The GM also sees AC, saves, Perception and the Recall Knowledge DC."
+      },
+      "targetCardShow": {
+        "Name": "Show the token hover card",
+        "Hint": "Turn the hover card off just for you."
+      },
+      "clockEnabled": {
+        "Name": "Clock",
+        "Hint": "The Golarion date and time in the top right, from the system's world clock."
+      },
+      "clockShow": {
+        "Name": "Show the clock",
+        "Hint": "Hide the clock just for you."
+      },
+      "diceEnabled": {
+        "Name": "Dice tray",
+        "Hint": "Quick dice buttons in the bottom right."
+      },
+      "diceShow": {
+        "Name": "Show the dice tray",
+        "Hint": "Hide the dice tray just for you."
+      },
+      "statScaleEnabled": {
+        "Name": "Dock: NPC stat grades",
+        "Hint": "Grades an NPC's AC, HP, Perception, saves, skills and Strikes from Terrible to Extreme for its level, for the GM. Needs the module pf2e See Simple Scale Statistics."
+      },
+      "statScaleShow": {
+        "Name": "Dock: show NPC stat grades",
+        "Hint": "Show the grades on this computer."
+      }
+    },
+    "Warn": {
+      "NoActions": "Not enough actions left this turn for {name}. Right-click an action glyph to get one back.",
+      "NoReaction": "Your reaction is already used, so {name} can't be used. Right-click the reaction glyph to get it back.",
+      "Loaded": "{weapon} is already fully loaded."
+    },
+    "Dock": {
+      "AC": "AC",
+      "Perception": "Perception",
+      "Speed": "Speed",
+      "Hero": "Hero",
+      "HeroPoints": "Hero points",
+      "VersatileHint": "Damage type for this weapon",
+      "MapApplies": "Multiple attack penalty applies to this attack action",
+      "PreparedHint": "Click to cast. Right-click to mark this prepared slot expended or ready again.",
+      "SlotsHint": "Slots left. Click a slot to set how many remain; right-click to spend one.",
+      "HeroPointsHint": "Hero points. Click a point to set how many you have; right-click to remove one.",
+      "Reaction": "Reaction. Click to use it, right-click to get it back.",
+      "ActionsHint": "Actions this turn. Click to spend one, right-click to get one back.",
+      "MapHint": "Which attack comes next this turn. The matching strike bonus is highlighted.",
+      "Attack1": "1st attack",
+      "Attack2": "2nd",
+      "Attack3": "3rd+",
+      "ConditionHint": "Click to raise, Shift-click or right-click to lower",
+      "Damage": "Damage",
+      "Critical": "Crit",
+      "YourActions": "Your actions",
+      "BasicActions": "Basic actions",
+      "Collapse": "Hide the drawer",
+      "Expand": "Show the drawer",
+      "OpenSheet": "Open the character sheet",
+      "MovementHint": "Click to switch movement type.",
+      "Shield": {
+        "Raise": "Raise",
+        "Lower": "Lower",
+        "Hardness": "Hardness",
+        "BT": "BT",
+        "Broken": "Broken",
+        "Destroyed": "Destroyed",
+        "AcHint": "AC bonus while the shield is raised",
+        "HpHint": "Shield hit points. Type a number to change them."
+      },
+      "Groups": {
+        "Actions": "Actions",
+        "Reactions": "Reactions",
+        "Free": "Free actions",
+        "Other": "Other",
+        "Movement": "Movement",
+        "Combat": "Combat",
+        "Hands": "Hands and magic",
+        "OtherBasic": "Other basic actions",
+        "Exploration": "Exploration activities"
+      },
+      "Reload": "Reload",
+      "NoAmmo": "No ammunition",
+      "LoadedHint": "Loaded ammunition. Right-click to unload.",
+      "SelectAmmoHint": "Ammunition to shoot. Click to choose.",
+      "MapMenu": "Roll with",
+      "MapNone": "No penalty",
+      "MapSecond": "2nd attack −5",
+      "MapThird": "3rd attack −10",
+      "MapAgileSecond": "Agile 2nd −4",
+      "MapAgileThird": "Agile 3rd −8",
+      "AttackChipHint": "Right-click to choose the multiple attack penalty.",
+      "Details": {
+        "Range": "Range",
+        "Area": "Area",
+        "Targets": "Targets",
+        "Defense": "Defense",
+        "Basic": "basic",
+        "Duration": "Duration",
+        "Uses": "Uses",
+        "Quantity": "Quantity",
+        "Frequency": "Frequency",
+        "NoDescription": "No description.",
+        "ShiftHint": "Shift-click to open the sheet."
+      },
+      "Kind": {
+        "exploration": "Exploration activity",
+        "downtime": "Downtime activity"
+      },
+      "Tabs": {
+        "strikes": "Strikes",
+        "actions": "Actions",
+        "exploration": "Exploration",
+        "spells": "Spells",
+        "skills": "Skills",
+        "inventory": "Inventory"
+      },
+      "Empty": {
+        "Strikes": "No strikes.",
+        "Spells": "No spellcasting.",
+        "Exploration": "No exploration activities.",
+        "Inventory": "No consumables."
+      },
+      "AddCondition": "Add a condition",
+      "HotbarEmpty": "Drag a dock button or a macro here",
+      "HotbarHint": "Click or press its number to use. Right-click to clear. Drag to move.",
+      "EndTurn": "End turn",
+      "SearchHint": "Search everything you can do (Ctrl+K)",
+      "SearchPlaceholder": "Search {name}'s strikes, spells, actions, items…",
+      "SearchNone": "Nothing matches.",
+      "Save": "Saving throw",
+      "ScaleTitle": "{grade} for level {level} (table: {ref})",
+      "EffectHint": "Click: raise a counter · Right-click: lower or remove",
+      "Scale": {
+        "Terrible": "Terrible",
+        "Low": "Low",
+        "Moderate": "Moderate",
+        "High": "High",
+        "Extreme": "Extreme"
+      },
+      "ClassDC": "Class DC",
+      "ClassDCShort": "Class",
+      "SpellDC": "Spell DC and spell attack",
+      "SpellShort": "Spell",
+      "Iwr": {
+        "immunity": "Immunity",
+        "weakness": "Weakness",
+        "resistance": "Resistance"
+      },
+      "ShowUntrained": "Skills it doesn't have",
+      "HideUntrained": "Hide skills it doesn't have",
+      "Toggles": "Toggles",
+      "ResizeHint": "Drag to resize · Double-click to fit",
+      "PerceptionShort": "Perc"
+    },
+    "Keys": {
+      "Search": "PF2e Docker: search actions",
+      "Slot1": "PF2e Docker: hotbar slot 1",
+      "Slot2": "PF2e Docker: hotbar slot 2",
+      "Slot3": "PF2e Docker: hotbar slot 3",
+      "Slot4": "PF2e Docker: hotbar slot 4",
+      "Slot5": "PF2e Docker: hotbar slot 5",
+      "Slot6": "PF2e Docker: hotbar slot 6",
+      "Slot7": "PF2e Docker: hotbar slot 7",
+      "Slot8": "PF2e Docker: hotbar slot 8",
+      "Slot9": "PF2e Docker: hotbar slot 9",
+      "Slot0": "PF2e Docker: hotbar slot 0"
+    },
+    "Ribbon": {
+      "Round": "Round",
+      "Previous": "Previous turn",
+      "Next": "Next turn",
+      "Unknown": "Unknown creature",
+      "Band": {
+        "unharmed": "Unharmed",
+        "scratched": "Scratched",
+        "hurt": "Hurt",
+        "bloodied": "Bloodied",
+        "nearDeath": "Near death",
+        "down": "Down"
+      },
+      "PreviousRound": "Previous round",
+      "NextRound": "Next round",
+      "End": "End encounter",
+      "Begin": "Begin",
+      "EndTurn": "End turn",
+      "Encounter": "Encounter",
+      "RollInitiative": "Roll initiative",
+      "RollNpcs": "Roll initiative for NPCs",
+      "RollAll": "Roll initiative for everyone"
+    },
+    "Party": {
+      "NotOnScene": "not on this scene"
+    },
+    "Target": {
+      "Unknown": "Unknown creature",
+      "Level": "Level {level}",
+      "Distance": "Distance",
+      "Conditions": "Conditions",
+      "Perception": "Perc",
+      "RecallDC": "Recall DC",
+      "RecallHint": "Use Recall Knowledge to learn more.",
+      "Save": {
+        "fortitude": "Fort",
+        "reflex": "Ref",
+        "will": "Will"
+      },
+      "Band": {
+        "unharmed": "Unharmed",
+        "scratched": "Scratched",
+        "hurt": "Hurt",
+        "bloodied": "Bloodied",
+        "nearDeath": "Near death",
+        "down": "Down"
+      }
+    },
+    "Dice": {
+      "Hint": "Click to roll. Shift-click to add it to a pool.",
+      "Roll": "Roll",
+      "Clear": "Clear the pool",
+      "Empty": "Click a die to roll",
+      "Flavor": "Dice tray"
+    }
+  }
+}
