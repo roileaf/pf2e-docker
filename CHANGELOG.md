@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The GM can set the time: click it on the clock, type one such as 14:30 or 2:30 pm, and press Enter. It goes forward to the next such time.
+
 ## 0.2.1
 
 - Folded, the dock is quieter while others act: reactions are small pictures with their names on hover. Folded or open, it no longer says whose turn it is while the initiative tracker does.

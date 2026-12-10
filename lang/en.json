@@ -142,8 +142,8 @@
         "Hint": "Hide the clock just for you."
       },
       "clockPassTime": {
-        "Name": "Clock: time buttons (GM)",
-        "Hint": "Buttons on the clock that pass 10 minutes, 1 hour or 8 hours outside encounters. Right-click one to go back."
+        "Name": "Clock: change the time (GM)",
+        "Hint": "Outside encounters, buttons on the clock pass 10 minutes, 1 hour or 8 hours (right-click one to go back), and clicking the time lets you type a new one."
       },
       "clockTreat": {
         "Name": "Clock: Treat Wounds waits",
@@ -632,7 +632,9 @@
       "TenMinutes": "+10 min",
       "Hour": "+1 hour",
       "EightHours": "+8 h",
-      "PassHint": "Pass this much time. Right-click to go back."
+      "PassHint": "Pass this much time. Right-click to go back.",
+      "Set": "Set the time",
+      "SetHint": "Set the time: type one, such as 14:30 or 2:30 pm, and press Enter. Goes forward to the next such time."
     },
     "Dice": {
       "Hint": "Click to roll. Shift-click to add it to a pool.",

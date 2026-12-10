@@ -48,11 +48,34 @@ export function clockView(worldClock, { fighting = false, waits = [], passes = f
   };
 }
 
+/** "14:30", "1430", "9", "2:30 pm" → { hour, minute }; null for anything else. */
+export function parseTime(text) {
+  const match = /^(\d{1,2})(?:[:.]?(\d{2}))?\s*(?:([ap])\.?m\.?)?$/i.exec(String(text).trim());
+  if (!match) return null;
+  let hour = Number(match[1]);
+  const minute = Number(match[2] ?? 0);
+  if (match[3]) {
+    if (hour < 1 || hour > 12) return null;
+    hour = (hour % 12) + (match[3].toLowerCase() === "p" ? 12 : 0);
+  }
+  return hour < 24 && minute < 60 ? { hour, minute } : null;
+}
+
+/** Seconds to the next time the clock shows `to`, so setting it never turns time back; 0 when it shows it now. */
+export function secondsUntil(now, to) {
+  if (now.hour === to.hour && now.minute === to.minute) return 0;
+  const passed = now.hour * 3600 + now.minute * 60 + Math.floor(now.second ?? 0);
+  return (to.hour * 3600 + to.minute * 60 - passed + 86400) % 86400;
+}
+
 const percent = (fraction) => `${(fraction * 100).toFixed(1)}%`;
 
 export function clockHtml(view, tr = t) {
   if (!view) return "";
-  const head = `<span class="docker-clock-date">${esc(view.date)}</span><b class="docker-clock-time">${esc(view.time)}</b>`;
+  const time = view.passes && !view.slim
+    ? `<button type="button" class="docker-clock-time docker-clock-edit" data-action="setTime" title="${esc(tr("Clock.SetHint"))}">${esc(view.time)}</button>`
+    : `<b class="docker-clock-time">${esc(view.time)}</b>`;
+  const head = `<span class="docker-clock-date">${esc(view.date)}</span>${time}`;
   const open = `data-action="openClock" title="${esc(`${view.fullDate}\n${tr("Clock.Open")}`)}"`;
   if (view.slim) return `<div class="docker-clock docker-clock-slim" ${open}>${head}</div>`;
   const waits = view.waits.map(({ name, time }) => tr("Clock.Treat").replace("{name}", name).replace("{time}", time));
@@ -73,6 +96,9 @@ export class Clock extends Overlay {
     actions: {
       openClock: () => game.pf2e?.worldClock?.render(true),
       passTime: (_event, target) => passTime(target, 1),
+      setTime: function (_event, target) {
+        this.#editTime(target);
+      },
     },
   };
 
@@ -84,6 +110,51 @@ export class Clock extends Overlay {
       passes: Boolean(game.user?.isGM) && setting("clockPassTime"),
       sun: game.pf2e?.settings?.worldClock,
     }));
+  }
+
+  /** A redraw waits until the time being typed is entered or given up. */
+  _replaceHTML(result, content, options) {
+    if (!content.querySelector(".docker-clock-input")) super._replaceHTML(result, content, options);
+  }
+
+  /** The time turns into a field: Enter goes to the next such time, Escape or a click elsewhere gives up. */
+  #editTime(button) {
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "docker-clock-input";
+    input.value = button.textContent;
+    input.title = t("Clock.SetHint");
+    input.setAttribute("aria-label", t("Clock.Set"));
+    let closed = false;
+    const close = () => {
+      // Taking the field out of the page blurs it, which would close it again.
+      if (closed) return;
+      closed = true;
+      input.replaceWith(button);
+      this.scheduleRefresh();
+    };
+    // A click in the field is not one on the clock, which opens the world clock.
+    input.addEventListener("click", (event) => event.stopPropagation());
+    input.addEventListener("input", () => input.removeAttribute("aria-invalid"));
+    input.addEventListener("blur", close);
+    input.addEventListener("keydown", (event) => {
+      event.stopPropagation();
+      if (event.key === "Escape") close();
+      if (event.key !== "Enter") return;
+      const to = parseTime(input.value);
+      const now = game.pf2e?.worldClock?.worldTime;
+      if (!to || !now) {
+        input.setAttribute("aria-invalid", "true");
+        input.select();
+        return;
+      }
+      const seconds = secondsUntil(now, to);
+      close();
+      if (seconds) void game.time.advance(seconds);
+    });
+    button.replaceWith(input);
+    input.focus();
+    input.select();
   }
 
   _onFirstRender(context, options) {
