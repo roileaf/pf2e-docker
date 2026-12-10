@@ -19,19 +19,18 @@ test("the filled slots of every page, in their order; empty pages left out", () 
 });
 
 test("the tab lists the macros and offers a place for another", () => {
-  const html = dockHtml(dock({ pages: macroPages(userWith({ 1: macro("a", "Roll <it>") })), barShown: false }), { tab: "macros" });
+  const html = dockHtml(dock({ pages: macroPages(userWith({ 1: macro("a", "Roll <it>") })) }), { tab: "macros" });
   assert.match(html, /data-action="dockTab" data-tab="macros"/);
   assert.match(html, /draggable="true"[^>]*data-action="macro" data-uuid="Macro\.a" data-slot="1"/);
   assert.match(html, /Roll &lt;it&gt;/);
   assert.match(html, /data-action="newMacro"/);
   assert.doesNotMatch(html, /Macros\.Page/, "one page needs no heading");
-  assert.match(html, /data-action="macroBar"[^>]*>[^<]*<i[^>]*><\/i> Macros\.ShowBar/);
 });
 
-test("several pages get headings, and a visible macro bar can be hidden from here", () => {
-  const html = dockHtml(dock({ pages: macroPages(userWith({ 1: macro("a"), 11: macro("b") })), barShown: true }), { tab: "macros" });
+test("several pages get headings, and no switch for Foundry's bar", () => {
+  const html = dockHtml(dock({ pages: macroPages(userWith({ 1: macro("a"), 11: macro("b") })) }), { tab: "macros" });
   assert.equal((html.match(/Macros\.Page/g) ?? []).length, 2);
-  assert.match(html, /Macros\.HideBar/);
+  assert.doesNotMatch(html, /macroBar/, "the tab replaces Foundry's bar: there is nothing to switch");
 });
 
 test("without the tab there is no button for it, and an open one falls back", () => {

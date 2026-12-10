@@ -63,7 +63,6 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       collapse: Dock.#collapse,
       macro: (event, target) => runSlot(Dock.instance, { macro: target.dataset.uuid }, event),
       newMacro: () => newMacro(),
-      macroBar: () => game.settings.set(MODULE_ID, "dockHideHotbar", !setting("dockHideHotbar")),
       togglesMenu: function (_event, target) {
         this.togglesMenu(target);
       },
@@ -235,7 +234,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     data.initiative = data.moment === "init" ? initiativeChoices(actor) : null;
     data.iconsOnly = setting("dockIconsOnly");
     data.slotKeys = slotKeysShown();
-    data.macros = setting("dockMacros") ? { pages: macroPages(game.user), barShown: !setting("dockHideHotbar") } : null;
+    data.macros = setting("dockMacros") ? { pages: macroPages(game.user) } : null;
     data.barUndo = Boolean(data.hotbar) && canUndoBar(actor);
     this.watched = new Set([...data.heads.map((h) => h.uuid), ...[...(game.user?.targets ?? [])].map((token) => token.actor?.uuid)]);
     const combatant = combatantFor(this.actor);
@@ -512,10 +511,10 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     openMenu(target, { title: t("AddConditionHint"), items, cls: "docker-menu-grid", onPick: (slug) => void actor?.increaseCondition(slug), onContext: forTime });
   }
 
-  /** With Foundry's macro bar kept visible, the dock sits just above it instead of covering it. */
+  /** Without the Macros tab Foundry's macro bar stays, and the dock sits just above it instead of covering it. */
   liftAboveHotbar() {
     const bar = document.getElementById("hotbar");
-    const shown = this.actor && !setting("dockHideHotbar") && bar && getComputedStyle(bar).display !== "none";
+    const shown = this.actor && !setting("dockMacros") && bar && getComputedStyle(bar).display !== "none";
     const lift = shown ? Math.max(0, Math.round(window.innerHeight - bar.getBoundingClientRect().top)) : 0;
     document.body.style.setProperty("--docker-lift", `${lift}px`);
   }
@@ -531,7 +530,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       this.ui.openStrike = null;
     }
     if (actor) this.verdictsSoon();
-    document.body.classList.toggle("docker-hide-hotbar", Boolean(actor) && setting("dockHideHotbar"));
+    document.body.classList.toggle("docker-hide-hotbar", Boolean(actor) && setting("dockMacros"));
     requestAnimationFrame(() => this.liftAboveHotbar());
     if (!actor) {
       if (this.rendered) void this.close({ animate: false });

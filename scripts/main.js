@@ -26,7 +26,7 @@ Hooks.once("init", () => {
     }
     const dock = Dock.instance;
     if (!dock) return;
-    if (key === "dockShow" || key === "dockHideHotbar") dock.follow(setting("dockShow") ? dockActor() : null);
+    if (key === "dockShow" || key === "dockMacros") dock.follow(setting("dockShow") ? dockActor() : null);
     else dock.scheduleRefresh();
   });
   registerHotbarKeys(() => Dock.instance);

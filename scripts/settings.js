@@ -6,7 +6,6 @@ const SETTINGS = {
   dockEnabled: { scope: "world", type: Boolean, default: true, requiresReload: true },
   dockShow: { scope: "client", type: Boolean, default: true },
   dockScale: { scope: "client", type: Number, default: 1, range: { min: 0.7, max: 1.4, step: 0.05 } },
-  dockHideHotbar: { scope: "client", type: Boolean, default: true },
   dockHotbar: { scope: "client", type: Boolean, default: true },
   dockMacros: { scope: "client", type: Boolean, default: true },
   dockHotbarYield: { scope: "client", type: Boolean, default: true },

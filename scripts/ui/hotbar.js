@@ -55,7 +55,7 @@ export function slotsShown(actor) {
 
 /** Whether 1–0 use the slots: not while Foundry's macro bar shows and keeps those keys. */
 export function slotKeysShown() {
-  return !(setting("dockHotbarYield") && !setting("dockHideHotbar"));
+  return !(setting("dockHotbarYield") && !setting("dockMacros"));
 }
 
 async function saveSlots(actor, changes) {

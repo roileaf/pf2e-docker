@@ -13,10 +13,6 @@
         "Name": "Dock size",
         "Hint": "Make the dock larger or smaller on this client."
       },
-      "dockHideHotbar": {
-        "Name": "Hide Foundry's macro bar while the dock is open",
-        "Hint": "Gives the dock the macro bar's place at the bottom of the screen. Your macros are in the dock's Macros tab. Turn this off to keep the macro bar visible under the dock."
-      },
       "actionTracker": {
         "Name": "Action tracker",
         "Hint": "During encounters, show action and reaction glyphs and the multiple attack penalty in the dock. Actions reset at the start of each creature's turn; slowed, stunned and quickened change how many there are."
@@ -206,8 +202,8 @@
         "Hint": "Show them on this computer."
       },
       "dockMacros": {
-        "Name": "Dock: Macros tab",
-        "Hint": "Your macro bar, all its pages, as a tab of the dock, so Foundry's own macro bar can stay hidden."
+        "Name": "Dock: Macros tab instead of Foundry's macro bar",
+        "Hint": "Your macros, all pages, are in a tab of the dock, and Foundry's macro bar is hidden while the dock is open. Turn this off to keep the bar under the dock instead."
       },
       "dockHotbarYield": {
         "Name": "Dock: leave the number keys to Foundry's macro bar",
@@ -427,9 +423,7 @@
         "NewHint": "Click to write a new macro, or drop one here from the Macros sidebar",
         "Page": "Page {n}",
         "Edit": "Edit",
-        "Remove": "Remove from the bar",
-        "HideBar": "Hide Foundry's macro bar",
-        "ShowBar": "Show Foundry's macro bar"
+        "Remove": "Remove from the bar"
       },
       "Empty": {
         "Strikes": "No strikes.",

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Dock: a Macros tab with your macro bar, all its pages. Click to run, right-click to edit or remove, drag to reorder or onto a dock slot, drop one from the sidebar to add it. A button there hides or shows Foundry's own macro bar. Client setting.
+- Dock: a Macros tab with your macro bar, all its pages. Click to run, right-click to edit or remove, drag to reorder or onto a dock slot, drop one from the sidebar to add it. It replaces Foundry's macro bar, which is hidden while the dock is open. Client setting; it takes the place of "Hide Foundry's macro bar while the dock is open".
 - Initiative ribbon: the round is written out ("Round 4" instead of "R4"); the setting that shortened it is gone.
 - Dock: the info icon opens a short card instead of a long list. Weaknesses, resistances and immunities come first, then the DCs others roll against in two rows, with a monster's lowest save marked. Class DC shows for characters only.
 - The dock comes before PF2e Combater's window: it always keeps its actions, plan and End turn, and the window Combater opens by itself each turn is put away while the dock is on screen. One you open yourself stays. Client setting.

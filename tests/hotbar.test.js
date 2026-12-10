@@ -198,10 +198,10 @@ test("number keys are only taken while the slots are on screen", () => {
   };
   assert.equal(press({}), true);
   assert.equal(press({ dockHotbar: false }), false);
-  assert.equal(press({ dockHideHotbar: false }), false, "Foundry's macro bar shows and keeps its number keys");
+  assert.equal(press({ dockMacros: false }), false, "Foundry's macro bar shows and keeps its number keys");
   assert.equal(slotsShown(actor), true, "the slots stay on screen all the same");
   assert.equal(slotKeysShown(), false);
-  assert.equal(press({ dockHideHotbar: false, dockHotbarYield: false }), true);
+  assert.equal(press({ dockMacros: false, dockHotbarYield: false }), true);
   assert.equal(slotsShown({ type: "npc" }), true, "monsters have a bar too");
 });
 

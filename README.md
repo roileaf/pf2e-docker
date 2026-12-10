@@ -19,7 +19,7 @@ Every part can be turned off. World settings apply to everyone; client settings 
 | Setting | Scope |
 | --- | --- |
 | Dock | World |
-| Show the dock, Dock size, Hide Foundry's macro bar | Client |
+| Show the dock, Dock size, Macros tab instead of Foundry's macro bar | Client |
 | Action tracker | World |
 | Spend actions automatically | Client |
 

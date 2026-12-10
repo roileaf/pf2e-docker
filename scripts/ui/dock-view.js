@@ -492,14 +492,14 @@ function inventory(data, t) {
   })).join("")}</div>`;
 }
 
-/** This user's macro bar (ui/macros.js), all pages, and the switch for Foundry's own. */
+/** This user's macro bar (ui/macros.js), all pages. Foundry's own is hidden while the dock has this tab. */
 function macros(data, t) {
-  const { pages, barShown } = data.macros;
+  const { pages } = data.macros;
   const tile = (m) => `<button type="button" class="docker-card docker-macro" draggable="true" data-action="macro" data-uuid="${esc(m.uuid)}" data-slot="${m.slot}" title="${esc(`${m.name}\n${t("Macros.Hint")}`)}"><img src="${esc(m.img)}" alt=""><span class="docker-card-name"><b>${esc(m.name)}</b></span></button>`;
   const add = `<button type="button" class="docker-card docker-macro docker-macro-new" data-action="newMacro" title="${esc(t("Macros.NewHint"))}"><i class="fa-solid fa-plus"></i><span class="docker-card-name">${esc(t("Macros.New"))}</span></button>`;
   const last = pages.length - 1;
   const groups = (pages.length ? pages : [{ page: 1, macros: [] }]).map((p, i) => `<div class="docker-group">${pages.length > 1 ? `<h4>${esc(t("Macros.Page").replace("{n}", p.page))}</h4>` : ""}<div class="docker-grid docker-macros">${p.macros.map(tile).join("")}${i >= last ? add : ""}</div></div>`);
-  return `${groups.join("")}<button type="button" class="docker-macro-bar" data-action="macroBar"><i class="fa-solid fa-${barShown ? "eye-slash" : "eye"}"></i> ${esc(t(barShown ? "Macros.HideBar" : "Macros.ShowBar"))}</button>`;
+  return groups.join("");
 }
 
 const PANES = { strikes, actions, spells, skills, exploration, inventory, macros };
