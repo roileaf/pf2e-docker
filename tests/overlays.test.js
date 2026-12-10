@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 // The overlays extend Foundry's ApplicationV2; a bare stand-in is enough to test their pure view functions.
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } } };
@@ -6,6 +7,7 @@ const { buildCommands, searchCommands } = await import("../scripts/ui/search.js"
 const { countBeyond, ribbonHtml, ribbonView } = await import("../scripts/ui/ribbon.js");
 const { partyHtml, partyView } = await import("../scripts/ui/party.js");
 const { diceHtml, poolFormula } = await import("../scripts/ui/clock.js");
+const { ringOf } = await import("../scripts/foundry/creature.js");
 const { dockHtml, slotsHtml } = await import("../scripts/ui/dock-view.js");
 
 const tr = (key) => key;
@@ -268,6 +270,39 @@ test("creatures of the same name are numbered, whoever acts first", () => {
   assert.deepEqual(numbers(ambush, { isGM: false }), { A: null, C: null });
 });
 
+test("a player tells two creatures they can't name apart, without learning the names are the same", () => {
+  const unnamed = (name) => ({ name, isOwner: false, playersCanSeeName: false });
+  const combat = encounter(["A", "B", "C", "D"], "A", { B: unnamed("Ogre"), C: unnamed("Redcap"), D: { ...unnamed("Ogre"), hidden: true } });
+  const numbers = (c) => ribbonView(c, { isGM: false }).entries.map((e) => [e.id, e.name, e.number]);
+  assert.deepEqual(numbers(combat), [["A", "A", null], ["B", null, 1], ["C", null, 2]]);
+  assert.deepEqual(numbers(encounter(["A", "B"], "A", { B: unnamed("Ogre") })), [["A", "A", null], ["B", null, null]], "a single one needs no number");
+  assert.match(ribbonHtml(ribbonView(combat, { isGM: false }), tr), /data-tooltip="Unknown 1 ·/);
+});
+
+test("a player's tracker marks their own creature and only says who is hurt", () => {
+  const ally = (value) => ({ isOwner: false, actor: creature("x", { system: { attributes: { hp: { value, max: 10 } } } }) });
+  const combat = encounter(["A", "B", "C"], "B", { B: ally(10), C: ally(6) });
+  const rows = Object.fromEntries(rowsOf(ribbonHtml(ribbonView(combat, { isGM: false }), tr)).filter((row) => row.includes("data-combatant=")).map((row) => [row.match(/data-combatant="(\w)"/)[1], row]));
+  assert.match(rows.A, /docker-rb-own/);
+  assert.doesNotMatch(rows.C, /docker-rb-own/);
+  assert.doesNotMatch(ribbonHtml(ribbonView(combat, { isGM: true }), tr), /docker-rb-own/, "the GM runs them all");
+  assert.match(rows.B, /data-tooltip="B · Band\.unharmed[\s\S]*docker-rb-note"><\/small>/, "its full green ring says it");
+  assert.match(rows.C, />Band\.hurt<\/small>/);
+});
+
+test("ring and words agree on how bad it is", () => {
+  const tone = (band) => ringOf({ reveal: false, band }).tone;
+  assert.deepEqual(["unharmed", "scratched", "hurt", "bloodied", "nearDeath"].map(tone), ["good", "good", "warn", "bad", "bad"]);
+  const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
+  assert.match(css, /\.docker-band-unharmed, \.docker-band-scratched \{ color: var\(--docker-good\)/);
+});
+
+test("a party frame's tooltip says in words what the ring shows", () => {
+  const ezren = creature("Ezren", { id: "e", isOwner: false });
+  globalThis.canvas = { scene: { grid: { units: "ft" } }, tokens: { controlled: [], placeables: [{ actor: ezren, visible: true }] } };
+  assert.match(partyHtml(partyView([ezren], { user: { isGM: false } }), tr), /data-tooltip="Ezren · Band\.hurt"/);
+});
+
 test("party frames: distance in a fight, the activity outside it, your own character left out", () => {
   globalThis.canvas = { scene: { grid: { units: "ft" } }, tokens: { controlled: [], placeables: [] } };
   const activity = { id: "s", name: "Search", system: { traits: { value: ["exploration"] } } };
@@ -282,4 +317,21 @@ test("party frames: distance in a fight, the activity outside it, your own chara
   assert.match(partyHtml(fight, tr), /data-actor="e"[\s\S]*Ezren[\s\S]*25 ft[\s\S]*5[\s\S]*10/);
   ezren.conditions.active = [{ slug: "prone", name: "Prone", img: "p.webp" }, { slug: "frightened", name: "Frightened 2", img: "f.webp" }];
   assert.match(partyHtml(partyView([ezren], { from, fighting: true, user: { isGM: false } }), tr), /data-tooltip="Frightened 2"[\s\S]*data-tooltip="Prone"/);
+});
+
+const bareDock = (extra) => dockHtml({ name: "Kael", img: "", hp: { value: 0, max: 10 }, saves: [], conditions: [], strikes: [], actions: [], basicActions: [], inventory: [], exploration: [], skills: [], hotbar: [null], economy: { budget: 3, spent: 0, attacks: 0 }, planTools: { autoFill: true }, ...extra }, {}, tr);
+
+test("dying: no actions to count or plan, and the bar is greyed", () => {
+  const dying = bareDock({ moment: "dying" });
+  assert.match(dying, /docker-slots [^"]*docker-waiting/);
+  assert.doesNotMatch(dying, /docker-act |docker-map|data-action="autoFill"|data-action="reaction"/);
+  assert.match(dying, /data-action="recovery"/);
+  const turn = bareDock({ moment: "turn" });
+  assert.match(turn, /docker-act [\s\S]*docker-map[\s\S]*data-action="autoFill"/);
+  assert.doesNotMatch(turn, /docker-waiting/);
+});
+
+test("rolling initiative: a long skill name never hides its bonus", () => {
+  const html = bareDock({ moment: "init", initiative: [{ value: "intimidation", name: "Intimidation", mod: 12, label: "Intimidation +12" }] });
+  assert.match(html, /docker-hb-name">Intimidation<\/span><b>\+12<\/b>/);
 });

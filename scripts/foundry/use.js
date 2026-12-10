@@ -3,7 +3,7 @@ import { I18N } from "../constants.js";
 import { costSpend, spellCost, itemCost } from "../domain/glyphs.js";
 import { mapIndex, spend, turnCharge } from "../domain/economy.js";
 import { setting } from "../settings.js";
-import { combaterState, ownAttacks, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
+import { combaterRecallOffer, combaterState, ownAttacks, recallWithCombater, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
 import { takeCoverInVisioner } from "./visioner.js";
 import { budgetFor, combatantFor, isActing, isTracking, ownRecord, readRecord, writeRecord } from "./economy-store.js";
 
@@ -222,7 +222,7 @@ export const rankClass = (statistic) => (Number.isInteger(statistic?.rank) ? `do
 export function initiativeChoices(actor) {
   const current = actor?.system?.initiative?.statistic ?? "perception";
   const stats = [["perception", actor?.perception], ...Object.entries(actor?.skills ?? {})].filter(([, s]) => s);
-  const choices = stats.map(([slug, s]) => ({ value: slug, label: `${s.label} ${s.mod >= 0 ? "+" : ""}${s.mod}`, mod: s.mod, current: slug === current, cls: rankClass(s) }));
+  const choices = stats.map(([slug, s]) => ({ value: slug, name: s.label, label: `${s.label} ${s.mod >= 0 ? "+" : ""}${s.mod}`, mod: s.mod, current: slug === current, cls: rankClass(s) }));
   return choices.sort((a, b) => (b.current - a.current) || (b.mod - a.mod));
 }
 
@@ -319,6 +319,20 @@ export async function useBasicAction(actor, slug, event, statistic, mapOverride,
     if (cover === "unavailable") return action.use(options);
     return cover === "active" ? null : true;
   });
+}
+
+/** Recall Knowledge about the one creature targeted, run by Combater. False when Combater doesn't offer it. */
+export async function recallInCombater(actor) {
+  const targets = [...(game.user?.targets ?? [])];
+  const offer = targets.length === 1 ? combaterRecallOffer(actor, targets[0]) : null;
+  if (!offer) return false;
+  if (offer.blocked) {
+    ui.notifications.warn(offer.hint);
+    return true;
+  }
+  const label = game.i18n.localize(game.pf2e?.actions?.get?.("recall-knowledge")?.name ?? "PF2E.Actions.RecallKnowledge.Title");
+  await pay(actor, { type: "action", value: 1 }, { label }, async () => (await recallWithCombater(actor, targets[0])) || null);
+  return true;
 }
 
 export async function castSpell(actor, entryId, spellId, rank, slot, event) {

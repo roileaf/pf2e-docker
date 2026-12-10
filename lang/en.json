@@ -337,6 +337,8 @@
       "ImmuneTo": "Immune to",
       "AllSkillActions": "Show activities that take minutes or longer",
       "FewerSkillActions": "Hide activities that take minutes or longer",
+      "ShowBasics": "Show basic actions",
+      "HideBasics": "Hide basic actions",
       "Verdict": {
         "Target": "Target",
         "Damage": "Average damage",
@@ -558,6 +560,14 @@
       "ReactionUsed": "Reaction spent"
     },
     "Party": {
+      "Band": {
+        "unharmed": "Unharmed",
+        "scratched": "Scratched",
+        "hurt": "Hurt",
+        "bloodied": "Bloodied",
+        "nearDeath": "Near death",
+        "down": "Down"
+      },
       "NotOnScene": "not on this scene",
       "AC": "AC",
       "Perc": "Perc",

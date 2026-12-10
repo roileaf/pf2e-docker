@@ -198,7 +198,7 @@ export function railOf(data, tr = (key) => key) {
     return {
       kind: "init", title: tr("Rail.Initiative"),
       entries: [
-        ...choices.slice(0, 3).map((c) => plain("rollInit", c.label, "dice-d20", { slug: c.value })),
+        ...choices.slice(0, 3).map((c) => plain("rollInit", c.name ?? c.label, "dice-d20", { slug: c.value }, { bonus: c.name && Number.isFinite(c.mod) ? `${c.mod >= 0 ? "+" : ""}${c.mod}` : "" })),
         ...(choices.length > 3 ? [plain("rollInit", tr("Rail.OtherSkill"), "ellipsis", { slug: "" })] : []),
       ],
     };

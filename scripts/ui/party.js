@@ -70,7 +70,8 @@ export function partyHtml(view, tr = (key) => key, { checks = false, labels = {}
     const h = m.health;
     const conds = m.conditions.slice(0, MAX_CONDITIONS).map((c) => `<img src="${esc(c.img)}" alt="" data-tooltip="${esc(esc(c.label))}">`).join("")
       + (m.conditions.length > MAX_CONDITIONS ? `<small>+${m.conditions.length - MAX_CONDITIONS}</small>` : "");
-    const name = m.onScene ? m.name : `${m.name} (${tr("NotOnScene")})`;
+    const band = h && !h.reveal ? ` · ${tr(`Band.${h.band}`)}` : "";
+    const name = `${m.name}${m.onScene ? "" : ` (${tr("NotOnScene")})`}${band}`;
     const tip = m.stats
       ? ` data-tooltip="${esc(`<b>${esc(name)}</b><br>${[[tr("AC"), m.stats.ac, false], [tr("Perc"), m.stats.perception], [tr("Stealth"), m.stats.stealth], [tr("Will"), m.stats.will]].filter(([, v]) => v !== null && v !== undefined).map(([l, v, s = true]) => `${esc(l)} ${s ? signed(v) : v}`).join(" · ")}`)}"`
       : ` data-tooltip="${esc(esc(name))}"`;

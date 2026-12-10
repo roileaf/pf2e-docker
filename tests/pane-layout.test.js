@@ -19,6 +19,25 @@ test("your own actions are one group: by cost, then reactions, free actions and 
   assert.match(groups(dockHtml(data({ isNpc: true, actions: own }), { tab: "actions" }))[0], /<h4>Tabs\.abilities<\/h4>/);
 });
 
+test("while exploring, the basic actions fold behind one button; your own stay", () => {
+  const acts = { actions: [{ id: "a", name: "Battle Medicine", glyph: "1", img: "a.webp" }], basicActions: [{ slug: "delay", name: "Delay", glyph: "F" }, { slug: "stride", name: "Stride", glyph: "1" }] };
+  const pane = (extra, ui = {}) => dockHtml(data({ ...acts, ...extra }), { tab: "actions", ...ui });
+  assert.match(pane({ moment: "explore" }), /Battle Medicine[\s\S]*data-action="allBasics"[^>]*>ShowBasics \(2\)</);
+  assert.doesNotMatch(pane({ moment: "explore" }), /data-slug="delay"/);
+  assert.match(pane({ moment: "explore" }, { allBasics: true }), /HideBasics \(2\)[\s\S]*data-slug="delay"/);
+  for (const moment of ["turn", "wait", "init", "dying"]) assert.match(pane({ moment }), /data-slug="delay"/, moment);
+  assert.doesNotMatch(pane({ moment: "turn" }), /allBasics/);
+  assert.match(pane({ moment: "explore", actions: [] }), /data-slug="delay"/, "with none of your own, the tab would be empty");
+});
+
+test("Delay and Ready leave the Actions tab when End turn's menu has them", () => {
+  const acts = { basicActions: ["delay", "ready", "aid"].map((slug) => ({ slug, name: slug, glyph: "1" })) };
+  const slugs = (extra) => [...dockHtml(data({ ...acts, ...extra }), { tab: "actions" }).matchAll(/data-action="basicAction" [^>]*data-slug="([^"]+)"/g)].map((m) => m[1]).sort();
+  assert.deepEqual(slugs({ moment: "turn", turnMenuHas: true }), ["aid"]);
+  assert.deepEqual(slugs({ moment: "wait", turnMenuHas: true }), ["aid"]);
+  assert.deepEqual(slugs({ moment: "turn", turnMenuHas: false }), ["aid", "delay", "ready"]);
+});
+
 test("a caster's only spell list needs no name; several do", () => {
   const entry = (name) => ({ id: name, name, groups: [{ id: "1", label: "1st Rank", uses: null, spells: [] }] });
   assert.doesNotMatch(dockHtml(data({ spells: [entry("Arcane Prepared")] }), { tab: "spells" }), /Arcane Prepared/);

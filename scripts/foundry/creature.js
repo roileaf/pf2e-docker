@@ -5,7 +5,7 @@ import { healthBand, healthTone, hpRatio } from "../domain/health.js";
 export const mayRead = (actor, user = globalThis.game?.user) => Boolean(user?.isGM || actor?.isOwner || actor?.testUserPermission?.(user, "OBSERVER"));
 
 // How full the ring is for someone who only knows the band.
-const BAND_RING = { unharmed: 1, scratched: 0.8, hurt: 0.6, bloodied: 0.35, nearDeath: 0.12, down: 0 };
+const BAND_RING = { unharmed: 1, scratched: 0.8, hurt: 0.6, bloodied: 0.3, nearDeath: 0.12, down: 0 };
 
 /** What a health ring or bar may show: exact for those who know, otherwise one look per band. */
 export function ringOf(health) {
@@ -48,13 +48,17 @@ export function ownConditions(conditions) {
   return conditions.filter((condition) => !condition.system?.references?.parent?.id && !ids.has(condition.flags?.pf2e?.grantedBy?.id));
 }
 
-/** Numbers for combatants that share a name, by id, in the order they joined. Only counts those whose name this user sees. */
+/**
+ * Numbers for combatants this user can't tell apart by name, by id, in the order they joined: those that share a
+ * name, and all those whose name they may not know. Creatures they don't see aren't counted.
+ */
 export function namesakeNumbers(combat, user, { tokenNames = true } = {}) {
   const all = combat?.combatants?.contents ?? (Array.isArray(combat?.combatants) ? combat.combatants : combat?.turns ?? []);
   const groups = new Map();
   for (const c of all) {
-    const seen = user?.isGM || (!c.hidden && c.visible !== false && (c.isOwner || !tokenNames || c.playersCanSeeName !== false));
-    if (seen) groups.set(c.name, [...(groups.get(c.name) ?? []), c.id]);
+    if (!user?.isGM && (c.hidden || c.visible === false)) continue;
+    const name = user?.isGM || c.isOwner || !tokenNames || c.playersCanSeeName !== false ? c.name : null;
+    groups.set(name, [...(groups.get(name) ?? []), c.id]);
   }
   return new Map([...groups.values()].filter((ids) => ids.length > 1).flatMap((ids) => ids.map((id, i) => [id, i + 1])));
 }

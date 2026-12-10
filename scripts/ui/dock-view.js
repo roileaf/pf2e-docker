@@ -69,7 +69,7 @@ function headsRow(data, t) {
 function pips(data, t) {
   const e = data.economy;
   // `readOnly`: only the GM may correct PF2e Combater's count.
-  if (!e) return "";
+  if (!e || data.moment === "dying") return "";
   const actions = data.moment === "wait" ? "" : `${Array.from({ length: Math.max(e.budget, 3) }, (_, i) => {
     const state = i >= e.budget ? "docker-lost" : i < e.spent ? "docker-spent" : "";
     return `<a class="docker-act ${state}" data-action="glyph" data-index="${i}">${glyph("1")}</a>`;
@@ -81,7 +81,7 @@ function pips(data, t) {
 
 /** Which attack comes next. The strikes' bonuses already include its penalty. */
 function attackNote(data, t) {
-  if (!data.economy || data.moment === "wait") return "";
+  if (!data.economy || ["wait", "dying"].includes(data.moment)) return "";
   const n = Math.min(2, data.economy.attacks ?? 0);
   return `<span class="docker-map" title="${esc(t("MapHint"))}">${esc(t(`Attack${n + 1}`))}</span>`;
 }
@@ -127,6 +127,7 @@ function planStrip(steps, details, t) {
 
 /** The plan, then Combater's tools for it: Auto-fill, another plan, clear. */
 function planRow(data, t) {
+  if (data.moment === "dying") return "";
   const tools = data.planTools;
   const steps = planStrip(data.plan, data.planDetails, t);
   const cycle = data.planDetails?.cycle;
@@ -317,14 +318,14 @@ export function slotsHtml(data, t) {
     const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(t("HotbarHint"))}"` : `title="${esc(`${f.label}\n${t("HotbarHint")}`)}"`;
     return `<a class="docker-hb ${state}" data-hotbar="${i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(f.label)}">${key}${barPicture(s.action, s.now ?? s.dataset, s.macro && !f.img ? { ...f, icon: "code" } : f)}<span class="docker-hb-name">${esc(f.label)}</span>${line(f, t)}</a>`;
   };
-  return `<div class="docker-slots ${data.iconsOnly ? "docker-icons" : ""} ${data.moment === "wait" ? "docker-waiting" : ""}">${data.hotbar.map(slot).join("")}</div>`;
+  return `<div class="docker-slots ${data.iconsOnly ? "docker-icons" : ""} ${["wait", "dying"].includes(data.moment) ? "docker-waiting" : ""}">${data.hotbar.map(slot).join("")}</div>`;
 }
 
 function railButton(e, index, t) {
   const detail = detailOf(e.action, e.dataset);
   const key = index !== null && index < 4 ? `<kbd>⇧${index + 1}</kbd>` : "";
   const row = ["exploration", "rollInit", "recovery"].includes(e.action);
-  return `<button type="button" class="${row ? "docker-rail-row" : "docker-hb"} ${e.dim ? "docker-dim" : ""} ${e.active ? "docker-active" : ""}" data-action="${e.action}"${dataset(e.dataset)} ${index === null ? "" : `data-rail="${index}"`} ${detail ? `data-detail="${esc(detail)}"` : `title="${esc(e.label)}"`} ${e.action === "exploration" ? `aria-pressed="${e.active}"` : ""}>${row ? "" : key}${barPicture(e.action, e.dataset, e)}<span class="docker-hb-name">${esc(e.label)}</span>${line(e, t)}${e.active ? `<i class="docker-rail-on fa-solid fa-check"></i>` : row ? key : ""}</button>`;
+  return `<button type="button" class="${row ? "docker-rail-row" : "docker-hb"} ${e.dim ? "docker-dim" : ""} ${e.active ? "docker-active" : ""}" data-action="${e.action}"${dataset(e.dataset)} ${index === null ? "" : `data-rail="${index}"`} ${detail ? `data-detail="${esc(detail)}"` : `title="${esc(e.label)}"`} ${e.action === "exploration" ? `aria-pressed="${e.active}"` : ""}>${row ? "" : key}${barPicture(e.action, e.dataset, e)}<span class="docker-hb-name">${esc(e.label)}</span>${e.bonus ? `<b>${esc(e.bonus)}</b>` : ""}${line(e, t)}${e.active ? `<i class="docker-rail-on fa-solid fa-check"></i>` : row ? key : ""}</button>`;
 }
 
 function railHtml(data, t) {
@@ -405,7 +406,9 @@ const card = ({ action, attrs, img, slug = "", name, sub = "", cost = "", cls = 
 /** A group of tiles with its name on the left, so the name costs no line of its own. */
 const group = (name, cards, cls = "") => `<div class="docker-group"><div class="docker-group-name">${name}</div><div class="docker-grid ${cls}">${cards.join("")}</div></div>`;
 
-function actions(data, t) {
+const more = (action, label) => `<button type="button" class="docker-skills-more" data-action="${action}">${esc(label)}</button>`;
+
+function actions(data, t, ui = {}) {
   const ownCard = (a) => card({ action: "itemAction", attrs: `data-id="${esc(a.id)}"`, detail: `item:${a.id}`, img: a.img, name: a.name, sub: a.frequency?.max ? `${a.frequency.value}/${a.frequency.max}` : "", cls: a.frequency?.max && !a.frequency.value ? "docker-expended" : "", cost: glyph(a.glyph) });
   const basicCard = (a) => card({ action: "basicAction", attrs: `data-slug="${esc(a.slug)}"`, detail: `action:${a.slug}`, img: a.img, slug: a.slug, name: a.name, cost: glyph(a.glyph) });
   const section = (title, cards) => (cards.length ? group(`<h4>${esc(title)}</h4>`, cards) : "");
@@ -416,11 +419,14 @@ function actions(data, t) {
   const own = section(t(data.isNpc ? "Tabs.abilities" : "YourActions"), [...data.actions].sort((x, y) => place(x) - place(y)).map(ownCard));
 
   // System actions by what they are for.
-  const basic = data.basicActions ?? [];
+  // Delay and Ready are in the menu beside End turn when Combater offers it.
+  const basic = (data.basicActions ?? []).filter((a) => !data.turnMenuHas || !["delay", "ready"].includes(a.slug));
   const grouped = new Set(BASIC_GROUPS.flatMap(([, slugs]) => slugs));
   const basicSections = BASIC_GROUPS.map(([name, slugs]) => section(t(`Groups.${name}`), basic.filter((a) => slugs.includes(a.slug)).map(basicCard)))
     .concat(section(t("Groups.OtherBasic"), basic.filter((a) => !grouped.has(a.slug)).map(basicCard)));
-  return own + basicSections.join("");
+  // While exploring nobody counts actions: Delay, Crawl and the like wait behind one button.
+  if (data.moment !== "explore" || !own || !basic.length) return own + basicSections.join("");
+  return `${own}${more("allBasics", `${t(ui.allBasics ? "HideBasics" : "ShowBasics")} (${basic.length})`)}${ui.allBasics ? basicSections.join("") : ""}`;
 }
 
 function spells(data, t) {
@@ -482,7 +488,6 @@ function skills(data, t, ui = {}) {
   // An NPC's stat block skills come first; the ones it doesn't have fold away under one line.
   const known = data.skills.filter((s) => s.trained !== false);
   const other = data.skills.filter((s) => s.trained === false);
-  const more = (action, label) => `<button type="button" class="docker-skills-more" data-action="${action}">${esc(label)}</button>`;
   const fold = other.length ? more("untrained", `${t(ui.untrained ? "HideUntrained" : "ShowUntrained")} (${other.length})`) + (ui.untrained ? other.map(row).join("") : "") : "";
   const rows = [skillRow({ action: "perception", badge: "", label: t("Perception"), mod: data.perception, actions: shown(data.perceptionActions), grade: data.statScale?.perception }, t, mapStep)]
     .concat(known.map(row));
@@ -534,7 +539,7 @@ function foot(data, tab, empty, t) {
 }
 
 /**
- * The whole dock. `ui` = { tab (the open drawer, or null), folded, scale, openStrike, untrained, allSkills }.
+ * The whole dock. `ui` = { tab (the open drawer, or null), folded, scale, openStrike, untrained, allSkills, allBasics }.
  * `t` translates a key under PF2E_DOCKER.Dock.
  */
 export function dockHtml(data, ui, t = (key) => key) {

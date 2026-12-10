@@ -90,6 +90,8 @@ function entryNote(e, started, tr) {
   if (e.defeated) return line(esc(tr("Down")));
   const h = e.health;
   if (!h) return line("");
+  // A full green ring needs no words: they stand out on those who are hurt.
+  if (!h.reveal && h.band === "unharmed") return line("");
   if (!h.reveal) return line(esc(tr(`Band.${h.band}`)), `docker-band-${h.band}`);
   return line(`${h.value}/${h.max}${h.temp ? ` <span class="docker-temp">+${h.temp}</span>` : ""}`, `docker-tone-text-${h.tone}`);
 }
@@ -112,9 +114,9 @@ export function countBeyond(rects, edge) {
 export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElsewhere = false } = {}) {
   if (!view) return "";
   const card = (e) => {
-    const cls = [e.current && "docker-rb-current", e.hidden && "docker-rb-hidden", e.defeated && "docker-rb-defeated", docked && e.id === docked && "docker-rb-docked", `docker-rb-${e.alliance}`].filter(Boolean).join(" ");
+    const cls = [e.current && "docker-rb-current", e.hidden && "docker-rb-hidden", e.defeated && "docker-rb-defeated", docked && e.id === docked && "docker-rb-docked", !view.isGM && e.owner && "docker-rb-own", e.name === null && e.number && "docker-rb-unnamed", `docker-rb-${e.alliance}`].filter(Boolean).join(" ");
     const title = [
-      e.name === null ? tr("Unknown") : e.number ? `${e.name} ${e.number}` : e.name,
+      [e.name ?? tr("Unknown"), e.number].filter(Boolean).join(" "),
       e.health && !e.defeated && (e.health.reveal ? `${e.health.value}/${e.health.max}` : tr(`Band.${e.health.band}`)),
       e.initiative !== null && tr("InitiativeOf", { n: e.initiative }),
       e.conditions.map((c) => c.label).join(", "),

@@ -1,7 +1,7 @@
 // The dock on PF2e Combater's count: one number, and only what Combater missed is reported to it.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { unreported, withCombater } from "../scripts/foundry/combater.js";
+import { hasTurnMenu, unreported, withCombater } from "../scripts/foundry/combater.js";
 import { budgetFor, readRecord } from "../scripts/foundry/economy-store.js";
 import { rollStrike } from "../scripts/foundry/use.js";
 
@@ -28,6 +28,17 @@ test("Combater's count replaces the dock's own, stale or not", () => {
   assert.equal(budgetFor(actor), 3);
   module.active = false;
   assert.equal(readRecord(actor).spent, 2, "without Combater the dock counts by itself");
+});
+
+test("the End turn menu has Delay and Ready only with a Combater that offers them to this user", () => {
+  const { module } = setup();
+  assert.equal(hasTurnMenu("turn", null), false, "an older Combater has no such call");
+  module.api.turn.controls = () => null;
+  assert.equal(hasTurnMenu("turn", { delay: {} }), true);
+  assert.equal(hasTurnMenu("wait", null), true, "it opens on the creature's own turn; until then neither is of use");
+  assert.equal(hasTurnMenu("turn", null), false, "their own turn without the menu: the GM keeps it from players");
+  module.active = false;
+  assert.equal(hasTurnMenu("wait", null), false);
 });
 
 test("a strike Combater saw in chat is not counted twice", async () => {

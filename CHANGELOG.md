@@ -7,7 +7,7 @@ The first release you can install.
 ### Dock
 
 - The bar: ten slots for strikes, spells, actions, items and macros, with number keys 1–0. A strike's slot asks which attack of the turn it is and marks the next one.
-- Tabs fill the width, with group names beside their tiles. A strike has its attacks and damage right under its name, and a skill has its actions right beside its bonus. They run from what a turn needs most to what is for outside a fight, and Spells shows only for characters with spellcasting. New tabs: Exploration (one activity at a time), and Macros, which takes the place of Foundry's macro bar.
+- Tabs fill the width, with group names beside their tiles. A strike has its attacks and damage right under its name, and a skill has its actions right beside its bonus. While exploring, the basic actions fold behind one button. With PF2e Combater, Delay and Ready are only in the menu beside End turn. They run from what a turn needs most to what is for outside a fight, and Spells shows only for characters with spellcasting. New tabs: Exploration (one activity at a time), and Macros, which takes the place of Foundry's macro bar.
 - Click the hit points to deal damage or heal, with a damage type for weaknesses and resistances.
 - Weapon buttons: draw, sheathe, drop, grip, reload, ammunition, versatile damage and thrown uses. A shield panel with raise, hardness and hit points.
 - Conditions can have a duration. Effects stand beside them.
@@ -25,7 +25,7 @@ The first release you can install.
 
 ### Around the map
 
-- Initiative tracker: whoever acts now comes first, with health, conditions, targets and numbers for creatures of the same name. The GM runs the encounter from it, and each player ends their own turn.
+- Initiative tracker: whoever acts now comes first, with health, conditions, targets and numbers for creatures of the same name. Players see their own creature in gold, words only for those who are hurt, and numbers for creatures whose name they do not know. The GM runs the encounter from it, and each player ends their own turn.
 - Creature card: distance, off-guard, cover, the roll that hits, and defenses with "?" for what you haven't learned. For someone dying, when they die and the recovery DC, with First Aid and the recovery check.
 - Hover tag above tokens, party frames, clock and dice tray.
 - All of them follow the system's name visibility setting and can be moved by dragging.
@@ -37,7 +37,7 @@ The first release you can install.
 
 ### Other modules
 
-- PF2e Combater: what works from where you stand, the planned turn, Auto-fill, Delay and Ready, learned intel, and one shared count of actions. Needs API 1.3.0.
+- PF2e Combater: what works from where you stand, the planned turn, Auto-fill, Delay and Ready, learned intel, Recall Knowledge with its question and the GM's ruling, and one shared count of actions. Needs API 1.3.0; Recall Knowledge needs a newer Combater.
 - PF2e Visioner, PF2e Guarder, Range Finder and PF2e Dailies.
 
 ## 0.1.0

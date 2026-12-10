@@ -4,12 +4,12 @@ import { encounterEntry, headsFor, momentOf, targetFacts } from "../foundry/mome
 import { setting } from "../settings.js";
 import { dockData, toggleList } from "../foundry/actor-data.js";
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
-import { autoFillCombater, clearCombaterPlan, combaterControls, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, setCombaterReaction, spendInCombater, undoCombaterClear, useCombaterStepTool } from "../foundry/combater.js";
+import { autoFillCombater, clearCombaterPlan, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, setCombaterReaction, spendInCombater, undoCombaterClear, useCombaterStepTool } from "../foundry/combater.js";
 import { attackChoices } from "../domain/bar.js";
 import { budgetFor, combatantFor, isTracking, readRecord, writeRecord } from "../foundry/economy-store.js";
 import {
   changeEffect, setRollToggle,
-  castSpell, changeCondition, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, variantChoices, statisticChoices, initiativeChoices, rollInitiativeWith, rollRecoveryAndApply, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction,
+  castSpell, changeCondition, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, recallInCombater, variantChoices, statisticChoices, initiativeChoices, rollInitiativeWith, rollRecoveryAndApply, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction,
 } from "../foundry/use.js";
 import { attachPlace, createFold, readFolded, saveFolded } from "./dock-place.js";
 import { dockHtml } from "./dock-view.js";
@@ -76,6 +76,10 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       },
       allSkills: function () {
         this.ui.allSkills = !this.ui.allSkills;
+        void this.render();
+      },
+      allBasics: function () {
+        this.ui.allBasics = !this.ui.allBasics;
         void this.render();
       },
       strikeMore: function (_event, target) {
@@ -159,9 +163,11 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       // The loaded count only reacts to right-click (unload); a stray left-click does nothing.
       ammoLoaded: () => {},
       itemAction: (event, target) => useItemAction(Dock.instance?.actor, target.dataset.id, event),
-      basicAction: (event, target) => {
+      basicAction: async (event, target) => {
         const actor = Dock.instance?.actor;
         const { slug, statistic, variant } = target.dataset;
+        // A skill's own Recall Knowledge button rolls that skill.
+        if (slug === "recall-knowledge" && !statistic && (await recallInCombater(actor))) return undefined;
         const kinds = variant ? null : variantChoices(slug);
         if (kinds) {
           openMenu(target, {
@@ -243,7 +249,9 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     data.planTools = combaterPlanTools(combatant);
     data.planDetails = this.planDetails;
     this.wantsPlan = data.plan.length > 0;
-    data.turnMenu = Boolean(combaterControls(combatant));
+    const controls = combaterControls(combatant);
+    data.turnMenu = Boolean(controls);
+    data.turnMenuHas = hasTurnMenu(data.moment, controls);
     if (data.economy) data.economy.readOnly = Boolean(record.live && !record.live.canAdjust);
     data.quickHp = setting("quickHpEnabled") && setting("quickHpShow") && this.actor.isOwner;
     if (setting("statScaleEnabled") && setting("statScaleShow") && (await loadScaleTables())) {

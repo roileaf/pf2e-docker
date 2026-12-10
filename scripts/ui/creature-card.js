@@ -2,7 +2,7 @@
 // Tokens, the initiative tracker and the party frames all open this one card. It follows its token, keeps itself
 // up to date, and closes with Escape, a click elsewhere or a second click on the same creature.
 import { MODULE_ID } from "../constants.js";
-import { onCombaterChange } from "../foundry/combater.js";
+import { combaterRecallOffer, onCombaterChange } from "../foundry/combater.js";
 import { namesakeNumbers, ringOf, tokensSetNames } from "../foundry/creature.js";
 import { applyHp } from "../foundry/gm.js";
 import { encounterEntry, targetFacts } from "../foundry/moment.js";
@@ -35,11 +35,11 @@ function learnedSaves(facts) {
 }
 
 /**
- * What the card shows. The caller says what can be done: `recall`, `treat`, `firstAid`, `recover` (its recovery
+ * What the card shows. The caller says what can be done: `recall` (`recallBlocked`: why not any more), `treat`, `firstAid`, `recover` (its recovery
  * check), `adjust`, `target` (and whether it is `aimed` at), `select`, and for the GM `tools` ({ hidden, defeated,
  * nameShown }) while it is in an encounter. `number` tells creatures of the same name apart.
  */
-export function cardView(token, { user, from = null, shared = false, hit = null, cover = null, recall = false, treat = false, firstAid = false, recover = false, adjust = false, target = false, aimed = false, select = false, ping = false, tools = null, number = null } = {}) {
+export function cardView(token, { user, from = null, shared = false, hit = null, cover = null, recall = false, recallBlocked = "", treat = false, firstAid = false, recover = false, adjust = false, target = false, aimed = false, select = false, ping = false, tools = null, number = null } = {}) {
   const v = targetView(token, { user, from });
   if (!v) return null;
   const { actor } = token;
@@ -64,6 +64,7 @@ export function cardView(token, { user, from = null, shared = false, hit = null,
     recallDC: user?.isGM && !actor.hasPlayerOwner ? actor.identificationDCs?.standard?.dc ?? null : null,
     intel,
     recall: recall && v.player,
+    recallBlocked,
     treat, firstAid, recover, adjust, target, aimed, select, ping, tools,
   };
 }
@@ -104,13 +105,13 @@ function intelLine(facts) {
 }
 
 function buttons(v, tr) {
-  const text = (id, icon, key, on = false, main = false) => `<button type="button" class="${on ? "docker-on" : ""}${main ? "docker-tc-main" : ""}" data-card="${id}"><i class="fa-solid fa-${icon}"></i>${esc(tr(key))}</button>`;
+  const text = (id, icon, key, on = false, main = false, off = "") => `<button type="button" class="${on ? "docker-on" : ""}${main ? "docker-tc-main" : ""}" data-card="${id}"${off ? ` disabled title="${esc(off)}"` : ""}><i class="fa-solid fa-${icon}"></i>${esc(tr(key))}</button>`;
   const icon = (id, name, key, on = false) => `<button type="button" class="docker-tc-icon${on ? " docker-on" : ""}" data-card="${id}" title="${esc(tr(key))}" aria-label="${esc(tr(key))}"><i class="fa-solid fa-${name}"></i></button>`;
   const x = v.tools;
   const aid = [v.firstAid ? text("firstAid", "kit-medical", "FirstAid", false, true) : "", v.recover ? text("recover", "heart-pulse", "Recover", false, true) : ""].join("");
   const row = [
     v.target ? (aid ? icon : text)("target", "crosshairs", v.aimed ? "Targeted" : "Aim", v.aimed) : "",
-    v.recall ? text("recall", "brain", "Recall") : "",
+    v.recall ? text("recall", "brain", "Recall", false, false, v.recallBlocked) : "",
     v.treat ? text("treat", "kit-medical", "Treat") : "",
     v.select ? icon("select", "arrow-pointer", "Select") : "",
     v.ping ? icon("ping", "signal-stream", "Ping") : "",
@@ -221,12 +222,14 @@ class CreatureCard {
     const gm = user.isGM && setting("encounterInfoEnabled") && setting("encounterInfoShow");
     const hp = actor.system?.attributes?.hp;
     const dying = Boolean(actor.hasCondition?.("dying"));
+    const offer = canAct && here && own ? combaterRecallOffer(own, token) : null;
     const view = cardView(token, {
       user, from,
       shared: setting("rollNeededShared"),
       hit: here ? hitOn(from, token, { user }) : null,
       cover: here ? coverFrom(from, token) : null,
       recall: canAct && here,
+      recallBlocked: offer?.blocked ? offer.hint : "",
       firstAid: canAct && here && ally && dying && Boolean(own?.skills?.medicine),
       recover: dying && actor.isOwner && typeof actor.rollRecovery === "function",
       number: combatant ? namesakeNumbers(game.combat, user, { tokenNames: tokensSetNames() }).get(combatant.id) ?? null : null,

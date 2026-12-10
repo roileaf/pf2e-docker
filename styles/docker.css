@@ -229,6 +229,11 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rail-row .docker-art { width: 22px; height: 22px; border-radius: 5px; font-size: 12px; }
 .docker-rail-row .docker-hb-name { grid-column: 2; -webkit-line-clamp: 1; font-weight: 400; }
 .docker-wrap .docker-rail-row.docker-active { border-color: var(--docker-good); }
+/* every way to roll initiative has the same die: the bonus gets its room */
+.docker-wrap .docker-rail-init .docker-rail-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+.docker-rail-init .docker-art { display: none; }
+.docker-rail-init .docker-rail-row .docker-hb-name { grid-column: 1; }
+.docker-rail-init .docker-rail-row kbd { grid-column: 3; }
 .docker-rail-on { color: var(--docker-good); }
 .docker-foldend .docker-hb kbd { position: static; }
 .docker-foldend .docker-hb { grid-template-columns: auto 24px auto auto; gap: 6px; padding: 3px 8px 3px 6px; max-width: 260px; }
@@ -341,6 +346,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-map-tag { font-weight: 700; color: var(--docker-warn); }
 .docker-prof { display: inline-block; min-width: 18px; margin-right: 7px !important; padding: 0 4px; border-radius: 3px; font-size: 12px; font-style: normal; font-weight: 700; line-height: 16px; text-align: center; }
 .docker-wrap .docker-skills-more { column-span: all; width: 100%; margin-bottom: 5px; padding: 3px 8px; text-align: left; border: 1px dashed var(--docker-line); border-radius: 6px; color: var(--docker-muted); }
+.docker-wrap .docker-group + .docker-skills-more { margin: 6px 0 4px; }
 .docker-wrap .docker-skills-more:hover { color: var(--docker-fg); border-color: var(--docker-line-hi); }
 
 /* what works from here (PF2e Combater) and what is in range */
@@ -431,7 +437,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-overlay[hidden] { display: none; }
 .docker-overlay > * { pointer-events: auto; }
 .docker-tone-text-good { color: var(--docker-good); } .docker-tone-text-warn { color: var(--docker-warn); } .docker-tone-text-bad { color: var(--docker-bad); }
-.docker-band-unharmed { color: var(--docker-good); } .docker-band-scratched, .docker-band-hurt { color: var(--docker-warn); } .docker-band-bloodied, .docker-band-nearDeath, .docker-band-down { color: var(--docker-bad); }
+.docker-band-unharmed, .docker-band-scratched { color: var(--docker-good); } .docker-band-hurt { color: var(--docker-warn); } .docker-band-bloodied, .docker-band-nearDeath, .docker-band-down { color: var(--docker-bad); }
 .docker-ribbon button, .docker-pc button, .docker-target button, .docker-clock button { width: auto; height: auto; min-height: 0; margin: 0; padding: 3px 8px; font: inherit; font-size: 12px; line-height: 1.3; color: var(--docker-pale); background: none; border: 1px solid var(--docker-line); border-radius: 6px; box-shadow: none; text-shadow: none; white-space: nowrap; cursor: pointer; }
 .docker-ribbon button:hover, .docker-pc button:hover, .docker-target button:hover, .docker-clock button:hover { color: var(--docker-fg); background: var(--docker-panel-2); border-color: var(--docker-line-hi); }
 .docker-ribbon button:focus-visible, .docker-pc button:focus-visible, .docker-target button:focus-visible, .docker-clock button:focus-visible { outline: 2px solid var(--docker-arcane); outline-offset: 1px; }
@@ -458,11 +464,16 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb-name em { flex: none; font-style: normal; color: var(--docker-pale); }
 .docker-rb-name { font-size: 13px; font-weight: 600; }
 .docker-rb-opposition .docker-rb-name { color: #f5b3aa; }
+.docker-rb-own .docker-rb-name { color: var(--docker-brass); }
 .docker-rb-note { min-height: 15px; font-size: 12px; }
 .docker-rb-note:not([class*="docker-tone"], [class*="docker-band"]) { color: var(--docker-muted); }
 .docker-rb-note .docker-temp { font-size: 12px; }
 .docker-rb-conds { position: absolute; top: 3px; left: 3px; display: grid; gap: 1px; }
+/* PF2e Combater's intel button has the corner */
+.docker-rb:has(.pf2e-combater-combatant-intel, .pf2e-combater-combatant-intel-gm) .docker-rb-conds { top: 21px; }
+.docker-rb:has(.pf2e-combater-combatant-intel, .pf2e-combater-combatant-intel-gm) .docker-rb-conds:has(> :nth-child(3)) { grid-template-columns: auto auto; }
 .docker-rb-conds img { width: 14px; height: 14px; border: 0; border-radius: 3px; background: var(--docker-ink); }
+.docker-rb:has(.pf2e-combater-combatant-intel, .pf2e-combater-combatant-intel-gm) .docker-rb-conds img { width: 12px; height: 12px; }
 .docker-rb-conds b { font-size: 12px; line-height: 14px; color: var(--docker-warn); }
 .docker-rb-aim { position: absolute; top: 28px; right: 10px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--docker-fg); color: var(--docker-ink); font-size: 12px; }
 .docker-rb-hidden { opacity: 0.55; }
@@ -473,9 +484,13 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-ribbon button.docker-rb-roll { position: absolute; top: 26px; left: calc(50% + 6px); width: 22px; height: 22px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: var(--docker-brass-lo); border-color: var(--docker-brass); color: var(--docker-brass); }
 .docker-ribbon button.docker-rb-roll:hover { background: var(--docker-brass); color: var(--docker-ink); }
 .docker-rb-wrap { flex: none; display: grid; place-items: center; margin: 4px 4px 4px 6px; padding: 0 2px 0 8px; border-left: 2px dashed var(--docker-line-hi); font-size: 12px; color: var(--docker-muted); white-space: nowrap; }
-.docker-rb-many .docker-rb { width: 56px; padding: 4px 1px; }
+.docker-rb-many .docker-rb { width: 60px; padding: 4px 0; }
+.docker-rb-many .docker-rb-round b, .docker-rb-many .docker-rb-wrap { width: min-content; white-space: normal; text-align: center; }
+.docker-rb-many .docker-rb-round { padding: 0 4px 0 2px; }
+.docker-rb-many .docker-rb-wrap { box-sizing: content-box; margin-left: 3px; padding: 0 0 0 5px; }
 .docker-rb-many .docker-face { width: 32px; height: 32px; }
 .docker-rb-many .docker-rb-name { font-size: 12px; }
+.docker-rb-many .docker-rb-unnamed { width: 72px; }
 .docker-rb-many .docker-rb-conds { left: 1px; }
 .docker-rb-many .docker-rb-conds img { width: 11px; height: 11px; }
 .docker-rb-many .docker-rb-conds b { font-size: 11px; line-height: 11px; }
@@ -503,6 +518,9 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 /* they show the reaction themselves */
 .docker-rb:has(.combater-tracker-reaction, .combater-tracker-reactions, .pf2e-guarder-reactions) .docker-rb-re { display: none; }
 .docker-ribbon .docker-rb .pf2e-combater-combatant-intel, .docker-ribbon .docker-rb .pf2e-combater-combatant-intel-gm, .docker-rb > .pf2e-visioner-stealth-initiative-marker { position: absolute; top: 3px; left: 4px; z-index: 4; width: 18px; height: 18px; display: grid; place-items: center; margin: 0; padding: 0; font-size: 10px; color: var(--docker-pale); background: var(--docker-ink); border: 1px solid var(--docker-line); border-radius: 50%; }
+.docker-ribbon.docker-rb-many .docker-rb :is(.pf2e-combater-combatant-intel, .pf2e-combater-combatant-intel-gm) { top: 0; left: 0; width: 15px; height: 15px; font-size: 9px; }
+.docker-rb-many .docker-rb:has(.pf2e-combater-combatant-intel, .pf2e-combater-combatant-intel-gm) .docker-rb-conds { top: 15px; }
+.docker-rb-many .docker-rb:has(.pf2e-combater-combatant-intel, .pf2e-combater-combatant-intel-gm) .docker-rb-conds img { width: 11px; height: 11px; }
 .docker-rb > .pf2e-visioner-stealth-initiative-marker { top: 24px; color: #c9a6ff; border-color: #6b4fa3; }
 
 /* party frames */
@@ -570,6 +588,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-tc-acts button.docker-tc-icon > i { margin: 0; }
 .docker-target .docker-tc-acts button.docker-tc-main { flex: 1; color: var(--docker-fg); background: var(--docker-panel-2); border-color: var(--docker-line-hi); }
 .docker-target button.docker-on { color: var(--docker-fg); background: var(--docker-panel-2); border-color: var(--docker-line-hi); }
+.docker-target button:disabled { opacity: 0.5; cursor: default; }
 .docker-tc-tools { display: flex; gap: 4px; }
 .docker-tc-adjust { display: flex; gap: 4px; }
 .docker-tc-adjust input { flex: 1; width: 0; }

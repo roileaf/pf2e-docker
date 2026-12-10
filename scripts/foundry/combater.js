@@ -133,7 +133,25 @@ export const undoCombaterClear = (combatant) => turnApi()?.undoClear?.(combatant
 
 /** Delay and Ready: { delay: { enabled, label, hint }, ready: {…} }, or null off this creature's turn. */
 export const combaterControls = (combatant) => (combatant ? ask("turnMenu", "controls", combatant.id) : null);
+/** Whether the menu beside End turn is where this user delays and readies. It only opens on the creature's own turn. */
+export const hasTurnMenu = (moment, controls) => setting("turnMenuEnabled") && setting("turnMenuShow") && Boolean(turnApi()?.controls) && (moment !== "turn" || Boolean(controls));
 export const runCombaterControl = (combatant, action, event) => turnApi()?.control?.(combatant.id, action, event);
+
+/**
+ * Combater's Recall Knowledge: its question, one secret roll against every skill, and the GM's ruling, which fills in
+ * what the party knows. { blocked, attempts, hint } for this creature, or null when it isn't offered.
+ */
+export const combaterRecallOffer = (actor, token) => ask("targetIntel", "recallOffer", actor?.uuid, token?.document?.uuid);
+/** Runs it. True once it was rolled, false when the question was closed. */
+export async function recallWithCombater(actor, token) {
+  try {
+    return Boolean(await turnApi()?.recall?.(actor.uuid, token.document.uuid));
+  } catch (error) {
+    console.warn("pf2e-docker | Combater recall failed", error);
+    ui.notifications.warn(error?.message ?? String(error));
+    return false;
+  }
+}
 
 /** What this user has learned about a token's creature: { facts: [{ id, label, values }], note }, or null. */
 export const combaterIntel = (token) => ask("targetIntel", "intel", token);
