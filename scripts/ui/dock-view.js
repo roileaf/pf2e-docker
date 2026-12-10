@@ -6,7 +6,7 @@
 import { isNextStep, railOf, slotFace, spellFace } from "../domain/bar.js";
 import { signed } from "../foundry/actor-data.js";
 
-export const TABS = Object.freeze(["strikes", "spells", "skills", "actions", "inventory", "exploration"]);
+export const TABS = Object.freeze(["strikes", "spells", "skills", "actions", "inventory", "exploration", "macros"]);
 const RING = 2 * Math.PI * 54; // a full ring on a 54px radius
 
 export function esc(value) {
@@ -163,28 +163,45 @@ export function statusRow(data, ui, t) {
 
 /* ---------- the creature ---------- */
 
-function infoTip(data, t) {
+const SAVES = ["fortitude", "reflex", "will"];
+
+/** The card behind the info icon (Foundry shows it as a tooltip): what helps in a fight first, languages last. */
+export function infoCard(data, t) {
   const x = data.extras;
   if (!x) return "";
-  const line = (title, values) => (values?.length ? `<b>${esc(title)}</b><br>${values.map(esc).join("<br>")}` : "");
-  const iwr = x.iwr ?? [];
+  const row = (cells) => (cells.length ? `<div class="docker-info-row">${cells.join("")}</div>` : "");
+  const cell = (label, value, cls = "") => `<span${cls ? ` class="${cls}"` : ""}>${esc(label)} <b>${esc(value)}</b></span>`;
+  const line = (cls, label, values) => (values?.length ? `<div class="${cls}">${esc(label)} <b>${values.map(esc).join(", ")}</b></div>` : "");
+  const iwr = (kind, key) => line(`docker-iwr-${kind}`, t(key), (x.iwr ?? []).filter((e) => e.kind === kind).map((e) => e.label));
+  const defenses = x.defenses ?? [];
+  const saves = defenses.filter((d) => SAVES.includes(d.slug));
+  // Which save to aim at: a question about monsters, not about your own character.
+  const low = data.isNpc && saves.some((d) => d.dc !== saves[0].dc) ? Math.min(...saves.map((d) => d.dc)) : null;
+  const short = (d) => (d.slug === "perception" ? t("PerceptionShort") : data.saves?.find((s) => s.slug === d.slug)?.short ?? d.label);
+  const dcs = row(saves.map((d) => cell(short(d), d.dc, d.dc === low ? "docker-info-low" : ""))) + row(defenses.filter((d) => !saves.includes(d)).map((d) => cell(short(d), d.dc)));
+  const own = row([
+    x.classDC ? cell(t("ClassDC"), x.classDC) : "",
+    x.spellDC ? cell(t("SpellDC"), x.spellDC) : "",
+    x.spellDC && Number.isFinite(x.spellAttack) ? cell(t("SpellAttack"), signed(x.spellAttack)) : "",
+  ].filter(Boolean));
   return [
-    line(data.levelLabel, [x.classDC ? `${t("ClassDC")} ${x.classDC}` : "", x.spellDC ? `${t("SpellDC")} ${x.spellDC}${Number.isFinite(x.spellAttack) ? `, ${signed(x.spellAttack)}` : ""}` : ""].filter(Boolean)),
-    line(t("DefenseDCs"), x.defenses?.map((d) => `${d.label} DC ${d.dc}`)),
-    ...["immunity", "weakness", "resistance"].map((kind) => line(t(`Iwr.${kind}`), iwr.filter((e) => e.kind === kind).map((e) => e.label))),
-    line(t("Senses"), x.senses), line(t("Languages"), x.languages),
-  ].filter(Boolean).join("<br>");
+    `<header><b>${esc(String(data.levelLabel ?? "").replace(/-(?=\d)/, "−"))}</b>${x.senses?.length ? ` <span>${x.senses.map(esc).join(", ")}</span>` : ""}</header>`,
+    iwr("weakness", "WeakTo"), iwr("resistance", "Resists"), iwr("immunity", "ImmuneTo"),
+    dcs && `<section><small>${esc(t(data.isNpc ? "DCsAgainst" : "DCsAgainstYou"))}</small>${dcs}</section>`,
+    own && `<section>${own}</section>`,
+    line("docker-info-last", t("Languages"), x.languages),
+  ].join("");
 }
 
 /** Rest, daily preparations, the sheet's toggles, and everything worth looking up behind one icon. */
 function tools(data, t) {
   const button = (action, icon, label, hint) => `<button type="button" class="docker-tool" data-action="${action}" data-tooltip="${esc(t(hint))}" aria-label="${esc(t(label))}"><i class="fa-solid fa-${icon}"></i></button>`;
   const life = data.life;
-  const tip = infoTip(data, t);
+  const info = infoCard(data, t);
   const html = [
     life && !(life.dying > 0) && (data.moment ?? "explore") === "explore" ? button("restNight", "bed", "Rest", "RestHint") + (life.dailies ? button("dailies", "sun", "Dailies", "DailiesHint") : "") : "",
     togglesButton(data.toggles, t),
-    tip ? `<button type="button" class="docker-tool" data-action="openSheet" data-tooltip="${esc(tip)}" aria-label="${esc(t("OpenSheet"))}"><i class="fa-solid fa-circle-info"></i></button>` : "",
+    info ? `<button type="button" class="docker-tool" data-action="openSheet" data-tooltip="${esc(info)}" data-tooltip-class="docker-info" aria-label="${esc(t("OpenSheet"))}"><i class="fa-solid fa-circle-info"></i></button>` : "",
   ].join("");
   return html && `<div class="docker-tools">${html}</div>`;
 }
@@ -475,13 +492,24 @@ function inventory(data, t) {
   })).join("")}</div>`;
 }
 
-const PANES = { strikes, actions, spells, skills, exploration, inventory };
+/** This user's macro bar (ui/macros.js), all pages, and the switch for Foundry's own. */
+function macros(data, t) {
+  const { pages, barShown } = data.macros;
+  const tile = (m) => `<button type="button" class="docker-card docker-macro" draggable="true" data-action="macro" data-uuid="${esc(m.uuid)}" data-slot="${m.slot}" title="${esc(`${m.name}\n${t("Macros.Hint")}`)}"><img src="${esc(m.img)}" alt=""><span class="docker-card-name"><b>${esc(m.name)}</b></span></button>`;
+  const add = `<button type="button" class="docker-card docker-macro docker-macro-new" data-action="newMacro" title="${esc(t("Macros.NewHint"))}"><i class="fa-solid fa-plus"></i><span class="docker-card-name">${esc(t("Macros.New"))}</span></button>`;
+  const last = pages.length - 1;
+  const groups = (pages.length ? pages : [{ page: 1, macros: [] }]).map((p, i) => `<div class="docker-group">${pages.length > 1 ? `<h4>${esc(t("Macros.Page").replace("{n}", p.page))}</h4>` : ""}<div class="docker-grid docker-macros">${p.macros.map(tile).join("")}${i >= last ? add : ""}</div></div>`);
+  return `${groups.join("")}<button type="button" class="docker-macro-bar" data-action="macroBar"><i class="fa-solid fa-${barShown ? "eye-slash" : "eye"}"></i> ${esc(t(barShown ? "Macros.HideBar" : "Macros.ShowBar"))}</button>`;
+}
+
+const PANES = { strikes, actions, spells, skills, exploration, inventory, macros };
+const tabsOf = (data) => TABS.filter((key) => key !== "macros" || data.macros);
 
 /* ---------- the whole dock ---------- */
 
 function foot(data, tab, empty, t) {
   const name = (key) => esc(t(data.isNpc && key === "actions" ? "Tabs.abilities" : `Tabs.${key}`));
-  const tabs = TABS.map((key) => (empty.has(key)
+  const tabs = tabsOf(data).map((key) => (empty.has(key)
     ? `<button type="button" class="docker-tab-empty" disabled title="${esc(t(`Empty.${key[0].toUpperCase()}${key.slice(1)}`))}">${name(key)}</button>`
     : `<button type="button" class="${key === tab ? "docker-on" : ""}" data-action="dockTab" data-tab="${key}" aria-expanded="${key === tab}">${name(key)}</button>`)).join("");
   return `<nav class="docker-tabs">${tabs}
@@ -498,7 +526,7 @@ function foot(data, tab, empty, t) {
 export function dockHtml(data, ui, t = (key) => key) {
   // A drawer with nothing in it (no spellcasting) is struck out and can't be opened.
   const empty = new Set([...(data.spells?.length ? [] : ["spells"]), ...(data.exploration?.length ? [] : ["exploration"])]);
-  const tab = !ui.tab ? null : TABS.includes(ui.tab) && !empty.has(ui.tab) ? ui.tab : "strikes";
+  const tab = !ui.tab ? null : tabsOf(data).includes(ui.tab) && !empty.has(ui.tab) ? ui.tab : "strikes";
   const classes = [ui.folded ? "docker-folded" : "", data.isNpc ? "docker-npc" : "", data.hotbar ? "" : "docker-no-bar"].filter(Boolean).join(" ");
   const body = ui.folded ? "" : `
     ${tab ? `<div class="docker-drawer"><div class="docker-resize" title="${esc(t("ResizeHint"))}"></div><div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : ""}

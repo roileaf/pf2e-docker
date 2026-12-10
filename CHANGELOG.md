@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Dock: a Macros tab with your macro bar, all its pages. Click to run, right-click to edit or remove, drag to reorder or onto a dock slot, drop one from the sidebar to add it. A button there hides or shows Foundry's own macro bar. Client setting.
+- Initiative ribbon: the round is written out ("Round 4" instead of "R4"); the setting that shortened it is gone.
+- Dock: the info icon opens a short card instead of a long list. Weaknesses, resistances and immunities come first, then the DCs others roll against in two rows, with a monster's lowest save marked. Class DC shows for characters only.
 - The dock comes before PF2e Combater's window: it always keeps its actions, plan and End turn, and the window Combater opens by itself each turn is put away while the dock is on screen. One you open yourself stays. Client setting.
 - Clock: one line during an encounter. Outside one it shows the daylight (your world clock's dawn and dusk) and when a hurt party member can have their wounds treated again, and the GM gets +10 min, +1 hour and +8 h (right-click goes back). Client settings.
 - Hover card: now a small tag above the token with its distance, health and one thing that helps (a condition, or the roll that hits it). Clicking a creature on the map, in the initiative ribbon or in the party frames opens its card: distance, off-guard, cover (with PF2e Visioner), the roll that hits, defenses with "?" for what you haven't learned, what Recall Knowledge taught you, and buttons to target it, Recall Knowledge, Treat Wounds, ping, and for the GM damage, healing, hide, defeated and show name. World and client settings.

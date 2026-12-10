@@ -97,7 +97,7 @@ function entryNote(e, started, tr) {
 
 const MANY = 9;
 
-export function ribbonHtml(view, tr = (key) => key, { compact = false, docked = null, endTurnElsewhere = false } = {}) {
+export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElsewhere = false } = {}) {
   if (!view) return "";
   const card = (e) => {
     const cls = [e.current && "docker-rb-current", e.hidden && "docker-rb-hidden", e.defeated && "docker-rb-defeated", docked && e.id === docked && "docker-rb-docked", `docker-rb-${e.alliance}`].filter(Boolean).join(" ");
@@ -129,7 +129,7 @@ export function ribbonHtml(view, tr = (key) => key, { compact = false, docked = 
     controls = `<button type="button" class="docker-rb-begin" data-action="nextTurn">${esc(tr("EndTurn"))}</button>`;
   }
   const round = view.started
-    ? `<div class="docker-rb-round" title="${esc(`${tr("Round")} ${view.round}`)}"><b>${compact ? `${esc(tr("RoundLetter"))}${view.round}` : `${esc(tr("Round"))} ${view.round}`}</b>${ratingChip(view.rating, tr)}</div>`
+    ? `<div class="docker-rb-round"><b>${esc(tr("Round"))} ${view.round}</b>${ratingChip(view.rating, tr)}</div>`
     : `<div class="docker-rb-round docker-rb-prep"><b>${esc(tr("Initiative"))}</b>${ratingChip(view.rating, tr)}</div>`;
   return `<div class="docker-ribbon${view.entries.length > MANY ? " docker-rb-many" : ""}">${round}<ol>${view.entries.map(card).join("")}</ol>${controls ? `<div class="docker-rb-controls">${controls}</div>` : ""}</div>`;
 }
@@ -186,7 +186,7 @@ export class Ribbon extends Overlay {
     const tools = Boolean(game.user?.isGM) && setting("encounterInfoEnabled") && setting("encounterInfoShow");
     const rating = tools ? encounterRating(game.combat) : null;
     if (rating) rating.size = game.combat.combatants.contents.filter((c) => c.actor?.type === "character" && c.actor.hasPlayerOwner).length;
-    return ribbonHtml(ribbonView(game.combat, game.user, { rating, tools, tokenNames: tokensSetNames(), reactionOf: (c) => (isTracking(c.actor) ? Boolean(readRecord(c.actor)?.reactionUsed) : null) }), t, { compact: setting("ribbonCompact"), ...this.#shownElsewhere() });
+    return ribbonHtml(ribbonView(game.combat, game.user, { rating, tools, tokenNames: tokensSetNames(), reactionOf: (c) => (isTracking(c.actor) ? Boolean(readRecord(c.actor)?.reactionUsed) : null) }), t, this.#shownElsewhere());
   }
 
   /** A long list keeps its place while it redraws, and goes back to the start on the next turn. */

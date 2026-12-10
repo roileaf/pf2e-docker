@@ -19,7 +19,7 @@ Hooks.once("init", () => {
   registerSettings((key) => {
     if (key === "combaterEnabled" || key === "hideDuplicates" || key === "dockShow" || key === "actionTracker") overlays.ribbon?.scheduleRefresh();
     if (key === "hideDuplicates" || key === "dockShow") overlays.party?.scheduleRefresh();
-    const overlay = { ribbonShow: "ribbon", partyShow: "party", clockShow: "clock", clockPassTime: "clock", clockTreat: "clock", diceShow: "dice", partyChecksEnabled: "party", partyChecksShow: "party", encounterInfoEnabled: "ribbon", encounterInfoShow: "ribbon", partyCompact: "party", partyHideInCombat: "party", ribbonCompact: "ribbon" }[key];
+    const overlay = { ribbonShow: "ribbon", partyShow: "party", clockShow: "clock", clockPassTime: "clock", clockTreat: "clock", diceShow: "dice", partyChecksEnabled: "party", partyChecksShow: "party", encounterInfoEnabled: "ribbon", encounterInfoShow: "ribbon", partyCompact: "party", partyHideInCombat: "party" }[key];
     if (overlay) {
       overlays[overlay]?.scheduleRefresh();
       return;

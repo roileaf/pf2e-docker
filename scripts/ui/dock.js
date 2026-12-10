@@ -15,7 +15,8 @@ import {
 import { attachPlace, createFold, readFolded, saveFolded } from "./dock-place.js";
 import { dockHtml } from "./dock-view.js";
 import { attachDetails } from "./details.js";
-import { DRAGGABLE, attachHotbar, canUndoBar, slotKeysShown, slotsShown, undoBar } from "./hotbar.js";
+import { attachMacros, macroPages, newMacro } from "./macros.js";
+import { DRAGGABLE, attachHotbar, canUndoBar, runSlot, slotKeysShown, slotsShown, undoBar } from "./hotbar.js";
 import { openDurationInput, openMenu } from "./menu.js";
 import { attachPlanAdd } from "./plan-add.js";
 import { openSearch } from "./search.js";
@@ -60,6 +61,9 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       // Not "tab": ApplicationV2 reserves that action name for its own tab groups.
       dockTab: Dock.#tab,
       collapse: Dock.#collapse,
+      macro: (event, target) => runSlot(Dock.instance, { macro: target.dataset.uuid }, event),
+      newMacro: () => newMacro(),
+      macroBar: () => game.settings.set(MODULE_ID, "dockHideHotbar", !setting("dockHideHotbar")),
       togglesMenu: function (_event, target) {
         this.togglesMenu(target);
       },
@@ -231,6 +235,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     data.initiative = data.moment === "init" ? initiativeChoices(actor) : null;
     data.iconsOnly = setting("dockIconsOnly");
     data.slotKeys = slotKeysShown();
+    data.macros = setting("dockMacros") ? { pages: macroPages(game.user), barShown: !setting("dockHideHotbar") } : null;
     data.barUndo = Boolean(data.hotbar) && canUndoBar(actor);
     this.watched = new Set([...data.heads.map((h) => h.uuid), ...[...(game.user?.targets ?? [])].map((token) => token.actor?.uuid)]);
     const combatant = combatantFor(this.actor);
@@ -326,6 +331,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     this.place = attachPlace(this.element);
     this.hideDetails = attachDetails(this.element, () => this.actor);
     attachHotbar(this);
+    attachMacros(this);
     this.element.addEventListener("change", (event) => {
       if (event.target.matches?.(".docker-shield-hp")) void setShieldHp(this.actor, event.target.value);
       else if (event.target.matches?.(".docker-toggle-sub")) {

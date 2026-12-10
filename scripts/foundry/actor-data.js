@@ -66,7 +66,7 @@ export function toggleList(actor) {
 }
 
 // The best spellcasting entry's DC and attack, class DC, and immunities/weaknesses/resistances.
-function heroExtras(actor) {
+export function heroExtras(actor) {
   const entries = values(actor.spellcasting?.regular ?? actor.spellcasting).filter((e) => e?.statistic);
   const best = entries.reduce((top, e) => (num(e.statistic.dc?.value) > num(top?.statistic.dc?.value, -99) ? e : top), null);
   const attrs = actor.system?.attributes ?? {};
@@ -76,7 +76,8 @@ function heroExtras(actor) {
     ...values(attrs.resistances).map((x) => ({ kind: "resistance", label: x.label ?? `${x.type} ${x.value}` })),
   ].filter((x) => x.label);
   return {
-    classDC: num(actor.classDC?.dc?.value ?? attrs.classDC?.value, 0) || null,
+    // The system gives NPCs one too, but nothing uses it.
+    classDC: actor.type === "character" ? num(actor.classDC?.dc?.value ?? attrs.classDC?.value, 0) || null : null,
     spellDC: best ? num(best.statistic.dc?.value) : null,
     spellAttack: best ? num(best.statistic.check?.mod ?? best.statistic.mod) : null,
     iwr,

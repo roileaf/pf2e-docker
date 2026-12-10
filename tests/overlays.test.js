@@ -36,6 +36,7 @@ test("ribbon hides hidden combatants and health numbers from players", () => {
   const view = ribbonView(combat, { isGM: false });
   assert.equal(view.entries.length, 2);
   const html = ribbonHtml(view, tr);
+  assert.match(html, new RegExp(`docker-rb-round"><b>Round ${view.round}</b>`), "the round in full, not R4");
   assert.match(html, /docker-rb-current[^"]*" data-combatant="a" data-combatant-id="a" title="Kael/);
   assert.match(html, /data-combatant="b" data-combatant-id="b" title="Unknown/);
   assert.match(html, /Band\.bloodied/);

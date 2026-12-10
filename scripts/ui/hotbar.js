@@ -177,7 +177,7 @@ export async function runSlot(dock, slot, event, anchor = null) {
   if (slot.macro) {
     const macro = await fromUuid(slot.macro);
     if (!macro) return false;
-    await macro.execute({ actor: dock.actor, token: dock.actor?.getActiveTokens?.()[0] ?? null });
+    await macro.execute({ actor: dock.actor, token: dock.actor?.getActiveTokens?.()[0] ?? null }, { promptApproval: true });
     return true;
   }
   const dataset = resolveSlot(dock.actor, slot);

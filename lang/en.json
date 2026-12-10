@@ -15,7 +15,7 @@
       },
       "dockHideHotbar": {
         "Name": "Hide Foundry's macro bar while the dock is open",
-        "Hint": "Gives the dock the macro bar's place at the bottom of the screen. Turn this off to keep the macro bar visible under the dock."
+        "Hint": "Gives the dock the macro bar's place at the bottom of the screen. Your macros are in the dock's Macros tab. Turn this off to keep the macro bar visible under the dock."
       },
       "actionTracker": {
         "Name": "Action tracker",
@@ -205,6 +205,10 @@
         "Name": "Initiative ribbon: show GM encounter tools",
         "Hint": "Show them on this computer."
       },
+      "dockMacros": {
+        "Name": "Dock: Macros tab",
+        "Hint": "Your macro bar, all its pages, as a tab of the dock, so Foundry's own macro bar can stay hidden."
+      },
       "dockHotbarYield": {
         "Name": "Dock: leave the number keys to Foundry's macro bar",
         "Hint": "While Foundry's macro bar is visible, keys 1–0 run its macros and the dock's slots work by clicking. Turn this off to use the keys for the dock's slots."
@@ -216,10 +220,6 @@
       "partyHideInCombat": {
         "Name": "Party frames: hide during encounters",
         "Hint": "The initiative ribbon already shows the party while an encounter runs. The GM keeps the group check buttons."
-      },
-      "ribbonCompact": {
-        "Name": "Initiative ribbon: compact round",
-        "Hint": "The round as “R2” instead of “Round 2”."
       }
     },
     "Warn": {
@@ -418,7 +418,18 @@
         "exploration": "Exploration",
         "spells": "Spells",
         "skills": "Skills",
-        "inventory": "Inventory"
+        "inventory": "Inventory",
+        "macros": "Macros"
+      },
+      "Macros": {
+        "Hint": "Click to run, right-click to edit or remove. Drag to reorder, or onto one of the dock's slots.",
+        "New": "New macro",
+        "NewHint": "Click to write a new macro, or drop one here from the Macros sidebar",
+        "Page": "Page {n}",
+        "Edit": "Edit",
+        "Remove": "Remove from the bar",
+        "HideBar": "Hide Foundry's macro bar",
+        "ShowBar": "Show Foundry's macro bar"
       },
       "Empty": {
         "Strikes": "No strikes.",
@@ -445,13 +456,9 @@
       },
       "ClassDC": "Class DC",
       "ClassDCShort": "Class",
-      "SpellDC": "Spell DC and spell attack",
+      "SpellDC": "Spell DC",
+      "SpellAttack": "Spell attack",
       "SpellShort": "Spell",
-      "Iwr": {
-        "immunity": "Immunity",
-        "weakness": "Weakness",
-        "resistance": "Resistance"
-      },
       "ShowUntrained": "Skills it doesn't have",
       "HideUntrained": "Hide skills it doesn't have",
       "Toggles": "Toggles",
@@ -493,7 +500,8 @@
       "RestHint": "Rest for the Night: regain HP and spells, reduce conditions (asks first)",
       "Dailies": "Daily prep",
       "DailiesHint": "Daily Preparations (PF2e Dailies)",
-      "DefenseDCs": "Defense DCs",
+      "DCsAgainst": "DCs against it",
+      "DCsAgainstYou": "DCs others roll against",
       "Senses": "Senses",
       "Languages": "Languages",
       "LifeHint": "Click: +1 · Right-click: −1"
@@ -551,7 +559,6 @@
       "ClearMovement": "Clear movement histories",
       "More": "Encounter",
       "Initiative": "Initiative",
-      "RoundLetter": "R",
       "RoundStart": "Round {n}",
       "NowTurn": "Now",
       "NextUp": "Next",
