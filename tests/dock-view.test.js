@@ -293,7 +293,7 @@ test("the side panel leaves no empty column, and its toggle shows how many react
 test("the tabs are icons that carry their names for when they are pointed at; Find, fold and End turn sit at the strip's end", () => {
   const html = dockHtml({ ...data(), endTurn: true, barUndo: true, hotbar: Array(10).fill(null) }, { tab: "skills" });
   const strip = html.match(/<nav class="docker-tabs">[\s\S]*?<\/nav>/)[0];
-  assert.match(strip, new RegExp(`data-tab="strikes" aria-expanded="false" aria-label="Tabs.strikes"><i class="fa-solid fa-${TAB_ICONS.strikes}"[^>]*></i><span class="docker-tab-label">Tabs.strikes</span></button>`));
+  assert.match(strip, new RegExp(`data-tab="strikes" aria-expanded="false" aria-label="Tabs.strikes"><i class="fa-solid fa-${TAB_ICONS.strikes}"[^>]*></i><span class="docker-peek">Tabs.strikes</span></button>`));
   assert.doesNotMatch(strip.match(/<button[^>]*data-tab="strikes"[^>]*>/)[0], /title=/, "the label says it; a tooltip would say it twice");
   assert.match(strip, /data-tab="skills" aria-expanded="true"[^>]*><i class="fa-solid fa-dice-d20"/);
   assert.match(strip, /docker-gap[\s\S]*data-action="search"[\s\S]*data-action="undoBar"[\s\S]*data-action="collapse"[\s\S]*data-action="endTurn"/);
@@ -313,14 +313,14 @@ test("the zoom grip sits beside the handle that moves the dock", () => {
   assert.match(dockHtml(data(), { folded: true }), /docker-zoom/, "folded too");
 });
 
-test("defenses and speed are icons with their values; the full name is in the tooltip", () => {
+test("defenses and speed are icons with their values; the full name shows in a tag while pointed at", () => {
   const d = { ...data(), movement: { action: "fly", label: "Fly", value: 40, canChange: false } };
   const defs = dockHtml(d, {}).match(/<div class="docker-defs">[\s\S]*?<\/div>\s*<\/div>/)[0];
-  assert.match(defs, new RegExp(`title="AC" aria-label="AC 25"><i class="fa-solid fa-${STAT_ICONS.ac}"[^>]*><\/i><b>25<\/b>`));
-  assert.match(defs, new RegExp(`data-slug="fortitude" data-label="Fortitude" title="Fortitude" aria-label="Fortitude \\+17"><i class="fa-solid fa-${STAT_ICONS.fortitude}"`));
-  assert.match(defs, new RegExp(`data-label="Perception" title="Perception" aria-label="Perception \\+15"><i class="fa-solid fa-${STAT_ICONS.perception}"`));
-  assert.match(defs, /title="Fly" aria-label="Fly 40"><i class="fa-solid fa-dove"[^>]*><\/i><b>40</);
-  assert.doesNotMatch(defs, /<span>/, "no text headers");
+  assert.match(defs, new RegExp(`aria-label="AC 25"><i class="fa-solid fa-${STAT_ICONS.ac}"[^>]*><\/i><b>25<\/b><span class="docker-peek">AC</span>`));
+  assert.match(defs, new RegExp(`data-slug="fortitude" data-label="Fortitude" aria-label="Fortitude \\+17"><i class="fa-solid fa-${STAT_ICONS.fortitude}"[^>]*><\/i><b>\\+17<\/b><span class="docker-peek">Fortitude</span>`));
+  assert.match(defs, new RegExp(`data-label="Perception" aria-label="Perception \\+15"><i class="fa-solid fa-${STAT_ICONS.perception}"[^>]*><\/i><b>\\+15<\/b><span class="docker-peek">Perception</span>`));
+  assert.match(defs, /aria-label="Fly 40"><i class="fa-solid fa-dove"[^>]*><\/i><b>40<\/b><span class="docker-peek">Fly<\/span>/);
+  assert.doesNotMatch(defs, /title="(AC|Fortitude|Perception|Fly)"/, "the tag, not a second browser tooltip");
 });
 
 test("conditions and effects end the turn row, after the reaction; the hero points stay with the character", () => {

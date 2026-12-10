@@ -269,13 +269,16 @@ function togglesButton(toggles = [], t = (key) => key) {
 /** Speed for the token's movement action; click to switch to another movement the creature has. */
 const statIcon = (key) => `<i class="fa-solid fa-${STAT_ICONS[key] ?? STAT_ICONS.walk}" aria-hidden="true"></i>`;
 
+/** The name an icon stands for, shown in a tag above it while pointed at (tabs and the stat block). */
+const peek = (label) => `<span class="docker-peek">${esc(label)}</span>`;
+
 function speedBox(data, t) {
   const m = data.movement;
-  if (!m) return `<div class="docker-def" title="${esc(t("Speed"))}" aria-label="${esc(`${t("Speed")} ${data.speed}`)}">${statIcon("walk")}<b>${data.speed}</b></div>`;
+  if (!m) return `<div class="docker-def" aria-label="${esc(`${t("Speed")} ${data.speed}`)}">${statIcon("walk")}<b>${data.speed}</b>${peek(t("Speed"))}</div>`;
   const label = m.action === "walk" ? t("Speed") : m.label;
-  if (!m.canChange) return `<div class="docker-def" title="${esc(label)}" aria-label="${esc(`${label} ${m.value}`)}">${statIcon(m.action)}<b>${m.value}</b></div>`;
+  if (!m.canChange) return `<div class="docker-def" aria-label="${esc(`${label} ${m.value}`)}">${statIcon(m.action)}<b>${m.value}</b>${peek(label)}</div>`;
   const list = m.options.map((o) => `${o.label} ${o.value}`).join(" · ");
-  return `<button type="button" class="docker-def docker-speed" data-action="movement" title="${esc(`${label}: ${t("MovementHint")}\n${list}`)}" aria-label="${esc(`${label} ${m.value}`)}">${statIcon(m.action)}<b>${m.value}</b></button>`;
+  return `<button type="button" class="docker-def docker-speed" data-action="movement" title="${esc(`${label}: ${t("MovementHint")}\n${list}`)}" aria-label="${esc(`${label} ${m.value}`)}">${statIcon(m.action)}<b>${m.value}</b>${peek(label)}</button>`;
 }
 
 /** The held shield: hardness, HP against its broken threshold, and Raise / Lower. */
@@ -311,7 +314,7 @@ function weaknessRow(data, t) {
 
 function hero(data, t) {
   const s = data.statScale;
-  const stat = (action, slug, icon, label, value, grade) => `<button type="button" class="docker-def" data-action="${action}" ${slug ? `data-slug="${esc(slug)}"` : ""} data-label="${esc(label)}" title="${esc(label)}" aria-label="${esc(`${label} ${value}`)}">${statIcon(icon)}<b${mark(grade, t)}>${value}</b></button>`;
+  const stat = (action, slug, icon, label, value, grade) => `<button type="button" class="docker-def" data-action="${action}" ${slug ? `data-slug="${esc(slug)}"` : ""} data-label="${esc(label)}" aria-label="${esc(`${label} ${value}`)}">${statIcon(icon)}<b${mark(grade, t)}>${value}</b>${peek(label)}</button>`;
   return `<div class="docker-hero">
     <div class="docker-hero-top">
       ${portrait(data, t)}
@@ -322,7 +325,7 @@ function hero(data, t) {
       ${tools(data, t)}
     </div>
     <div class="docker-defs">
-      <div class="docker-def docker-ac ${data.shieldRaised ? "docker-raised" : ""}" title="${esc(t("AC"))}" aria-label="${esc(`${t("AC")} ${data.ac}`)}">${statIcon("ac")}<b${mark(s?.ac, t)}>${data.ac}</b></div>
+      <div class="docker-def docker-ac ${data.shieldRaised ? "docker-raised" : ""}" aria-label="${esc(`${t("AC")} ${data.ac}`)}">${statIcon("ac")}<b${mark(s?.ac, t)}>${data.ac}</b>${peek(t("AC"))}</div>
       ${data.saves.map((save) => stat("save", save.slug, save.slug, save.label, signed(save.mod), s?.saves?.[save.slug])).join("")}
       ${stat("perception", "", "perception", t("Perception"), signed(data.perception), s?.perception)}
       ${speedBox(data, t)}
@@ -601,7 +604,7 @@ function tabStrip(data, tab, empty, mode, ui, t) {
   const icon = (key) => `<i class="fa-solid fa-${TAB_ICONS[key]}" aria-hidden="true"></i>`;
   const tabs = tabsOf(data).map((key) => (empty.has(key)
     ? `<button type="button" class="docker-tab-empty" disabled title="${esc(`${name(key)} · ${t(`Empty.${key[0].toUpperCase()}${key.slice(1)}`)}`)}" aria-label="${esc(name(key))}">${icon(key)}</button>`
-    : `<button type="button" class="${key === tab ? "docker-on" : ""}" data-action="dockTab" data-tab="${key}" aria-expanded="${key === tab}" aria-label="${esc(name(key))}">${icon(key)}<span class="docker-tab-label">${esc(name(key))}</span></button>`)).join("");
+    : `<button type="button" class="${key === tab ? "docker-on" : ""}" data-action="dockTab" data-tab="${key}" aria-expanded="${key === tab}" aria-label="${esc(name(key))}">${icon(key)}${peek(name(key))}</button>`)).join("");
   const button = (action, cls, iconName, label, hint = label) => `<button type="button" class="docker-strip-btn ${cls}" data-action="${action}" title="${esc(hint)}" aria-label="${esc(label)}"><i class="fa-solid fa-${iconName}"></i></button>`;
   return `<nav class="docker-tabs">${tabs}<span class="docker-gap"></span>${button("search", "docker-search-open", "magnifying-glass", t("Find"), t("SearchHint"))}${data.barUndo ? button("undoBar", "docker-bar-undo", "rotate-left", t("UndoBar")) : ""}${railToggle(mode, Boolean(ui.railOpen), t)}${foldButton(false, t)}${endTurnButton(data, t)}</nav>`;
 }

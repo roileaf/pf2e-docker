@@ -195,8 +195,8 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-wrap .docker-shield-raise:disabled { opacity: 0.45; cursor: default; }
 .docker-shield-raise .docker-cost { font-size: 13px; }
 .docker-state { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.docker-hero-points { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--docker-muted); white-space: nowrap; }
-.docker-hero-pip { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--docker-pale); background: var(--docker-pale); cursor: pointer; }
+.docker-hero-points { display: flex; align-items: center; gap: 3px; font-size: 11px; color: var(--docker-muted); white-space: nowrap; }
+.docker-hero-pip { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--docker-pale); background: var(--docker-pale); cursor: pointer; }
 .docker-hero-pip.docker-empty { background: none; }
 /* in the turn row, at its right end; the value badges hang 3px below their chips, so the strip leaves room */
 .docker-conds { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; min-width: 0; margin-left: auto; padding: 0 3px 3px 0; }
@@ -291,11 +291,11 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rail-toggle b { font-size: 12px; font-variant-numeric: tabular-nums; }
 .docker-wrap .docker-tabs > button:hover { color: var(--docker-fg); background: var(--docker-panel-2); }
 .docker-wrap .docker-tabs > button.docker-on { color: var(--docker-pale); background: var(--docker-panel-2); font-weight: 600; }
-/* a tab is its icon; the one under the pointer shows its name in a tag above it, over the turn row, so no tab ever moves under the pointer */
-.docker-wrap .docker-tabs > button { position: relative; }
-.docker-tab-label { position: absolute; z-index: 3; bottom: calc(100% + 3px); left: 50%; translate: -50% 3px; padding: 1px 7px; border: 1px solid var(--docker-line-hi); border-radius: 4px; background: var(--docker-panel-2); color: var(--docker-fg); font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.1s ease, translate 0.1s ease; }
-.docker-wrap .docker-tabs > button:is(:hover, :focus-visible) .docker-tab-label { translate: -50% 0; opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .docker-tab-label { transition: none; } }
+/* a tab or stat is its icon; the one under the pointer shows its name in a tag above it, so nothing moves under the pointer */
+.docker-wrap .docker-tabs > button, .docker-def { position: relative; }
+.docker-peek { position: absolute; z-index: 3; bottom: calc(100% + 3px); left: 50%; translate: -50% 3px; padding: 1px 7px; border: 1px solid var(--docker-line-hi); border-radius: 4px; background: var(--docker-panel-2); color: var(--docker-fg); font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.1s ease, translate 0.1s ease; }
+.docker-wrap :is(.docker-tabs > button, .docker-def):is(:hover, :focus-visible) > .docker-peek { translate: -50% 0; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .docker-peek { transition: none; } }
 .docker-wrap .docker-tabs > button.docker-tab-empty { color: var(--docker-dim); opacity: 0.6; background: none; cursor: default; }
 .docker-gap { flex: 1; }
 .docker-wrap .docker-collapse { padding: 6px 10px; border-radius: 4px; color: var(--docker-muted); }
