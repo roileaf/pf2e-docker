@@ -141,6 +141,10 @@
         "Name": "Show the dice tray",
         "Hint": "Hide the dice tray just for you."
       },
+      "dockAutoFold": {
+        "Name": "Dock: fold while others act",
+        "Hint": "In a fight, the dock shrinks to one line with hit points and reactions when it is not this creature's turn, and opens again on its turn. The arrow opens it in between."
+      },
       "dockIconsOnly": {
         "Name": "Dock: pictures only",
         "Hint": "The bar shows its ten slots in one row, as pictures without names. Names and details show on hover."

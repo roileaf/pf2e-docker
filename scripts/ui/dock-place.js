@@ -28,6 +28,31 @@ function save(key, value) {
 export const readFolded = () => read(FOLDED) === true;
 export const saveFolded = (folded) => save(FOLDED, folded ? true : null);
 
+/**
+ * Whether the dock is down to one line: folded by hand, or by itself while others act. Opening it then lasts
+ * until the next turn. `now` is asked on every redraw; `toggle` says whether the change is one to remember.
+ */
+export function createFold(folded) {
+  let waiting = false;
+  let opened = false;
+  return {
+    get folded() { return folded; },
+    now(moment, { auto = false, busy = false } = {}) {
+      waiting = auto && moment === "wait" && !folded;
+      if (moment !== "wait") opened = false;
+      return folded || (waiting && !opened && !busy);
+    },
+    toggle() {
+      if (waiting) {
+        opened = !opened;
+        return false;
+      }
+      folded = !folded;
+      return true;
+    },
+  };
+}
+
 /** Keep a moved dock on screen. `home` is where it sits unmoved. A dock bigger than the screen stays put. */
 export function clampMove({ x, y }, home, view) {
   const within = (value, low, high) => (low > high ? 0 : Math.max(low, Math.min(high, value)));

@@ -11,7 +11,7 @@ import {
   changeEffect, setRollToggle,
   castSpell, changeCondition, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, statisticChoices, initiativeChoices, rollInitiativeWith, rollRecoveryAndApply, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction,
 } from "../foundry/use.js";
-import { attachPlace, readFolded, saveFolded } from "./dock-place.js";
+import { attachPlace, createFold, readFolded, saveFolded } from "./dock-place.js";
 import { dockHtml } from "./dock-view.js";
 import { attachDetails } from "./details.js";
 import { DRAGGABLE, attachHotbar, canUndoBar, slotKeysShown, slotsShown, undoBar } from "./hotbar.js";
@@ -207,7 +207,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     super(options);
     this.actor = null;
     // Drawers start closed: the bar has what most turns need.
-    this.ui = { tab: null, folded: readFolded(), openStrike: null };
+    this.ui = { tab: null, openStrike: null };
+    this.fold = createFold(readFolded());
     this.watched = new Set();
     this.refreshTimer = null;
     this.verdictTimer = null;
@@ -246,7 +247,9 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       data.statScale = npcScale(this.actor, data);
       for (const strike of data.strikes) strike.grade = data.statScale?.strikes?.[strike.index] ?? null;
     }
-    return dockHtml(data, { ...this.ui, scale: setting("dockScale") }, t);
+    const busy = Boolean(this.element?.contains(document.activeElement) && document.activeElement.matches("input"));
+    const folded = this.fold.now(data.moment, { auto: setting("dockAutoFold"), busy });
+    return dockHtml(data, { ...this.ui, folded, scale: setting("dockScale") }, t);
   }
 
   /** Whose turn it is, or null while this user may not know. */
@@ -589,8 +592,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   }
 
   static #collapse() {
-    this.ui.folded = !this.ui.folded;
-    saveFolded(this.ui.folded);
+    if (this.fold.toggle()) saveFolded(this.fold.folded);
     void this.render();
   }
 

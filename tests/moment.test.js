@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } }, data: { operators: {} } };
 const { headsFor, momentOf, targetFacts } = await import("../scripts/foundry/moment.js");
-const { clampMove } = await import("../scripts/ui/dock-place.js");
+const { clampMove, createFold } = await import("../scripts/ui/dock-place.js");
 
 const hp = (value, max = 100) => ({ attributes: { hp: { value, max } } });
 const creature = (id, extra = {}) => ({ id, uuid: `Actor.${id}`, name: id, type: "npc", isOwner: true, img: `${id}.webp`, system: hp(80), ...extra });
@@ -67,4 +67,38 @@ test("a moved dock can't leave the screen", () => {
   assert.deepEqual(clampMove({ x: 900, y: 400 }, home, view), { x: 100, y: 10 });
   assert.deepEqual(clampMove({ x: -900, y: -4000 }, home, view), { x: -100, y: -500 });
   assert.deepEqual(clampMove({ x: 5, y: 5 }, { left: 0, top: 0, width: 1200, height: 900 }, view), { x: 0, y: 0 }, "bigger than the screen: stay home");
+});
+
+test("the dock folds while others act and opens again on its turn", () => {
+  const fold = createFold(false);
+  assert.equal(fold.now("turn", { auto: true }), false);
+  assert.equal(fold.now("wait", { auto: true }), true);
+  assert.equal(fold.now("turn", { auto: true }), false);
+  assert.equal(fold.now("wait", { auto: false }), false, "only with the setting on");
+  for (const moment of ["explore", "init", "dying"]) assert.equal(fold.now(moment, { auto: true }), false);
+});
+
+test("opening it by hand lasts until the next turn, and is not remembered", () => {
+  const fold = createFold(false);
+  fold.now("wait", { auto: true });
+  assert.equal(fold.toggle(), false, "nothing to remember");
+  assert.equal(fold.now("wait", { auto: true }), false);
+  fold.now("turn", { auto: true });
+  assert.equal(fold.now("wait", { auto: true }), true);
+});
+
+test("a dock folded by hand stays folded on its turn", () => {
+  const fold = createFold(false);
+  fold.now("turn", { auto: true });
+  assert.equal(fold.toggle(), true, "remember it");
+  assert.equal(fold.folded, true);
+  assert.equal(fold.now("wait", { auto: true }), true);
+  assert.equal(fold.now("turn", { auto: true }), true);
+});
+
+test("it doesn't fold away while someone types in it", () => {
+  const fold = createFold(false);
+  fold.now("turn", { auto: true });
+  assert.equal(fold.now("wait", { auto: true, busy: true }), false);
+  assert.equal(fold.now("wait", { auto: true }), true);
 });

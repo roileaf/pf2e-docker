@@ -10,7 +10,7 @@ globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } } };
 const { targetHtml } = await import("../scripts/ui/target-card.js");
 const tr = (key) => key;
 // The folded dock is only its top row, End turn included.
-const topRow = (data) => statusRow({ moment: "turn", ...data }, { folded: true }, tr);
+const topRow = (data) => statusRow({ moment: "turn", name: "Kael", hp: { value: 5, max: 10, ratio: 0.5, tone: "good" }, ...data }, { folded: true }, tr);
 const thrown = { kind: "strike", itemId: "dagger1", slug: "dagger", altUsage: "thrown", state: "yes", reasons: ["Target is in range."], target: { id: "t", name: "Ogre" }, averageDamage: 2.5, rangePenalty: 2 };
 
 test("verdicts are found by the button's own key and explain themselves", () => {

@@ -149,11 +149,16 @@ export function endTurnButton(data, t) {
 
 const foldButton = (folded, t) => `<button type="button" class="docker-collapse" data-action="collapse" title="${esc(t(folded ? "Expand" : "Collapse"))}" aria-label="${esc(t(folded ? "Expand" : "Collapse"))}"><i class="fa-solid fa-chevron-${folded ? "up" : "down"}"></i></button>`;
 
-/** The top row. Folded, it is the whole dock, so it also carries the reactions, recovery and End turn. */
+const portrait = (data, t, title = t("OpenSheet")) => face(data.img, { ratio: data.hp.ratio, tone: data.hp.tone, temp: data.hp.temp ? data.hp.temp / Math.max(1, data.hp.max) : 0 }, `class="docker-sheet-link" data-action="openSheet" title="${esc(title)}"`);
+
+const hitPoints = (data, t) => `<div class="docker-hp">${data.quickHp ? `<button type="button" class="docker-hp-btn" data-action="quickHp" title="${esc(t("QuickHpHint"))}">${data.hp.value}</button>` : `<b>${data.hp.value}</b>`}<small> / <span${mark(data.statScale?.hp, t)}>${data.hp.max}</span></small>${data.hp.temp ? ` <span class="docker-temp">+${data.hp.temp}</span>` : ""}</div>`;
+
+/** The top row. Folded, it is the whole dock, so it also carries hit points, reactions, recovery and End turn. */
 export function statusRow(data, ui, t) {
   const text = momentText(data, t);
-  const rail = ui.folded && ["wait", "dying", "init"].includes(data.moment) ? railOf(data, t).entries.filter((e) => !e.dim).slice(0, 4).map((e) => railButton(e, null, t)).join("") : "";
-  return `<div class="docker-status">${text ? `<b class="docker-moment">${esc(text)}</b>` : ""}${dyingPips(data.life, t)}${pips(data, t)}${attackNote(data, t)}${planRow(data, t)}${targetNote(data.target, t)}${ui.folded ? `<div class="docker-foldend">${rail}${endTurnButton(data, t)}${foldButton(true, t)}</div>` : ""}</div>`;
+  const rail = ui.folded && ["wait", "dying", "init"].includes(data.moment) ? railOf(data, t).entries.slice(0, 4).map((e, i) => (e.dim ? "" : railButton(e, i, t))).join("") : "";
+  const me = ui.folded ? `<div class="docker-fold-me">${portrait(data, t, `${data.name}: ${t("OpenSheet")}`)}${hitPoints(data, t)}</div>` : "";
+  return `<div class="docker-status">${me}${text ? `<b class="docker-moment">${esc(text)}</b>` : ""}${dyingPips(data.life, t)}${pips(data, t)}${attackNote(data, t)}${planRow(data, t)}${targetNote(data.target, t)}${ui.folded ? `<div class="docker-foldend">${rail}${endTurnButton(data, t)}${foldButton(true, t)}</div>` : ""}</div>`;
 }
 
 /* ---------- the creature ---------- */
@@ -242,10 +247,10 @@ function hero(data, t) {
   const stat = (action, slug, label, short, value, grade) => `<button type="button" class="docker-def" data-action="${action}" ${slug ? `data-slug="${esc(slug)}"` : ""} title="${esc(label)}"><span>${esc(short)}</span><b${mark(grade, t)}>${value}</b></button>`;
   return `<div class="docker-hero">
     <div class="docker-hero-top">
-      ${face(data.img, { ratio: data.hp.ratio, tone: data.hp.tone, temp: data.hp.temp ? data.hp.temp / Math.max(1, data.hp.max) : 0 }, `class="docker-sheet-link" data-action="openSheet" title="${esc(t("OpenSheet"))}"`)}
+      ${portrait(data, t)}
       <div class="docker-ident">
         <div class="docker-name" title="${esc(`${data.name} · ${data.levelLabel}`)}">${esc(data.name)}</div>
-        <div class="docker-hp">${data.quickHp ? `<button type="button" class="docker-hp-btn" data-action="quickHp" title="${esc(t("QuickHpHint"))}">${data.hp.value}</button>` : `<b>${data.hp.value}</b>`}<small> / <span${mark(s?.hp, t)}>${data.hp.max}</span></small>${data.hp.temp ? ` <span class="docker-temp">+${data.hp.temp}</span>` : ""}</div>
+        ${hitPoints(data, t)}
       </div>
       ${tools(data, t)}
     </div>
