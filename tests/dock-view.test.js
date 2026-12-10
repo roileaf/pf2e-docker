@@ -300,8 +300,8 @@ test("defenses and speed are icons with their values; the full name is in the to
   const d = { ...data(), movement: { action: "fly", label: "Fly", value: 40, canChange: false } };
   const defs = dockHtml(d, {}).match(/<div class="docker-defs">[\s\S]*?<\/div>\s*<\/div>/)[0];
   assert.match(defs, new RegExp(`title="AC" aria-label="AC 25"><i class="fa-solid fa-${STAT_ICONS.ac}"[^>]*><\/i><b>25<\/b>`));
-  assert.match(defs, /data-slug="fortitude" title="Fortitude" aria-label="Fortitude \+17"><i class="fa-solid fa-chess-rook"/);
-  assert.match(defs, /title="Perception" aria-label="Perception \+15"><i class="fa-solid fa-eye"/);
+  assert.match(defs, /data-slug="fortitude" data-label="Fortitude" title="Fortitude" aria-label="Fortitude \+17"><i class="fa-solid fa-chess-rook"/);
+  assert.match(defs, /data-label="Perception" title="Perception" aria-label="Perception \+15"><i class="fa-solid fa-eye"/);
   assert.match(defs, /title="Fly" aria-label="Fly 40"><i class="fa-solid fa-dove"[^>]*><\/i><b>40</);
   assert.doesNotMatch(defs, /<span>/, "no text headers");
 });
@@ -321,4 +321,16 @@ test("an open drawer floats above the dock, outside it", () => {
   assert.match(html, /<div class="docker-wrap[^>]*>\s*<div class="docker-drawer"><div class="docker-resize"[^>]*><\/div><div class="docker-pane">[\s\S]*<div class="docker-shelf">[\s\S]*<div class="docker-dock">/);
   assert.doesNotMatch(html.split('<div class="docker-dock">')[1], /docker-drawer/);
   assert.doesNotMatch(dockHtml(data(), { tab: "skills", folded: true }), /docker-drawer/);
+});
+
+test("folded dock never gets compact containment, and detail slots carry their live status note", () => {
+  const d = {
+    ...data(),
+    moment: "turn",
+    economy: { budget: 3, spent: 2, reactionUsed: false, attacks: 0 },
+    actions: [{ id: "sc", slug: "sudden-charge", name: "Sudden Charge", glyph: "2", img: "" }],
+    hotbar: [{ action: "itemAction", now: { id: "sc" }, dataset: { id: "sc" }, label: "Sudden Charge", glyph: "2" }, ...Array(9).fill(null)],
+  };
+  assert.doesNotMatch(dockHtml(d, { folded: true }), /docker-compact/);
+  assert.match(dockHtml(d, {}), /data-detail="item:sc"[^>]*data-slot-note="Slot\.NeedsActions"/);
 });

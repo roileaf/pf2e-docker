@@ -310,7 +310,7 @@ function weaknessRow(data, t) {
 
 function hero(data, t) {
   const s = data.statScale;
-  const stat = (action, slug, icon, label, value, grade) => `<button type="button" class="docker-def" data-action="${action}" ${slug ? `data-slug="${esc(slug)}"` : ""} title="${esc(label)}" aria-label="${esc(`${label} ${value}`)}">${statIcon(icon)}<b${mark(grade, t)}>${value}</b></button>`;
+  const stat = (action, slug, icon, label, value, grade) => `<button type="button" class="docker-def" data-action="${action}" ${slug ? `data-slug="${esc(slug)}"` : ""} data-label="${esc(label)}" title="${esc(label)}" aria-label="${esc(`${label} ${value}`)}">${statIcon(icon)}<b${mark(grade, t)}>${value}</b></button>`;
   return `<div class="docker-hero">
     <div class="docker-hero-top">
       ${portrait(data, t)}
@@ -367,7 +367,8 @@ export function slotsHtml(data, t) {
     const detail = detailOf(s.action, s.now);
     const state = [f.dim ? "docker-dim" : "", next ? "docker-next" : "", f.active ? "docker-active" : ""].filter(Boolean).join(" ");
     const sub = [f.mod, f.need, f.text].filter(Boolean).join(" ");
-    const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(t("HotbarHint"))}"` : `title="${esc(`${f.label}${sub ? ` · ${sub}` : ""}\n${t("HotbarHint")}`)}"`;
+    const slotNote = s.action === "damage" || s.now?.alt !== undefined ? [f.label, sub].filter(Boolean).join(" · ") : sub;
+    const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(t("HotbarHint"))}"${slotNote ? ` data-slot-note="${esc(slotNote)}"` : ""}` : `title="${esc(`${f.label}${sub ? ` · ${sub}` : ""}\n${t("HotbarHint")}`)}"`;
     return `<a class="docker-hb ${state}" data-hotbar="${i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(f.label)}">${key}${barPicture(s.action, s.now ?? s.dataset, s.macro && !f.img ? { ...f, icon: "code" } : f)}<span class="docker-hb-name">${esc(f.label)}</span>${line(f, t)}</a>`;
   };
   return `<div class="docker-slots ${iconsOnly(data) ? "docker-icons" : ""} ${["wait", "dying"].includes(data.moment) ? "docker-waiting" : ""}">${data.hotbar.map(slot).join("")}</div>`;
@@ -548,7 +549,7 @@ function skills(data, t, ui = {}) {
   const listed = hide ? data.skills.filter((s) => !untrained.includes(s)) : data.skills;
   const rows = [skillRow({ action: "perception", badge: "", label: t("Perception"), mod: data.perception, actions: shown(data.perceptionActions), grade: data.statScale?.perception }, t, mapStep)]
     .concat(listed.map(row));
-  const filter = untrained.length ? `<button type="button" class="docker-skills-filter ${hide ? "docker-on" : ""}" data-action="hideUntrained" aria-pressed="${hide}" title="${esc(t("HideUntrainedHint"))}"><i class="fa-solid fa-${hide ? "eye-slash" : "eye"}"></i> ${esc(t("UntrainedCount").replace("{n}", untrained.length))}</button>` : "";
+  const filter = untrained.length ? `<button type="button" class="docker-skills-filter ${hide ? "docker-on" : ""}" data-action="hideUntrained" aria-pressed="${hide}" aria-label="${esc(`${t("HideUntrainedHint")} (${untrained.length})`)}" title="${esc(t("HideUntrainedHint"))}"><i class="fa-solid fa-${hide ? "eye-slash" : "eye"}"></i> ${esc(t("UntrainedCount").replace("{n}", untrained.length))}</button>` : "";
   const slower = slow ? `<button type="button" class="docker-skills-filter ${ui.allSkills ? "docker-on" : ""}" data-action="allSkills" aria-pressed="${Boolean(ui.allSkills)}"><i class="fa-solid fa-hourglass-half"></i> ${esc(t(ui.allSkills ? "FewerSkillActions" : "AllSkillActions"))}</button>` : "";
   const bar = filter || slower ? `<div class="docker-skills-bar">${filter}${slower}</div>` : "";
   return `${bar}<div class="docker-skills">${rows.join("")}</div>`;
@@ -614,7 +615,7 @@ export function dockHtml(data, ui, t = (key) => key) {
   const tab = !ui.tab ? null : tabsOf(data).includes(ui.tab) && !empty.has(ui.tab) ? ui.tab : "strikes";
   const rail = railOf(data, t);
   const mode = railMode(rail, data.moment, ui);
-  const compact = Boolean(data.hotbar) && iconsOnly(data);
+  const compact = !ui.folded && Boolean(data.hotbar) && iconsOnly(data);
   const classes = [ui.folded ? "docker-folded" : "", data.isNpc ? "docker-npc" : "", data.hotbar ? "" : "docker-no-bar", mode.show ? "" : "docker-no-rail", compact ? "docker-compact" : ""].filter(Boolean).join(" ");
   const drawer = tab && !ui.folded ? `<div class="docker-drawer"><div class="docker-resize" title="${esc(t("ResizeHint"))}"></div><div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : "";
   const body = ui.folded ? "" : `

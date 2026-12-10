@@ -42,8 +42,7 @@
 }
 
 /* ---------- the dock ----------
-   Top to bottom: conditions and the creatures' tabs, the turn, an open drawer, the strip of tab icons, then the bar
-   between character and side panel.
+   Top to bottom: floating drawer, shelf (conditions and creatures' tabs), then the dock (turn, tab icons, main row).
    It is anchored at the bottom, so the bar stays put whatever opens above it. Gold marks the next thing to do. */
 #pf2e-docker-dock {
   --docker-w: min(1160px, calc((100vw - var(--docker-left, 72px) - var(--docker-right, 320px) - 8px) / var(--docker-scale, 1)));
@@ -59,11 +58,13 @@
 }
 body.docker-hide-hotbar #hotbar { display: none; }
 
-.docker-wrap { --docker-hero-w: 232px; width: var(--docker-w); transform: scale(var(--docker-scale, 1)); transform-origin: bottom center; font-size: 14px; line-height: 1.35; container: docker / inline-size; }
+.docker-wrap { --docker-hero-w: 256px; width: var(--docker-w); transform: scale(var(--docker-scale, 1)); transform-origin: bottom center; font-size: 14px; line-height: 1.35; container: docker / inline-size; }
 .docker-wrap.docker-folded { width: max-content; max-width: var(--docker-w); container-type: normal; margin: 0 auto; }
-/* pictures only: the dock is as wide as the character, the bar and the side panel; the rest wraps inside that */
-.docker-wrap.docker-compact { width: fit-content; max-width: var(--docker-w); container-type: normal; margin: 0 auto; }
-.docker-compact .docker-shelf, .docker-compact .docker-status, .docker-compact .docker-tabs { contain: inline-size; }
+/* pictures only: the dock fits its character, 2x5 bar and optional side panel while keeping container queries active */
+.docker-wrap.docker-compact { width: min(var(--docker-w), 716px); margin: 0 auto; }
+.docker-wrap.docker-compact.docker-no-rail { width: min(var(--docker-w), 530px); }
+.docker-wrap.docker-no-bar.docker-no-rail:not(.docker-folded) { width: min(var(--docker-w), 260px); margin: 0 auto; }
+.docker-wrap.docker-no-bar.docker-no-rail .docker-hero { border-right: 0; }
 .docker-dock { pointer-events: auto; background: var(--docker-panel); border: 1px solid var(--docker-line); border-radius: 5px; box-shadow: 0 14px 34px -12px #000c; backdrop-filter: blur(6px); }
 .docker-wrap button { width: auto; height: auto; min-height: 0; margin: 0; font: inherit; line-height: 1.2; color: inherit; background: none; border: 0; box-shadow: none; text-shadow: none; cursor: pointer; }
 .docker-wrap img { border: 0; }
@@ -81,7 +82,7 @@ body.docker-hide-hotbar #hotbar { display: none; }
 .docker-shelf { display: flex; align-items: flex-end; gap: 6px; }
 .docker-effects-float { flex: 0 1 auto; max-width: 50%; min-width: 0; padding: 0 0 4px 2px; pointer-events: auto; }
 .docker-heads { flex: 1; min-width: 0; display: flex; align-items: flex-end; gap: 4px; padding: 0 10px; }
-.docker-head, .docker-grip { pointer-events: auto; background: var(--docker-panel) !important; border: 1px solid var(--docker-line) !important; border-bottom: 0 !important; border-radius: 4px 4px 0 0; }
+.docker-head, .docker-grip { pointer-events: auto; background: var(--docker-panel) !important; border: 1px solid var(--docker-line) !important; border-bottom: 0 !important; border-radius: 4px 4px 0 0; backdrop-filter: blur(6px); }
 .docker-head { display: flex; align-items: center; gap: 7px; min-width: 0; max-width: 190px; padding: 4px 10px 4px 6px !important; color: var(--docker-muted) !important; }
 .docker-head:hover { color: var(--docker-fg) !important; background: var(--docker-panel-2) !important; }
 .docker-head.docker-on { color: var(--docker-fg) !important; border-color: var(--docker-line-hi) !important; background: var(--docker-panel-2) !important; }
@@ -178,7 +179,7 @@ body.docker-hide-hotbar #hotbar { display: none; }
 .docker-def b { font-size: 14px; font-weight: 700; color: var(--docker-fg); font-variant-numeric: tabular-nums; }
 button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-ac.docker-raised b { color: var(--docker-good); }
-.docker-shield { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12px; color: var(--docker-muted); white-space: nowrap; }
+.docker-shield { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 12px; color: var(--docker-muted); white-space: nowrap; }
 .docker-shield b { font-size: 14px; color: var(--docker-fg); }
 .docker-shield > i { color: var(--docker-pale); }
 .docker-shield em { flex: 1; font-style: normal; font-weight: 700; color: var(--docker-bad); }
@@ -188,7 +189,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-wrap .docker-shield-hp { width: 30px; height: 20px; padding: 0 2px; text-align: right; font-weight: 700; background: none; border-color: transparent; -moz-appearance: textfield; appearance: textfield; }
 .docker-wrap .docker-shield-hp:hover, .docker-wrap .docker-shield-hp:focus { border-color: var(--docker-line); background: var(--docker-ink); }
 .docker-shield-hp::-webkit-inner-spin-button { display: none; }
-.docker-wrap .docker-shield-raise { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--docker-line); border-radius: 4px; font-size: 12px; }
+.docker-wrap .docker-shield-raise { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border: 1px solid var(--docker-line); border-radius: 4px; font-size: 12px; }
 .docker-wrap .docker-shield-raise:hover { border-color: var(--docker-line-hi); background: var(--docker-panel-2); }
 .docker-wrap .docker-shield-raise.docker-on { border-color: var(--docker-good); color: var(--docker-good); }
 .docker-wrap .docker-shield-raise:disabled { opacity: 0.45; cursor: default; }
@@ -197,7 +198,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-hero-points { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--docker-muted); white-space: nowrap; }
 .docker-hero-pip { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--docker-pale); background: var(--docker-pale); cursor: pointer; }
 .docker-hero-pip.docker-empty { background: none; }
-.docker-conds { display: flex; flex-wrap: wrap-reverse; gap: 4px; max-height: 58px; overflow-y: auto; scrollbar-width: none; padding: 3px 3px 0 0; }
+.docker-conds { display: flex; flex-wrap: wrap-reverse; gap: 4px; max-height: 58px; overflow-y: auto; scrollbar-width: none; padding: 3px 3px 3px 0; }
 .docker-cond { position: relative; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--docker-line); border-radius: 4px; background: var(--docker-panel-2); box-shadow: 0 4px 10px -4px #000c; cursor: pointer; }
 .docker-cond:hover { border-color: var(--docker-line-hi); }
 .docker-cond img { width: 20px; height: 20px; border-radius: 4px; }
@@ -228,7 +229,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-hb-sub .docker-cost { font-size: 15px; }
 .docker-need { font-weight: 600; }
 .docker-hb-text { overflow: hidden; text-overflow: ellipsis; }
-.docker-hb kbd, .docker-rail-row kbd { padding: 1px 3px; border: 0; border-radius: 4px; box-shadow: none; background: #0d1016d9; color: var(--docker-pale); font: 600 12px/1 var(--font-sans, "Signika", sans-serif); }
+.docker-hb kbd, .docker-rail-row kbd { padding: 1px 3px; border: 0; border-radius: 4px; box-shadow: none; background: color-mix(in srgb, var(--docker-ink) 85%, transparent); color: var(--docker-pale); font: 600 12px/1 var(--font-sans, "Signika", sans-serif); }
 .docker-hb kbd { position: absolute; z-index: 1; left: 3px; top: 3px; }
 .docker-wrap .docker-hb.docker-active { border-color: var(--docker-good); }
 .docker-wrap .docker-hb.docker-next { border-color: var(--docker-brass); background: var(--docker-brass-lo); box-shadow: 0 0 0 2px #e6c27a55; }
@@ -292,13 +293,14 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-wrap .docker-tabs > button.docker-tab-empty { color: var(--docker-dim); opacity: 0.6; background: none; cursor: default; }
 .docker-gap { flex: 1; }
 .docker-wrap .docker-collapse { padding: 6px 10px; border-radius: 4px; color: var(--docker-muted); }
-.docker-wrap .docker-tabs .docker-end-turn { padding: 0 14px; }
 .docker-wrap .docker-collapse:hover { color: var(--docker-fg); background: var(--docker-panel-2); }
-.docker-wrap .docker-end-turn, .docker-wrap .docker-tabs > button.docker-end-turn { padding: 6px 18px; border-radius: 4px; background: var(--docker-brass); color: #1d1608; font-weight: 700; white-space: nowrap; }
-.docker-wrap .docker-end-turn:hover, .docker-wrap .docker-tabs > button.docker-end-turn:hover { background: #f4d697; color: #1d1608; }
+.docker-wrap .docker-end-turn, .docker-wrap .docker-tabs button.docker-end-turn { padding: 6px 16px; border-radius: 4px; background: var(--docker-brass); color: #1d1608; font-weight: 700; white-space: nowrap; }
+.docker-wrap .docker-end-turn:hover, .docker-wrap .docker-tabs button.docker-end-turn:hover { background: #f4d697; color: #1d1608; }
+.docker-wrap .docker-tabs button.docker-end-turn { height: 28px; padding: 0 12px; }
 .docker-turn-group { display: inline-flex; gap: 1px; }
 .docker-wrap .docker-turn-group .docker-end-turn:not(:last-child) { border-radius: 4px 0 0 4px; }
 .docker-wrap .docker-turn-group .docker-turn-more { padding: 6px 10px; border-radius: 0 4px 4px 0; }
+.docker-wrap .docker-tabs .docker-turn-group .docker-turn-more { padding: 0 8px; }
 .docker-wrap .docker-turn-group .docker-turn-more:first-child { border-radius: 4px; }
 
 /* drawers */
@@ -434,17 +436,26 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
   .docker-wrap .docker-hb { font-size: 12px; }
 }
 @container docker (max-width: 860px) {
-  .docker-main, .docker-no-rail .docker-main { grid-template-columns: var(--docker-hero-w) minmax(0, 1fr); }
-  .docker-rail { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--docker-line); }
-  .docker-rail > div { height: auto; min-height: 0; max-height: 120px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .docker-wrap:not(.docker-compact) .docker-main, .docker-wrap:not(.docker-compact).docker-no-rail .docker-main { grid-template-columns: var(--docker-hero-w) minmax(0, 1fr); }
+  .docker-wrap:not(.docker-compact) .docker-rail { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--docker-line); }
+  .docker-wrap:not(.docker-compact) .docker-rail > div { height: auto; min-height: 0; max-height: 120px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container docker (max-width: 700px) {
+  .docker-compact:not(.docker-no-rail) .docker-main { grid-template-columns: var(--docker-hero-w) auto; }
+  .docker-compact:not(.docker-no-rail) .docker-rail { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--docker-line); }
+  .docker-compact:not(.docker-no-rail) .docker-rail > div { height: auto; min-height: 0; max-height: 120px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @container docker (max-width: 640px) {
-  .docker-main, .docker-no-rail .docker-main { grid-template-columns: minmax(0, 1fr); }
-  .docker-hero { border-right: 0; border-bottom: 1px solid var(--docker-line); }
+  .docker-wrap:not(.docker-compact):not(.docker-no-bar) .docker-main { grid-template-columns: minmax(0, 1fr); }
+  .docker-wrap:not(.docker-compact):not(.docker-no-bar) .docker-hero { border-right: 0; border-bottom: 1px solid var(--docker-line); }
   .docker-group { grid-template-columns: minmax(0, 1fr); }
   .docker-group { gap: 3px; }
   .docker-group-name { padding-top: 0; }
   .docker-rail > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container docker (max-width: 516px) {
+  .docker-compact .docker-main, .docker-compact.docker-no-rail .docker-main { grid-template-columns: minmax(0, 1fr); }
+  .docker-compact .docker-hero { border-right: 0; border-bottom: 1px solid var(--docker-line); }
 }
 
 /* ---------- outside the dock ---------- */
@@ -622,7 +633,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-target header b { font-size: 14px; }
 .docker-target small { font-size: 12px; color: var(--docker-muted); }
 .docker-tc-hp { white-space: nowrap; }
-.docker-tc-bar { flex: 0 0 100%; height: 3px; border-radius: 2px; --docker-tone: var(--docker-good); background: linear-gradient(90deg, var(--docker-tone) var(--ratio), #39414f var(--ratio)); }
+.docker-tc-bar { flex: 0 0 100%; height: 3px; border-radius: 2px; --docker-tone: var(--docker-good); background: linear-gradient(90deg, var(--docker-tone) var(--ratio), var(--docker-track) var(--ratio)); }
 .docker-tc-bar.docker-tone-warn { --docker-tone: var(--docker-warn); }
 .docker-tc-bar.docker-tone-bad { --docker-tone: var(--docker-bad); }
 .docker-tc-you, .docker-tc-intel { display: flex; flex-wrap: wrap; gap: 1px 10px; font-size: 12px; color: var(--docker-muted); }

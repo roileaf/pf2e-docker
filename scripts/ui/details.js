@@ -119,9 +119,11 @@ export async function detailCard(actor, detail, rank = null) {
   return cardHtml(resolved, "", rank);
 }
 
-/** Combater's verdict on a button, else its range (ranges.js). */
+/** Combater's verdict, range note, or compact slot status on a button. */
 function noteOf({ dataset, classList }) {
-  return dataset.verdict ? { text: dataset.verdict, works: !classList.contains("docker-v-no") } : { text: dataset.rangeNote, works: !classList.contains("docker-r-out") };
+  const parts = [dataset.slotNote, dataset.verdict || dataset.rangeNote].filter(Boolean);
+  if (!parts.length) return { text: "", works: true };
+  return { text: parts.join("\n"), works: !classList.contains("docker-dim") && !classList.contains("docker-v-no") && !classList.contains("docker-r-out") };
 }
 
 /** Wires the hover card and shift-click-to-open onto the dock's root element. */
@@ -164,9 +166,13 @@ export function attachDetails(root, getActor) {
       console.error("PF2e Docker | details card failed", target.dataset.detail, error);
       return;
     }
-    // With nothing to read, a button that shows only its picture still has to say its name.
+    // With nothing to read, a button that shows only its picture still has to say its name and status.
     const name = target.querySelector(".docker-hb-name");
-    if (!html && name && !name.getClientRects().length) html = `<header><b>${esc(name.textContent)}</b></header>`;
+    if (!html && name && !name.getClientRects().length) {
+      const note = noteOf(target);
+      const hint = target.dataset.hint ?? "";
+      html = `<header><b>${esc(name.textContent)}</b></header>${note.text ? `<div class="docker-detail-verdict ${note.works ? "" : "docker-v-no"}">${esc(note.text).replaceAll("\n", "<br>")}</div>` : ""}${hint ? `<footer>${esc(hint)}</footer>` : ""}`;
+    }
     if (!html || current !== target || !target.isConnected) return;
     card?.remove();
     card = document.createElement("aside");

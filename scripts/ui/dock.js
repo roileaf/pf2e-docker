@@ -533,13 +533,15 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
 
   /** Follow a new actor, or hide when there is none. */
   follow(actor) {
-    const changed = actor !== this.actor;
+    const previous = this.actor;
+    const changed = actor !== previous;
     this.actor = actor;
     if (changed) {
       this.verdicts = verdictIndex();
       this.previewStep(null);
       this.planDetails = null;
       this.ui.openStrike = null;
+      if ((actor?.type === "npc") !== (previous?.type === "npc")) delete this.ui.hideUntrained;
     }
     if (actor) this.verdictsSoon();
     document.body.classList.toggle("docker-hide-hotbar", Boolean(actor) && setting("dockMacros"));
