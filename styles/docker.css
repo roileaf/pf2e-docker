@@ -81,7 +81,7 @@ body.docker-hide-hotbar #hotbar { display: none; }
 /* above the dock: the creatures one click away, and the handle that moves it */
 .docker-shelf { display: flex; align-items: flex-end; gap: 6px; }
 .docker-heads { flex: 1; min-width: 0; display: flex; align-items: flex-end; gap: 4px; padding: 0 10px; }
-.docker-head, .docker-grip { pointer-events: auto; background: var(--docker-panel) !important; border: 1px solid var(--docker-line) !important; border-bottom: 0 !important; border-radius: 4px 4px 0 0; backdrop-filter: blur(6px); }
+.docker-head, .docker-grip, .docker-zoom { pointer-events: auto; background: var(--docker-panel) !important; border: 1px solid var(--docker-line) !important; border-bottom: 0 !important; border-radius: 4px 4px 0 0; backdrop-filter: blur(6px); }
 .docker-head { display: flex; align-items: center; gap: 7px; min-width: 0; max-width: 190px; padding: 4px 10px 4px 6px !important; color: var(--docker-muted) !important; }
 .docker-head:hover { color: var(--docker-fg) !important; background: var(--docker-panel-2) !important; }
 .docker-head.docker-on { color: var(--docker-fg) !important; border-color: var(--docker-line-hi) !important; background: var(--docker-panel-2) !important; }
@@ -89,7 +89,8 @@ body.docker-hide-hotbar #hotbar { display: none; }
 .docker-head .docker-face { width: 26px; height: 26px; }
 .docker-head em { padding: 0 6px; border-radius: 4px; background: var(--docker-pale); color: #14181f; font-size: 12px; font-style: normal; font-weight: 700; line-height: 17px; }
 .docker-grip { margin-left: auto; display: grid; place-items: center; width: 56px; height: 18px; color: var(--docker-dim); font-size: 12px; cursor: grab; touch-action: none; }
-.docker-grip:hover { color: var(--docker-fg); }
+.docker-grip:hover, .docker-zoom:hover { color: var(--docker-fg); }
+.docker-zoom { display: grid; place-items: center; width: 26px; height: 18px; color: var(--docker-dim); font-size: 10px; cursor: ew-resize; touch-action: none; }
 .docker-grip:active { cursor: grabbing; }
 
 /* the turn */

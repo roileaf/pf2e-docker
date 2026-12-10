@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } }, data: { operators: {} } };
 const { headsFor, momentOf, targetFacts } = await import("../scripts/foundry/moment.js");
-const { EDGES, attachPlace, clampDrawerHeight, clampDrawerWidth, clampMove, createFold, resized } = await import("../scripts/ui/dock-place.js");
+const { EDGES, attachPlace, clampDrawerHeight, clampDrawerWidth, clampMove, createFold, rescaled, resized } = await import("../scripts/ui/dock-place.js");
 
 const hp = (value, max = 100) => ({ attributes: { hp: { value, max } } });
 const creature = (id, extra = {}) => ({ id, uuid: `Actor.${id}`, name: id, type: "npc", isOwner: true, img: `${id}.webp`, system: hp(80), ...extra });
@@ -145,4 +145,43 @@ test("it doesn't fold away while someone types in it", () => {
   fold.now("turn", { auto: true });
   assert.equal(fold.now("wait", { auto: true, busy: true }), false);
   assert.equal(fold.now("wait", { auto: true }), true);
+});
+
+test("dragging the dock's grip zooms it from its centre, within the setting's range and steps", () => {
+  assert.equal(rescaled(1, 50, 1000), 1.1, "a side moves half as far as the width grows");
+  assert.equal(rescaled(1, -50, 1000), 0.9);
+  assert.equal(rescaled(1, 13, 1000), 1.05, "snaps to the slider's steps");
+  assert.equal(rescaled(1, 5000, 1000), 1.4);
+  assert.equal(rescaled(1, -5000, 1000), 0.7);
+});
+
+test("the zoom grip shows the new size while dragging, keeps it on release, and double-click puts it back", () => {
+  const on = {};
+  const props = new Map();
+  const wrapProps = new Map([["--docker-scale", "1"]]);
+  const wrap = { style: { getPropertyValue: (k) => wrapProps.get(k), setProperty: (k, v) => wrapProps.set(k, v) }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 200 }) };
+  const root = {
+    style: { setProperty: (k, v) => props.set(k, v), removeProperty: (k) => props.delete(k) },
+    addEventListener: (type, fn) => { on[type] = fn; },
+    querySelector: (selector) => (selector === ".docker-wrap" ? wrap : null),
+  };
+  const zoomGrip = { closest: (selector) => (selector === ".docker-zoom" ? zoomGrip : null) };
+  const saved = { window: globalThis.window, localStorage: globalThis.localStorage };
+  const kept = [];
+  globalThis.window = { innerWidth: 2000, innerHeight: 1000, addEventListener: (type, fn) => { on[`window:${type}`] = fn; } };
+  globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+  try {
+    attachPlace(root, { onScale: (scale) => kept.push(scale) });
+    on.pointerdown({ button: 0, target: zoomGrip, clientX: 500, clientY: 0, preventDefault() {} });
+    on["window:pointermove"]({ clientX: 600, clientY: 0 });
+    assert.equal(wrapProps.get("--docker-scale"), "1.2", "the dock grows as the grip moves");
+    assert.deepEqual(kept, [], "nothing is saved mid-drag");
+    on["window:pointerup"]();
+    assert.deepEqual(kept, [1.2]);
+    on.dblclick({ target: zoomGrip });
+    assert.deepEqual(kept, [1.2, 1]);
+    assert.equal(wrapProps.get("--docker-scale"), "1");
+  } finally {
+    Object.assign(globalThis, saved);
+  }
 });

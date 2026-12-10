@@ -95,11 +95,11 @@ export function face(src, { ratio = 0, tone = "good", temp = 0 } = {}, extra = "
   return `<span class="docker-face"><svg viewBox="0 0 118 118" aria-hidden="true"><circle class="docker-ring-bg" cx="59" cy="59" r="54"/>${arc(ratio, `docker-tone-${tone}`)}${arc(temp, "docker-ring-temp")}</svg><img src="${esc(src)}" alt="" ${extra}></span>`;
 }
 
-/* ---------- the creatures one click away, and the handle ---------- */
+/* ---------- the creatures one click away, the handle, and the zoom grip ---------- */
 
 function headsRow(data, t) {
   const tabs = (data.heads ?? []).map((h) => `<button type="button" class="docker-head ${h.on ? "docker-on" : ""}" data-action="lookAt" data-uuid="${esc(h.uuid)}" aria-pressed="${h.on}" title="${esc(h.name)}">${face(h.img, h)}<span>${esc(h.name)}</span><b class="docker-tone-text-${h.tone}">${h.hp}</b>${h.now ? `<em>${esc(t("Now"))}</em>` : ""}</button>`).join("");
-  return `<div class="docker-heads">${tabs}<span class="docker-grip" title="${esc(t("MoveHint"))}"><i class="fa-solid fa-grip-lines"></i></span></div>`;
+  return `<div class="docker-heads">${tabs}<span class="docker-grip" title="${esc(t("MoveHint"))}"><i class="fa-solid fa-grip-lines"></i></span><span class="docker-zoom" title="${esc(t("ZoomHint"))}"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></span></div>`;
 }
 
 /* ---------- the turn: actions, plan, target ---------- */

@@ -308,6 +308,11 @@ test("the dock's stat and tab icons are its own, not PF2e HUD's", () => {
   assert.notEqual(TAB_ICONS.spells, "wand-magic-sparkles");
 });
 
+test("the zoom grip sits beside the handle that moves the dock", () => {
+  assert.match(dockHtml(data(), {}), /<span class="docker-grip"[^>]*>[\s\S]*?<\/span><span class="docker-zoom" title="ZoomHint">/);
+  assert.match(dockHtml(data(), { folded: true }), /docker-zoom/, "folded too");
+});
+
 test("defenses and speed are icons with their values; the full name is in the tooltip", () => {
   const d = { ...data(), movement: { action: "fly", label: "Fly", value: 40, canChange: false } };
   const defs = dockHtml(d, {}).match(/<div class="docker-defs">[\s\S]*?<\/div>\s*<\/div>/)[0];

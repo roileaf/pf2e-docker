@@ -2,10 +2,13 @@ import { I18N, MODULE_ID } from "./constants.js";
 
 // Each part has a world switch (the GM turns it off for everyone) and, where it makes sense,
 // a client switch (a player hides it for themselves). Everything is on by default.
+/** How far the dock zooms, for the setting's slider and the dock's own grip. */
+export const DOCK_SCALE = Object.freeze({ min: 0.7, max: 1.4, step: 0.05 });
+
 const SETTINGS = {
   dockEnabled: { scope: "world", type: Boolean, default: true, requiresReload: true },
   dockShow: { scope: "client", type: Boolean, default: true },
-  dockScale: { scope: "client", type: Number, default: 1, range: { min: 0.7, max: 1.4, step: 0.05 } },
+  dockScale: { scope: "client", type: Number, default: 1, range: DOCK_SCALE },
   dockHotbar: { scope: "client", type: Boolean, default: true },
   dockMacros: { scope: "client", type: Boolean, default: true },
   dockHotbarYield: { scope: "client", type: Boolean, default: true },

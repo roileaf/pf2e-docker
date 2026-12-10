@@ -340,7 +340,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
 
   _onFirstRender(context, options) {
     super._onFirstRender?.(context, options);
-    this.place = attachPlace(this.element);
+    this.place = attachPlace(this.element, { onScale: (scale) => game.settings.set(MODULE_ID, "dockScale", scale) });
     this.hideDetails = attachDetails(this.element, () => this.actor);
     attachHotbar(this);
     attachMacros(this);

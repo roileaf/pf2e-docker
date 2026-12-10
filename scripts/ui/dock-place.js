@@ -1,6 +1,7 @@
-// Where the dock sits: its handle moves it, the edges and top corners of an open drawer resize that drawer, and
-// both are remembered in this browser. Double-click either to put it back.
+// Where the dock sits and how big it is: its handle moves it, the grip beside the handle zooms it, the edges and top
+// corners of an open drawer resize that drawer. All are remembered. Double-click any of them to put it back.
 import { MODULE_ID } from "../constants.js";
+import { DOCK_SCALE } from "../settings.js";
 
 const MOVE = `${MODULE_ID}.dockMove`;
 const HEIGHT = `${MODULE_ID}.drawerHeight`;
@@ -87,8 +88,21 @@ export function resized(start, edge, dx, dy, scale = 1) {
   };
 }
 
-/** Wire the handle and the drawer's edges. Returns { apply }, to run after every redraw. */
-export function attachPlace(root) {
+/**
+ * The dock's zoom after dragging its grip `dx` pixels right from `scale`, when the dock was `width` pixels wide. It
+ * grows from its bottom centre, so a side moves half as far as the width grows. Snaps to the setting's steps.
+ */
+export function rescaled(scale, dx, width) {
+  const { min, max, step } = DOCK_SCALE;
+  const next = Math.min(max, Math.max(min, scale * (1 + (2 * dx) / Math.max(1, width))));
+  return Number((Math.round(next / step) * step).toFixed(2));
+}
+
+/**
+ * Wire the handle, the zoom grip and the drawer's edges. Returns { apply }, to run after every redraw. `onScale`
+ * keeps a zoom the user dragged to.
+ */
+export function attachPlace(root, { onScale } = {}) {
   let move = read(MOVE) ?? { x: 0, y: 0 };
   let height = Number(read(HEIGHT)) || null;
   let width = Number(read(WIDTH)) || null;
@@ -104,6 +118,10 @@ export function attachPlace(root) {
     root.style.setProperty("--docker-move-y", `${applied.y}px`);
   };
   const scaleOf = () => Number(root.querySelector(".docker-wrap")?.style.getPropertyValue("--docker-scale")) || 1;
+  const zoom = (scale) => {
+    root.style.setProperty("--docker-scale", String(scale));
+    root.querySelector(".docker-wrap")?.style.setProperty("--docker-scale", String(scale));
+  };
   const size = () => {
     const pane = root.querySelector(".docker-pane");
     if (!pane) return;
@@ -113,6 +131,8 @@ export function attachPlace(root) {
     else root.style.removeProperty("--docker-drawer-w");
   };
   const apply = () => {
+    // A redraw mid-drag brings back the saved zoom; the one being dragged to wins.
+    if (drag?.kind === "scale") zoom(drag.current);
     size();
     put(move);
   };
@@ -121,8 +141,14 @@ export function attachPlace(root) {
     if (event.button !== 0) return;
     const grip = event.target.closest?.(".docker-grip");
     const edge = event.target.closest?.(".docker-resize");
-    if (!grip && !edge) return;
+    const zoomer = event.target.closest?.(".docker-zoom");
+    if (!grip && !edge && !zoomer) return;
     event.preventDefault();
+    if (zoomer) {
+      const scale = scaleOf();
+      drag = { kind: "scale", x: event.clientX, width: root.querySelector(".docker-wrap")?.getBoundingClientRect().width ?? 0, scale, current: scale };
+      return;
+    }
     const drawer = root.querySelector(".docker-drawer");
     drag = grip ? { kind: "move", x: event.clientX - applied.x, y: event.clientY - applied.y }
       : { kind: "resize", edge: edge.dataset.edge, x: event.clientX, y: event.clientY, start: { width: drawer?.offsetWidth ?? 0, height: root.querySelector(".docker-pane")?.offsetHeight ?? 0 }, scale: scaleOf() };
@@ -132,6 +158,10 @@ export function attachPlace(root) {
     if (drag.kind === "move") {
       put({ x: event.clientX - drag.x, y: event.clientY - drag.y });
       move = applied;
+    } else if (drag.kind === "scale") {
+      drag.current = rescaled(drag.scale, event.clientX - drag.x, drag.width);
+      zoom(drag.current);
+      put(move);
     } else if (EDGES[drag.edge]) {
       const next = resized(drag.start, drag.edge, event.clientX - drag.x, event.clientY - drag.y, drag.scale);
       height = next.height ?? height;
@@ -145,7 +175,9 @@ export function attachPlace(root) {
   window.addEventListener("pointerup", () => {
     if (!drag) return;
     if (drag.kind === "move") save(MOVE, move);
-    else {
+    else if (drag.kind === "scale") {
+      if (drag.current !== drag.scale) onScale?.(drag.current);
+    } else {
       save(HEIGHT, height);
       save(WIDTH, width);
     }
@@ -155,6 +187,9 @@ export function attachPlace(root) {
     if (event.target.closest?.(".docker-grip")) {
       move = { x: 0, y: 0 };
       save(MOVE, null);
+    } else if (event.target.closest?.(".docker-zoom")) {
+      zoom(1);
+      onScale?.(1);
     } else if (event.target.closest?.(".docker-resize")) {
       const edge = EDGES[event.target.closest(".docker-resize").dataset.edge];
       if (edge?.y) {

@@ -335,6 +335,7 @@
       },
       "Now": "Now",
       "MoveHint": "Drag to move the dock · Double-click to put it back",
+      "ZoomHint": "Drag sideways to make the dock bigger or smaller · Double-click for the normal size",
       "OffGuard": "Off-guard",
       "DragHere": "Drag here",
       "Find": "Find",
