@@ -398,14 +398,14 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-wrap .docker-skills-filter { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 1px solid var(--docker-line); border-radius: 4px; font-size: 12px; color: var(--docker-muted); }
 .docker-wrap .docker-skills-filter:hover { color: var(--docker-fg); border-color: var(--docker-line-hi); }
 .docker-wrap .docker-skills-filter.docker-on { color: var(--docker-pale); background: var(--docker-panel-2); }
-.docker-skills { columns: 230px; column-gap: 5px; margin-bottom: -5px; }
+.docker-skills { columns: 170px; column-gap: 5px; margin-bottom: -5px; }
 .docker-skill-row { display: grid; gap: 2px; margin-bottom: 5px; padding: 3px 5px; break-inside: avoid; border-radius: 4px; background: var(--docker-panel-2); }
 .docker-skill-untrained { opacity: 0.6; }
 .docker-skill-untrained .docker-skill { color: var(--docker-muted); }
 .docker-skill-untrained:hover, .docker-skill-untrained:focus-within { opacity: 1; }
 .docker-wrap .docker-skill { display: flex; align-items: center; gap: 7px; width: 100%; padding: 1px 0; font-weight: 600; text-align: left; }
 .docker-wrap .docker-skill:hover span { text-decoration: underline; }
-.docker-skill span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.docker-skill span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .docker-skill b { font-variant-numeric: tabular-nums; }
 .docker-chips { display: grid; gap: 1px; padding-left: 4px; border-left: 1px solid var(--docker-line); }
 .docker-wrap .docker-chip { position: relative; display: flex; align-items: center; gap: 6px; width: 100%; padding: 1px 6px; border-radius: 4px; font-size: 12px; text-align: left; color: var(--docker-pale); }
