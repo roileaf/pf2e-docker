@@ -290,6 +290,14 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rail-toggle b { font-size: 12px; font-variant-numeric: tabular-nums; }
 .docker-wrap .docker-tabs > button:hover { color: var(--docker-fg); background: var(--docker-panel-2); }
 .docker-wrap .docker-tabs > button.docker-on { color: var(--docker-pale); background: var(--docker-panel-2); font-weight: 600; }
+/* a tab is its icon until pointed at, then the one under the pointer spells its name; a short wait keeps a sweep across the strip from flickering */
+.docker-tab-label { display: inline-block; min-width: 0; max-width: 0; margin-left: -4px; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: max-width 0.15s ease, margin-left 0.15s ease, opacity 0.15s ease; }
+.docker-wrap .docker-tabs > button:is(:hover, :focus-visible) .docker-tab-label { max-width: 9em; margin-left: 0; opacity: 1; transition-delay: 0.12s; }
+/* where the strip fits one row, a label that finds no room is cut short rather than wrapping the strip or moving End turn */
+@container docker (min-width: 520px) { .docker-tabs { flex-wrap: nowrap; } }
+@media (prefers-reduced-motion: reduce) {
+  .docker-tab-label, .docker-wrap .docker-tabs > button:is(:hover, :focus-visible) .docker-tab-label { transition: none; }
+}
 .docker-wrap .docker-tabs > button.docker-tab-empty { color: var(--docker-dim); opacity: 0.6; background: none; cursor: default; }
 .docker-gap { flex: 1; }
 .docker-wrap .docker-collapse { padding: 6px 10px; border-radius: 4px; color: var(--docker-muted); }

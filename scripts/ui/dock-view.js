@@ -595,13 +595,13 @@ function railToggle(mode, open, t) {
   return `<button type="button" class="docker-strip-btn docker-rail-toggle ${open ? "docker-on" : ""}" data-action="toggleRail" aria-expanded="${open}" title="${esc(label)}" aria-label="${esc(label)}">${glyph("R")}<b>${mode.count}</b></button>`;
 }
 
-/** Along the dock's top edge: the drawers as icons, then Find, the bar's undo, reactions, fold and End turn. */
+/** Along the dock's top edge: the drawers as icons that spell out their names under the pointer, then Find, the bar's undo, reactions, fold and End turn. */
 function tabStrip(data, tab, empty, mode, ui, t) {
   const name = (key) => t(data.isNpc && key === "actions" ? "Tabs.abilities" : `Tabs.${key}`);
   const icon = (key) => `<i class="fa-solid fa-${TAB_ICONS[key]}" aria-hidden="true"></i>`;
   const tabs = tabsOf(data).map((key) => (empty.has(key)
     ? `<button type="button" class="docker-tab-empty" disabled title="${esc(`${name(key)} · ${t(`Empty.${key[0].toUpperCase()}${key.slice(1)}`)}`)}" aria-label="${esc(name(key))}">${icon(key)}</button>`
-    : `<button type="button" class="${key === tab ? "docker-on" : ""}" data-action="dockTab" data-tab="${key}" aria-expanded="${key === tab}" title="${esc(name(key))}" aria-label="${esc(name(key))}">${icon(key)}</button>`)).join("");
+    : `<button type="button" class="${key === tab ? "docker-on" : ""}" data-action="dockTab" data-tab="${key}" aria-expanded="${key === tab}" aria-label="${esc(name(key))}">${icon(key)}<span class="docker-tab-label">${esc(name(key))}</span></button>`)).join("");
   const button = (action, cls, iconName, label, hint = label) => `<button type="button" class="docker-strip-btn ${cls}" data-action="${action}" title="${esc(hint)}" aria-label="${esc(label)}"><i class="fa-solid fa-${iconName}"></i></button>`;
   return `<nav class="docker-tabs">${tabs}<span class="docker-gap"></span>${button("search", "docker-search-open", "magnifying-glass", t("Find"), t("SearchHint"))}${data.barUndo ? button("undoBar", "docker-bar-undo", "rotate-left", t("UndoBar")) : ""}${railToggle(mode, Boolean(ui.railOpen), t)}${foldButton(false, t)}${endTurnButton(data, t)}</nav>`;
 }

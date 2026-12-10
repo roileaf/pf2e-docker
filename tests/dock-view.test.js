@@ -117,6 +117,7 @@ test("no Spells tab without spellcasting; a caster with nothing prepared keeps i
   assert.doesNotMatch(html, /Tabs\.spells/);
   assert.match(html, /class="docker-on" data-action="dockTab" data-tab="strikes"/);
   assert.match(dockHtml({ ...d, caster: true }, { tab: null }), /class="docker-tab-empty" disabled[^>]*aria-label="Tabs\.spells"/);
+  assert.match(dockHtml({ ...d, caster: true }, { tab: null }), /class="docker-tab-empty" disabled title="Tabs\.spells · Empty\.Spells"/, "it keeps the reason it can't open");
 });
 
 test("monsters have no Exploration tab, characters without activities keep it, closed", () => {
@@ -289,10 +290,11 @@ test("the side panel leaves no empty column, and its toggle shows how many react
   assert.doesNotMatch(waiting, /toggleRail/, "off your turn they stay in view");
 });
 
-test("the tabs are icons named in their tooltips; Find, fold and End turn sit at the strip's end", () => {
+test("the tabs are icons that carry their names for when they are pointed at; Find, fold and End turn sit at the strip's end", () => {
   const html = dockHtml({ ...data(), endTurn: true, barUndo: true, hotbar: Array(10).fill(null) }, { tab: "skills" });
   const strip = html.match(/<nav class="docker-tabs">[\s\S]*?<\/nav>/)[0];
-  assert.match(strip, new RegExp(`data-tab="strikes" aria-expanded="false" title="Tabs.strikes" aria-label="Tabs.strikes"><i class="fa-solid fa-${TAB_ICONS.strikes}"`));
+  assert.match(strip, new RegExp(`data-tab="strikes" aria-expanded="false" aria-label="Tabs.strikes"><i class="fa-solid fa-${TAB_ICONS.strikes}"[^>]*></i><span class="docker-tab-label">Tabs.strikes</span></button>`));
+  assert.doesNotMatch(strip.match(/<button[^>]*data-tab="strikes"[^>]*>/)[0], /title=/, "the label says it; a tooltip would say it twice");
   assert.match(strip, /data-tab="skills" aria-expanded="true"[^>]*><i class="fa-solid fa-dice-d20"/);
   assert.match(strip, /docker-gap[\s\S]*data-action="search"[\s\S]*data-action="undoBar"[\s\S]*data-action="collapse"[\s\S]*data-action="endTurn"/);
   assert.doesNotMatch(strip, /> ?(Find|UndoBar)</, "icons, not words");
