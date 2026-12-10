@@ -163,7 +163,7 @@
       },
       "dockIconsOnly": {
         "Name": "Dock: pictures only",
-        "Hint": "The bar shows its ten slots in one row, as pictures without names. Names and details show on hover."
+        "Hint": "The bar shows its ten slots as two rows of pictures without names, and the dock shrinks to fit them. Names and details show on hover. Turn this off for wide tiles with names."
       },
       "rollNeededShared": {
         "Name": "Dock: share the roll needed with players",

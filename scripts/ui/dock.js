@@ -78,6 +78,10 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         this.ui.allSkills = !this.ui.allSkills;
         void this.render();
       },
+      toggleRail: function () {
+        this.ui.railOpen = !this.ui.railOpen;
+        void this.render();
+      },
       allBasics: function () {
         this.ui.allBasics = !this.ui.allBasics;
         void this.render();

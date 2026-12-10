@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dockHtml, esc, pictureFailed } from "../scripts/ui/dock-view.js";
+import { STAT_ICONS, TAB_ICONS, dockHtml, esc, pictureFailed, railMode } from "../scripts/ui/dock-view.js";
 import { healthBand, healthTone } from "../scripts/domain/health.js";
 
 const data = () => ({
@@ -116,19 +116,20 @@ test("no Spells tab without spellcasting; a caster with nothing prepared keeps i
   const html = dockHtml(d, { tab: "spells" });
   assert.doesNotMatch(html, /Tabs\.spells/);
   assert.match(html, /class="docker-on" data-action="dockTab" data-tab="strikes"/);
-  assert.match(dockHtml({ ...d, caster: true }, { tab: null }), /class="docker-tab-empty" disabled[^>]*>Tabs\.spells</);
+  assert.match(dockHtml({ ...d, caster: true }, { tab: null }), /class="docker-tab-empty" disabled[^>]*aria-label="Tabs\.spells"/);
 });
 
 test("monsters have no Exploration tab, characters without activities keep it, closed", () => {
   const d = { ...data(), exploration: [] };
   assert.doesNotMatch(dockHtml({ ...d, isNpc: true }, { tab: null }), /Tabs\.exploration/);
-  assert.match(dockHtml({ ...d, isNpc: false }, { tab: null }), /class="docker-tab-empty" disabled[^>]*>Tabs\.exploration</);
+  assert.match(dockHtml({ ...d, isNpc: false }, { tab: null }), /class="docker-tab-empty" disabled[^>]*aria-label="Tabs\.exploration"/);
 });
 
-test("drawers start closed; the bar, the character and the side panel are always there", () => {
+test("drawers start closed; the tab strip runs along the top, then the character and the bar", () => {
   const html = dockHtml({ ...data(), hotbar: Array(10).fill(null) }, { tab: null });
   assert.doesNotMatch(html, /docker-drawer|aria-expanded="true"/);
-  assert.match(html, /docker-hero[\s\S]*docker-slots[\s\S]*docker-rail[\s\S]*docker-tabs/);
+  assert.match(html, /docker-tabs[\s\S]*docker-main[\s\S]*docker-hero[\s\S]*docker-slots/);
+  assert.doesNotMatch(html, /docker-main[\s\S]*docker-tabs/, "no footer row under the bar");
   assert.match(dockHtml(data(), { tab: "skills" }), /data-tab="skills" aria-expanded="true"/);
 });
 
@@ -223,10 +224,89 @@ test("a picture that failed to load gives way to the icon it would have without 
   const d = data();
   d.actions = [{ id: "jr", slug: "judicious-retaliation", name: "Judicious Retaliation", glyph: "R", img: "worlds/gone/jr.webp" }];
   d.strikes[0].img = "worlds/gone/sword.webp";
-  assert.match(dockHtml(d, { tab: "strikes" }), /<img class="docker-art" src="worlds\/gone\/jr\.webp"[^>]*data-icon="bolt"/);
+  assert.match(dockHtml(d, { tab: "strikes", railOpen: true }), /<img class="docker-art" src="worlds\/gone\/jr\.webp"[^>]*data-icon="bolt"/);
   assert.match(pictureFailed("worlds/gone/jr.webp", "bolt"), /^<i class="docker-art[^>]*fa-bolt/);
   pictureFailed("worlds/gone/sword.webp", "khanda");
-  const html = dockHtml(d, { tab: "strikes" });
+  const html = dockHtml(d, { tab: "strikes", railOpen: true });
   assert.doesNotMatch(html, /worlds\/gone/, "drawing the dock again doesn't ask for it again");
   assert.match(html, /<i class="docker-art[^>]*fa-khanda"[^>]*data-detail="strike:0"/);
+});
+
+const reaction = { id: "ss", slug: "stand-still", name: "Stand Still", glyph: "R", img: "" };
+
+test("the bar is ten pictures by default; the wide tiles with names are a choice", () => {
+  const d = { ...data(), hotbar: Array(10).fill(null) };
+  const html = dockHtml(d, {});
+  assert.match(html, /class="docker-slots docker-icons/);
+  assert.equal((html.match(/data-hotbar="\d"/g) ?? []).length, 10);
+  assert.match(html, /docker-wrap [^"]*docker-compact/, "the dock shrinks to the pictures");
+  const wide = dockHtml({ ...d, iconsOnly: false }, {});
+  assert.doesNotMatch(wide, /docker-icons|docker-compact/);
+});
+
+test("a picture slot without a hover card says its name and roll in its tooltip", () => {
+  const d = { ...data(), hotbar: [{ action: "skill", dataset: { slug: "athletics" }, label: "Athletics" }, ...Array(9).fill(null)] };
+  const html = dockHtml(d, {});
+  assert.match(html, /data-hotbar="0"[^>]*title="Athletics · \+16[^"]*HotbarHint"/);
+  d.hotbar[0] = { action: "itemAction", dataset: { id: "a1" }, now: { id: "a1" }, label: "Sudden Charge", glyph: "2" };
+  assert.match(dockHtml(d, {}), /data-hotbar="0"[^>]*data-detail="item:a1"[^>]*aria-label="Sudden Charge"/);
+});
+
+test("reactions: hidden with none, in view off your turn, behind a toggle on it", () => {
+  const rail = (entries) => ({ kind: "reactions", entries });
+  assert.deepEqual(railMode(rail([]), "wait", {}), { show: false, toggleable: false, count: 0 });
+  assert.deepEqual(railMode(rail([1, 2]), "wait", {}), { show: true, toggleable: false, count: 2 });
+  assert.deepEqual(railMode(rail([1]), "turn", {}), { show: false, toggleable: true, count: 1 });
+  assert.deepEqual(railMode(rail([1]), "turn", { railOpen: true }), { show: true, toggleable: true, count: 1 });
+  for (const kind of ["dying", "init", "explore"]) {
+    assert.deepEqual(railMode({ kind, entries: [1] }, "turn", {}), { show: true, toggleable: false, count: 1 });
+    assert.deepEqual(railMode({ kind, entries: [] }, "turn", {}), { show: false, toggleable: false, count: 0 });
+  }
+});
+
+test("the side panel leaves no empty column, and its toggle shows how many reactions wait", () => {
+  const d = { ...data(), moment: "turn", hotbar: Array(10).fill(null) };
+  const none = dockHtml(d, {});
+  assert.doesNotMatch(none, /docker-rail[ "]|toggleRail/);
+  assert.match(none, /docker-wrap [^"]*docker-no-rail/);
+  d.actions = [reaction];
+  const shut = dockHtml(d, {});
+  assert.match(shut, /data-action="toggleRail" aria-expanded="false"[^>]*>[\s\S]*?>R<\/span><b>1<\/b>/);
+  assert.doesNotMatch(shut, /<aside class="docker-rail/);
+  const open = dockHtml(d, { railOpen: true });
+  assert.match(open, /data-action="toggleRail" aria-expanded="true"/);
+  assert.match(open, /<aside class="docker-rail docker-rail-reactions/);
+  assert.doesNotMatch(open, /docker-no-rail/);
+  const waiting = dockHtml({ ...d, moment: "wait" }, {});
+  assert.match(waiting, /<aside class="docker-rail docker-rail-reactions/);
+  assert.doesNotMatch(waiting, /toggleRail/, "off your turn they stay in view");
+});
+
+test("the tabs are icons named in their tooltips; Find, fold and End turn sit at the strip's end", () => {
+  const html = dockHtml({ ...data(), endTurn: true, barUndo: true, hotbar: Array(10).fill(null) }, { tab: "skills" });
+  const strip = html.match(/<nav class="docker-tabs">[\s\S]*?<\/nav>/)[0];
+  assert.match(strip, new RegExp(`data-tab="strikes" aria-expanded="false" title="Tabs.strikes" aria-label="Tabs.strikes"><i class="fa-solid fa-${TAB_ICONS.strikes}"`));
+  assert.match(strip, /data-tab="skills" aria-expanded="true"[^>]*><i class="fa-solid fa-dice-d20"/);
+  assert.match(strip, /docker-gap[\s\S]*data-action="search"[\s\S]*data-action="undoBar"[\s\S]*data-action="collapse"[\s\S]*data-action="endTurn"/);
+  assert.doesNotMatch(strip, /> ?(Find|UndoBar)</, "icons, not words");
+});
+
+test("defenses and speed are icons with their values; the full name is in the tooltip", () => {
+  const d = { ...data(), movement: { action: "fly", label: "Fly", value: 40, canChange: false } };
+  const defs = dockHtml(d, {}).match(/<div class="docker-defs">[\s\S]*?<\/div>\s*<\/div>/)[0];
+  assert.match(defs, new RegExp(`title="AC" aria-label="AC 25"><i class="fa-solid fa-${STAT_ICONS.ac}"[^>]*><\/i><b>25<\/b>`));
+  assert.match(defs, /data-slug="fortitude" title="Fortitude" aria-label="Fortitude \+17"><i class="fa-solid fa-chess-rook"/);
+  assert.match(defs, /title="Perception" aria-label="Perception \+15"><i class="fa-solid fa-eye"/);
+  assert.match(defs, /title="Fly" aria-label="Fly 40"><i class="fa-solid fa-dove"[^>]*><\/i><b>40</);
+  assert.doesNotMatch(defs, /<span>/, "no text headers");
+});
+
+test("conditions and effects float above the dock; the hero points stay with the character", () => {
+  const d = { ...data(), effects: [{ id: "e1", label: "Bless", img: "b.webp" }] };
+  const html = dockHtml(d, {});
+  assert.match(html, /docker-shelf"><div class="docker-effects-float"><div class="docker-conds">[\s\S]*data-slug="frightened"[\s\S]*data-id="e1"[\s\S]*data-action="addCondition"[\s\S]*docker-heads/);
+  const hero = html.match(/<div class="docker-hero">[\s\S]*?<div class="docker-slots|<div class="docker-hero">[\s\S]*$/)[0];
+  assert.match(hero, /docker-hero-points/);
+  assert.doesNotMatch(hero, /docker-conds|addCondition/);
+  assert.doesNotMatch(dockHtml(d, { folded: true }), /docker-effects-float/);
 });
