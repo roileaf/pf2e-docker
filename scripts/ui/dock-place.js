@@ -1,12 +1,22 @@
-// Where the dock sits: its handle moves it, the top edge of an open drawer resizes that drawer, and both are
-// remembered in this browser. Double-click either to put it back.
+// Where the dock sits: its handle moves it, the edges and top corners of an open drawer resize that drawer, and
+// both are remembered in this browser. Double-click either to put it back.
 import { MODULE_ID } from "../constants.js";
 
 const MOVE = `${MODULE_ID}.dockMove`;
 const HEIGHT = `${MODULE_ID}.drawerHeight`;
+const WIDTH = `${MODULE_ID}.drawerWidth`;
 const FOLDED = `${MODULE_ID}.dockFolded`;
 const MIN_DRAWER = 90;
 const MIN_ABOVE = 120;
+const MIN_DRAWER_W = 320;
+
+/**
+ * What each drawer handle drags: `x` widens (the drawer is centred, so both sides move), `y` grows it upward.
+ * -1 is the left edge, where dragging out is dragging left.
+ */
+export const EDGES = Object.freeze({
+  n: { x: 0, y: 1 }, e: { x: 1, y: 0 }, w: { x: -1, y: 0 }, ne: { x: 1, y: 1 }, nw: { x: -1, y: 1 },
+});
 
 function read(key) {
   try {
@@ -62,10 +72,26 @@ export function clampMove({ x, y }, home, view) {
   };
 }
 
-/** Wire the handle and the drawer's edge. Returns { apply }, to run after every redraw. */
+export const clampDrawerHeight = (height, view) => Math.max(MIN_DRAWER, Math.min(view.height - MIN_ABOVE, height));
+export const clampDrawerWidth = (width, available) => Math.round(Math.max(Math.min(MIN_DRAWER_W, available), Math.min(available, width)));
+
+/**
+ * The size after dragging `edge` by (dx, dy) screen pixels from `start`. Only the axes the edge controls come
+ * back; the rest stay as they were. `scale` is the dock's zoom.
+ */
+export function resized(start, edge, dx, dy, scale = 1) {
+  const e = EDGES[edge];
+  return {
+    ...(e.x ? { width: Math.round(start.width + (2 * dx * e.x) / scale) } : {}),
+    ...(e.y ? { height: Math.round(start.height - (dy * e.y) / scale) } : {}),
+  };
+}
+
+/** Wire the handle and the drawer's edges. Returns { apply }, to run after every redraw. */
 export function attachPlace(root) {
   let move = read(MOVE) ?? { x: 0, y: 0 };
   let height = Number(read(HEIGHT)) || null;
+  let width = Number(read(WIDTH)) || null;
   let applied = { x: 0, y: 0 };
   let drag = null;
 
@@ -77,11 +103,14 @@ export function attachPlace(root) {
     root.style.setProperty("--docker-move-x", `${applied.x}px`);
     root.style.setProperty("--docker-move-y", `${applied.y}px`);
   };
+  const scaleOf = () => Number(root.querySelector(".docker-wrap")?.style.getPropertyValue("--docker-scale")) || 1;
   const size = () => {
     const pane = root.querySelector(".docker-pane");
     if (!pane) return;
-    if (height) pane.style.height = `${Math.max(MIN_DRAWER, Math.min(window.innerHeight - MIN_ABOVE, height))}px`;
+    if (height) pane.style.height = `${clampDrawerHeight(height, { height: window.innerHeight })}px`;
     else pane.style.removeProperty("height");
+    if (width) root.style.setProperty("--docker-drawer-w", `${clampDrawerWidth(width, window.innerWidth / scaleOf())}px`);
+    else root.style.removeProperty("--docker-drawer-w");
   };
   const apply = () => {
     size();
@@ -94,23 +123,32 @@ export function attachPlace(root) {
     const edge = event.target.closest?.(".docker-resize");
     if (!grip && !edge) return;
     event.preventDefault();
+    const drawer = root.querySelector(".docker-drawer");
     drag = grip ? { kind: "move", x: event.clientX - applied.x, y: event.clientY - applied.y }
-      : { kind: "height", y: event.clientY, height: root.querySelector(".docker-pane")?.offsetHeight ?? 0, scale: Number(root.querySelector(".docker-wrap")?.style.getPropertyValue("--docker-scale")) || 1 };
+      : { kind: "resize", edge: edge.dataset.edge, x: event.clientX, y: event.clientY, start: { width: drawer?.offsetWidth ?? 0, height: root.querySelector(".docker-pane")?.offsetHeight ?? 0 }, scale: scaleOf() };
   });
   window.addEventListener("pointermove", (event) => {
     if (!drag) return;
     if (drag.kind === "move") {
       put({ x: event.clientX - drag.x, y: event.clientY - drag.y });
       move = applied;
-    } else {
-      height = Math.round(drag.height + (drag.y - event.clientY) / drag.scale);
+    } else if (EDGES[drag.edge]) {
+      const next = resized(drag.start, drag.edge, event.clientX - drag.x, event.clientY - drag.y, drag.scale);
+      height = next.height ?? height;
+      width = next.width ?? width;
       size();
+      // What the stylesheet allows is what counts, so dragging back out of its limit starts at once.
+      const shown = root.querySelector(".docker-drawer")?.offsetWidth;
+      if (next.width !== undefined && shown) width = Math.min(clampDrawerWidth(width, window.innerWidth / drag.scale), shown);
     }
   });
   window.addEventListener("pointerup", () => {
     if (!drag) return;
     if (drag.kind === "move") save(MOVE, move);
-    else save(HEIGHT, height);
+    else {
+      save(HEIGHT, height);
+      save(WIDTH, width);
+    }
     drag = null;
   });
   root.addEventListener("dblclick", (event) => {
@@ -118,8 +156,15 @@ export function attachPlace(root) {
       move = { x: 0, y: 0 };
       save(MOVE, null);
     } else if (event.target.closest?.(".docker-resize")) {
-      height = null;
-      save(HEIGHT, null);
+      const edge = EDGES[event.target.closest(".docker-resize").dataset.edge];
+      if (edge?.y) {
+        height = null;
+        save(HEIGHT, null);
+      }
+      if (edge?.x) {
+        width = null;
+        save(WIDTH, null);
+      }
     } else return;
     apply();
   });

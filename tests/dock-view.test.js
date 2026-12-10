@@ -318,7 +318,8 @@ test("conditions and effects float above the dock; the hero points stay with the
 
 test("an open drawer floats above the dock, outside it", () => {
   const html = dockHtml({ ...data(), hotbar: Array(10).fill(null) }, { tab: "skills" });
-  assert.match(html, /<div class="docker-wrap[^>]*>\s*<div class="docker-drawer"><div class="docker-resize"[^>]*><\/div><div class="docker-pane">[\s\S]*<div class="docker-shelf">[\s\S]*<div class="docker-dock">/);
+  assert.match(html, /<div class="docker-wrap[^>]*>\s*<div class="docker-drawer">(?:<div class="docker-resize"[^>]*><\/div>)+<div class="docker-pane">[\s\S]*<div class="docker-shelf">[\s\S]*<div class="docker-dock">/);
+  assert.deepEqual([...html.matchAll(/class="docker-resize" data-edge="(\w+)"/g)].map((m) => m[1]).sort(), ["e", "n", "ne", "nw", "w"], "every edge of an open drawer, bar the bottom, can be dragged");
   assert.doesNotMatch(html.split('<div class="docker-dock">')[1], /docker-drawer/);
   assert.doesNotMatch(dockHtml(data(), { tab: "skills", folded: true }), /docker-drawer/);
 });

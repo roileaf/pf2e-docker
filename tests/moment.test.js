@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } }, data: { operators: {} } };
 const { headsFor, momentOf, targetFacts } = await import("../scripts/foundry/moment.js");
-const { clampMove, createFold } = await import("../scripts/ui/dock-place.js");
+const { EDGES, attachPlace, clampDrawerHeight, clampDrawerWidth, clampMove, createFold, resized } = await import("../scripts/ui/dock-place.js");
 
 const hp = (value, max = 100) => ({ attributes: { hp: { value, max } } });
 const creature = (id, extra = {}) => ({ id, uuid: `Actor.${id}`, name: id, type: "npc", isOwner: true, img: `${id}.webp`, system: hp(80), ...extra });
@@ -67,6 +67,50 @@ test("a moved dock can't leave the screen", () => {
   assert.deepEqual(clampMove({ x: 900, y: 400 }, home, view), { x: 100, y: 10 });
   assert.deepEqual(clampMove({ x: -900, y: -4000 }, home, view), { x: -100, y: -500 });
   assert.deepEqual(clampMove({ x: 5, y: 5 }, { left: 0, top: 0, width: 1200, height: 900 }, view), { x: 0, y: 0 }, "bigger than the screen: stay home");
+});
+
+test("dragging a drawer's edge changes only the axes it controls, both sides of a centred drawer at once", () => {
+  const start = { width: 600, height: 250 };
+  assert.deepEqual(resized(start, "n", 99, -40), { height: 290 }, "up is taller; sideways does nothing");
+  assert.deepEqual(resized(start, "e", 30, 99), { width: 660 });
+  assert.deepEqual(resized(start, "w", -30, 99), { width: 660 }, "the left edge grows by going left");
+  assert.deepEqual(resized(start, "nw", -30, -40), { width: 660, height: 290 });
+  assert.deepEqual(resized(start, "ne", -30, 40), { width: 540, height: 210 });
+  assert.deepEqual(resized(start, "e", 30, 0, 2), { width: 630 }, "a zoomed dock moves less per screen pixel");
+  assert.deepEqual(Object.keys(EDGES).sort(), ["e", "n", "ne", "nw", "w"]);
+});
+
+test("a drawer stays between a usable minimum and what fits", () => {
+  assert.equal(clampDrawerWidth(100, 1000), 320);
+  assert.equal(clampDrawerWidth(5000, 1000), 1000);
+  assert.equal(clampDrawerWidth(640.4, 1000), 640);
+  assert.equal(clampDrawerWidth(500, 280), 280, "a screen narrower than the minimum wins");
+  assert.equal(clampDrawerHeight(10, { height: 800 }), 90);
+  assert.equal(clampDrawerHeight(5000, { height: 800 }), 680);
+});
+
+test("a drawer size saved in this browser comes back, within the screen it is now on", () => {
+  const stored = { "pf2e-docker.drawerWidth": "1400", "pf2e-docker.drawerHeight": "10" };
+  const props = new Map();
+  const pane = { style: { height: "", removeProperty() { this.height = ""; } } };
+  const root = {
+    style: { setProperty: (k, v) => props.set(k, v), removeProperty: (k) => props.delete(k) },
+    addEventListener() {},
+    querySelector: (selector) => (selector === ".docker-pane" ? pane : selector === ".docker-wrap" ? { style: { getPropertyValue: () => "2" }, getBoundingClientRect: () => ({ width: 0 }) } : null),
+  };
+  const saved = { window: globalThis.window, localStorage: globalThis.localStorage };
+  globalThis.window = { innerWidth: 1000, innerHeight: 800, addEventListener() {} };
+  globalThis.localStorage = { getItem: (key) => stored[key] ?? null, setItem() {}, removeItem() {} };
+  try {
+    attachPlace(root).apply();
+    assert.equal(props.get("--docker-drawer-w"), "500px", "half of 1000 screen pixels at double zoom");
+    assert.equal(pane.style.height, "90px");
+    delete stored["pf2e-docker.drawerWidth"];
+    attachPlace(root).apply();
+    assert.equal(props.has("--docker-drawer-w"), false, "nothing saved: the stylesheet's own width");
+  } finally {
+    Object.assign(globalThis, saved);
+  }
 });
 
 test("the dock folds while others act and opens again on its turn", () => {

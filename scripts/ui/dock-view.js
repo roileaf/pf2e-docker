@@ -6,6 +6,7 @@
 // the whole dock, apart from it. Folded, only the turn is left.
 import { isNextStep, railOf, slotFace, spellFace } from "../domain/bar.js";
 import { signed } from "../foundry/actor-data.js";
+import { EDGES } from "./dock-place.js";
 
 // From what a turn needs most to what is mainly for outside a fight, then the user's own macros.
 export const TABS = Object.freeze(["strikes", "actions", "spells", "inventory", "skills", "exploration", "macros"]);
@@ -617,7 +618,8 @@ export function dockHtml(data, ui, t = (key) => key) {
   const mode = railMode(rail, data.moment, ui);
   const compact = !ui.folded && Boolean(data.hotbar) && iconsOnly(data);
   const classes = [ui.folded ? "docker-folded" : "", data.isNpc ? "docker-npc" : "", data.hotbar ? "" : "docker-no-bar", mode.show ? "" : "docker-no-rail", compact ? "docker-compact" : ""].filter(Boolean).join(" ");
-  const drawer = tab && !ui.folded ? `<div class="docker-drawer"><div class="docker-resize" title="${esc(t("ResizeHint"))}"></div><div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : "";
+  const handles = Object.keys(EDGES).map((edge) => `<div class="docker-resize" data-edge="${edge}" title="${esc(t("ResizeHint"))}"></div>`).join("");
+  const drawer = tab && !ui.folded ? `<div class="docker-drawer">${handles}<div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : "";
   const body = ui.folded ? "" : `
     ${tabStrip(data, tab, empty, mode, ui, t)}
     <div class="docker-main">${hero(data, t)}${data.hotbar ? slotsHtml(data, t) : ""}${mode.show ? railHtml(rail, t) : ""}</div>`;

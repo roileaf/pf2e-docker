@@ -305,14 +305,21 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 
 /* drawers */
 /* an open drawer floats on its own above the dock, a little apart, so the bar under it never moves */
-.docker-drawer { position: relative; container: docker / inline-size; margin-bottom: 6px; pointer-events: auto; background: var(--docker-panel); border: 1px solid var(--docker-line); border-radius: 5px; box-shadow: 0 10px 28px -10px #000c; backdrop-filter: blur(8px); }
-/* beside a dock that fits its bar, the drawer may be wider than the dock, centred over it */
-.docker-compact .docker-drawer { left: 50%; width: min(var(--docker-w), max(100%, 720px)); translate: -50% 0; }
+.docker-drawer { position: relative; left: 50%; translate: -50% 0; width: var(--docker-drawer-w, 100%); max-width: var(--docker-w); container: docker / inline-size; margin-bottom: 6px; pointer-events: auto; background: var(--docker-panel); border: 1px solid var(--docker-line); border-radius: 5px; box-shadow: 0 10px 28px -10px #000c; backdrop-filter: blur(8px); }
+/* beside a dock that fits its bar, the drawer may be wider than the dock; a width dragged by hand wins over both */
+.docker-compact .docker-drawer { width: var(--docker-drawer-w, max(100%, 720px)); }
 .docker-pane { max-height: min(250px, 32vh); padding: 6px 8px 8px; overflow-y: auto; scrollbar-width: thin; }
 .docker-pane[style*="height"] { max-height: none; }
 .docker-pane > h4:first-child, .docker-group:first-child > h4 { margin-top: 0; }
-.docker-resize { position: absolute; z-index: 2; top: -4px; left: 0; right: 0; height: 8px; cursor: ns-resize; touch-action: none; }
-.docker-resize:hover { background: linear-gradient(#0000 40%, var(--docker-line-hi) 40% 60%, #0000 60%); }
+/* the edges and the top corners; the drawer is centred, so a side drags both ways at once */
+.docker-resize { position: absolute; z-index: 2; touch-action: none; }
+.docker-resize[data-edge="n"] { top: -4px; left: 10px; right: 10px; height: 8px; cursor: ns-resize; }
+.docker-resize[data-edge="e"] { top: 10px; right: -4px; bottom: 0; width: 8px; cursor: ew-resize; }
+.docker-resize[data-edge="w"] { top: 10px; left: -4px; bottom: 0; width: 8px; cursor: ew-resize; }
+.docker-resize[data-edge="ne"] { top: -5px; right: -5px; width: 14px; height: 14px; cursor: nesw-resize; }
+.docker-resize[data-edge="nw"] { top: -5px; left: -5px; width: 14px; height: 14px; cursor: nwse-resize; }
+.docker-resize[data-edge="n"]:hover { background: linear-gradient(#0000 40%, var(--docker-line-hi) 40% 60%, #0000 60%); }
+.docker-resize[data-edge="e"]:hover, .docker-resize[data-edge="w"]:hover { background: linear-gradient(90deg, #0000 40%, var(--docker-line-hi) 40% 60%, #0000 60%); }
 /* as many tiles to a row as fit; a long name takes a second line instead of a wider tile */
 .docker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(142px, 100%), 1fr)); gap: 5px; min-width: 0; }
 .docker-grid-wide { grid-template-columns: repeat(auto-fill, minmax(min(178px, 100%), 1fr)); }

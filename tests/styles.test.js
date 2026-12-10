@@ -57,7 +57,7 @@ test("an open drawer is its own floating panel, a little above the dock", () => 
   assert.match(drawer, /backdrop-filter:\s*blur\(8px\)/);
   assert.match(drawer, /box-shadow:/);
   assert.match(drawer, /pointer-events:\s*auto/, "it is outside the dock, which is what takes the pointer");
-  assert.match(rule(".docker-resize"), /top:\s*-4px/);
+  assert.match(rule('.docker-resize[data-edge="n"]'), /top:\s*-4px/);
 });
 
 test("the dock's corners are tight: no pills, nothing rounder than 5px but circles", () => {
