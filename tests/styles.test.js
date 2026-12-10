@@ -60,6 +60,11 @@ test("an open drawer is its own floating panel, a little above the dock", () => 
   assert.match(rule('.docker-resize[data-edge="n"]'), /top:\s*-4px/);
 });
 
+test("cost glyphs and attack penalties follow the name they belong to instead of hugging the far edge", () => {
+  assert.doesNotMatch(rule(".docker-chip > .docker-cost") + rule(".docker-chip-slow > .docker-map-tag"), /margin-left:\s*auto/);
+  assert.match(rule(".docker-card-name"), /flex:\s*0 1 auto/, "a name that doesn't grow leaves the cost next to it");
+});
+
 test("the dock's corners are tight: no pills, nothing rounder than 5px but circles", () => {
   for (const [, value] of dockCss.matchAll(/border-radius:\s*([^;]+);/g)) {
     for (const part of value.split(/\s+/)) assert.ok(part === "50%" || parseFloat(part) <= 5, `border-radius ${value}`);

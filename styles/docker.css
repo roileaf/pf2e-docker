@@ -331,7 +331,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-wrap .docker-card { position: relative; display: flex; align-items: center; gap: 5px; min-width: 0; min-height: 36px; padding: 2px 4px; text-align: left; border: 1px solid transparent; border-radius: 4px; background: var(--docker-panel-2); }
 .docker-wrap .docker-card:hover { border-color: var(--docker-line-hi); }
 .docker-card > .docker-art { width: 28px; height: 28px; }
-.docker-card-name { flex: 1; min-width: 0; font-size: 13px; line-height: 1.15; }
+.docker-card-name { flex: 0 1 auto; min-width: 0; font-size: 13px; line-height: 1.15; }
 .docker-card-name b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; font-weight: 600; }
 .docker-card-name:has(small) b:first-child { -webkit-line-clamp: 1; word-break: break-all; }
 .docker-card-name small { margin-right: 6px; font-size: 12px; color: var(--docker-muted); }
@@ -405,10 +405,9 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-chips { display: grid; gap: 1px; padding-left: 4px; border-left: 1px solid var(--docker-line); }
 .docker-wrap .docker-chip { position: relative; display: flex; align-items: center; gap: 6px; width: 100%; padding: 1px 6px; border-radius: 4px; font-size: 12px; text-align: left; color: var(--docker-pale); }
 .docker-wrap .docker-chip:hover { color: var(--docker-fg); background: var(--docker-panel); }
-.docker-chip > .docker-cost { margin-left: auto; font-size: 13px; }
+.docker-chip > .docker-cost { font-size: 13px; }
 .docker-wrap .docker-chip-slow { color: var(--docker-muted); font-style: italic; }
 .docker-map-tag { font-weight: 700; color: var(--docker-warn); }
-.docker-chip-slow > .docker-map-tag { margin-left: auto; }
 .docker-prof { display: inline-block; min-width: 18px; margin-right: 7px !important; padding: 0 4px; border-radius: 3px; font-size: 12px; font-style: normal; font-weight: 700; line-height: 16px; text-align: center; }
 .docker-wrap .docker-skills-more { column-span: all; width: 100%; margin-bottom: 5px; padding: 3px 8px; text-align: left; border: 1px dashed var(--docker-line); border-radius: 4px; color: var(--docker-muted); }
 .docker-wrap .docker-group + .docker-skills-more { margin: 6px 0 4px; }

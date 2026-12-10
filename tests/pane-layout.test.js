@@ -119,7 +119,6 @@ test("a skill's actions stand one to a line under it, each still its own button"
   assert.match(athletics, /data-slug="climb"/);
   const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
   assert.match(css, /\.docker-chips \{ display: grid;/, "a list, not chips wrapping beside the name");
-  assert.match(css, /\.docker-chip > \.docker-cost \{ margin-left: auto;/, "the cost on the right");
 });
 
 test("a character's untrained skills are dimmed, and one button hides them", () => {
