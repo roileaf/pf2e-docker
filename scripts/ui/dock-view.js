@@ -3,7 +3,7 @@
 //
 // The bar never moves: ten slots in the middle, the creature left of it, what the moment adds right of it.
 // Above it the turn (actions, plan, target), below it the drawers and End turn. Folded, only the turn is left.
-import { isNextStep, railOf, slotFace, spellFace } from "../domain/bar.js";
+import { isNextStep, oddsOf, railOf, slotFace, spellFace } from "../domain/bar.js";
 import { signed } from "../foundry/actor-data.js";
 
 // From what a turn needs most to what is mainly for outside a fight, then the user's own macros.
@@ -305,9 +305,12 @@ function hero(data, t) {
 
 const KIND_ICONS = { skill: "dice-d20", perception: "eye", save: "shield-halved", shieldRaise: "shield", damage: "burst", auxiliary: "hand", reload: "rotate", strikeAny: "khanda", consumable: "flask" };
 
+/** The roll that succeeds, coloured by its odds. */
+const needHtml = (need) => (need ? `<span class="docker-need" data-need="${parseInt(need, 10)}" data-odds="${oddsOf(need)}">${esc(need)}</span>` : "");
+
 /** The short line under a name: cost, then the bonus and roll needed, or a word on why not. */
 function line(f, t) {
-  const roll = f.mod ? `<b>${esc(f.mod)}</b>${f.need ? `<span class="docker-need" data-need="${parseInt(f.need, 10)}">${esc(f.need)}</span>` : ""}` : "";
+  const roll = f.mod ? `<b>${esc(f.mod)}</b>${needHtml(f.need)}` : "";
   const text = f.text ? `<span class="docker-hb-text ${f.good ? "docker-good" : ""}">${esc(f.text)}</span>` : "";
   // "Needs" is followed by the cost it can't pay.
   const short = f.dim && f.text === t("Slot.NeedsActions");
@@ -333,8 +336,9 @@ export function slotsHtml(data, t) {
     const f = slotFace({ now: s.dataset ?? {}, ...s }, data, t);
     const next = !f.dim && data.moment !== "wait" && isNextStep(f.label, data.plan);
     const detail = detailOf(s.action, s.now);
+    const hint = t(s.action === "strikeAny" && !f.dim ? "StrikeSlotHint" : "HotbarHint");
     const state = [f.dim ? "docker-dim" : "", next ? "docker-next" : "", f.active ? "docker-active" : ""].filter(Boolean).join(" ");
-    const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(t("HotbarHint"))}"` : `title="${esc(`${f.label}\n${t("HotbarHint")}`)}"`;
+    const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(hint)}"` : `title="${esc(`${f.label}\n${hint}`)}"`;
     return `<a class="docker-hb ${state}" data-hotbar="${i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(f.label)}">${key}${barPicture(s.action, s.now ?? s.dataset, s.macro && !f.img ? { ...f, icon: "code" } : f)}<span class="docker-hb-name">${esc(f.label)}</span>${line(f, t)}</a>`;
   };
   return `<div class="docker-slots ${data.iconsOnly ? "docker-icons" : ""} ${["wait", "dying"].includes(data.moment) ? "docker-waiting" : ""}">${data.hotbar.map(slot).join("")}</div>`;
@@ -453,7 +457,7 @@ function spells(data, t) {
   const several = data.spells.length > 1;
   return data.spells.map((entry) => `${several ? `<h4>${esc(entry.name)}</h4>` : ""}${entry.groups.map((rank) => group(`<b>${esc(rank.label)}</b>${rank.uses ? `<span class="docker-spell-slots" title="${esc(t("SlotsHint"))}">${Array.from({ length: rank.uses.max }, (_, i) => `<a class="docker-slot ${i < rank.uses.value ? "docker-full" : ""}" data-action="spellSlot" data-entry="${esc(entry.id)}" data-kind="${rank.uses.kind}" data-rank="${esc(rank.uses.rank ?? "")}" data-index="${i}" data-value="${rank.uses.value}"></a>`).join("")}</span>` : ""}`, rank.spells.map((s) => {
     const f = spellFace(s, rank, data, t);
-    const sub = f.mod ? `<b>${esc(f.mod)}</b>${f.need ? ` <span class="docker-need">${esc(f.need)}</span>` : ""}` : f.text ? `<span class="${f.good ? "docker-good" : ""}">${esc(f.text)}</span>` : "";
+    const sub = f.mod ? `<b>${esc(f.mod)}</b> ${needHtml(f.need)}` : f.text ? `<span class="${f.good ? "docker-good" : ""}">${esc(f.text)}</span>` : "";
     return card({
       action: "spell",
       attrs: `data-entry="${esc(entry.id)}" data-id="${esc(s.id)}" data-rank="${esc(s.rank ?? "")}" data-group="${esc(rank.id)}" data-slot="${s.slot}" data-prepared="${s.prepared ? 1 : ""}" data-expended="${s.expended ? 1 : ""}" ${s.prepared ? `data-hint="${esc(t("PreparedHint"))}"` : ""}`,

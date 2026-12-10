@@ -5,7 +5,7 @@ import { setting } from "../settings.js";
 import { dockData, toggleList } from "../foundry/actor-data.js";
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
 import { autoFillCombater, clearCombaterPlan, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, setCombaterReaction, spendInCombater, undoCombaterClear, useCombaterStepTool } from "../foundry/combater.js";
-import { attackChoices } from "../domain/bar.js";
+import { attackChoices, nextAttack } from "../domain/bar.js";
 import { budgetFor, combatantFor, isTracking, readRecord, writeRecord } from "../foundry/economy-store.js";
 import {
   changeEffect, setRollToggle,
@@ -21,7 +21,7 @@ import { attachPlanAdd } from "./plan-add.js";
 import { openSearch } from "./search.js";
 import { decorateVerdicts, verdictIndex } from "./verdicts.js";
 import { openHpPopover } from "./hp-popover.js";
-import { tokenFor } from "./overlay.js";
+import { layoutChanged, tokenFor } from "./overlay.js";
 import { targetView } from "./target-card.js";
 
 const REFRESH_DELAY = 60;
@@ -105,7 +105,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       save: (event, target) => rollSave(Dock.instance?.actor, target.dataset.slug, event),
       skill: (event, target) => rollSkill(Dock.instance?.actor, target.dataset.slug, event),
       strikeAny: function (event, target) {
-        this.strikeAny(Number(target.dataset.index), event, target, altIndex(target));
+        return this.strikeAny(Number(target.dataset.index), event, altIndex(target));
       },
       strike: (event, target) => rollStrike(Dock.instance?.actor, Number(target.dataset.index), Number(target.dataset.variant), event, altIndex(target)),
       damage: (event, target) => rollDamage(Dock.instance?.actor, Number(target.dataset.index), Boolean(target.dataset.critical), event, altIndex(target)),
@@ -283,6 +283,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     super._onRender?.(context, options);
     this.element.style.setProperty("--docker-scale", String(Number(setting("dockScale")) || 1));
     this.place?.apply();
+    layoutChanged();
   }
 
   _replaceHTML(result, content) {
@@ -329,7 +330,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
 
   _onFirstRender(context, options) {
     super._onFirstRender?.(context, options);
-    this.place = attachPlace(this.element);
+    this.place = attachPlace(this.element, layoutChanged);
     this.hideDetails = attachDetails(this.element, () => this.actor);
     attachHotbar(this);
     attachMacros(this);
@@ -466,21 +467,24 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     return handler.call(this, event, target) ?? true;
   }
 
-  /** A strike from the bar: draw the weapon if it isn't in hand, else pick which attack of the turn this is. */
-  strikeAny(index, event, anchor, alt = undefined) {
+  /** A strike from the bar: draw the weapon if it isn't in hand, else roll the turn's next attack. */
+  strikeAny(index, event, alt = undefined) {
     const actor = this.actor;
     const strike = actor?.system?.actions?.[index];
     if (!strike) return undefined;
     const draw = drawIndex(strike);
-    if (draw >= 0) return void useAuxiliary(actor, index, draw);
+    if (draw >= 0) return useAuxiliary(actor, index, draw);
+    const { variants } = (alt === undefined ? strike : strike.altUsages?.[alt]) ?? {};
+    return rollStrike(actor, index, nextAttack(variants, isTracking(actor) ? readRecord(actor)?.attacks : 0), event, alt);
+  }
+
+  /** The attacks of a strike in hand, as menu items, to roll another than the next one. */
+  attackItems(index, alt = undefined) {
+    const actor = this.actor;
+    const strike = actor?.system?.actions?.[index];
+    if (!strike || strike.ready === false) return [];
     const variants = [...((alt === undefined ? strike : strike.altUsages?.[alt])?.variants ?? [])];
-    if (variants.length < 2) return void rollStrike(actor, index, 0, event, alt);
-    openMenu(anchor, {
-      title: strike.label,
-      items: attackChoices(variants, { ac: targetOf(actor)?.ac, attacks: isTracking(actor) ? readRecord(actor)?.attacks ?? 0 : null }, t),
-      onPick: (value, pickEvent) => rollStrike(actor, index, Number(value), pickEvent, alt),
-    });
-    return undefined;
+    return attackChoices(variants, { ac: targetOf(actor)?.ac, attacks: isTracking(actor) ? readRecord(actor)?.attacks ?? 0 : null }, t);
   }
 
   /** The + chip: pick a condition to add (or raise by one). */
@@ -518,6 +522,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const shown = this.actor && !setting("dockMacros") && bar && getComputedStyle(bar).display !== "none";
     const lift = shown ? Math.max(0, Math.round(window.innerHeight - bar.getBoundingClientRect().top)) : 0;
     document.body.style.setProperty("--docker-lift", `${lift}px`);
+    layoutChanged();
   }
 
   /** Follow a new actor, or hide when there is none. */
@@ -584,6 +589,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     this.previewStep(null);
     this.hidePlanAdd?.();
     this.hideDetails?.();
+    layoutChanged();
   }
 
   static #tab(_event, target) {

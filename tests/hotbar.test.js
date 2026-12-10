@@ -14,7 +14,7 @@ globalThis.foundry = {
 };
 globalThis.CONST = { KEYBINDING_PRECEDENCE: { PRIORITY: 0 }, TOKEN_DISPLAY_MODES: { HOVER: 30, ALWAYS: 50 } };
 
-const { registerHotbarKeys, barFor, canUndoBar, readSlots, resolveSlot, rememberStrike, runSlot, slotFromElement, slotKeysShown, slotsShown, undoBar, writeSlots } = await import("../scripts/ui/hotbar.js");
+const { registerHotbarKeys, barFor, canUndoBar, readSlots, resolveSlot, rememberStrike, runSlot, slotFromElement, slotKeysShown, slotMenu, slotsShown, undoBar, writeSlots } = await import("../scripts/ui/hotbar.js");
 const { attachDetails } = await import("../scripts/ui/details.js");
 const { Dock } = await import("../scripts/ui/dock.js");
 const { targetView } = await import("../scripts/ui/target-card.js");
@@ -242,6 +242,52 @@ test("a menu opened from a slot or the search box appears there, not in the scre
   Dock.prototype.runAction.call(dock, "basicAction", { slug: "aid" }, {});
   assert.equal(seen, 700);
   delete globalThis.document;
+});
+
+const bow = () => ({ ...strike("b", "Bow"), variants: [{ label: "+10", roll: () => "0" }, { label: "+5 (MAP -5)", roll: () => "1" }, { label: "+0 (MAP -10)", roll: () => "2" }] });
+// An actor in a running fight: `attacks` made so far this turn, on its own turn or someone else's.
+function fighter(attacks, { acting = true } = {}) {
+  const rolled = [];
+  const weapon = bow();
+  for (const [i, v] of weapon.variants.entries()) v.roll = async () => { rolled.push(i); return null; };
+  const actor = { ...hero([weapon]), id: "h", uuid: "Actor.h" };
+  fakeGame({ actionTracker: true, actionAutoSpend: false });
+  const me = { id: "c", actorId: "h", actor, isOwner: true, getFlag: () => ({ round: 1, spent: attacks, attacks, reactionUsed: false }) };
+  const other = { id: "o", actorId: "x" };
+  game.combat = { started: true, round: 1, turn: acting ? 0 : 1, turns: [me, other], combatant: acting ? me : other, combatants: [me, other] };
+  return { actor, rolled };
+}
+
+test("a click on a strike slot rolls the next attack; no menu in between", async () => {
+  const next = async (attacks, options) => {
+    const { actor, rolled } = fighter(attacks, options);
+    await Dock.prototype.strikeAny.call({ actor }, 0, {});
+    return rolled;
+  };
+  assert.deepEqual(await next(0), [0]);
+  assert.deepEqual(await next(1), [1]);
+  assert.deepEqual(await next(4), [2]);
+  assert.deepEqual(await next(2, { acting: false }), [0], "off its turn there is no penalty");
+});
+
+test("right-click on a slot: a strike's attacks, and taking it off the bar", () => {
+  const { actor } = fighter(1);
+  const attackItems = Dock.prototype.attackItems.bind({ actor });
+  const menu = (slot) => slotMenu({ actor, attackItems }, slot).items.map((item) => [item.value, item.cls]);
+  const sword = { action: "strikeAny", dataset: { index: "0" }, label: "Bow" };
+  assert.deepEqual(menu(sword), [["0", ""], ["1", "docker-menu-next"], ["2", ""], ["remove", "docker-menu-danger"]]);
+  for (const slot of [{ action: "save", dataset: { slug: "will" }, label: "Will" }, { macro: "Macro.x", label: "M" }, { action: "consumable", dataset: { id: "gone" }, label: "Potion" }]) {
+    assert.deepEqual(menu(slot).map(([value]) => value), ["remove"], slot.label);
+  }
+});
+
+test("an attack picked from a slot's menu is rolled for whose slot it was, also when the dock has moved on", async () => {
+  const { actor, rolled } = fighter(0);
+  const dock = { actor, attackItems: Dock.prototype.attackItems.bind({ actor }) };
+  const { pick } = slotMenu(dock, { action: "strikeAny", dataset: { index: "0" }, label: "Bow" });
+  dock.actor = hero();
+  await pick("2", {});
+  assert.deepEqual(rolled, [2]);
 });
 
 test("names are hidden only when the system's name setting says tokens decide", () => {

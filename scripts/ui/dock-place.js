@@ -62,8 +62,8 @@ export function clampMove({ x, y }, home, view) {
   };
 }
 
-/** Wire the handle and the drawer's edge. Returns { apply }, to run after every redraw. */
-export function attachPlace(root) {
+/** Wire the handle and the drawer's edge. Returns { apply }, to run after every redraw. `onChange`: while dragging. */
+export function attachPlace(root, onChange = () => {}) {
   let move = read(MOVE) ?? { x: 0, y: 0 };
   let height = Number(read(HEIGHT)) || null;
   let applied = { x: 0, y: 0 };
@@ -106,6 +106,7 @@ export function attachPlace(root) {
       height = Math.round(drag.height + (drag.y - event.clientY) / drag.scale);
       size();
     }
+    onChange();
   });
   window.addEventListener("pointerup", () => {
     if (!drag) return;
@@ -122,6 +123,7 @@ export function attachPlace(root) {
       save(HEIGHT, null);
     } else return;
     apply();
+    onChange();
   });
   window.addEventListener("resize", apply);
   return { apply };

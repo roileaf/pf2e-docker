@@ -304,7 +304,8 @@
         "Used": "Used up",
         "Gone": "Not available",
         "ReactionUsed": "Reaction used",
-        "NotRaised": "Shield not raised"
+        "NotRaised": "Shield not raised",
+        "Remove": "Remove from the bar"
       },
       "Rail": {
         "Reactions": "Reactions",
@@ -429,7 +430,8 @@
       },
       "AddCondition": "Add a condition",
       "HotbarEmpty": "Drag a dock button or a macro here",
-      "HotbarHint": "Click or press its number to use. Drag to move, or off the bar to clear.",
+      "HotbarHint": "Click or press its number to use. Drag to move, or right-click to remove.",
+      "StrikeSlotHint": "Click or press its number to roll this attack. Right-click to pick another, or to remove.",
       "EndTurn": "End turn",
       "SearchHint": "Search everything you can do (Ctrl+K)",
       "SearchPlaceholder": "Search {name}'s strikes, spells, actions, items…",
