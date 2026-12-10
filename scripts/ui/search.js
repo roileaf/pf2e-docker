@@ -8,7 +8,7 @@ import { detailCard } from "./details.js";
 const MAX_RESULTS = 12;
 // Results without a picture of their own get an icon for their kind.
 const ICONS = {
-  skill: "dice-d20", perception: "eye", save: "shield-halved", basicAction: "person-running", itemAction: "hand-sparkles",
+  skill: "dice-d20", perception: "binoculars", save: "shield-halved", basicAction: "person-running", itemAction: "hand-sparkles",
   damage: "burst", exploration: "compass", endTurn: "hourglass-end", openSheet: "id-card", consumable: "flask",
 };
 const t = (key) => game.i18n.localize(`${I18N}.Dock.${key}`);

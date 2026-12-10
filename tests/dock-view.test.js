@@ -300,12 +300,20 @@ test("the tabs are icons that carry their names for when they are pointed at; Fi
   assert.doesNotMatch(strip, /> ?(Find|UndoBar)</, "icons, not words");
 });
 
+// PF2e HUD (Idle) draws these with chess-rook, person-running, brain, eye, shoe-prints and person-swimming,
+// and its Spells sidebar with wand-magic-sparkles. The dock keeps its own look.
+test("the dock's stat and tab icons are its own, not PF2e HUD's", () => {
+  const theirs = { fortitude: "chess-rook", reflex: "person-running", will: "brain", perception: "eye", walk: "shoe-prints", swim: "person-swimming" };
+  for (const [key, icon] of Object.entries(theirs)) assert.notEqual(STAT_ICONS[key], icon, key);
+  assert.notEqual(TAB_ICONS.spells, "wand-magic-sparkles");
+});
+
 test("defenses and speed are icons with their values; the full name is in the tooltip", () => {
   const d = { ...data(), movement: { action: "fly", label: "Fly", value: 40, canChange: false } };
   const defs = dockHtml(d, {}).match(/<div class="docker-defs">[\s\S]*?<\/div>\s*<\/div>/)[0];
   assert.match(defs, new RegExp(`title="AC" aria-label="AC 25"><i class="fa-solid fa-${STAT_ICONS.ac}"[^>]*><\/i><b>25<\/b>`));
-  assert.match(defs, /data-slug="fortitude" data-label="Fortitude" title="Fortitude" aria-label="Fortitude \+17"><i class="fa-solid fa-chess-rook"/);
-  assert.match(defs, /data-label="Perception" title="Perception" aria-label="Perception \+15"><i class="fa-solid fa-eye"/);
+  assert.match(defs, new RegExp(`data-slug="fortitude" data-label="Fortitude" title="Fortitude" aria-label="Fortitude \\+17"><i class="fa-solid fa-${STAT_ICONS.fortitude}"`));
+  assert.match(defs, new RegExp(`data-label="Perception" title="Perception" aria-label="Perception \\+15"><i class="fa-solid fa-${STAT_ICONS.perception}"`));
   assert.match(defs, /title="Fly" aria-label="Fly 40"><i class="fa-solid fa-dove"[^>]*><\/i><b>40</);
   assert.doesNotMatch(defs, /<span>/, "no text headers");
 });

@@ -14,13 +14,13 @@ const RING = 2 * Math.PI * 54; // a full ring on a 54px radius
 
 /** The Font Awesome icon for each tab in the strip along the dock's top edge. */
 export const TAB_ICONS = Object.freeze({
-  strikes: "khanda", actions: "bolt", spells: "wand-magic-sparkles", inventory: "flask", skills: "dice-d20", exploration: "compass", macros: "code",
+  strikes: "khanda", actions: "bolt", spells: "hat-wizard", inventory: "flask", skills: "dice-d20", exploration: "compass", macros: "code",
 });
 
 /** The Font Awesome icon for each defense and each way to move. */
 export const STAT_ICONS = Object.freeze({
-  ac: "shield", fortitude: "chess-rook", reflex: "person-running", will: "brain", perception: "eye",
-  walk: "shoe-prints", fly: "dove", burrow: "mound", swim: "person-swimming", climb: "mountain",
+  ac: "shield", fortitude: "dumbbell", reflex: "wind", will: "fire", perception: "binoculars",
+  walk: "person-walking", fly: "dove", burrow: "mound", swim: "water", climb: "mountain",
 });
 
 /**
