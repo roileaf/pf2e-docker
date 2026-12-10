@@ -5,7 +5,7 @@ import { encounterEntry, headsFor, momentOf, targetFacts } from "../foundry/mome
 import { setting } from "../settings.js";
 import { dockData, toggleList } from "../foundry/actor-data.js";
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
-import { autoFillCombater, clearCombaterPlan, combaterControls, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterShows, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, setCombaterReaction, spendInCombater, undoCombaterClear, useCombaterStepTool } from "../foundry/combater.js";
+import { autoFillCombater, clearCombaterPlan, combaterControls, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, setCombaterReaction, spendInCombater, undoCombaterClear, useCombaterStepTool } from "../foundry/combater.js";
 import { attackChoices } from "../domain/bar.js";
 import { budgetFor, combatantFor, isTracking, readRecord, writeRecord } from "../foundry/economy-store.js";
 import {
@@ -233,16 +233,13 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     data.slotKeys = slotKeysShown();
     data.barUndo = Boolean(data.hotbar) && canUndoBar(actor);
     this.watched = new Set([...data.heads.map((h) => h.uuid), ...[...(game.user?.targets ?? [])].map((token) => token.actor?.uuid)]);
-    // What PF2e Combater's window already shows for this creature isn't shown twice.
     const combatant = combatantFor(this.actor);
-    const shown = combaterShows(combatant);
-    if (shown.endTurn) data.endTurn = false;
-    data.plan = shown.plan ? [] : combaterPlan(combatant);
-    data.planTools = shown.autoFill ? null : combaterPlanTools(combatant);
+    data.plan = combaterPlan(combatant);
+    data.planTools = combaterPlanTools(combatant);
     data.planDetails = this.planDetails;
     this.wantsPlan = data.plan.length > 0;
-    data.turnMenu = !shown.turnMenu && Boolean(combaterControls(combatant));
-    if (data.economy) Object.assign(data.economy, { elsewhere: shown.actions, readOnly: Boolean(record.live && !record.live.canAdjust) });
+    data.turnMenu = Boolean(combaterControls(combatant));
+    if (data.economy) data.economy.readOnly = Boolean(record.live && !record.live.canAdjust);
     data.quickHp = setting("quickHpEnabled") && setting("quickHpShow") && this.actor.isOwner;
     if (setting("statScaleEnabled") && setting("statScaleShow") && (await loadScaleTables())) {
       data.statScale = npcScale(this.actor, data);

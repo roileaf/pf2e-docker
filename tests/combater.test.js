@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { unreported, withCombater } from "../scripts/foundry/combater.js";
 import { budgetFor, readRecord } from "../scripts/foundry/economy-store.js";
 import { rollStrike } from "../scripts/foundry/use.js";
-import { dockHtml } from "../scripts/ui/dock-view.js";
 
 const live = (over = {}) => ({ ownTurn: true, turnKey: "t1", total: 3, spent: 0, attacks: 0, canAdjust: false, reaction: { used: false, blocked: false, guardian: false }, ...over });
 
@@ -73,12 +72,4 @@ test("nothing is charged to another turn, and a guardian's reactions are left to
   assert.equal(unreported(react, off, off).reaction, true);
   assert.equal(unreported(react, off, { ...off, reaction: { used: false, guardian: true } }).reaction, false);
   assert.equal(withCombater({ attacks: 2 }, off).attacks, 0, "no penalty off its own turn");
-});
-
-test("the dock leaves out glyphs Combater's window shows, but keeps the attack penalty", () => {
-  const data = { name: "A", hp: { value: 1, max: 1, ratio: 1 }, saves: [], conditions: [], strikes: [], actions: [], skills: [], spells: [], inventory: [], economy: { budget: 3, spent: 0, attacks: 0 } };
-  assert.match(dockHtml(data, { tab: "strikes" }), /data-action="glyph"/);
-  const html = dockHtml({ ...data, economy: { ...data.economy, elsewhere: true } }, { tab: "strikes" });
-  assert.doesNotMatch(html, /data-action="glyph"|data-action="reaction"/);
-  assert.match(html, /docker-map/);
 });

@@ -5,7 +5,7 @@ globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } } };
 const { buildCommands, searchCommands } = await import("../scripts/ui/search.js");
 const { ribbonHtml, ribbonView } = await import("../scripts/ui/ribbon.js");
 const { partyHtml, partyView } = await import("../scripts/ui/party.js");
-const { clockHtml, diceHtml, poolFormula } = await import("../scripts/ui/clock.js");
+const { diceHtml, poolFormula } = await import("../scripts/ui/clock.js");
 const { dockHtml, slotsHtml } = await import("../scripts/ui/dock-view.js");
 
 const tr = (key) => key;
@@ -53,11 +53,10 @@ test("party frames show numbers only when revealed", () => {
   assert.match(html, /docker-pm-away/);
 });
 
-test("dice pool formula and clock render", () => {
+test("dice pool formula and tray", () => {
   assert.equal(poolFormula(["d6", "d8", "d6"]), "2d6 + 1d8");
   assert.match(diceHtml({ pool: ["d6", "d6"] }, tr), /2d6[\s\S]*rollPool/);
   assert.match(diceHtml({ last: { formula: "1d20", total: 17 } }, tr), /1d20 = <b>17<\/b>/);
-  assert.match(clockHtml({ date: "Oathday", time: "08:38", dayFraction: 0.5 }), /left:50\.0%/);
 });
 
 test("the bar: filled and empty slots", () => {

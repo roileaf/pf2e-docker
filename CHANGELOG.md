@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The dock comes before PF2e Combater's window: it always keeps its actions, plan and End turn, and the window Combater opens by itself each turn is put away while the dock is on screen. One you open yourself stays. Client setting.
+- Clock: one line during an encounter. Outside one it shows the daylight (your world clock's dawn and dusk) and when a hurt party member can have their wounds treated again, and the GM gets +10 min, +1 hour and +8 h (right-click goes back). Client settings.
 - Hover card: now a small tag above the token with its distance, health and one thing that helps (a condition, or the roll that hits it). Clicking a creature on the map, in the initiative ribbon or in the party frames opens its card: distance, off-guard, cover (with PF2e Visioner), the roll that hits, defenses with "?" for what you haven't learned, what Recall Knowledge taught you, and buttons to target it, Recall Knowledge, Treat Wounds, ping, and for the GM damage, healing, hide, defeated and show name. World and client settings.
 - Initiative ribbon: starts with whoever acts now and counts down to everyone else ("Next", "In 3 turns"), with a line where the next round begins. Health is a ring around the portrait, conditions show under the name, and an arrow lights while a creature you run still has its reaction. Long lists scroll. The hide, defeated, name and ping buttons moved to the creature card.
 - Party frames: health rings, and each member's distance in a fight or exploration activity outside one. Players no longer see the character the dock shows twice ("hide duplicates" setting).

@@ -1,6 +1,6 @@
 // PF2e Combater keeps its own count of the turn (chat cards, movement, standing up, its planned steps).
-// When it is active the dock shows and changes that count instead of a second one, and leaves out what
-// Combater's window already shows. Needs Combater's `api.turn`; without it the dock counts by itself.
+// When it is active the dock shows and changes that count instead of a second one. Needs Combater's `api.turn`;
+// without it the dock counts by itself.
 import { setting } from "../settings.js";
 
 const COMBATER_ID = "pf2e-combater";
@@ -22,7 +22,10 @@ export function combaterState(combatant) {
   }
 }
 
-/** What Combater's open window shows for a combatant, so the dock and ribbon can leave it out. */
+/** Whether the dock can stand in for Combater's window: it has the count, the plan and the turn menu. */
+export const sharesWithCombater = () => setting("combaterEnabled") && Boolean(turnApi()?.planTools);
+
+/** What Combater's open window shows for a combatant, so the ribbon can leave it out. */
 export function combaterShows(combatant) {
   if (!combatant || !setting("hideDuplicates")) return NOTHING;
   try {

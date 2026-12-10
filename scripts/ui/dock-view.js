@@ -67,8 +67,8 @@ function headsRow(data, t) {
 
 function pips(data, t) {
   const e = data.economy;
-  // `elsewhere`: PF2e Combater's window shows the glyphs; `readOnly`: only the GM may correct its count.
-  if (!e || e.elsewhere) return "";
+  // `readOnly`: only the GM may correct PF2e Combater's count.
+  if (!e) return "";
   const actions = data.moment === "wait" ? "" : `${Array.from({ length: Math.max(e.budget, 3) }, (_, i) => {
     const state = i >= e.budget ? "docker-lost" : i < e.spent ? "docker-spent" : "";
     return `<a class="docker-act ${state}" data-action="glyph" data-index="${i}">${glyph("1")}</a>`;

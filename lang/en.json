@@ -89,9 +89,13 @@
         "Name": "Show known intel",
         "Hint": "Show what your character knows on the token hover card."
       },
+      "combaterWindowAside": {
+        "Name": "Dock instead of Combater's window",
+        "Hint": "While the dock is on screen, the window PF2e Combater opens by itself each turn is put away. One you open yourself stays."
+      },
       "hideDuplicates": {
         "Name": "Show turn controls once",
-        "Hint": "Action glyphs and End turn appear in one place: in PF2e Combater's window while it is open on that creature, otherwise in the dock, otherwise in the initiative ribbon."
+        "Hint": "Action glyphs and End turn are always in the dock. The initiative ribbon shows them only while neither the dock nor PF2e Combater's window does."
       },
       "actionAutoSpend": {
         "Name": "Spend actions automatically",
@@ -135,11 +139,19 @@
       },
       "clockEnabled": {
         "Name": "Clock",
-        "Hint": "The Golarion date and time in the top right, from the system's world clock."
+        "Hint": "The date and time in the top right, from the system's world clock. It shrinks to one line during an encounter."
       },
       "clockShow": {
         "Name": "Show the clock",
         "Hint": "Hide the clock just for you."
+      },
+      "clockPassTime": {
+        "Name": "Clock: time buttons (GM)",
+        "Hint": "Buttons on the clock that pass 10 minutes, 1 hour or 8 hours outside encounters. Right-click one to go back."
+      },
+      "clockTreat": {
+        "Name": "Clock: Treat Wounds waits",
+        "Hint": "Outside encounters the clock shows when a hurt party member can have their wounds treated again, from the system's Treat Wounds Immunity effect."
       },
       "diceEnabled": {
         "Name": "Dice tray",
@@ -605,6 +617,14 @@
       "Undefeated": "Not defeated",
       "HideName": "Hide name from players",
       "RevealName": "Reveal name"
+    },
+    "Clock": {
+      "Open": "Click to open the world clock",
+      "Treat": "Treat {name} again at {time}",
+      "TenMinutes": "+10 min",
+      "Hour": "+1 hour",
+      "EightHours": "+8 h",
+      "PassHint": "Pass this much time. Right-click to go back."
     },
     "Dice": {
       "Hint": "Click to roll. Shift-click to add it to a pool.",

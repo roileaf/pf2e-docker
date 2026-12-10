@@ -9,6 +9,7 @@ import { registerParty } from "./ui/party.js";
 import { isCardOpen, registerCreatureCard } from "./ui/creature-card.js";
 import { registerTargetCard } from "./ui/target-card.js";
 import { registerClock, registerDiceTray } from "./ui/clock.js";
+import { registerCombaterWindow } from "./ui/combater-window.js";
 import { trackLayout } from "./ui/overlay.js";
 
 // Overlays by the client setting that shows or hides them.
@@ -18,7 +19,7 @@ Hooks.once("init", () => {
   registerSettings((key) => {
     if (key === "combaterEnabled" || key === "hideDuplicates" || key === "dockShow" || key === "actionTracker") overlays.ribbon?.scheduleRefresh();
     if (key === "hideDuplicates" || key === "dockShow") overlays.party?.scheduleRefresh();
-    const overlay = { ribbonShow: "ribbon", partyShow: "party", clockShow: "clock", diceShow: "dice", partyChecksEnabled: "party", partyChecksShow: "party", encounterInfoEnabled: "ribbon", encounterInfoShow: "ribbon", partyCompact: "party", partyHideInCombat: "party", ribbonCompact: "ribbon" }[key];
+    const overlay = { ribbonShow: "ribbon", partyShow: "party", clockShow: "clock", clockPassTime: "clock", clockTreat: "clock", diceShow: "dice", partyChecksEnabled: "party", partyChecksShow: "party", encounterInfoEnabled: "ribbon", encounterInfoShow: "ribbon", partyCompact: "party", partyHideInCombat: "party", ribbonCompact: "ribbon" }[key];
     if (overlay) {
       overlays[overlay]?.scheduleRefresh();
       return;
@@ -44,6 +45,7 @@ Hooks.once("init", () => {
 Hooks.once("ready", () => {
   if (game.system.id !== "pf2e" && game.system.id !== "sf2e") return;
   trackLayout();
+  if (setting("dockEnabled")) registerCombaterWindow({ dockShows: () => setting("dockShow") && Boolean(Dock.instance?.actor) });
   const dock = setting("dockEnabled") ? registerDock() : null;
   if (dock) registerRanges(dock);
   if (setting("ribbonEnabled")) overlays.ribbon = registerRibbon();

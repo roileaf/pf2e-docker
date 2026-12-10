@@ -416,9 +416,9 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-overlay > * { pointer-events: auto; }
 .docker-tone-text-good { color: var(--docker-good); } .docker-tone-text-warn { color: var(--docker-warn); } .docker-tone-text-bad { color: var(--docker-bad); }
 .docker-band-unharmed { color: var(--docker-good); } .docker-band-scratched, .docker-band-hurt { color: var(--docker-warn); } .docker-band-bloodied, .docker-band-nearDeath, .docker-band-down { color: var(--docker-bad); }
-.docker-ribbon button, .docker-pc button, .docker-target button { width: auto; height: auto; min-height: 0; margin: 0; padding: 3px 8px; font: inherit; font-size: 12px; line-height: 1.3; color: var(--docker-pale); background: none; border: 1px solid var(--docker-line); border-radius: 6px; box-shadow: none; text-shadow: none; white-space: nowrap; cursor: pointer; }
-.docker-ribbon button:hover, .docker-pc button:hover, .docker-target button:hover { color: var(--docker-fg); background: var(--docker-panel-2); border-color: var(--docker-line-hi); }
-.docker-ribbon button:focus-visible, .docker-pc button:focus-visible, .docker-target button:focus-visible { outline: 2px solid var(--docker-arcane); outline-offset: 1px; }
+.docker-ribbon button, .docker-pc button, .docker-target button, .docker-clock button { width: auto; height: auto; min-height: 0; margin: 0; padding: 3px 8px; font: inherit; font-size: 12px; line-height: 1.3; color: var(--docker-pale); background: none; border: 1px solid var(--docker-line); border-radius: 6px; box-shadow: none; text-shadow: none; white-space: nowrap; cursor: pointer; }
+.docker-ribbon button:hover, .docker-pc button:hover, .docker-target button:hover, .docker-clock button:hover { color: var(--docker-fg); background: var(--docker-panel-2); border-color: var(--docker-line-hi); }
+.docker-ribbon button:focus-visible, .docker-pc button:focus-visible, .docker-target button:focus-visible, .docker-clock button:focus-visible { outline: 2px solid var(--docker-arcane); outline-offset: 1px; }
 .docker-ribbon i, .docker-pc i, .docker-target i { margin: 0; }
 .docker-target input, .docker-pc input { height: auto; min-width: 0; padding: 2px 6px; font: inherit; font-size: 13px; color: var(--docker-fg); background: var(--docker-ink); border: 1px solid var(--docker-line); border-radius: 6px; box-shadow: none; }
 
@@ -537,13 +537,23 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-target .docker-tc-adjust [data-card="damage"] { color: var(--docker-bad); }
 .docker-target .docker-tc-adjust [data-card="heal"] { color: var(--docker-good); }
 
-/* clock */
+/* PF2e Combater's own window, while the dock shows the turn (combater-window.js) */
+.docker-aside { visibility: hidden !important; pointer-events: none !important; }
+
+/* clock: one line in a fight */
 #pf2e-docker-clock { top: calc(var(--docker-top, 0px) + 8px); right: var(--docker-right, 320px); }
-.docker-clock { min-width: 190px; padding: 6px 12px 8px; background: #14161ce6; border: 1px solid #2c303a; border-radius: 10px; text-align: right; cursor: pointer; backdrop-filter: blur(6px); }
-.docker-clock-date { font-family: var(--font-header, serif); font-variant: small-caps; font-size: 13px; color: #e2b45a; }
-.docker-clock-time { font-size: 20px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.docker-clock-day { position: relative; height: 3px; margin-top: 4px; border-radius: 2px; background: linear-gradient(90deg, #1d2440 0%, #1d2440 20%, #d9894c 27%, #8fb4e0 40%, #8fb4e0 65%, #d9894c 75%, #1d2440 82%); }
-.docker-clock-day i { position: absolute; top: -3px; width: 2px; height: 9px; background: #fff; transform: translateX(-1px); }
+.docker-clock { display: grid; gap: 5px; min-width: 200px; padding: 6px 10px 8px; background: var(--docker-panel); border: 1px solid var(--docker-line); border-radius: 8px; }
+.docker-clock:hover { border-color: var(--docker-line-hi); }
+.docker-clock-now, .docker-clock.docker-clock-slim { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; white-space: nowrap; }
+.docker-clock.docker-clock-slim { min-width: 0; padding: 4px 10px; }
+.docker-clock-date { font-size: 13px; color: var(--docker-muted); }
+.docker-clock-time { font-size: 16px; font-variant-numeric: tabular-nums; }
+.docker-clock-slim .docker-clock-time { font-size: 14px; }
+.docker-clock-day { position: relative; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #2c3a66 var(--dawn), #d9894c calc(var(--dawn) + 5%), #9cc0ea calc(var(--dawn) + 12%), #9cc0ea calc(var(--dusk) - 12%), #d9894c calc(var(--dusk) - 5%), #2c3a66 var(--dusk)); }
+.docker-clock-day i { position: absolute; top: -3px; width: 4px; height: 10px; background: var(--docker-fg); border: 1px solid var(--docker-ink); border-radius: 2px; transform: translateX(-50%); }
+.docker-clock-treat { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--docker-warn); }
+.docker-clock-pass { display: flex; gap: 4px; }
+.docker-clock-pass button { flex: 1; justify-content: center; text-align: center; }
 
 /* dice tray */
 #pf2e-docker-dice { bottom: 8px; right: var(--docker-right, 320px); }
@@ -568,13 +578,6 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 [data-scale="High"] { --docker-scale: var(--color-pf2e-ssss-high, #5cff3c); }
 [data-scale="Extreme"] { --docker-scale: var(--color-pf2e-ssss-extreme, #6cd8ff); }
 .docker-variants button[data-scale] { box-shadow: inset 0 -2px 0 var(--docker-scale); text-shadow: none; color: inherit !important; }
-
-/* clock: read once a scene, so it stays small — date and time on one line, thin day bar */
-.docker-clock { min-width: 0; display: grid; grid-template-columns: auto auto; align-items: baseline; gap: 0 8px; padding: 3px 9px 4px; border-radius: 8px; }
-.docker-clock-date { font-size: 11px; }
-.docker-clock-time { font-size: 14px; }
-.docker-clock-day { grid-column: 1 / -1; height: 2px; margin-top: 2px; }
-.docker-clock-day i { top: -2px; height: 6px; }
 
 /* search: the highlighted result's card sits left of the box; the box stays centred */
 .docker-search-wrap { position: relative; }
