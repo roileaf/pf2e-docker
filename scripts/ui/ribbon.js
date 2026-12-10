@@ -120,14 +120,15 @@ export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElse
       e.conditions.map((c) => c.label).join(", "),
       e.targeted && tr("Targeted"),
     ].filter(Boolean).join(" · ");
-    const roll = e.needsRoll ? `<button type="button" class="docker-rb-roll" data-action="rollInitiative" data-combatant="${esc(e.id)}" title="${esc(tr("RollInitiativeHint"))}"><i class="fa-solid fa-dice-d20"></i></button>` : "";
+    const roll = e.needsRoll ? `<button type="button" class="docker-rb-roll" data-action="rollInitiative" data-combatant="${esc(e.id)}" data-tooltip="${esc(tr("RollInitiativeHint"))}"><i class="fa-solid fa-dice-d20"></i></button>` : "";
     // Nearly everyone has a reaction ready; the one that is gone is worth knowing.
-    const reaction = e.reactionUsed && !(docked && e.id === docked) ? `<span class="action-glyph docker-rb-re" title="${esc(tr("ReactionUsed"))}">R</span>` : "";
+    const reaction = e.reactionUsed && !(docked && e.id === docked) ? `<span class="action-glyph docker-rb-re" data-tooltip="${esc(tr("ReactionUsed"))}">R</span>` : "";
     const aim = e.targeted && !roll ? `<i class="docker-rb-aim fa-solid fa-crosshairs"></i>` : "";
     const divider = e.newRound ? `<li class="docker-rb-wrap">${esc(tr("RoundStart", { n: view.round + 1 }))}</li>` : "";
+    // Foundry's tooltip, as the badges inside use: it shows one at a time. It reads HTML, hence escaped twice.
     // data-combatant-id and .combatant-controls match Foundry's tracker rows: PF2e Combater and
     // PF2e Guarder add their action, reaction and intel badges there.
-    return `${divider}<li class="docker-rb ${cls}" data-combatant="${esc(e.id)}" data-combatant-id="${esc(e.id)}" title="${esc(title)}">
+    return `${divider}<li class="docker-rb ${cls}" data-combatant="${esc(e.id)}" data-combatant-id="${esc(e.id)}" data-tooltip="${esc(esc(title))}">
       ${face(e.img, ringOf(e.health))}${e.defeated ? `<i class="docker-rb-skull fa-solid fa-skull"></i>` : ""}${conditionIcons(e.conditions)}${roll}${aim}${reaction}<b class="docker-rb-name"><span>${esc(e.name === null ? tr("UnknownShort") : e.npc ? e.name : shortName(e.name))}</span>${e.number ? ` <em>${e.number}</em>` : ""}</b>${entryNote(e, view.started, tr)}<span class="combatant-controls docker-rb-ext"></span></li>`;
   };
   // The GM runs the encounter from here; a player gets End turn on their own turn.
@@ -286,7 +287,7 @@ export class Ribbon extends Overlay {
     if (!visible.length) return false;
     const iconClass = (icon) => (String(icon ?? "").includes("<") ? String(icon).match(/class="([^"]+)"/)?.[1] ?? "" : String(icon ?? ""));
     openMenu(row, {
-      title: row.querySelector(".docker-rb-name")?.textContent ?? row.title,
+      title: row.querySelector(".docker-rb-name")?.textContent ?? "",
       items: visible.map((o, i) => ({ value: String(i), label: game.i18n.localize(o.label ?? o.name ?? ""), icon: iconClass(o.icon) })),
       onPick: (value, event) => {
         const o = visible[Number(value)];

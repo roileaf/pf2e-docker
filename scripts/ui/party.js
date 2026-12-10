@@ -68,12 +68,12 @@ export function partyHtml(view, tr = (key) => key, { checks = false, labels = {}
   if (!view.length) return "";
   return `${checks ? checksHtml(tr, labels) : ""}<ol class="docker-party">${view.map((m) => {
     const h = m.health;
-    const conds = m.conditions.slice(0, MAX_CONDITIONS).map((c) => `<img src="${esc(c.img)}" alt="" title="${esc(c.label)}">`).join("")
+    const conds = m.conditions.slice(0, MAX_CONDITIONS).map((c) => `<img src="${esc(c.img)}" alt="" data-tooltip="${esc(esc(c.label))}">`).join("")
       + (m.conditions.length > MAX_CONDITIONS ? `<small>+${m.conditions.length - MAX_CONDITIONS}</small>` : "");
     const name = m.onScene ? m.name : `${m.name} (${tr("NotOnScene")})`;
     const tip = m.stats
       ? ` data-tooltip="${esc(`<b>${esc(name)}</b><br>${[[tr("AC"), m.stats.ac, false], [tr("Perc"), m.stats.perception], [tr("Stealth"), m.stats.stealth], [tr("Will"), m.stats.will]].filter(([, v]) => v !== null && v !== undefined).map(([l, v, s = true]) => `${esc(l)} ${s ? signed(v) : v}`).join(" · ")}`)}"`
-      : ` title="${esc(name)}"`;
+      : ` data-tooltip="${esc(esc(name))}"`;
     const note = conds || m.note ? `<span class="docker-pm-note">${conds}${m.note ? `<small>${esc(m.note)}</small>` : ""}</span>` : "";
     return `<li class="docker-pm ${compact ? "docker-pm-compact" : ""} ${m.active ? "docker-pm-active" : ""} ${m.onScene ? "" : "docker-pm-away"}" data-actor="${esc(m.id)}"${tip}>
       ${face(m.img, ringOf(h))}<span class="docker-pm-who"><b>${esc(m.name)}</b>${note}</span>${h?.reveal ? `<b class="docker-pm-hp docker-tone-text-${h.tone}">${h.value}/${h.max}${h.temp ? ` <span class="docker-temp">+${h.temp}</span>` : ""}</b>` : ""}</li>`;

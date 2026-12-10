@@ -37,8 +37,8 @@ test("ribbon hides hidden combatants and health numbers from players", () => {
   assert.equal(view.entries.length, 2);
   const html = ribbonHtml(view, tr);
   assert.match(html, new RegExp(`docker-rb-round"><b>Round ${view.round}</b>`), "the round in full, not R4");
-  assert.match(html, /docker-rb-current[^"]*" data-combatant="a" data-combatant-id="a" title="Kael/);
-  assert.match(html, /data-combatant="b" data-combatant-id="b" title="Unknown/);
+  assert.match(html, /docker-rb-current[^"]*" data-combatant="a" data-combatant-id="a" data-tooltip="Kael/);
+  assert.match(html, /data-combatant="b" data-combatant-id="b" data-tooltip="Unknown/);
   assert.match(html, /Band\.bloodied/);
   assert.doesNotMatch(html, /previousTurn|endCombat/);
   assert.match(ribbonHtml(ribbonView(combat, { isGM: true }), tr), /data-action="nextTurn"/);
@@ -136,7 +136,7 @@ test("party frames: the GM's stats on hover and the check strip only when asked 
   assert.match(gm, /class="docker-pc"[\s\S]*data-check="perception"[^>]*>Perc[\s\S]*data-check="stealth"[^>]*>Stealth[\s\S]*data-check-menu[\s\S]*docker-pc-dc/);
   assert.match(gm, /data-tooltip="[^"]*AC 21 · Perc \+14/);
   const player = partyHtml([{ ...member, stats: null }], tr);
-  assert.doesNotMatch(player, /docker-pc|data-tooltip/);
+  assert.doesNotMatch(player, /docker-pc|AC 21|Perc/);
 });
 
 test("ribbon GM tools: the difficulty chip (hide and defeated are on the creature's card)", () => {
@@ -211,13 +211,21 @@ test("conditions stand beside the portrait, the worst first, also on the creatur
   assert.deepEqual(icons(rows[0]), ["dying", "frightened", "prone"]);
   assert.deepEqual(icons(rows[1]), ["stunned", "sickened"]);
   assert.match(rows[1], /<b>\+2<\/b>/);
-  assert.match(rows[1], /title="[^"]*stunned, sickened, prone, fatigued/, "all of them on hover");
+  assert.match(rows[1], /data-tooltip="[^"]*stunned, sickened, prone, fatigued/, "all of them on hover");
 });
 
 test("the tracker marks the creatures you target", () => {
   const rows = rowsOf(ribbonHtml(ribbonView(encounter(["A", "B"], "A", { B: { token: { object: { isTargeted: true } } } }), { isGM: true }), tr));
   assert.doesNotMatch(rows[0], /docker-rb-aim/);
   assert.match(rows[1], /docker-rb-aim/);
+});
+
+test("one tooltip at a time: inside a creature's row only Foundry's own, which swap instead of overlapping", () => {
+  const combat = encounter(["A", "B"], "A", { B: { name: "Rock <b>&</b> Roll", initiative: null } });
+  for (const row of rowsOf(ribbonHtml(ribbonView(combat, { isGM: true }, { reactionOf: () => true }), tr))) assert.doesNotMatch(row.split("</li>")[0], / title="/);
+  assert.match(ribbonHtml(ribbonView(combat, { isGM: true }), tr), /data-tooltip="Rock &amp;lt;b&amp;gt;/, "Foundry reads it as HTML, so a name's own signs stay text");
+  const member = { id: "a", name: "Kael", img: "k.webp", onScene: true, conditions: [{ label: "Prone", img: "p.webp" }], health: null, stats: null };
+  assert.doesNotMatch(partyHtml([member], tr), / title="/);
 });
 
 test("a long list counts who is out of sight", () => {
@@ -253,7 +261,7 @@ test("creatures of the same name are numbered, whoever acts first", () => {
   combat.combatants = [combat.turns[2], combat.turns[0], combat.turns[1]];
   assert.deepEqual(numbers(combat), { C: 1, A: 2, B: null }, "in the order they joined, which initiative doesn't change");
   const rows = rowsOf(ribbonHtml(ribbonView(combat, { isGM: true }), tr));
-  assert.match(rows[0], /title="Celdar 1 ·[\s\S]*docker-rb-name"><span>Celdar<\/span> <em>1<\/em></);
+  assert.match(rows[0], /data-tooltip="Celdar 1 ·[\s\S]*docker-rb-name"><span>Celdar<\/span> <em>1<\/em></);
   assert.doesNotMatch(rows.at(-1), /<em>/);
   // A number must not give away a hidden creature or a name.
   const ambush = encounter(["A", "B", "C"], "A", { A: { name: "Goblin", isOwner: false }, B: { ...same("B"), name: "Goblin", hidden: true, isOwner: false }, C: { name: "Goblin", isOwner: false, playersCanSeeName: false } });
@@ -273,5 +281,5 @@ test("party frames: distance in a fight, the activity outside it, your own chara
   assert.deepEqual(calm.map((m) => [m.name, m.note]), [["Kael", ""], ["Ezren", "Search"]]);
   assert.match(partyHtml(fight, tr), /data-actor="e"[\s\S]*Ezren[\s\S]*25 ft[\s\S]*5[\s\S]*10/);
   ezren.conditions.active = [{ slug: "prone", name: "Prone", img: "p.webp" }, { slug: "frightened", name: "Frightened 2", img: "f.webp" }];
-  assert.match(partyHtml(partyView([ezren], { from, fighting: true, user: { isGM: false } }), tr), /title="Frightened 2"[\s\S]*title="Prone"/);
+  assert.match(partyHtml(partyView([ezren], { from, fighting: true, user: { isGM: false } }), tr), /data-tooltip="Frightened 2"[\s\S]*data-tooltip="Prone"/);
 });
