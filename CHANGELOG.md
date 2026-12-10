@@ -1,17 +1,46 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
-- Dock: hover cards with full details (scrollable, trait meanings on hover), Shift-click opens item sheets.
-- Dock: weapon buttons (Draw, Sheathe, Drop, grip, versatile damage, thrown/melee usages), Reload and ammunition, attack skill actions take the multiple attack penalty with a right-click override menu.
-- Dock: editable hero points and spell slots, prepared slots marked expended with right-click, skill actions on every skill, Exploration tab with activity toggles, grouped actions, shield panel (raise/lower, hardness, HP), speed follows the token's movement type, portrait opens the sheet, compact layout.
-- Dock: hotbar with ten slots (drag dock buttons or macros, number keys 1–0), End turn, add-condition picker, Ctrl+K search.
-- Dock: effects (spell effects, stances…) beside conditions; conditions and effects are icons with the value as a badge. NPC levels read "Level 13". NPC stats graded Terrible–Extreme for the GM when pf2e See Simple Scale Statistics is active. Weapon buttons share the strike's row.
-- Dock layout: group labels in a left margin and one-line cards, a tighter hero column (one-line stat cells, one-line shield), sheet checkboxes (roll-option toggles) behind one line with a menu, class/spell DCs and immunities/weaknesses/resistances, and a drag handle on the top edge to resize (double-click to fit). No hotbar for NPCs; NPC skills they don't have fold away.
-- Search: the highlighted result's details show beside the box; better ranking and an icon per kind of result.
-- Initiative ribbon: GM controls (roll NPCs / everyone, begin, previous/next round and turn, end encounter), roll initiative per combatant, End turn for players on their turn.
-- New: initiative ribbon, party frames, token hover card, clock and dice tray, each with its own world and client settings. Drag any of them to move it; Alt-double-click puts it back.
+The first release you can install.
+
+### Dock
+
+- The bar: ten slots for strikes, spells, actions, items and macros, with number keys 1–0. A strike's slot asks which attack of the turn it is and marks the next one.
+- Tabs fill the width, with group names beside their tiles. A strike has its attacks and damage right under its name, and a skill has its actions right beside its bonus. While exploring, the basic actions fold behind one button. With PF2e Combater, Delay and Ready are only in the menu beside End turn. They run from what a turn needs most to what is for outside a fight, and Spells shows only for characters with spellcasting. New tabs: Exploration (one activity at a time), and Macros, which takes the place of Foundry's macro bar.
+- Click the hit points to deal damage or heal, with a damage type for weaknesses and resistances.
+- Weapon buttons: draw, sheathe, drop, grip, reload, ammunition, versatile damage and thrown uses. A shield panel with raise, hardness and hit points.
+- Conditions can have a duration. Effects stand beside them.
+- Editable hero points and spell slots, Rest for the Night, and a recovery check that applies its result.
+- Recall Knowledge is one button: one secret roll, with its result for every skill and lore sent to the GM.
+- Actions that roll one of several skills (Aid, Escape) ask which one, the best first. Administer First Aid asks whether to stabilize or stop bleeding.
+- Strikes and spells show their range and are dimmed when a target is out of reach.
+- Full details on hover, and Ctrl+K to search everything.
+- Folds to one line while others act.
+
+### Action tracker
+
+- Runs during encounters only, and warns instead of blocking.
+- On someone else's turn, what you use takes your reaction.
+- Spell attacks and attack skill actions count toward the multiple attack penalty.
+
+### Around the map
+
+- Initiative tracker: whoever acts now comes first, with health, conditions, targets and numbers for creatures of the same name. Players see their own creature in gold, words only for those who are hurt, and numbers for creatures whose name they do not know. The GM runs the encounter from it, and each player ends their own turn.
+- Creature card: distance, off-guard, cover, the roll that hits, and defenses with "?" for what you haven't learned. For someone dying, when they die and the recovery DC, with First Aid and the recovery check.
+- Hover tag above tokens, party frames, clock and dice tray.
+- All of them follow the system's name visibility setting and can be moved by dragging.
+
+### For GMs
+
+- Encounter difficulty and XP, secret checks for the whole party, and buttons that pass time.
+- An NPC's numbers graded for its level, with PF2e See Simple Scale Statistics.
+
+### Other modules
+
+- PF2e Combater: what works from where you stand, the planned turn, Auto-fill, Delay and Ready, learned intel, Recall Knowledge with its question and the GM's ruling, and one shared count of actions. Needs PF2e Combater 3.6.0.
+- PF2e Visioner, PF2e Guarder, Range Finder and PF2e Dailies.
 
 ## 0.1.0
 
-- First version: the dock with hero column, action tracker in PF2e action glyphs, multiple attack penalty, conditions, and Strikes, Actions, Spells, Skills and Inventory tabs.
+- First version, never released: the dock with hero column, action tracker in PF2e action glyphs, multiple attack penalty, conditions, and Strikes, Actions, Spells, Skills and Inventory tabs.

@@ -1,31 +1,71 @@
 # PF2e Docker
 
-A HUD for Pathfinder Second Edition in Foundry VTT v14. One dock at the bottom of the screen holds your character's defences, an action tracker drawn in the PF2e action glyphs, and tabs for everything you can do on your turn.
+A HUD for Pathfinder Second Edition in Foundry VTT v14. One dock at the bottom of the screen holds everything you need on your turn. Around the map are an initiative tracker, a card for each creature, party frames, a clock and a dice tray.
+
+## Install
+
+In Foundry, open **Add-on Modules → Install Module** and paste this into **Manifest URL**:
+
+```
+https://raw.githubusercontent.com/roileaf/pf2e-docker/main/module.json
+```
+
+Needs Foundry VTT v14 and the PF2e system 8.5 or newer.
 
 ## The dock
 
-- **Hero column:** portrait with an HP ring (temporary HP in blue), AC (gold while your shield is raised), Perception and Speed, and Fortitude, Reflex and Will buttons that roll.
-- **Action tracker:** three action glyphs and a reaction glyph. Using something from the dock spends its cost. Slowed and stunned take actions away; quickened adds one. Click a glyph to set how many actions are spent; right-click to reset the turn. In combat the count is stored on the combatant, so everyone sees the same thing.
-- **Multiple attack penalty:** the bonus for your next attack is highlighted and moves after each attack.
-- **Conditions:** click to raise, Shift-click or right-click to lower.
-- **Tabs:** Strikes (every attack bonus, damage and critical), Actions (your actions and the basic actions), Spells (by entry and rank, with slots), Skills, Inventory (consumables).
-
 The dock follows the first token you control and own. Players with no token selected see their assigned character.
+
+- **Hero column:** portrait with an HP ring, AC, Perception, speed and saves that roll. Click the hit points to deal damage or heal, with a damage type for weaknesses and resistances. While dying, it has the recovery check.
+- **Action tracker:** during encounters, your actions and reaction in the PF2e glyphs. Using something from the dock spends its cost; on someone else's turn it takes your reaction. Slowed, stunned and quickened are counted. Going past what you have only warns. Click a glyph to spend an action, right-click to give one back.
+- **Multiple attack penalty:** the bonus for your next attack is highlighted and moves after each attack, spell attacks included.
+- **Bar:** ten slots for anything in the dock or a macro. Number keys 1–0 use them.
+- **Tabs:** strikes, actions, spells, skills, inventory, exploration and your macros. The Macros tab takes the place of Foundry's macro bar.
+- **Conditions and effects:** click a condition to raise it, right-click to lower it. New ones can have a duration.
+- **Search:** Ctrl+K finds any strike, action, spell, skill or item.
+
+In a fight the dock folds to one line while others act.
+
+## Around the map
+
+- **Initiative tracker:** who acts now, then everyone after them, with health, conditions and your targets. The GM runs the encounter from it.
+- **Creature card:** click a creature for its distance, cover, defenses and what you can do with it. Players see "?" for what they haven't learned. For someone dying it shows when they die and the recovery DC, with First Aid one click away.
+- **Hover tag:** distance, health and one thing that helps, above the token.
+- **Party frames:** everyone's health, with their distance in a fight or their exploration activity outside one.
+- **Clock:** the world's date and time, and when someone's wounds can be treated again.
+- **Dice tray:** quick dice and pools.
+
+Drag the tracker, party frames, clock or dice tray to move them. Alt+double-click puts them back.
+
+## For GMs
+
+- Encounter difficulty and XP in the tracker.
+- Secret Perception, Stealth and other checks for the whole party at once.
+- Hide a combatant, mark it defeated or show its name from its card.
+- Buttons on the clock that pass time.
+
+Players see health as a word, such as Bloodied, on creatures whose numbers they may not read.
+
+## Works with
+
+None of these are needed.
+
+| Module | What it adds |
+| --- | --- |
+| PF2e Combater (API 1.3.0 or newer) | Marks what works from where you stand, the planned turn, Auto-fill, Delay and Ready, learned intel, and one shared action count |
+| PF2e Visioner | Cover on the creature card, Take Cover through its preview, its hidden-health rule |
+| PF2e Guarder | Guardian reactions in the tracker |
+| Range Finder | Ranges on the map while you point at a strike, spell or action |
+| PF2e Dailies | Daily preparations from the dock |
+| PF2e See Simple Scale Statistics | Grades an NPC's numbers from Terrible to Extreme for the GM |
 
 ## Settings
 
-Every part can be turned off. World settings apply to everyone; client settings let a player change their own screen.
+Every part can be turned off. World settings apply to everyone, and client settings let each player change their own screen.
 
-| Setting | Scope |
-| --- | --- |
-| Dock | World |
-| Show the dock, Dock size, Hide Foundry's macro bar | Client |
-| Action tracker | World |
-| Spend actions automatically | Client |
+## Feedback
 
-## Coming next
-
-Initiative ribbon, target card, party frames, GM tools, hotbar, command search, clock and dice tray. See the [concept mock](https://claude.ai/artifact/1eSQ2cvaNE9wdQ4PT3sX7Y).
+Report bugs and ideas in [Issues](https://github.com/roileaf/pf2e-docker/issues). Changes are in the [changelog](CHANGELOG.md).
 
 ## License
 

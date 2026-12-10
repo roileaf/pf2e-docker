@@ -1,0 +1,34 @@
+// The stylesheet is one file for everything. Losing part of it breaks more than looks: an overlay that isn't
+// taken out of the page's flow pushes Foundry's whole interface aside.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+
+/** The declarations of every top-level rule for exactly this selector. */
+const rule = (selector) => [...css.matchAll(/(?<=^|\})\s*([^{}@]+)\{([^{}]*)\}/g)]
+  .filter(([, selectors]) => selectors.split(",").some((s) => s.trim() === selector)).map(([, , body]) => body).join(";");
+
+test("everything put on the page itself floats above it", () => {
+  for (const selector of ["#pf2e-docker-dock", ".docker-overlay", ".docker-menu", ".docker-detail", ".docker-search", ".docker-target", ".docker-tag", ".docker-hp-pop", ".docker-plan-add"]) {
+    assert.match(rule(selector), /position:\s*fixed/, selector);
+  }
+});
+
+test("the plan's + jumps from button to button: Foundry would slide it for half a second", () => {
+  assert.match(rule(".docker-plan-add"), /transition:\s*none/);
+});
+
+test("every block is closed and no section is there twice", () => {
+  let depth = 0;
+  for (const char of css) {
+    depth += char === "{" ? 1 : char === "}" ? -1 : 0;
+    assert.ok(depth >= 0 && depth <= 2, "unbalanced braces");
+  }
+  assert.equal(depth, 0);
+  for (const selector of [".docker-strikes", ".docker-rail-row .docker-art", ".docker-dock .range-finder-btn", ".docker-rb", ".docker-pm"]) {
+    const count = [...css.matchAll(/^([^\s{}@][^{}@\n]*)\{/gm)].filter(([, s]) => s.trim() === selector).length;
+    assert.equal(count, 1, selector);
+  }
+});

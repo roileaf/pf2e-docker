@@ -2,7 +2,8 @@
 import { VALUED_CONDITIONS } from "../constants.js";
 import { actionGlyph, itemCost, spellCost } from "../domain/glyphs.js";
 import { healthTone, hpRatio } from "../domain/health.js";
-import { readSlots } from "../ui/hotbar.js";
+import { barFor } from "../ui/hotbar.js";
+import { ownConditions } from "./creature.js";
 
 const SAVES = ["fortitude", "reflex", "will"];
 const loc = (key) => globalThis.game?.i18n?.localize?.(key) ?? key;
@@ -15,8 +16,7 @@ export function signed(value) {
 }
 
 function conditionList(actor) {
-  return values(actor.conditions?.active ?? actor.itemTypes?.condition)
-    .filter((condition) => !condition.system?.references?.parent?.id) // granted by another condition (e.g. dying → unconscious)
+  return ownConditions(values(actor.conditions?.active ?? actor.itemTypes?.condition))
     .map((condition) => {
       const slug = condition.slug ?? condition.system?.slug;
       const value = condition.value ?? condition.system?.value?.value ?? null;
@@ -66,7 +66,7 @@ export function toggleList(actor) {
 }
 
 // The best spellcasting entry's DC and attack, class DC, and immunities/weaknesses/resistances.
-function heroExtras(actor) {
+export function heroExtras(actor) {
   const entries = values(actor.spellcasting?.regular ?? actor.spellcasting).filter((e) => e?.statistic);
   const best = entries.reduce((top, e) => (num(e.statistic.dc?.value) > num(top?.statistic.dc?.value, -99) ? e : top), null);
   const attrs = actor.system?.attributes ?? {};
@@ -76,10 +76,56 @@ function heroExtras(actor) {
     ...values(attrs.resistances).map((x) => ({ kind: "resistance", label: x.label ?? `${x.type} ${x.value}` })),
   ].filter((x) => x.label);
   return {
-    classDC: num(actor.classDC?.dc?.value ?? attrs.classDC?.value, 0) || null,
+    // The system gives NPCs one too, but nothing uses it.
+    classDC: actor.type === "character" ? num(actor.classDC?.dc?.value ?? attrs.classDC?.value, 0) || null : null,
     spellDC: best ? num(best.statistic.dc?.value) : null,
     spellAttack: best ? num(best.statistic.check?.mod ?? best.statistic.mod) : null,
     iwr,
+    // The DCs others roll against: saves for spells, Perception for Feint/Create a Diversion, Stealth and
+    // Athletics for Seek and maneuvers.
+    defenses: [
+      ["fortitude", actor.saves?.fortitude], ["reflex", actor.saves?.reflex], ["will", actor.saves?.will],
+      ["perception", actor.perception], ["stealth", actor.skills?.stealth], ["athletics", actor.skills?.athletics],
+    ].filter(([, s]) => Number.isFinite(s?.dc?.value)).map(([slug, s]) => ({ slug, label: s.label ?? slug, dc: s.dc.value })),
+    languages: values(actor.system?.details?.languages?.value).map((slug) => game.i18n.localize(CONFIG.PF2E?.languages?.[slug] ?? slug)),
+    senses: values(actor.perception?.senses?.contents ?? actor.perception?.senses).map((s) => s?.label).filter(Boolean),
+  };
+}
+
+// Damage and critical formulas for a strike, as text ("1d8+4 slashing"); null when the system can't say.
+async function damageFormulas(strike) {
+  const formula = async (fn) => {
+    try {
+      const value = await fn?.call(strike, { getFormula: true });
+      return typeof value === "string" ? value.replace(/<[^>]*>/g, "") : null;
+    } catch {
+      return null;
+    }
+  };
+  if (typeof strike?.damage !== "function") return null;
+  return { damage: await formula(strike.damage), critical: await formula(strike.critical) };
+}
+
+async function addDamageFormulas(actor, strikes) {
+  const source = values(actor.system?.actions);
+  for (const s of strikes) {
+    const strike = source[s.index];
+    s.formulas = await damageFormulas(strike);
+    for (const alt of s.altUsages ?? []) alt.formulas = await damageFormulas(values(strike?.altUsages)[alt.index]);
+  }
+  return strikes;
+}
+
+/** Dying, wounded and doomed, plus rest and daily preparations (characters only). */
+function lifeData(actor) {
+  if (actor?.type !== "character") return null;
+  const a = actor.system?.attributes ?? {};
+  return {
+    dying: num(a.dying?.value) ?? 0,
+    maxDying: num(a.dying?.max) ?? 4,
+    wounded: num(a.wounded?.value) ?? 0,
+    doomed: num(a.doomed?.value) ?? 0,
+    dailies: game.modules?.get?.("pf2e-dailies")?.active === true,
   };
 }
 
@@ -102,6 +148,7 @@ function auxiliaryList(strike) {
   return values(strike.auxiliaryActions).map((aux, index) => ({
     index,
     label: aux.label,
+    annotation: aux.annotation ?? null,
     glyph: aux.glyph ?? actionGlyph(aux.actions),
     cost: aux.actions ? { type: "action", value: Number(aux.actions) } : null,
     options: values(aux.options).map((option) => ({ value: option.value, label: loc(option.label) })),
@@ -146,6 +193,15 @@ function speedValue(speed) {
   return num(speed?.total ?? speed?.value ?? speed, 0);
 }
 
+// Basic actions that need a speed of their own.
+const NEEDS_SPEED = { fly: "fly", burrow: "burrow" };
+
+/** The basic actions without the ways of moving this creature doesn't have. */
+export function movesWith(actions, actor) {
+  const speeds = actor.system?.movement?.speeds ?? {};
+  return actions.filter(({ slug }) => !NEEDS_SPEED[slug] || speedValue(speeds[NEEDS_SPEED[slug]]) > 0);
+}
+
 /** The speed for the token's current movement action, and the actions this creature can switch to. */
 function movementInfo(actor) {
   const speeds = actor.system?.movement?.speeds ?? {};
@@ -172,12 +228,13 @@ function strikeList(actor) {
     .filter(({ strike }) => strike?.type === "strike" && strike.visible !== false)
     .map(({ strike, index }) => ({
       index,
+      slug: strike.slug ?? null,
       label: strike.label,
       mod: num(strike.totalModifier),
       img: strike.item?.img ?? strike.imageUrl ?? "icons/svg/sword.svg",
       ready: strike.ready !== false,
       agile: values(strike.traits).some((trait) => (trait.name ?? trait) === "agile"),
-      traits: values(strike.traits).map((trait) => ({ label: trait.label ?? trait.name ?? String(trait), description: loc(trait.description ?? "") })).slice(0, 4),
+      traits: values(strike.traits).map((trait) => ({ slug: trait.name ?? String(trait), label: trait.label ?? trait.name ?? String(trait), description: loc(trait.description ?? "") })),
       variants: variantList(strike),
       hasDamage: typeof strike.damage === "function",
       auxiliary: auxiliaryList(strike),
@@ -205,10 +262,12 @@ function actionList(actor) {
     .sort((a, b) => a.item.name.localeCompare(b.item.name))
     .map(({ item, cost }) => ({
       id: item.id,
+      slug: item.slug ?? item.system?.slug ?? null,
       name: item.name,
       img: item.img,
       glyph: actionGlyph(cost),
       cost,
+      frequency: item.system?.frequency?.max ? { value: num(item.system.frequency.value), max: num(item.system.frequency.max) } : null,
       attack: values(item.system?.traits?.value).includes("attack"),
     }));
 }
@@ -230,6 +289,8 @@ function actionEntry(action) {
     // Exploration and downtime activities have no action cost; the dock names their kind instead.
     kind: action.cost ? "" : traits.includes("downtime") ? "downtime" : traits.includes("exploration") ? "exploration" : "",
     attack: traits.includes("attack"),
+    // What it rolls against: "will", "reflex"... A fixed DC or a function says nothing about the target.
+    dc: typeof action.difficultyClass === "string" ? action.difficultyClass : null,
   };
 }
 
@@ -238,10 +299,13 @@ function registryActions() {
   return registry ? values(registry) : [];
 }
 
-/** Actions that roll no skill: Aid, Interact, Take Cover, Raise a Shield and the like. */
-function basicActionList() {
-  return registryActions()
-    .filter((action) => !actionStatistics(action).length && action.cost)
+// One roll counts for every skill, so it isn't repeated under each of them.
+const EVERY_SKILL = "recall-knowledge";
+
+/** Actions that roll no skill of their own: Aid, Interact, Take Cover, Raise a Shield and the like. */
+export function basicActionList(actions = registryActions()) {
+  return actions
+    .filter((action) => action.cost && (action.slug === EVERY_SKILL || !actionStatistics(action).length))
     .map(actionEntry)
     .sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -250,6 +314,7 @@ function basicActionList() {
 export function skillActionMap(actions = registryActions()) {
   const map = {};
   for (const action of actions) {
+    if (action.slug === EVERY_SKILL) continue;
     for (const stat of actionStatistics(action)) (map[stat] ??= []).push(actionEntry(action));
   }
   // Encounter actions first, then exploration, then downtime.
@@ -271,6 +336,19 @@ function skillList(actor) {
 
 export function perceptionActions() {
   return skillActionMap().perception ?? [];
+}
+
+/** What a spell rolls: the save it calls for and its DC, or the spell attack. */
+function spellRoll(spell, entry) {
+  const statistic = spell.statistic ?? entry.statistic;
+  const save = spell.system?.defense?.save?.statistic ?? null;
+  return {
+    save,
+    saveLabel: save ? loc(globalThis.CONFIG?.PF2E?.saves?.[save] ?? save) : "",
+    dc: num(statistic?.dc?.value, null),
+    attack: Boolean(spell.isAttack),
+    mod: num(statistic?.check?.mod ?? statistic?.mod, null),
+  };
 }
 
 async function spellEntries(actor) {
@@ -306,6 +384,7 @@ async function spellEntries(actor) {
             prepared: Boolean(entry.isPrepared) && group.id !== "cantrips",
             glyph: actionGlyph(cost) || (active.spell.system?.time?.value ?? ""),
             cost,
+            ...spellRoll(active.spell, entry),
           };
         }).filter(Boolean),
       })).filter((group) => group.spells.length),
@@ -333,7 +412,7 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
   const heroPoints = actor.system?.resources?.heroPoints;
   // PF2e 8.x keeps speeds under system.movement.speeds; older data used attributes.speed.
   const speed = actor.system?.movement?.speeds?.land ?? actor.system?.attributes?.speed;
-  return {
+  const data = {
     name: actor.name,
     img: actor.img,
     levelLabel: actor.type === "character"
@@ -356,17 +435,20 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
     conditions: conditionList(actor),
     effects: effectList(actor),
     extras: heroExtras(actor),
+    life: lifeData(actor),
     toggles: toggleList(actor),
-    strikes: strikeList(actor),
+    strikes: await addDamageFormulas(actor, strikeList(actor)),
     actions: actionList(actor),
-    basicActions: basicActionList(),
+    basicActions: movesWith(basicActionList(), actor),
     exploration: explorationList(actor),
-    hotbar: hotbar ? readSlots(actor) : null,
     endTurn: isOwnTurn(actor),
     skills: skillList(actor),
     perceptionActions: perceptionActions(),
     spells: await spellEntries(actor),
+    caster: values(actor.spellcasting?.regular).length > 0,
     inventory: inventoryList(actor),
     economy: trackActions ? { budget, spent: record?.spent ?? 0, reactionUsed: Boolean(record?.reactionUsed), attacks: record?.attacks ?? 0 } : null,
   };
+  data.hotbar = hotbar ? barFor(actor, data) : null;
+  return data;
 }

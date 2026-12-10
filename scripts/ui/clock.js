@@ -1,17 +1,67 @@
-// Clock (top right): the Golarion date and time from the system's world clock, with a day bar.
+// Clock (top right): the date and time from the system's world clock. In a fight it is one line; outside one it
+// also shows the daylight, when someone hurt can have their wounds treated again, and the GM's time buttons.
 // Dice tray (bottom right): click a die to roll it, shift-click to build a pool and click Roll.
 import { I18N, MODULE_ID } from "../constants.js";
+import { setting } from "../settings.js";
 import { esc } from "./dock-view.js";
 import { Overlay } from "./overlay.js";
 
 const t = (key) => game.i18n.localize(`${I18N}.${key}`);
 
-export function clockHtml({ date, time, dayFraction }) {
-  if (!date) return "";
-  return `<div class="docker-clock" data-action="openClock">
-    <div class="docker-clock-date">${esc(date)}</div>
-    <div class="docker-clock-time">${esc(time)}</div>
-    <div class="docker-clock-day"><i style="left:${(dayFraction * 100).toFixed(1)}%"></i></div>
+// Seconds the GM's buttons pass.
+const STEPS = [[600, "Clock.TenMinutes"], [3600, "Clock.Hour"], [28800, "Clock.EightHours"]];
+
+/** Hurt party members still immune to Treat Wounds (the system's effect), the soonest to be treated first. */
+export function treatWaits(members) {
+  return members
+    .flatMap((actor) => {
+      const hp = actor?.system?.attributes?.hp;
+      if (!(hp?.value < hp?.max)) return [];
+      const left = (actor.itemTypes?.effect ?? [])
+        .filter((effect) => /treat[- ]wounds[- ]immunity/i.test(effect.slug ?? effect.name) && !effect.isExpired)
+        .map((effect) => effect.remainingDuration?.remaining)
+        .filter((seconds) => Number.isFinite(seconds) && seconds > 0);
+      return left.length ? [{ name: actor.name, seconds: Math.max(...left) }] : [];
+    })
+    .sort((a, b) => a.seconds - b.seconds);
+}
+
+/**
+ * What the clock shows, from the system's world clock; null without one. `waits`: from treatWaits; `sun`: the
+ * system's { dawnTime, duskTime }; `passes`: whether this user passes time.
+ */
+export function clockView(worldClock, { fighting = false, waits = [], passes = false, sun = null } = {}) {
+  const now = worldClock?.worldTime;
+  if (!now) return null;
+  const format = (at) => at.toFormat(worldClock.timeConvention === 12 ? "h:mm a" : "HH:mm");
+  const ofDay = ({ hour, minute }) => (hour * 60 + minute) / 1440;
+  return {
+    slim: fighting,
+    date: fighting ? worldClock.weekday : `${worldClock.weekday}, ${now.day} ${worldClock.month}`,
+    fullDate: worldClock.dateAsString,
+    time: format(now),
+    day: ofDay(now),
+    dawn: ofDay(sun?.dawnTime ?? { hour: 5, minute: 0 }),
+    dusk: ofDay(sun?.duskTime ?? { hour: 19, minute: 0 }),
+    waits: waits.map(({ name, seconds }) => ({ name, time: format(now.plus({ seconds })) })),
+    passes,
+  };
+}
+
+const percent = (fraction) => `${(fraction * 100).toFixed(1)}%`;
+
+export function clockHtml(view, tr = t) {
+  if (!view) return "";
+  const head = `<span class="docker-clock-date">${esc(view.date)}</span><b class="docker-clock-time">${esc(view.time)}</b>`;
+  const open = `data-action="openClock" title="${esc(`${view.fullDate}\n${tr("Clock.Open")}`)}"`;
+  if (view.slim) return `<div class="docker-clock docker-clock-slim" ${open}>${head}</div>`;
+  const waits = view.waits.map(({ name, time }) => tr("Clock.Treat").replace("{name}", name).replace("{time}", time));
+  const more = waits.length > 1 ? ` <b>+${waits.length - 1}</b>` : "";
+  return `<div class="docker-clock" ${open}>
+    <div class="docker-clock-now">${head}</div>
+    <div class="docker-clock-day" style="--dawn:${percent(view.dawn)};--dusk:${percent(view.dusk)}"><i style="left:${percent(view.day)}"></i></div>
+    ${waits.length ? `<small class="docker-clock-treat" title="${esc(waits.join("\n"))}">${esc(waits[0])}${more}</small>` : ""}
+    ${view.passes ? `<div class="docker-clock-pass">${STEPS.map(([seconds, label]) => `<button type="button" data-action="passTime" data-pass="${seconds}" title="${esc(tr("Clock.PassHint"))}">${esc(tr(label))}</button>`).join("")}</div>` : ""}
   </div>`;
 }
 
@@ -20,15 +70,41 @@ export class Clock extends Overlay {
 
   static DEFAULT_OPTIONS = {
     id: `${MODULE_ID}-clock`,
-    actions: { openClock: () => game.pf2e?.worldClock?.render(true) },
+    actions: {
+      openClock: () => game.pf2e?.worldClock?.render(true),
+      passTime: (_event, target) => passTime(target, 1),
+    },
   };
 
   build() {
-    const wc = game.pf2e?.worldClock;
-    const now = wc?.worldTime;
-    if (!now) return "";
-    const time = wc.timeConvention === 12 ? now.toFormat("h:mm a") : now.toFormat("HH:mm");
-    return clockHtml({ date: wc.dateAsString, time, dayFraction: (now.hour * 60 + now.minute) / 1440 });
+    const waits = setting("clockTreat") ? treatWaits([...(game.actors?.party?.members ?? [])]) : [];
+    return clockHtml(clockView(game.pf2e?.worldClock, {
+      fighting: Boolean(game.combat?.started),
+      waits,
+      passes: Boolean(game.user?.isGM) && setting("clockPassTime"),
+      sun: game.pf2e?.settings?.worldClock,
+    }));
+  }
+
+  _onFirstRender(context, options) {
+    super._onFirstRender?.(context, options);
+    this.element.addEventListener("contextmenu", (event) => {
+      const button = event.target.closest("[data-pass]");
+      if (!button) return;
+      event.preventDefault();
+      void passTime(button, -1);
+    });
+  }
+}
+
+/** Off until the redraw that follows, so a double-click doesn't pass the time twice. */
+async function passTime(button, sign) {
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    await game.time.advance(sign * Number(button.dataset.pass));
+  } finally {
+    button.disabled = false;
   }
 }
 
@@ -100,7 +176,8 @@ export class DiceTray extends Overlay {
 
 export function registerClock() {
   const clock = new Clock();
-  Hooks.on("updateWorldTime", () => clock.scheduleRefresh());
+  // Time, a fight starting or ending, and the party's health and effects.
+  for (const hook of ["updateWorldTime", "updateCombat", "deleteCombat", "combatStart", "canvasReady", "updateActor", "createItem", "updateItem", "deleteItem"]) Hooks.on(hook, () => clock.scheduleRefresh());
   void clock.render({ force: true });
   return clock;
 }

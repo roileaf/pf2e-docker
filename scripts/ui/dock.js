@@ -1,25 +1,36 @@
 import { I18N, MODULE_ID } from "../constants.js";
 import { setSpent } from "../domain/economy.js";
+import { encounterEntry, headsFor, momentOf, targetFacts } from "../foundry/moment.js";
 import { setting } from "../settings.js";
 import { dockData, toggleList } from "../foundry/actor-data.js";
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
-import { budgetFor, readRecord, writeRecord } from "../foundry/economy-store.js";
+import { autoFillCombater, clearCombaterPlan, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, setCombaterReaction, spendInCombater, undoCombaterClear, useCombaterStepTool } from "../foundry/combater.js";
+import { attackChoices } from "../domain/bar.js";
+import { budgetFor, combatantFor, isTracking, readRecord, writeRecord } from "../foundry/economy-store.js";
 import {
   changeEffect, setRollToggle,
-  castSpell, changeCondition, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, useConsumable, useItemAction,
+  castSpell, changeCondition, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, recallKnowledge, variantChoices, statisticChoices, initiativeChoices, rollInitiativeWith, rollRecoveryAndApply, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction,
 } from "../foundry/use.js";
+import { attachPlace, createFold, readFolded, saveFolded } from "./dock-place.js";
 import { dockHtml } from "./dock-view.js";
 import { attachDetails } from "./details.js";
-import { DRAGGABLE, attachHotbar } from "./hotbar.js";
-import { openMenu } from "./menu.js";
+import { attachMacros, macroPages, newMacro } from "./macros.js";
+import { DRAGGABLE, attachHotbar, canUndoBar, runSlot, slotKeysShown, slotsShown, undoBar } from "./hotbar.js";
+import { openDurationInput, openMenu } from "./menu.js";
+import { attachPlanAdd } from "./plan-add.js";
 import { openSearch } from "./search.js";
+import { decorateVerdicts, verdictIndex } from "./verdicts.js";
+import { openHpPopover } from "./hp-popover.js";
+import { tokenFor } from "./overlay.js";
+import { targetView } from "./target-card.js";
 
 const REFRESH_DELAY = 60;
+const VERDICT_DELAY = 350;
 // The system's multipleAttackPenalty: a negative number is used as the penalty itself.
 const MAP_OPTIONS = [["MapNone", 0], ["MapSecond", -5], ["MapThird", -10], ["MapAgileSecond", -4], ["MapAgileThird", -8]];
 const t = (key) => game.i18n.localize(`${I18N}.Dock.${key}`);
 const altIndex = (target) => (target.dataset.alt === "" || target.dataset.alt === undefined ? undefined : Number(target.dataset.alt));
-const slotTarget =(target) => ({ entryId: target.dataset.entry, kind: target.dataset.kind, rank: Number(target.dataset.rank) });
+const slotTarget = (target) => ({ entryId: target.dataset.entry, kind: target.dataset.kind, rank: Number(target.dataset.rank) });
 
 /** The actor the dock follows: the first controlled token this user owns, else their assigned character. */
 export function dockActor() {
@@ -27,6 +38,16 @@ export function dockActor() {
   if (token) return token.actor;
   const character = game.user?.character;
   return character?.isOwner ? character : null;
+}
+
+/** The first creature this user targets, as far as they may know it; null without a target. */
+function targetOf(actor) {
+  const from = tokenFor(actor);
+  const targets = [...(game.user?.targets ?? [])].filter((token) => token !== from && token.actor);
+  const view = targets.length ? targetView(targets[0], { user: game.user, from }) : null;
+  if (!view) return null;
+  const known = Boolean(game.user.isGM) || setting("rollNeededShared");
+  return { name: view.name ?? game.i18n.localize(`${I18N}.Target.Unknown`), distance: view.distance, more: targets.length - 1, ...targetFacts(from, targets[0], { known }) };
 }
 
 export class Dock extends foundry.applications.api.ApplicationV2 {
@@ -39,6 +60,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       // Not "tab": ApplicationV2 reserves that action name for its own tab groups.
       dockTab: Dock.#tab,
       collapse: Dock.#collapse,
+      macro: (event, target) => runSlot(Dock.instance, { macro: target.dataset.uuid }, event),
+      newMacro: () => newMacro(),
       togglesMenu: function (_event, target) {
         this.togglesMenu(target);
       },
@@ -51,11 +74,39 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         this.ui.untrained = !this.ui.untrained;
         void this.render();
       },
+      allSkills: function () {
+        this.ui.allSkills = !this.ui.allSkills;
+        void this.render();
+      },
+      allBasics: function () {
+        this.ui.allBasics = !this.ui.allBasics;
+        void this.render();
+      },
+      strikeMore: function (_event, target) {
+        const index = Number(target.dataset.index);
+        this.ui.openStrike = this.ui.openStrike === index ? null : index;
+        void this.render();
+      },
+      undoBar: () => undoBar(Dock.instance?.actor).then(() => Dock.instance?.scheduleRefresh()),
+      lookAt: function (_event, target) {
+        return this.lookAt(target.dataset.uuid);
+      },
+      rollInit: (_event, target) => {
+        const actor = Dock.instance?.actor;
+        const combatant = encounterEntry(actor);
+        if (!combatant) return undefined;
+        if (target.dataset.slug) return rollInitiativeWith(combatant, target.dataset.slug);
+        openMenu(target, { title: t("Rail.Initiative"), items: initiativeChoices(actor), cls: "docker-menu-grid", onPick: (slug) => void rollInitiativeWith(combatant, slug) });
+        return undefined;
+      },
       glyph: Dock.#glyph,
       reaction: Dock.#reaction,
       perception: (event) => rollPerception(Dock.instance?.actor, event),
       save: (event, target) => rollSave(Dock.instance?.actor, target.dataset.slug, event),
       skill: (event, target) => rollSkill(Dock.instance?.actor, target.dataset.slug, event),
+      strikeAny: function (event, target) {
+        this.strikeAny(Number(target.dataset.index), event, target, altIndex(target));
+      },
       strike: (event, target) => rollStrike(Dock.instance?.actor, Number(target.dataset.index), Number(target.dataset.variant), event, altIndex(target)),
       damage: (event, target) => rollDamage(Dock.instance?.actor, Number(target.dataset.index), Boolean(target.dataset.critical), event, altIndex(target)),
       auxiliary: (_event, target) => useAuxiliary(Dock.instance?.actor, Number(target.dataset.index), Number(target.dataset.aux), target.dataset.selection || null),
@@ -69,10 +120,42 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         const index = options.findIndex((option) => option.action === token.movementAction);
         await token.update({ movementAction: options[(index + 1) % options.length].action });
       },
-      endTurn: () => game.combat?.nextTurn(),
+      endTurn: async function () {
+        await game.combat?.nextTurn();
+        // The GM's dock goes on to the next monster.
+        const next = game.user?.isGM ? game.combat?.combatant : null;
+        if (next?.actor && !next.actor.hasPlayerOwner && next.actor !== this.actor) await this.lookAt(next.actor.uuid);
+      },
+      planStep: (event, target) => runCombaterStep(combatantFor(Dock.instance?.actor), target.dataset.step, event),
+      autoFill: (event) => autoFillCombater(combatantFor(Dock.instance?.actor), { full: event.shiftKey }),
+      nextPlan: () => autoFillCombater(combatantFor(Dock.instance?.actor), { cycle: 1 }),
+      clearPlan: () => clearCombaterPlan(combatantFor(Dock.instance?.actor)),
+      undoClear: () => undoCombaterClear(combatantFor(Dock.instance?.actor)),
+      turnMenu: (_event, target) => {
+        const combatant = combatantFor(Dock.instance?.actor);
+        const offers = combaterControls(combatant);
+        if (!offers) return;
+        openMenu(target, {
+          title: t("TurnMenu"),
+          items: [["delay", "fa-solid fa-hourglass-half"], ["ready", "fa-solid fa-bullseye"]]
+            .map(([value, icon]) => ({ value, icon, label: offers[value].label, hint: offers[value].hint, disabled: !offers[value].enabled })),
+          onPick: (value, event) => void runCombaterControl(combatant, value, event),
+        });
+      },
       addCondition: Dock.#addCondition,
       search: () => openSearch(Dock.instance),
       openSheet: () => Dock.instance?.actor?.sheet?.render(true),
+      recovery: (event) => rollRecoveryAndApply(Dock.instance?.actor, event),
+      restNight: () => {
+        const actor = Dock.instance?.actor;
+        return actor && game.pf2e?.actions?.restForTheNight?.({ actors: [actor] });
+      },
+      dailies: () => {
+        const actor = Dock.instance?.actor;
+        // PF2e Dailies registers its API on game.dailies.
+        return actor && (game.dailies?.api ?? game.modules.get("pf2e-dailies")?.api)?.openDailiesInterface?.(actor);
+      },
+      quickHp: (_event, target) => openHpPopover(target, Dock.instance?.actor),
       shieldRaise: () => toggleShield(Dock.instance?.actor),
       exploration: (_event, target) => toggleExploration(Dock.instance?.actor, target.dataset.id),
       reload: (_event, target) => reloadWeapon(Dock.instance?.actor, Number(target.dataset.index), target.dataset.ammo),
@@ -80,7 +163,35 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       // The loaded count only reacts to right-click (unload); a stray left-click does nothing.
       ammoLoaded: () => {},
       itemAction: (event, target) => useItemAction(Dock.instance?.actor, target.dataset.id, event),
-      basicAction: (event, target) => useBasicAction(Dock.instance?.actor, target.dataset.slug, event, target.dataset.statistic),
+      basicAction: (event, target) => {
+        const actor = Dock.instance?.actor;
+        const { slug, statistic, variant } = target.dataset;
+        if (slug === "recall-knowledge") return recallKnowledge(actor);
+        const kinds = variant ? null : variantChoices(slug);
+        if (kinds) {
+          openMenu(target, {
+            title: game.i18n.localize(game.pf2e.actions.get(slug).name),
+            items: kinds,
+            onPick: (value, pickEvent) => void useBasicAction(actor, slug, pickEvent, statistic, undefined, value),
+          });
+          return undefined;
+        }
+        // Actions that roll one of several skills (Aid, Escape…) ask which one first.
+        let choices = statistic ? null : statisticChoices(actor, slug);
+        if (!choices) return useBasicAction(actor, slug, event, statistic, undefined, variant);
+        // Aid can also be a Strike (the attack roll against the Aid DC).
+        if (slug === "aid") {
+          const strikes = (actor.system?.actions ?? []).map((s, i) => ({ s, i })).filter(({ s }) => s?.variants?.length && s.ready !== false);
+          choices = [...choices, ...strikes.map(({ s, i }) => ({ value: `strike:${i}`, label: `${s.label} ${s.totalModifier >= 0 ? "+" : ""}${s.totalModifier}`, cls: "docker-aid-strike" }))];
+        }
+        openMenu(target, {
+          title: game.i18n.localize(game.pf2e.actions.get(slug)?.name ?? slug),
+          items: choices.map(({ value, label, cls }) => ({ value, label, cls })),
+          cls: "docker-menu-grid",
+          onPick: (value, pickEvent) => void (value.startsWith("strike:") ? aidWithStrike(actor, Number(value.slice(7)), pickEvent) : useBasicAction(actor, slug, pickEvent, value)),
+        });
+        return undefined;
+      },
       spell: (event, target) => castSpell(Dock.instance?.actor, target.dataset.entry, target.dataset.id, target.dataset.rank, target.dataset.slot, event),
       consumable: (_event, target) => useConsumable(Dock.instance?.actor, target.dataset.id),
       condition: (event, target) => changeCondition(Dock.instance?.actor, target.dataset.slug, !event.shiftKey),
@@ -105,73 +216,86 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   constructor(options = {}) {
     super(options);
     this.actor = null;
-    this.ui = { tab: "strikes", collapsed: false };
+    // Drawers start closed: the bar has what most turns need.
+    this.ui = { tab: null, openStrike: null };
+    this.fold = createFold(readFolded());
+    this.watched = new Set();
     this.refreshTimer = null;
+    this.verdictTimer = null;
+    this.verdictDelay = VERDICT_DELAY;
+    this.verdicts = verdictIndex();
+    this.planDetails = null;
+    this.previewing = null;
   }
 
   async _renderHTML() {
     if (!this.actor) return "";
     const record = readRecord(this.actor);
-    const data = await dockData(this.actor, { record, budget: budgetFor(this.actor), trackActions: setting("actionTracker"), hotbar: setting("dockHotbar") && this.actor.type !== "npc" });
+    const { actor } = this;
+    const data = await dockData(actor, { record, budget: budgetFor(this.actor), trackActions: isTracking(this.actor), hotbar: slotsShown(this.actor) });
+    data.moment = momentOf(actor);
+    data.acting = data.moment === "wait" ? this.#actingName() : null;
+    data.target = targetOf(actor);
+    data.heads = headsFor(actor);
+    data.initiative = data.moment === "init" ? initiativeChoices(actor) : null;
+    data.iconsOnly = setting("dockIconsOnly");
+    data.slotKeys = slotKeysShown();
+    data.macros = setting("dockMacros") ? { pages: macroPages(game.user) } : null;
+    data.barUndo = Boolean(data.hotbar) && canUndoBar(actor);
+    this.watched = new Set([...data.heads.map((h) => h.uuid), ...[...(game.user?.targets ?? [])].map((token) => token.actor?.uuid)]);
+    const combatant = combatantFor(this.actor);
+    data.plan = combaterPlan(combatant);
+    data.planTools = combaterPlanTools(combatant);
+    data.planDetails = this.planDetails;
+    this.wantsPlan = data.plan.length > 0;
+    const controls = combaterControls(combatant);
+    data.turnMenu = Boolean(controls);
+    data.turnMenuHas = hasTurnMenu(data.moment, controls);
+    if (data.economy) data.economy.readOnly = Boolean(record.live && !record.live.canAdjust);
+    data.quickHp = setting("quickHpEnabled") && setting("quickHpShow") && this.actor.isOwner;
     if (setting("statScaleEnabled") && setting("statScaleShow") && (await loadScaleTables())) {
       data.statScale = npcScale(this.actor, data);
       for (const strike of data.strikes) strike.grade = data.statScale?.strikes?.[strike.index] ?? null;
     }
-    return dockHtml(data, { ...this.ui, scale: setting("dockScale") }, t);
+    const busy = Boolean(this.element?.contains(document.activeElement) && document.activeElement.matches("input"));
+    const folded = this.fold.now(data.moment, { auto: setting("dockAutoFold"), busy });
+    return dockHtml(data, { ...this.ui, folded, scale: setting("dockScale") }, t);
+  }
+
+  /** Whose turn it is, or null while this user may not know. */
+  #actingName() {
+    const now = game.combat?.started ? game.combat.combatant : null;
+    if (!now || (now.hidden && !game.user.isGM)) return null;
+    const token = now.token?.object;
+    return token ? targetView(token, { user: game.user })?.name ?? null : now.isOwner || game.user.isGM ? now.name : null;
+  }
+
+  /** Show another creature: select its token, or follow it directly when it has none on this scene. */
+  async lookAt(uuid) {
+    const token = canvas?.tokens?.placeables?.find((entry) => entry.actor?.uuid === uuid);
+    if (token?.control({ releaseOthers: true })) return;
+    const actor = await fromUuid(uuid);
+    if (actor?.isOwner) this.follow(actor);
+  }
+
+  _onRender(context, options) {
+    super._onRender?.(context, options);
+    this.element.style.setProperty("--docker-scale", String(Number(setting("dockScale")) || 1));
+    this.place?.apply();
   }
 
   _replaceHTML(result, content) {
+    this.hidePlanAdd?.();
     const pane = content.querySelector(".docker-pane");
     const scroll = pane?.scrollTop ?? 0;
     content.innerHTML = result;
     for (const element of content.querySelectorAll(DRAGGABLE)) element.draggable = true;
+    if (this.verdicts.size) decorateVerdicts(content, this.actor, this.verdicts, t);
+    // The hovered step may be gone or no longer under the pointer.
+    if (this.previewing && content.querySelector(".docker-plan-step:hover")?.dataset.step !== this.previewing) this.previewStep(null);
     const next = content.querySelector(".docker-pane");
     if (next && this.lastTab === this.ui.tab) next.scrollTop = scroll;
     this.lastTab = this.ui.tab;
-  }
-
-  /** Drag the dock's top edge to make it taller or shorter; double-click the edge to go back to fitting its content. */
-  attachResize() {
-    const KEY = `${MODULE_ID}.dockHeight`;
-    try {
-      this.ui.height = Number(localStorage.getItem(KEY)) || null;
-    } catch {
-      this.ui.height = null;
-    }
-    let drag = null;
-    this.element.addEventListener("pointerdown", (event) => {
-      if (event.button !== 0 || !event.target.closest(".docker-resize")) return;
-      const dock = this.element.querySelector(".docker-dock");
-      if (!dock) return;
-      const scale = Number(getComputedStyle(dock).getPropertyValue("--docker-scale")) || 1;
-      drag = { dock, scale, y: event.clientY, h: dock.offsetHeight };
-      event.preventDefault();
-    });
-    window.addEventListener("pointermove", (event) => {
-      if (!drag) return;
-      const h = Math.max(150, Math.min(window.innerHeight * 0.85, drag.h + (drag.y - event.clientY) / drag.scale));
-      drag.dock.style.height = `${Math.round(h)}px`;
-      this.ui.height = h;
-    });
-    window.addEventListener("pointerup", () => {
-      if (!drag) return;
-      drag = null;
-      try {
-        localStorage.setItem(KEY, String(Math.round(this.ui.height)));
-      } catch {
-        // kept until reload
-      }
-    });
-    this.element.addEventListener("dblclick", (event) => {
-      if (!event.target.closest(".docker-resize")) return;
-      this.ui.height = null;
-      try {
-        localStorage.removeItem(KEY);
-      } catch {
-        // nothing stored
-      }
-      void this.render();
-    });
   }
 
   /** The sheet's checkboxes as a menu; it reopens after each tick so several can be set in a row. */
@@ -204,9 +328,10 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
 
   _onFirstRender(context, options) {
     super._onFirstRender?.(context, options);
-    this.attachResize();
+    this.place = attachPlace(this.element);
     this.hideDetails = attachDetails(this.element, () => this.actor);
     attachHotbar(this);
+    attachMacros(this);
     this.element.addEventListener("change", (event) => {
       if (event.target.matches?.(".docker-shield-hp")) void setShieldHp(this.actor, event.target.value);
       else if (event.target.matches?.(".docker-toggle-sub")) {
@@ -218,6 +343,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     this.element.addEventListener("keydown", (event) => {
       if (event.target.matches?.(".docker-shield-hp") && event.key === "Enter") event.target.blur();
     });
+    this.attachPlan();
+    this.hidePlanAdd = attachPlanAdd(this.element, { actor: () => this.actor, combatant: () => combatantFor(this.actor), t });
     // Right-click lowers a condition or refunds an action, the way Foundry's own HUDs use right-click.
     this.element.addEventListener("contextmenu", (event) => {
       const target = event.target.closest("[data-action]");
@@ -227,6 +354,9 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       else if (kind === "effect") void changeEffect(this.actor, target.dataset.id, -1);
       else if (kind === "basicAction" && target.dataset.attack) this.#mapMenu(target);
       else if (kind === "ammoLoaded") void unloadWeapon(this.actor, Number(target.dataset.index));
+      else if (kind === "nextPlan") void autoFillCombater(combatantFor(this.actor), { cycle: -1 });
+      else if (kind === "planStep") void this.stepMenu(target);
+      else if (kind === "autoFill") void this.planMenu(target);
       else if (kind === "glyph") void this.#adjustSpent(-1);
       else if (kind === "reaction") void this.#setReaction(false);
       else if (kind === "spell" && target.dataset.prepared) {
@@ -240,6 +370,75 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     });
   }
 
+  /** Hovering a step shows it on the canvas; dragging one onto another swaps them. */
+  attachPlan() {
+    const root = this.element;
+    const stepAt = (event) => event.target.closest?.(".docker-plan-step");
+    root.addEventListener("pointerover", (event) => {
+      const id = stepAt(event)?.dataset.step ?? null;
+      if (id !== this.previewing) this.previewStep(id);
+    });
+    root.addEventListener("pointerleave", () => this.previewStep(null));
+    let dragged = null;
+    root.addEventListener("dragstart", (event) => {
+      dragged = stepAt(event)?.dataset.step ?? null;
+      if (!dragged) return;
+      event.dataTransfer.setData("text/plain", "");
+      event.dataTransfer.effectAllowed = "move";
+      this.previewStep(null);
+    });
+    root.addEventListener("dragover", (event) => {
+      if (dragged && stepAt(event)) event.preventDefault();
+    });
+    root.addEventListener("drop", (event) => {
+      const other = dragged && stepAt(event)?.dataset.step;
+      if (!other || other === dragged) return;
+      event.preventDefault();
+      void moveCombaterStep(combatantFor(this.actor), dragged, other);
+    });
+    root.addEventListener("dragend", () => { dragged = null; });
+  }
+
+  previewStep(id) {
+    if (!id && !this.previewing) return;
+    this.previewing = id;
+    previewCombaterStep(combatantFor(this.actor), id);
+  }
+
+  /** Right-click a step: everything Combater offers for it. */
+  async stepMenu(target) {
+    const combatant = combatantFor(this.actor);
+    const id = target.dataset.step;
+    const step = (this.planDetails ??= await combaterPlanDetails(combatant))?.steps?.[id];
+    if (!step?.tools.length) return;
+    openMenu(target.isConnected ? target : this.element.querySelector(`.docker-plan-step[data-step="${CSS.escape(id)}"]`) ?? this.element, {
+      title: step.title,
+      items: step.tools.map((tool) => {
+        const key = `Plan.Tool.${tool.id}`;
+        const name = game.i18n.has(`PF2E_DOCKER.Dock.${key}`) ? t(key) : tool.tooltip;
+        return { value: tool.id, icon: `fa-solid ${tool.icon}`, label: tool.text ? `${name}: ${tool.text}` : name, hint: tool.tooltip, disabled: tool.disabled, cls: tool.needed ? "docker-needs" : "" };
+      }),
+      onPick: (tool, event) => void useCombaterStepTool(combatant, id, tool, event),
+    });
+  }
+
+  /** Right-click Auto-fill: why this plan, and Combater's plan setup. */
+  async planMenu(target) {
+    const combatant = combatantFor(this.actor);
+    const details = await combaterPlanDetails(combatant);
+    if (!details) return;
+    const icons = { intent: "fa-bullseye", loadout: "fa-shirt", horizon: "fa-battery-half", clock: "fa-hourglass-half", intel: "fa-brain", tactic: "fa-chess-knight" };
+    openMenu(target.isConnected ? target : this.element, {
+      title: t("Plan.Setup"),
+      note: details.why.length ? `${t("Plan.Why")} ${details.why.join(" · ")}` : "",
+      items: [
+        ...details.setup.map((entry) => ({ value: entry.id, icon: `fa-solid ${icons[entry.id] ?? "fa-sliders"}`, label: entry.label || t(`Plan.SetupItem.${entry.id}`), hint: entry.tooltip })),
+        { value: "window", icon: "fa-solid fa-up-right-and-down-left-from-center", label: t("Plan.Window") },
+      ],
+      onPick: (id) => void openCombaterSetup(combatant, id),
+    });
+  }
+
   /** Right-click an attack action: pick the multiple attack penalty to roll it with. */
   #mapMenu(target) {
     const { slug, statistic } = target.dataset;
@@ -250,14 +449,37 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     });
   }
 
-  /** Replay a dock control from a hotbar slot or the search box, as if its button were clicked. */
-  runAction(action, dataset = {}, event = new PointerEvent("click")) {
+  /**
+   * Replay a dock control from a hotbar slot or the search box, as if its button were clicked. Menus it opens
+   * go to `anchor`, or to the dock's search button.
+   */
+  runAction(action, dataset = {}, event = new PointerEvent("click"), anchor = null) {
     const entry = this.options.actions?.[action];
     const handler = typeof entry === "function" ? entry : entry?.handler;
     if (!handler || !this.actor) return false;
     const target = document.createElement("button");
     for (const [key, value] of Object.entries(dataset ?? {})) target.dataset[key] = value;
+    // The stand-in button isn't on the page, so it has no place of its own.
+    const place = anchor ?? this.element?.querySelector(".docker-search-open") ?? this.element;
+    if (place) target.getBoundingClientRect = () => place.getBoundingClientRect();
     return handler.call(this, event, target) ?? true;
+  }
+
+  /** A strike from the bar: draw the weapon if it isn't in hand, else pick which attack of the turn this is. */
+  strikeAny(index, event, anchor, alt = undefined) {
+    const actor = this.actor;
+    const strike = actor?.system?.actions?.[index];
+    if (!strike) return undefined;
+    const draw = drawIndex(strike);
+    if (draw >= 0) return void useAuxiliary(actor, index, draw);
+    const variants = [...((alt === undefined ? strike : strike.altUsages?.[alt])?.variants ?? [])];
+    if (variants.length < 2) return void rollStrike(actor, index, 0, event, alt);
+    openMenu(anchor, {
+      title: strike.label,
+      items: attackChoices(variants, { ac: targetOf(actor)?.ac, attacks: isTracking(actor) ? readRecord(actor)?.attacks ?? 0 : null }, t),
+      onPick: (value, pickEvent) => rollStrike(actor, index, Number(value), pickEvent, alt),
+    });
+    return undefined;
   }
 
   /** The + chip: pick a condition to add (or raise by one). */
@@ -267,14 +489,49 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const items = Object.entries(types)
       .map(([slug, label]) => ({ value: slug, label: game.i18n.localize(label), img: `systems/pf2e/icons/conditions/${slug}.webp` }))
       .sort((x, y) => x.label.localeCompare(y.label));
-    openMenu(target, { title: t("AddCondition"), items, cls: "docker-menu-grid", onPick: (slug) => void actor?.increaseCondition(slug) });
+    // Right-click a condition: add it for a set time (1 round … 1 day).
+    const unitLabel = (n, unit) => t(`Duration.Unit.${unit}${n === 1 ? "" : "Plural"}`);
+    const forTime = (slug) => {
+      const title = `${game.i18n.localize(types[slug] ?? slug)}: ${t("ForHowLong")}`;
+      openMenu(target, {
+        title,
+        items: [...CONDITION_DURATIONS.map(({ value, key }) => ({ value, label: t(`Duration.${key}`) })), { value: "custom", label: t("Duration.Custom"), icon: "fa-solid fa-pen" }],
+        cls: "docker-menu-grid",
+        onPick: (duration) => {
+          if (duration !== "custom") return void addTimedCondition(actor, slug, duration, t(`Duration.${CONDITION_DURATIONS.find((d) => d.value === duration)?.key}`));
+          openDurationInput(target, {
+            title,
+            applyLabel: t("Duration.Apply"),
+            units: ["rounds", "minutes", "hours", "days"].map((unit) => ({ value: unit, label: unitLabel(2, unit) })),
+            onApply: (n, unit) => void addTimedCondition(actor, slug, `${n}:${unit}`, `${n} ${unitLabel(n, unit)}`),
+          });
+        },
+      });
+    };
+    openMenu(target, { title: t("AddConditionHint"), items, cls: "docker-menu-grid", onPick: (slug) => void actor?.increaseCondition(slug), onContext: forTime });
+  }
+
+  /** Without the Macros tab Foundry's macro bar stays, and the dock sits just above it instead of covering it. */
+  liftAboveHotbar() {
+    const bar = document.getElementById("hotbar");
+    const shown = this.actor && !setting("dockMacros") && bar && getComputedStyle(bar).display !== "none";
+    const lift = shown ? Math.max(0, Math.round(window.innerHeight - bar.getBoundingClientRect().top)) : 0;
+    document.body.style.setProperty("--docker-lift", `${lift}px`);
   }
 
   /** Follow a new actor, or hide when there is none. */
   follow(actor) {
     const changed = actor !== this.actor;
     this.actor = actor;
-    document.body.classList.toggle("docker-hide-hotbar", Boolean(actor) && setting("dockHideHotbar"));
+    if (changed) {
+      this.verdicts = verdictIndex();
+      this.previewStep(null);
+      this.planDetails = null;
+      this.ui.openStrike = null;
+    }
+    if (actor) this.verdictsSoon();
+    document.body.classList.toggle("docker-hide-hotbar", Boolean(actor) && setting("dockMacros"));
+    requestAnimationFrame(() => this.liftAboveHotbar());
     if (!actor) {
       if (this.rendered) void this.close({ animate: false });
       return;
@@ -283,7 +540,36 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     else this.scheduleRefresh();
   }
 
+  /** Ask Combater again once things settle; a slow battlefield is asked less often. */
+  verdictsSoon() {
+    clearTimeout(this.verdictTimer);
+    this.verdictTimer = setTimeout(async () => {
+      const { actor } = this;
+      if (!this.rendered || !actor) return;
+      const start = performance.now();
+      const next = verdictIndex(combaterVerdicts(combatantFor(actor)));
+      let spent = performance.now() - start;
+      if (next.size || this.verdicts.size) {
+        this.verdicts = next;
+        decorateVerdicts(this.element, actor, next, t);
+      }
+      if (this.wantsPlan) {
+        // In a frame of its own.
+        await new Promise((resolve) => { setTimeout(resolve, 30); });
+        const from = performance.now();
+        const details = await combaterPlanDetails(combatantFor(actor));
+        spent += performance.now() - from;
+        if (actor !== this.actor || !this.rendered) return;
+        const same = JSON.stringify(details) === JSON.stringify(this.planDetails);
+        this.planDetails = details;
+        if (!same) void this.render();
+      } else this.planDetails = null;
+      this.verdictDelay = Math.min(3000, Math.max(VERDICT_DELAY, spent * 5));
+    }, this.verdictDelay);
+  }
+
   scheduleRefresh() {
+    this.verdictsSoon();
     clearTimeout(this.refreshTimer);
     this.refreshTimer = setTimeout(() => {
       if (this.rendered && this.actor) void this.render();
@@ -293,17 +579,20 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   _onClose(options) {
     super._onClose(options);
     clearTimeout(this.refreshTimer);
+    clearTimeout(this.verdictTimer);
+    this.previewStep(null);
+    this.hidePlanAdd?.();
     this.hideDetails?.();
   }
 
   static #tab(_event, target) {
-    this.ui.tab = target.dataset.tab;
-    this.ui.collapsed = false;
+    const { tab } = target.dataset;
+    this.ui.tab = this.ui.tab === tab ? null : tab;
     void this.render();
   }
 
   static #collapse() {
-    this.ui.collapsed = !this.ui.collapsed;
+    if (this.fold.toggle()) saveFolded(this.fold.folded);
     void this.render();
   }
 
@@ -319,12 +608,21 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   async #adjustSpent(delta) {
     if (!this.actor) return;
     const record = readRecord(this.actor);
-    await writeRecord(this.actor, setSpent(record, record.spent + delta, budgetFor(this.actor)));
+    const next = setSpent(record, record.spent + delta, budgetFor(this.actor));
+    if (record.live) {
+      if (record.live.canAdjust && next.spent !== record.spent) await spendInCombater(combatantFor(this.actor), next.spent - record.spent);
+      return;
+    }
+    await writeRecord(this.actor, next);
   }
 
   async #setReaction(used) {
     if (!this.actor) return;
     const record = readRecord(this.actor);
+    if (record.live) {
+      if (record.live.canAdjust && record.reactionUsed !== used) await setCombaterReaction(combatantFor(this.actor), used);
+      return;
+    }
     if (record.reactionUsed !== used) await writeRecord(this.actor, { ...record, reactionUsed: used });
   }
 }
@@ -334,7 +632,7 @@ export function registerDock() {
   Dock.instance = dock;
   const refreshFor = (actor) => {
     if (!dock.actor || !actor) return;
-    if (actor === dock.actor || actor.uuid === dock.actor.uuid) dock.scheduleRefresh();
+    if (actor === dock.actor || actor.uuid === dock.actor.uuid || dock.watched.has(actor.uuid)) dock.scheduleRefresh();
   };
   const update = () => follow();
   const follow = () => dock.follow(setting("dockShow") ? dockActor() : null);
@@ -342,12 +640,22 @@ export function registerDock() {
   Hooks.on("controlToken", () => setTimeout(update, 0));
   Hooks.on("updateActor", (actor) => refreshFor(actor));
   Hooks.on(`${MODULE_ID}.recordChanged`, (actor) => refreshFor(actor));
+  onCombaterChange(() => dock.scheduleRefresh());
   for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(hook, (item) => refreshFor(item.parent));
-  for (const hook of ["updateCombat", "deleteCombat", "createCombatant", "updateCombatant", "deleteCombatant"]) Hooks.on(hook, () => dock.scheduleRefresh());
+  for (const hook of ["createCombat", "updateCombat", "deleteCombat", "createCombatant", "updateCombatant", "deleteCombatant"]) Hooks.on(hook, () => dock.scheduleRefresh());
   Hooks.on("canvasReady", update);
   Hooks.on("updateToken", (token, change) => {
     if ("movementAction" in change) refreshFor(token.actor);
+    // Anyone moving changes who is in reach.
+    if (!["x", "y", "elevation", "hidden"].some((key) => key in change)) return;
+    dock.verdictsSoon();
+    // Distance and flanking are right once the token has arrived.
+    if (game.user.targets.size) void Promise.resolve(token.object?.movementAnimationPromise).finally(() => dock.scheduleRefresh());
   });
+  Hooks.on("targetToken", (user) => {
+    if (user === game.user) dock.scheduleRefresh();
+  });
+  for (const hook of ["createToken", "deleteToken"]) Hooks.on(hook, () => dock.scheduleRefresh());
   follow();
   return dock;
 }

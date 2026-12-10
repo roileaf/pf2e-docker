@@ -1,0 +1,213 @@
+// The dock's bar: what it starts with, what each slot says right now, and what the panel beside it offers.
+// Pure: everything comes from dockData().
+
+const SIZE = 10;
+const HEALING = /heal|elixir of life/i;
+const REACTIVE = /^(reactive-strike|attack-of-opportunity)$/;
+const MAP = [0, -5, -10];
+
+const signed = (n) => (n >= 0 ? `+${n}` : `−${-n}`);
+const number = (label) => Number(String(label ?? "").replace("−", "-").match(/[+-]?\d+/)?.[0]);
+const fill = (text, values) => Object.entries(values).reduce((out, [k, v]) => out.replace(`{${k}}`, v), text);
+
+/** The d20 roll that succeeds, as "8+". A natural 20 nearly always does and a natural 1 rarely does. */
+export const needed = (mod, dc) => `${Math.min(20, Math.max(2, dc - mod))}+`;
+
+const spellsOf = (data) => (data.spells ?? []).flatMap((entry) => entry.groups.flatMap((group) => group.spells.map((spell) => ({ entry, group, spell }))));
+
+const spellSlot = ({ entry, group, spell }) => ({
+  action: "spell",
+  dataset: { entry: entry.id, id: spell.id, rank: String(spell.rank ?? ""), group: String(group.id), slot: String(spell.slot), prepared: spell.prepared ? "1" : "", expended: "" },
+  label: spell.name, img: spell.img, icon: null, glyph: spell.cost ? spell.glyph : "",
+});
+
+/** One attack cantrip, then the two strongest spells. Whether they are spent makes no difference: the bar must not shuffle. */
+function startingSpells(data) {
+  const all = spellsOf(data);
+  const seen = new Set();
+  const once = (list) => list.filter(({ spell }) => !seen.has(spell.id) && seen.add(spell.id));
+  const cantrips = all.filter(({ group }) => group.id === "cantrips");
+  const ranked = all.filter(({ group }) => Number(group.id) > 0).sort((a, b) => Number(b.group.id) - Number(a.group.id));
+  return [...once([...cantrips.filter(({ spell }) => spell.attack || spell.save), ...cantrips]).slice(0, 1), ...once(ranked).slice(0, 2)].map(spellSlot);
+}
+
+/**
+ * The bar of a creature nobody has arranged yet: weapons, its own actions, spells, a skill action, moves and a
+ * healing potion. Reactions and Raise a Shield have places of their own. The last slot stays empty.
+ */
+export function defaultBar(data) {
+  const strikes = [...(data.strikes ?? [])].sort((a, b) => Number(a.slug === "fist") - Number(b.slug === "fist"));
+  const spells = startingSpells(data);
+  const skillAction = (skill, slug) => {
+    const found = (data.skills ?? []).find((s) => s.slug === skill && s.trained !== false && (data.isNpc || s.rank > 0));
+    const action = found?.actions?.find((a) => a.slug === slug);
+    return action ? [{ action: "basicAction", dataset: { slug, statistic: skill }, label: action.name, img: action.img ?? null, icon: null, glyph: action.glyph }] : [];
+  };
+  const basic = (slug) => (data.basicActions ?? []).filter((a) => a.slug === slug).map((a) => ({ action: "basicAction", dataset: { slug }, label: a.name, img: a.img ?? null, icon: null, glyph: a.glyph }));
+  const seek = (data.perceptionActions ?? []).filter((a) => a.slug === "seek").map((a) => ({ action: "basicAction", dataset: { slug: "seek", statistic: "perception" }, label: a.name, img: a.img ?? null, icon: null, glyph: a.glyph }));
+  const own = (data.actions ?? []).filter((a) => a.glyph && !["R", "F"].includes(a.glyph));
+  const healing = (data.inventory ?? []).filter((i) => HEALING.test(i.name)).slice(0, 1);
+  const filled = [
+    ...strikes.slice(0, data.isNpc ? 3 : 2).map((s) => ({ action: "strikeAny", dataset: { index: String(s.index) }, label: s.label, img: s.img, icon: null, glyph: "1" })),
+    ...own.slice(0, spells.length ? 2 : 3).map((a) => ({ action: "itemAction", dataset: { id: a.id }, label: a.name, img: a.img, icon: null, glyph: a.glyph })),
+    ...spells,
+    ...skillAction("intimidation", "demoralize"),
+    ...basic("stride"),
+    ...healing.map((i) => ({ action: "consumable", dataset: { id: i.id }, label: i.name, img: i.img, icon: null, glyph: i.glyph })),
+    ...(spells.length ? [] : skillAction("athletics", "trip")),
+    ...basic("step"),
+    ...seek,
+  ].slice(0, SIZE - 1);
+  return Array.from({ length: SIZE }, (_, i) => filled[i] ?? null);
+}
+
+/** Whether a bar button is the next step of the planned turn. The plan only has names. */
+export function isNextStep(label, plan) {
+  const next = (plan ?? []).find((step) => step.status !== "done");
+  const step = String(next?.label ?? "").toLowerCase();
+  const name = String(label ?? "").toLowerCase();
+  return Boolean(name) && (step === name || step.startsWith(`${name} `));
+}
+
+const attacks = (data) => Math.min(2, data.economy?.attacks ?? 0);
+
+/** A strike's slot: the weapon (or one way to use it). Which attack it is gets picked on use. */
+function strikeFace(strike, alt, tr) {
+  if (!strike) return null;
+  const usage = alt === undefined ? null : strike.altUsages?.[Number(alt)]?.label;
+  const face = { label: usage ? `${strike.label} (${usage})` : strike.label, img: strike.img };
+  return strike.ready === false ? { ...face, dim: true, text: tr("Slot.DrawFirst") } : face;
+}
+
+/**
+ * The attacks to choose from when a strike slot is used: each with its bonus, the roll that hits when the AC is
+ * known, and the next one marked when attacks are counted (`attacks`).
+ */
+export function attackChoices(variants, { ac = null, attacks: made = null } = {}, tr = (key) => key) {
+  const next = made === null ? -1 : Math.min(variants.length - 1, made);
+  return variants.map((v, i) => {
+    const mod = number(v.label);
+    const bonus = Number.isFinite(mod) ? ` ${signed(mod)}` : "";
+    const need = bonus && Number.isFinite(ac) ? ` · ${needed(mod, ac)}` : "";
+    return { value: String(i), label: `${tr(`Attack${i + 1}`)}${bonus}${need}`, cls: i === next ? "docker-menu-next" : "" };
+  });
+}
+
+/** The bonus of one attack and the roll that hits with it. */
+function attackFace(strike, data, variant) {
+  const label = strike.variants?.[variant]?.label ?? strike.variants?.at(-1)?.label ?? "";
+  const mod = number(label);
+  return { mod: label, value: mod, need: Number.isFinite(mod) && Number.isFinite(data.target?.ac) ? needed(mod, data.target.ac) : "" };
+}
+
+function actionFace({ slug, statistic }, data) {
+  const skill = statistic === "perception" ? { mod: data.perception, actions: data.perceptionActions } : (data.skills ?? []).find((s) => s.slug === statistic);
+  const entry = skill?.actions?.find((a) => a.slug === slug) ?? (data.basicActions ?? []).find((a) => a.slug === slug) ?? {};
+  const face = { label: entry.name, img: entry.img };
+  if (slug === "stride") return { ...face, text: `${data.speed} ft` };
+  if (slug === "step") return { ...face, text: "5 ft" };
+  if (!Number.isFinite(skill?.mod)) return face;
+  const mod = skill.mod + (entry.attack ? MAP[attacks(data)] : 0);
+  const dc = data.target?.dcs?.[entry.dc];
+  return { ...face, mod: signed(mod), value: mod, need: Number.isFinite(dc) ? needed(mod, dc) : "" };
+}
+
+/** A spell's line: "Reflex 22" for a save, the attack bonus for a spell attack, nothing for the rest. */
+export function spellFace(spell, group, data, tr = (key) => key) {
+  const face = { label: spell.name, img: spell.img };
+  if (spell.expended) return { ...face, dim: true, text: tr("Slot.Spent") };
+  if (group?.uses && group.uses.value <= 0) return { ...face, dim: true, text: tr(group.uses.kind === "focus" ? "Slot.NoFocus" : "Slot.NoSlots") };
+  if (spell.save) return { ...face, text: `${spell.saveLabel ?? spell.save} ${spell.dc ?? ""}`.trim(), good: data.target?.lowSave === spell.save };
+  if (!spell.attack || !Number.isFinite(spell.mod)) return face;
+  const mod = spell.mod + MAP[attacks(data)];
+  return { ...face, mod: signed(mod), value: mod, need: Number.isFinite(data.target?.ac) ? needed(mod, data.target.ac) : "" };
+}
+
+function liveFace(slot, data, tr) {
+  const now = slot.now;
+  switch (slot.action) {
+    case "strikeAny": return strikeFace(data.strikes?.find((s) => s.index === Number(now.index)), now.alt, tr);
+    case "itemAction": {
+      const a = data.actions?.find((x) => x.id === now.id);
+      if (!a) return null;
+      const face = { label: a.name, img: a.img };
+      if (a.frequency?.max) return a.frequency.value > 0 ? { ...face, text: fill(tr("Slot.Left"), { n: a.frequency.value }) } : { ...face, dim: true, text: tr("Slot.Used") };
+      return face;
+    }
+    case "basicAction": return actionFace(now, data);
+    case "spell": {
+      const inEntry = spellsOf(data).filter(({ entry, spell }) => entry.id === now.entry && spell.id === now.id);
+      const found = inEntry.find(({ group, spell }) => String(group.id) === String(now.group) && spell.slot === Number(now.slot)) ?? inEntry[0];
+      return found ? spellFace(found.spell, found.group, data, tr) : null;
+    }
+    case "consumable": {
+      const i = data.inventory?.find((x) => x.id === now.id);
+      return i ? { label: i.name, img: i.img, text: fill(tr("Slot.Left"), { n: i.uses?.value ?? i.quantity }) } : null;
+    }
+    case "skill": { const s = data.skills?.find((x) => x.slug === now.slug); return s ? { label: s.label, mod: signed(s.mod) } : null; }
+    case "save": { const s = data.saves?.find((x) => x.slug === now.slug); return s ? { label: s.label, mod: signed(s.mod) } : null; }
+    case "perception": return { mod: signed(data.perception) };
+    case "exploration": { const e = data.exploration?.find((x) => x.id === now.id); return e ? { label: e.name, img: e.img, active: e.active } : null; }
+    case "shieldRaise": return { active: Boolean(data.shieldRaised) };
+    default: return {};
+  }
+}
+
+/** On your own turn, why this can't be paid for; "" when it can. */
+function shortOf(glyph, data, tr) {
+  if (data.moment !== "turn" || !data.economy) return "";
+  const cost = Number(glyph);
+  const left = data.economy.budget - data.economy.spent;
+  if (!cost || cost <= left) return "";
+  return left > 0 ? tr("Slot.NeedsActions") : tr("Slot.NoActions");
+}
+
+/**
+ * What a slot shows: { label, img, icon, glyph, mod, value, need, text, good, dim, active }. `slot.now` is the
+ * slot's dataset brought up to date, or null when what it stands for isn't there.
+ */
+export function slotFace(slot, data, tr = (key) => key) {
+  const base = { label: slot.label, img: slot.img ?? null, icon: slot.icon ?? null, glyph: slot.glyph ?? "", mod: "", need: "", text: "", good: false, dim: false, active: false };
+  if (slot.macro) return base;
+  const live = slot.now ? liveFace(slot, data, tr) : null;
+  if (!live) return { ...base, dim: true, text: tr("Slot.Gone") };
+  const face = { ...base, ...Object.fromEntries(Object.entries(live).filter(([, v]) => v !== undefined && v !== null)) };
+  const short = face.dim ? "" : shortOf(face.glyph, data, tr);
+  return short ? { ...face, mod: "", need: "", good: false, dim: true, text: short } : face;
+}
+
+function reactions(data, tr) {
+  const used = Boolean(data.economy?.reactionUsed);
+  const weapon = data.strikes?.find((s) => s.ready !== false && s.slug !== "fist") ?? data.strikes?.[0];
+  return (data.actions ?? []).filter((a) => a.glyph === "R").map((a) => {
+    const entry = { action: "itemAction", dataset: { id: a.id }, label: a.name, img: a.img, icon: null, glyph: "R", mod: "", need: "", text: "", good: false, dim: false, active: false };
+    if (used) return { ...entry, dim: true, text: tr("Slot.ReactionUsed") };
+    if (a.slug === "shield-block" && !data.shieldRaised) return { ...entry, dim: true, text: tr("Slot.NotRaised") };
+    if (!REACTIVE.test(a.slug ?? "") || !weapon) return entry;
+    // Off your turn there is no multiple attack penalty.
+    return weapon.ready === false ? entry : { ...entry, ...attackFace(weapon, data, 0) };
+  });
+}
+
+/** The panel beside the bar: reactions in a fight, activities while exploring, then initiative or recovery. */
+export function railOf(data, tr = (key) => key) {
+  const plain = (action, label, icon, dataset = {}, extra = {}) => ({ action, dataset, label, img: null, icon, glyph: "", mod: "", need: "", text: "", good: false, dim: false, active: false, ...extra });
+  if (data.moment === "dying") return { kind: "dying", title: tr("Dying"), entries: [plain("recovery", tr("Recovery"), "heart-pulse")] };
+  if (data.moment === "init") {
+    const choices = data.initiative ?? [];
+    return {
+      kind: "init", title: tr("Rail.Initiative"),
+      entries: [
+        ...choices.slice(0, 3).map((c) => plain("rollInit", c.name ?? c.label, "dice-d20", { slug: c.value }, { bonus: c.name && Number.isFinite(c.mod) ? `${c.mod >= 0 ? "+" : ""}${c.mod}` : "" })),
+        ...(choices.length > 3 ? [plain("rollInit", tr("Rail.OtherSkill"), "ellipsis", { slug: "" })] : []),
+      ],
+    };
+  }
+  if (data.moment === "explore" && data.exploration?.length) {
+    return {
+      kind: "explore", title: tr("Rail.Exploring"),
+      entries: [...data.exploration].sort((a, b) => Number(b.active) - Number(a.active)).map((e) => plain("exploration", e.name, null, { id: e.id }, { img: e.img, active: e.active })),
+    };
+  }
+  return { kind: "reactions", title: tr("Rail.Reactions"), entries: reactions(data, tr) };
+}

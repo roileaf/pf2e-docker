@@ -1,0 +1,91 @@
+// What the dock shows from PF2e Combater beyond the action count: verdicts, the planned turn, Delay / Ready, intel.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { combaterControls, combaterIntel, combaterPlan, combaterPlanTools, combaterVerdicts } from "../scripts/foundry/combater.js";
+import { statusRow } from "../scripts/ui/dock-view.js";
+import { verdictIndex, verdictText } from "../scripts/ui/verdicts.js";
+
+// The overlay base class needs Foundry's ApplicationV2 to exist.
+globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } } };
+const { cardHtml } = await import("../scripts/ui/creature-card.js");
+const tr = (key) => key;
+// The folded dock is only its top row, End turn included.
+const topRow = (data) => statusRow({ moment: "turn", name: "Kael", hp: { value: 5, max: 10, ratio: 0.5, tone: "good" }, ...data }, { folded: true }, tr);
+const thrown = { kind: "strike", itemId: "dagger1", slug: "dagger", altUsage: "thrown", state: "yes", reasons: ["Target is in range."], target: { id: "t", name: "Ogre" }, averageDamage: 2.5, rangePenalty: 2 };
+
+test("verdicts are found by the button's own key and explain themselves", () => {
+  const index = verdictIndex([thrown, { kind: "item", itemId: "fear", state: "no", reasons: ["No target in range."], target: null }, { kind: "action", slug: "trip", state: "no", reasons: ["No free hand."], target: null }]);
+  assert.deepEqual([...index.keys()], ["strike:dagger1:dagger:thrown", "item:fear", "action:trip"]);
+  const text = verdictText(thrown, tr);
+  assert.match(text, /Ogre/);
+  assert.match(text, /−2/);
+  assert.match(text, /Target is in range\./);
+  assert.equal(verdictText(index.get("item:fear"), tr), "No target in range.");
+  assert.equal(verdictText(undefined, tr), "");
+});
+
+test("planned turn: any step runs, a done one undoes, details say what a step still needs", () => {
+  const plan = [
+    { instanceId: "a", label: "Stride", cost: 1, target: "", status: "done" },
+    { instanceId: "b", label: "<Fear>", cost: 2, target: "Ogre", status: "pending" },
+    { instanceId: "c", label: "Step", cost: 1, target: "", status: "pending" },
+  ];
+  const chips = (planDetails) => topRow({ hotbar: null, endTurn: true, plan, turnMenu: true, planDetails }).match(/<button[^>]*docker-plan-step[\s\S]*?<\/button>/g);
+  const plain = chips(null);
+  assert.equal(plain.length, 3);
+  assert.match(plain[0], /docker-done[\s\S]*Plan\.Undo[\s\S]*fa-rotate-left/);
+  assert.match(plain[1], /docker-next[\s\S]*&lt;Fear&gt;/);
+  assert.ok(plain.every((chip) => !chip.includes("disabled")));
+  const step = { click: "execute-draft-step", icon: "fa-play", tooltip: "", map: "", needsChoice: false, blocked: false, tools: [] };
+  const detailed = chips({ steps: {
+    a: { ...step, tooltip: "from before it ran" },
+    b: { ...step, map: "−5" },
+    c: { ...step, click: "choose-destination", icon: "fa-location-crosshairs", needsChoice: true, tooltip: "Choose where" },
+  } });
+  assert.doesNotMatch(detailed[0], /from before it ran/);
+  assert.match(detailed[1], /−5/);
+  assert.match(detailed[2], /docker-needs[\s\S]*Choose where[\s\S]*fa-location-crosshairs/);
+  const html = topRow({ hotbar: null, endTurn: true, plan, turnMenu: true });
+  assert.match(html, /data-action="turnMenu"/);
+  assert.doesNotMatch(topRow({ hotbar: null, endTurn: true }), /turnMenu|docker-plan/);
+});
+
+test("Auto-fill is offered on its own turn; next and clear only beside a plan", () => {
+  const empty = topRow({ hotbar: null, endTurn: true, plan: [], planTools: { autoFill: true, next: false, clear: false } });
+  assert.match(empty, /data-action="autoFill"[\s\S]*Plan\.AutoFill/);
+  assert.doesNotMatch(empty, /nextPlan|clearPlan/);
+  const plan = [{ instanceId: "a", label: "Stride", cost: 1, target: "", status: "pending" }];
+  const full = topRow({ hotbar: null, endTurn: true, plan, planTools: { autoFill: true, next: true, clear: true } });
+  assert.ok(full.indexOf("autoFill") < full.indexOf("docker-plan-step") && full.indexOf("docker-plan-step") < full.indexOf("nextPlan"));
+  assert.match(full, /data-action="clearPlan"/);
+  assert.match(topRow({ hotbar: null, plan, planTools: { next: true }, planDetails: { steps: {}, cycle: { position: 2, total: 5 } } }), /2\/5/);
+  assert.match(topRow({ hotbar: null, plan: [], planTools: { undoClear: true } }), /data-action="undoClear"/);
+  // A GM may keep Auto-fill from players; clearing their own plan still works.
+  assert.doesNotMatch(topRow({ hotbar: null, plan, planTools: { autoFill: false, next: false, clear: true } }), /autoFill|nextPlan/);
+});
+
+test("the creature card shows what the character knows, the useful facts first", () => {
+  const card = cardHtml({ name: "Ogre", level: null, health: null, conditions: [], distance: null, player: true, intel: [{ id: "languages", label: "Languages", values: ["Jotun"] }, { id: "saves", label: "Saves", values: ["Will low"] }, { id: "weaknesses", label: "Weaknesses", values: ["Fire <5>"] }] }, tr);
+  assert.ok(card.indexOf("Weaknesses") < card.indexOf("Saves"));
+  assert.match(card, /Fire &lt;5&gt;/);
+  assert.doesNotMatch(card, /Jotun/);
+});
+
+test("each part has its own switch, and an older Combater is fine", () => {
+  const off = new Set();
+  const turn = { verdicts: () => [thrown], plan: () => [{ instanceId: "a" }], controls: () => ({ delay: {}, ready: {} }), intel: () => ({ facts: [] }), planTools: () => ({ autoFill: true }) };
+  const module = { active: true, api: { turn } };
+  const combatant = { id: "c1" };
+  globalThis.game = { modules: { get: () => module }, combat: { combatant }, settings: { get: (_m, key) => !off.has(key) } };
+  const all = () => [combaterVerdicts(combatant), combaterPlan(combatant), combaterControls(combatant), combaterIntel({}), combaterPlanTools(combatant)].map((x) => Boolean(Array.isArray(x) ? x.length : x));
+  assert.deepEqual(all(), [true, true, true, true, true]);
+  for (const [i, key] of ["verdictsEnabled", "planStripShow", "turnMenuEnabled", "targetIntelShow", "autoFillEnabled"].entries()) {
+    off.clear();
+    off.add(key);
+    assert.deepEqual(all(), [0, 1, 2, 3, 4].map((n) => n !== i));
+  }
+  off.clear();
+  assert.equal(combaterVerdicts({ id: "other" }), null, "only on its own turn");
+  module.api.turn = {};
+  assert.deepEqual(all(), [false, false, false, false, false]);
+});

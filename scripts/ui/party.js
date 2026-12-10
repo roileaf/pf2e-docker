@@ -1,12 +1,21 @@
-// Party frames: each party member's HP and conditions, top left. Click pans to the token,
-// double-click opens the sheet (owners), right-click targets.
+// Party frames: each party member's health, conditions, and where they are (in a fight) or what they are doing
+// (outside one), top left. Click opens the creature's card, double-click the sheet (owners), right-click targets.
+// The GM also gets each member's AC, Perception, Stealth and Will on hover, and buttons that roll a secret check
+// for the whole party.
 import { I18N, MODULE_ID } from "../constants.js";
-import { creatureConditions, creatureHealth } from "../foundry/creature.js";
-import { esc } from "./dock-view.js";
-import { Overlay, focusToken, tokenFor } from "./overlay.js";
+import { setting } from "../settings.js";
+import { creatureConditions, creatureHealth, mayRead, ringOf } from "../foundry/creature.js";
+import { rollPartyCheck, statisticFor } from "../foundry/gm.js";
+import { pickCreature } from "./creature-card.js";
+import { Dock } from "./dock.js";
+import { esc, face } from "./dock-view.js";
+import { openMenu } from "./menu.js";
+import { Overlay, tokenFor } from "./overlay.js";
 
 const MAX_CONDITIONS = 4;
+const QUICK_CHECKS = ["perception", "stealth"];
 const t = (key) => game.i18n.localize(`${I18N}.Party.${key}`);
+const signed = (n) => (Number(n) >= 0 ? `+${n}` : String(n));
 
 export function partyMembers() {
   const party = game.actors?.party?.members;
@@ -14,55 +23,121 @@ export function partyMembers() {
   return (game.actors?.contents ?? []).filter((actor) => actor.type === "character" && actor.hasPlayerOwner);
 }
 
-export function partyView(members, { activeActor = null } = {}) {
-  return members.map((actor) => {
+/** What the character does while exploring: the activities ticked on its sheet. */
+function activities(actor) {
+  return [...(actor.system?.exploration ?? [])].map((id) => actor.items?.get?.(id)?.name).filter(Boolean).join(", ");
+}
+
+/** `skip`: the creature the dock shows already. `from`: the token distances are measured from. */
+export function partyView(members, { activeActor = null, gm = false, skip = null, from = null, fighting = false, user = globalThis.game?.user } = {}) {
+  return members.filter((actor) => actor !== skip).map((actor) => {
     const token = tokenFor(actor);
-    // Party members' bars are shown to the whole table; exact numbers only to owners and the GM.
-    const health = creatureHealth(actor);
+    const distance = fighting && from && token && from !== token ? from.distanceTo(token) : NaN;
     return {
       id: actor.id,
       name: actor.name,
       img: token?.document?.texture?.src ?? actor.prototypeToken?.texture?.src ?? actor.img,
-      health,
+      // How hurt they are is shown to the whole table; exact numbers only to those who may open the sheet.
+      health: creatureHealth(actor, { reveal: mayRead(actor, user) }),
+      note: fighting ? (Number.isFinite(distance) ? `${Math.round(distance)} ${canvas.scene?.grid?.units ?? ""}`.trim() : "") : activities(actor),
       conditions: creatureConditions(actor),
       active: actor === activeActor,
       onScene: Boolean(token),
+      stats: gm ? {
+        ac: actor.armorClass?.value ?? actor.system?.attributes?.ac?.value ?? null,
+        perception: statisticFor(actor, "perception")?.mod ?? null,
+        stealth: statisticFor(actor, "stealth")?.mod ?? null,
+        will: statisticFor(actor, "will")?.mod ?? null,
+      } : null,
     };
   });
 }
 
-export function partyHtml(view, tr = (key) => key) {
+/** The GM's strip above the frames: quick secret checks, any other check from a menu, an optional DC. */
+function checksHtml(tr, labels) {
+  return `<div class="docker-pc">
+    <i class="fa-solid fa-eye-slash" title="${esc(tr("SecretHint"))}"></i>
+    ${QUICK_CHECKS.map((slug) => `<button type="button" data-check="${slug}" title="${esc(tr("SecretHint"))}">${esc(labels[slug] ?? slug)}</button>`).join("")}
+    <button type="button" data-check-menu title="${esc(tr("OtherCheck"))}"><i class="fa-solid fa-ellipsis"></i></button>
+    <input type="number" class="docker-pc-dc" min="0" max="60" placeholder="${esc(tr("DC"))}" title="${esc(tr("DcHint"))}">
+  </div>`;
+}
+
+export function partyHtml(view, tr = (key) => key, { checks = false, labels = {}, compact = false, hidden = false } = {}) {
+  if (hidden) return checks ? checksHtml(tr, labels) : "";
   if (!view.length) return "";
-  return `<ol class="docker-party">${view.map((m) => {
+  return `${checks ? checksHtml(tr, labels) : ""}<ol class="docker-party">${view.map((m) => {
     const h = m.health;
-    const conds = m.conditions.slice(0, MAX_CONDITIONS).map((c) => `<img src="${esc(c.img)}" alt="" title="${esc(c.label)}">`).join("")
+    const conds = m.conditions.slice(0, MAX_CONDITIONS).map((c) => `<img src="${esc(c.img)}" alt="" data-tooltip="${esc(esc(c.label))}">`).join("")
       + (m.conditions.length > MAX_CONDITIONS ? `<small>+${m.conditions.length - MAX_CONDITIONS}</small>` : "");
-    return `<li class="docker-pm ${m.active ? "docker-pm-active" : ""} ${m.onScene ? "" : "docker-pm-away"}" data-actor="${esc(m.id)}" title="${esc(m.onScene ? m.name : `${m.name} (${tr("NotOnScene")})`)}">
-      <img class="docker-pm-img" src="${esc(m.img)}" alt="">
-      <div class="docker-pm-body">
-        <div class="docker-pm-top"><b>${esc(m.name)}</b>${h?.reveal ? `<span>${h.value}/${h.max}${h.temp ? ` <em>+${h.temp}</em>` : ""}</span>` : ""}</div>
-        ${h ? `<i class="docker-pm-bar docker-tone-${h.tone}" style="--ratio:${(h.ratio * 100).toFixed(0)}%"></i>` : ""}
-        ${conds ? `<div class="docker-pm-conds">${conds}</div>` : ""}
-      </div></li>`;
+    const band = h && !h.reveal ? ` · ${tr(`Band.${h.band}`)}` : "";
+    const name = `${m.name}${m.onScene ? "" : ` (${tr("NotOnScene")})`}${band}`;
+    const tip = m.stats
+      ? ` data-tooltip="${esc(`<b>${esc(name)}</b><br>${[[tr("AC"), m.stats.ac, false], [tr("Perc"), m.stats.perception], [tr("Stealth"), m.stats.stealth], [tr("Will"), m.stats.will]].filter(([, v]) => v !== null && v !== undefined).map(([l, v, s = true]) => `${esc(l)} ${s ? signed(v) : v}`).join(" · ")}`)}"`
+      : ` data-tooltip="${esc(esc(name))}"`;
+    const note = conds || m.note ? `<span class="docker-pm-note">${conds}${m.note ? `<small>${esc(m.note)}</small>` : ""}</span>` : "";
+    return `<li class="docker-pm ${compact ? "docker-pm-compact" : ""} ${m.active ? "docker-pm-active" : ""} ${m.onScene ? "" : "docker-pm-away"}" data-actor="${esc(m.id)}"${tip}>
+      ${face(m.img, ringOf(h))}<span class="docker-pm-who"><b>${esc(m.name)}</b>${note}</span>${h?.reveal ? `<b class="docker-pm-hp docker-tone-text-${h.tone}">${h.value}/${h.max}${h.temp ? ` <span class="docker-temp">+${h.temp}</span>` : ""}</b>` : ""}</li>`;
   }).join("")}</ol>`;
 }
 
+const gmTools = () => Boolean(game.user?.isGM) && setting("partyChecksEnabled") && setting("partyChecksShow");
+
 export class Party extends Overlay {
   static SHOW = "partyShow";
+
+  static RESIZABLE = true;
 
   static DEFAULT_OPTIONS = { id: `${MODULE_ID}-party` };
 
   build() {
     const active = game.combat?.started ? game.combat.combatant?.actor : null;
-    return partyHtml(partyView(partyMembers(), { activeActor: active }), t);
+    const gm = gmTools();
+    const labels = { perception: t("Perc"), stealth: t("Stealth") };
+    const ribbonUp = setting("ribbonEnabled") && setting("ribbonShow") && Boolean(game.combat?.started);
+    const docked = Dock.instance?.actor ?? null;
+    // Players have one creature in the dock; the GM's changes with every click, and the frames would jump about.
+    const skip = docked && !game.user?.isGM && setting("dockShow") && setting("hideDuplicates") ? docked : null;
+    return partyHtml(partyView(partyMembers(), { activeActor: active, gm, skip, from: tokenFor(docked), fighting: Boolean(game.combat?.started) }), t, { checks: gm, labels, compact: setting("partyCompact"), hidden: setting("partyHideInCombat") && ribbonUp });
+  }
+
+  /** Every check a party member has: Perception, saves, skills and lores, for the "other check" menu. */
+  #checkMenu(anchor) {
+    const members = partyMembers();
+    const seen = new Map([["perception", t("Perc")]]);
+    for (const actor of members) {
+      for (const [slug, save] of Object.entries(actor.saves ?? {})) seen.set(slug, save.label ?? slug);
+      for (const [slug, skill] of Object.entries(actor.skills ?? {})) seen.set(slug, skill.label ?? slug);
+    }
+    openMenu(anchor, {
+      title: t("OtherCheck"),
+      items: [...seen].map(([value, label]) => ({ value, label })),
+      cls: "docker-menu-grid",
+      onPick: (slug) => this.#roll(slug),
+    });
+  }
+
+  #roll(slug) {
+    const dc = Number(this.element.querySelector(".docker-pc-dc")?.value) || null;
+    return rollPartyCheck(partyMembers(), slug, { dc });
   }
 
   _onFirstRender(context, options) {
     super._onFirstRender?.(context, options);
     const actorOf = (event) => game.actors.get(event.target.closest("[data-actor]")?.dataset.actor);
     this.element.addEventListener("click", (event) => {
-      const token = tokenFor(actorOf(event));
-      if (token) void focusToken(token);
+      const check = event.target.closest("[data-check]");
+      if (check) return void this.#roll(check.dataset.check);
+      const menu = event.target.closest("[data-check-menu]");
+      if (menu) return this.#checkMenu(menu);
+      if (event.target.closest(".docker-pc")) return undefined;
+      const actor = actorOf(event);
+      if (actor) pickCreature({ token: tokenFor(actor), actor }, event.target.closest("[data-actor]"));
+      return undefined;
+    });
+    // The DC box keeps its keys to itself (Foundry would otherwise read digits as hotbar keys).
+    this.element.addEventListener("keydown", (event) => {
+      if (event.target.matches?.(".docker-pc-dc")) event.stopPropagation();
     });
     this.element.addEventListener("dblclick", (event) => {
       const actor = actorOf(event);
@@ -75,12 +150,25 @@ export class Party extends Overlay {
       token.setTarget(!token.isTargeted, { releaseOthers: !event.shiftKey });
     });
   }
+
+  /** The DC typed in survives the frames redrawing (an HP change re-renders them). */
+  _replaceHTML(result, content, options) {
+    const dc = content.querySelector?.(".docker-pc-dc")?.value ?? "";
+    super._replaceHTML(result, content, options);
+    const box = content.querySelector?.(".docker-pc-dc");
+    if (box && dc) box.value = dc;
+  }
 }
 
 export function registerParty() {
   const party = new Party();
   const refresh = () => party.scheduleRefresh();
   for (const hook of ["updateActor", "createItem", "updateItem", "deleteItem", "updateCombat", "deleteCombat", "createToken", "deleteToken", "canvasReady"]) Hooks.on(hook, refresh);
+  Hooks.on("updateToken", (doc) => {
+    if (game.combat?.started) void Promise.resolve(doc.object?.movementAnimationPromise).finally(refresh);
+  });
+  // The dock follows the selected token a moment later; the frames leave out who it shows.
+  Hooks.on("controlToken", () => setTimeout(refresh, 0));
   void party.render({ force: true });
   return party;
 }

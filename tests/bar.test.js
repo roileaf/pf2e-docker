@@ -1,0 +1,127 @@
+// The bar: what it starts with, what each slot says, and what the panel beside it offers.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { attackChoices, defaultBar, isNextStep, needed, railOf, slotFace } from "../scripts/domain/bar.js";
+
+const tr = (key) => key;
+const strike = (index, label, extra = {}) => ({ index, label, img: `${index}.webp`, slug: label.toLowerCase(), ready: true, agile: false, variants: [{ index: 0, label: "+16" }, { index: 1, label: "+11" }, { index: 2, label: "+6" }], ...extra });
+const spell = (id, name, extra = {}) => ({ id, name, img: "s.webp", slot: 0, rank: 1, glyph: "2", cost: { type: "action", value: 2 }, expended: false, prepared: false, ...extra });
+
+const data = (extra = {}) => ({
+  isNpc: false, moment: "turn", speed: 25, perception: 10, shieldRaised: false, shield: null,
+  strikes: [strike(0, "Fist", { slug: "fist" }), strike(1, "Sword"), strike(2, "Javelin", { ready: false })],
+  actions: [{ id: "sc", slug: "sudden-charge", name: "Sudden Charge", img: "a.webp", glyph: "2" }, { id: "rs", slug: "reactive-strike", name: "Reactive Strike", img: "r.webp", glyph: "R" }, { id: "sb", slug: "shield-block", name: "Shield Block", img: "b.webp", glyph: "R" }],
+  basicActions: [{ slug: "stride", name: "Stride", glyph: "1" }, { slug: "step", name: "Step", glyph: "1" }],
+  skills: [{ slug: "intimidation", label: "Intimidation", mod: 12, rank: 2, trained: true, actions: [{ slug: "demoralize", name: "Demoralize", glyph: "1", dc: "will" }] }, { slug: "athletics", label: "Athletics", mod: 14, rank: 1, trained: true, actions: [{ slug: "trip", name: "Trip", glyph: "1", attack: true, dc: "reflex" }] }],
+  perceptionActions: [], saves: [], spells: [], exploration: [], inventory: [{ id: "hp", name: "Healing Potion", img: "p.webp", glyph: "1", quantity: 2, uses: null }, { id: "oil", name: "Oil", img: "o.webp", glyph: "1", quantity: 1, uses: null }],
+  economy: { budget: 3, spent: 0, reactionUsed: false, attacks: 0 }, target: null, ...extra,
+});
+const face = (slot, d = data()) => slotFace({ now: slot.dataset, ...slot }, d, tr);
+
+test("a new bar holds weapons, own actions, skill actions, moves and a healing potion, and leaves room", () => {
+  const bar = defaultBar(data());
+  assert.equal(bar.length, 10);
+  assert.equal(bar[9], null, "the last slot is yours");
+  const names = bar.filter(Boolean).map((s) => s.label);
+  assert.deepEqual(names.slice(0, 3), ["Sword", "Javelin", "Sudden Charge"], "bare fists come after real weapons");
+  for (const name of ["Demoralize", "Stride", "Healing Potion"]) assert.ok(names.includes(name), name);
+  assert.ok(!names.some((n) => ["Reactive Strike", "Shield Block", "Oil"].includes(n)), "reactions live in the side panel");
+});
+
+test("a new bar doesn't shuffle when a weapon is sheathed or a spell is spent", () => {
+  const entry = (expended) => [{ id: "e", name: "Arcane", groups: [{ id: "cantrips", spells: [spell("ig", "Ignition", { attack: true })] }, { id: "3", spells: [spell("fb", "Fireball", { save: "reflex", dc: 22, expended })] }] }];
+  const names = (d) => defaultBar(d).map((s) => s?.label ?? null);
+  const before = names(data({ spells: entry(false) }));
+  const sheathed = data({ spells: entry(true) });
+  sheathed.strikes[1].ready = false;
+  assert.deepEqual(names(sheathed), before);
+  assert.ok(before.includes("Ignition") && before.includes("Fireball"));
+});
+
+test("a strike slot is the whole strike, not one attack of it", () => {
+  const slot = { action: "strikeAny", dataset: { index: "1" }, label: "Sword +16", glyph: "1" };
+  const f = face(slot, data({ target: { name: "Ogre", ac: 24 } }));
+  assert.deepEqual([f.label, f.glyph, f.mod, f.need], ["Sword", "1", "", ""]);
+  const thrown = data();
+  thrown.strikes[1].altUsages = [{ index: 0, label: "Thrown", variants: [] }];
+  assert.equal(face({ ...slot, dataset: { index: "1", alt: "0" } }, thrown).label, "Sword (Thrown)");
+});
+
+test("using it offers each attack with its bonus, the roll needed when the AC is known, and marks the next one", () => {
+  const variants = [{ label: "+16" }, { label: "+11 (MAP -5)" }, { label: "+6 (MAP -10)" }];
+  const plain = attackChoices(variants, {}, tr);
+  assert.deepEqual(plain.map((c) => [c.value, c.label]), [["0", "Attack1 +16"], ["1", "Attack2 +11"], ["2", "Attack3 +6"]]);
+  assert.ok(plain.every((c) => !c.cls), "nothing to mark when nobody counts attacks");
+  const second = attackChoices(variants, { ac: 24, attacks: 1 }, tr);
+  assert.deepEqual(second.map((c) => c.label), ["Attack1 +16 · 8+", "Attack2 +11 · 13+", "Attack3 +6 · 18+"]);
+  assert.deepEqual(second.map((c) => Boolean(c.cls)), [false, true, false]);
+  assert.equal(attackChoices(variants, { attacks: 5 }, tr).findIndex((c) => c.cls), 2, "the fourth attack is like the third");
+  assert.equal(needed(50, 10), "2+");
+  assert.equal(needed(-5, 40), "20+");
+});
+
+test("a sheathed weapon says to draw it", () => {
+  const f = face({ action: "strikeAny", dataset: { index: "2" }, label: "Javelin", glyph: "1" });
+  assert.equal(f.dim, true);
+  assert.equal(f.text, "Slot.DrawFirst");
+});
+
+test("skill actions roll against the right DC, with the attack penalty where it applies", () => {
+  const d = data({ economy: { budget: 3, spent: 1, attacks: 1 }, target: { name: "Ogre", ac: 24, dcs: { will: 25, reflex: 22 } } });
+  const demoralize = face({ action: "basicAction", dataset: { slug: "demoralize", statistic: "intimidation" }, label: "Demoralize", glyph: "1" }, d);
+  assert.deepEqual([demoralize.mod, demoralize.need], ["+12", "13+"]);
+  const trip = face({ action: "basicAction", dataset: { slug: "trip", statistic: "athletics" }, label: "Trip", glyph: "1" }, d);
+  assert.deepEqual([trip.mod, trip.need], ["+9", "13+"]);
+  assert.equal(face({ action: "basicAction", dataset: { slug: "stride" }, label: "Stride", glyph: "1" }, d).text, "25 ft");
+});
+
+test("spells say the save and DC, green when it's the target's weakest; spent ones say so", () => {
+  const groups = [{ id: "3", uses: null, spells: [spell("fb", "Fireball", { save: "reflex", saveLabel: "Reflex", dc: 22, prepared: true })] }, { id: "4", uses: { value: 0, max: 2 }, spells: [spell("fly", "Fly")] }];
+  const d = data({ spells: [{ id: "e", name: "Arcane", groups }], target: { name: "Ogre", lowSave: "reflex" } });
+  const slot = { action: "spell", dataset: { entry: "e", id: "fb", group: "3", slot: "0" }, label: "Fireball", glyph: "2" };
+  assert.deepEqual([face(slot, d).text, face(slot, d).good], ["Reflex 22", true]);
+  groups[0].spells[0].expended = true;
+  assert.deepEqual([face(slot, d).dim, face(slot, d).text], [true, "Slot.Spent"]);
+  assert.equal(face({ action: "spell", dataset: { entry: "e", id: "fly", group: "4", slot: "0" }, label: "Fly" }, d).text, "Slot.NoSlots");
+});
+
+test("what costs more than is left fades with the reason, only on your turn", () => {
+  const slot = { action: "itemAction", dataset: { id: "sc" }, label: "Sudden Charge", glyph: "2" };
+  const spent = (n, moment = "turn") => data({ moment, economy: { budget: 3, spent: n, attacks: 0 } });
+  assert.equal(face(slot, spent(1)).dim, false);
+  assert.equal(face(slot, spent(2)).text, "Slot.NeedsActions");
+  assert.equal(face(slot, spent(3)).text, "Slot.NoActions");
+  assert.equal(face(slot, spent(3, "wait")).dim, false);
+});
+
+test("what isn't there now fades but keeps its place and name", () => {
+  const f = slotFace({ action: "consumable", dataset: { id: "gone" }, now: null, label: "Elixir", img: "e.webp", glyph: "1" }, data(), tr);
+  assert.deepEqual([f.label, f.dim, f.text], ["Elixir", true, "Slot.Gone"]);
+  assert.equal(face({ action: "consumable", dataset: { id: "hp" }, label: "Healing Potion" }).text, "Slot.Left");
+});
+
+test("gold goes to the next planned step's slot only", () => {
+  const plan = [{ label: "Stride", status: "done" }, { label: "Sword", status: "pending" }, { label: "Demoralize", status: "pending" }];
+  assert.equal(isNextStep("Sword", plan), true);
+  assert.equal(isNextStep("Stride", plan), false);
+  assert.equal(isNextStep("Demoralize", plan), false);
+  assert.equal(isNextStep("Sword", []), false);
+  assert.equal(isNextStep("Sword", [{ label: "Swordmaster's Flourish", status: "pending" }]), false, "whole words");
+});
+
+test("the side panel follows the moment", () => {
+  const fight = railOf(data({ target: { name: "Ogre", ac: 24 } }), tr);
+  assert.equal(fight.title, "Rail.Reactions");
+  assert.deepEqual(fight.entries.map((e) => e.label), ["Reactive Strike", "Shield Block"]);
+  assert.deepEqual([fight.entries[0].mod, fight.entries[0].need], ["+16", "8+"], "with the weapon in hand, at no penalty");
+  assert.deepEqual([fight.entries[1].dim, fight.entries[1].text], [true, "Slot.NotRaised"]);
+  assert.equal(railOf(data({ shieldRaised: true }), tr).entries[1].dim, false);
+  assert.ok(railOf(data({ economy: { budget: 3, spent: 0, reactionUsed: true } }), tr).entries.every((e) => e.dim));
+
+  const exploring = railOf(data({ moment: "explore", exploration: [{ id: "a", name: "Scout", active: false }, { id: "b", name: "Defend", active: true }] }), tr);
+  assert.deepEqual(exploring.entries.map((e) => [e.label, e.active]), [["Defend", true], ["Scout", false]]);
+
+  const init = railOf(data({ moment: "init", initiative: [{ value: "perception", label: "Perception +10" }, { value: "stealth", label: "Stealth +8" }, { value: "nature", label: "Nature +3" }, { value: "arcana", label: "Arcana +1" }] }), tr);
+  assert.deepEqual(init.entries.map((e) => [e.action, e.dataset.slug]), [["rollInit", "perception"], ["rollInit", "stealth"], ["rollInit", "nature"], ["rollInit", ""]]);
+  assert.equal(railOf(data({ moment: "dying" }), tr).entries[0].action, "recovery");
+});
