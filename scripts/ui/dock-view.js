@@ -6,7 +6,8 @@
 import { isNextStep, railOf, slotFace, spellFace } from "../domain/bar.js";
 import { signed } from "../foundry/actor-data.js";
 
-export const TABS = Object.freeze(["strikes", "spells", "skills", "actions", "inventory", "exploration", "macros"]);
+// From what a turn needs most to what is mainly for outside a fight, then the user's own macros.
+export const TABS = Object.freeze(["strikes", "actions", "spells", "inventory", "skills", "exploration", "macros"]);
 const RING = 2 * Math.PI * 54; // a full ring on a 54px radius
 
 export function esc(value) {
@@ -508,7 +509,13 @@ function macros(data, t) {
 }
 
 const PANES = { strikes, actions, spells, skills, exploration, inventory, macros };
-const tabsOf = (data) => TABS.filter((key) => key !== "macros" || data.macros);
+// A tab that can never hold anything for this creature is left out; one that is only empty now stays, closed.
+const USABLE = {
+  macros: (data) => data.macros,
+  spells: (data) => data.caster || data.spells?.length,
+  exploration: (data) => !data.isNpc || data.exploration?.length,
+};
+const tabsOf = (data) => TABS.filter((key) => !USABLE[key] || USABLE[key](data));
 
 /* ---------- the whole dock ---------- */
 
@@ -529,7 +536,7 @@ function foot(data, tab, empty, t) {
  * `t` translates a key under PF2E_DOCKER.Dock.
  */
 export function dockHtml(data, ui, t = (key) => key) {
-  // A drawer with nothing in it (no spellcasting) is struck out and can't be opened.
+  // A drawer with nothing in it is dimmed and can't be opened.
   const empty = new Set([...(data.spells?.length ? [] : ["spells"]), ...(data.exploration?.length ? [] : ["exploration"])]);
   const tab = !ui.tab ? null : tabsOf(data).includes(ui.tab) && !empty.has(ui.tab) ? ui.tab : "strikes";
   const classes = [ui.folded ? "docker-folded" : "", data.isNpc ? "docker-npc" : "", data.hotbar ? "" : "docker-no-bar"].filter(Boolean).join(" ");

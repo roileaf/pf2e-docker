@@ -242,7 +242,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-wrap .docker-tabs > button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 6px; color: var(--docker-muted); white-space: nowrap; }
 .docker-wrap .docker-tabs > button:hover { color: var(--docker-fg); background: var(--docker-panel-2); }
 .docker-wrap .docker-tabs > button.docker-on { color: var(--docker-pale); background: var(--docker-panel-2); font-weight: 600; }
-.docker-wrap .docker-tabs > button.docker-tab-empty { color: #6c7688; background: none; text-decoration: line-through; cursor: default; }
+.docker-wrap .docker-tabs > button.docker-tab-empty { color: #6c7688; background: none; cursor: default; }
 .docker-gap { flex: 1; }
 .docker-wrap .docker-collapse { padding: 6px 10px; border-radius: 6px; color: var(--docker-muted); }
 .docker-wrap .docker-collapse:hover { color: var(--docker-fg); background: var(--docker-panel-2); }

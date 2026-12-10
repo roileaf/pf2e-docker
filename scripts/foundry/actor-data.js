@@ -441,6 +441,7 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
     skills: skillList(actor),
     perceptionActions: perceptionActions(),
     spells: await spellEntries(actor),
+    caster: values(actor.spellcasting?.regular).length > 0,
     inventory: inventoryList(actor),
     economy: trackActions ? { budget, spent: record?.spent ?? 0, reactionUsed: Boolean(record?.reactionUsed), attacks: record?.attacks ?? 0 } : null,
   };

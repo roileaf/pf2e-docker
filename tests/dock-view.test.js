@@ -105,13 +105,24 @@ test("strike shows weapon buttons and attack skill actions show the MAP", () => 
   assert.match(html, /data-slug="trip"[^>]*>Trip<span[^>]*>1<\/span><span class="docker-map-tag"[^>]*>−5</);
 });
 
-test("spells tab is struck out and closed when there is no spellcasting", () => {
-  const d = data();
-  d.spells = [];
+test("tabs run from what a turn needs most to what is for outside a fight", () => {
+  const d = { ...data(), macros: [], spells: [{ id: "s", name: "Arcane", groups: [] }], exploration: [{ id: "e", name: "Search" }] };
+  const order = [...dockHtml(d, { tab: null }).matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]);
+  assert.deepEqual(order, ["strikes", "actions", "spells", "inventory", "skills", "exploration", "macros"]);
+});
+
+test("no Spells tab without spellcasting; a caster with nothing prepared keeps it, closed", () => {
+  const d = { ...data(), spells: [], caster: false };
   const html = dockHtml(d, { tab: "spells" });
-  assert.match(html, /class="docker-tab-empty" disabled[^>]*>Tabs\.spells</);
-  assert.doesNotMatch(html, /data-tab="spells"/);
+  assert.doesNotMatch(html, /Tabs\.spells/);
   assert.match(html, /class="docker-on" data-action="dockTab" data-tab="strikes"/);
+  assert.match(dockHtml({ ...d, caster: true }, { tab: null }), /class="docker-tab-empty" disabled[^>]*>Tabs\.spells</);
+});
+
+test("monsters have no Exploration tab, characters without activities keep it, closed", () => {
+  const d = { ...data(), exploration: [] };
+  assert.doesNotMatch(dockHtml({ ...d, isNpc: true }, { tab: null }), /Tabs\.exploration/);
+  assert.match(dockHtml({ ...d, isNpc: false }, { tab: null }), /class="docker-tab-empty" disabled[^>]*>Tabs\.exploration</);
 });
 
 test("drawers start closed; the bar, the character and the side panel are always there", () => {

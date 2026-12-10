@@ -7,7 +7,7 @@ The first release you can install.
 ### Dock
 
 - The bar: ten slots for strikes, spells, actions, items and macros, with number keys 1–0. A strike's slot asks which attack of the turn it is and marks the next one.
-- Tabs fill the width, with group names beside their tiles. New tabs: Exploration, and Macros, which takes the place of Foundry's macro bar.
+- Tabs fill the width, with group names beside their tiles. They run from what a turn needs most to what is for outside a fight, and Spells shows only for characters with spellcasting. New tabs: Exploration, and Macros, which takes the place of Foundry's macro bar.
 - Click the hit points to deal damage or heal, with a damage type for weaknesses and resistances.
 - Weapon buttons: draw, sheathe, drop, grip, reload, ammunition, versatile damage and thrown uses. A shield panel with raise, hardness and hit points.
 - Conditions can have a duration. Effects stand beside them.

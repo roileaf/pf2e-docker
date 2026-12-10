@@ -421,7 +421,7 @@
       },
       "Empty": {
         "Strikes": "No strikes.",
-        "Spells": "No spellcasting.",
+        "Spells": "No spells prepared or known.",
         "Exploration": "No exploration activities.",
         "Inventory": "No consumables."
       },
