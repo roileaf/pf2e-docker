@@ -44,11 +44,24 @@ const TINTS = {
 const tint = (icon) => Object.keys(TINTS).find((key) => TINTS[key].split(" ").includes(icon)) ?? "steel";
 const DEFAULT_IMG = /(?:^|\/)(?:icons\/svg\/(?:mystery-man|item-bag)|icons\/sundries\/books\/book-red-exclamation|default-icons\/[^/]+|actions\/(?:OneAction|TwoActions|ThreeActions|FreeAction|Reaction|Passive))\.(?:svg|webp)$/;
 
+const iconTile = (name, extra = "") => `<i class="docker-art docker-card-icon docker-tint-${tint(name)} fa-solid fa-${esc(name)}" ${extra}></i>`;
+
+// Pictures that didn't load this session. The dock redraws often; it must not ask for them every time.
+const failed = new Set();
+
+/** Remember that a picture didn't load, and get the icon to show instead. */
+export function pictureFailed(src, icon) {
+  failed.add(src);
+  return iconTile(icon || "bolt");
+}
+
+/** An image, or `icon` when the image turned out to be missing. */
+const picture = (img, icon, extra = "") => (failed.has(img) ? iconTile(icon, extra) : `<img class="docker-art" src="${esc(img)}" alt="" loading="lazy" data-icon="${esc(icon)}" ${extra}>`);
+
 /** A picture tile: the item's own art, or a tinted icon where there is none. */
 function art({ img, icon = null, slug = "" }) {
-  if (img && !DEFAULT_IMG.test(img)) return `<img class="docker-art" src="${esc(img)}" alt="" loading="lazy">`;
   const name = icon ?? ACTION_ICONS[slug] ?? "bolt";
-  return `<i class="docker-art docker-card-icon docker-tint-${tint(name)} fa-solid fa-${esc(name)}"></i>`;
+  return img && !DEFAULT_IMG.test(img) ? picture(img, name) : iconTile(name);
 }
 
 /** A portrait in a ring that shows how hurt it is. */
@@ -87,7 +100,11 @@ function attackNote(data, t) {
 }
 
 function momentText(data, t) {
-  if (data.moment === "wait") return data.acting ? t("Moment.Turn").replace("{name}", data.acting) : t("Moment.Wait");
+  if (data.moment === "wait") {
+    if (!data.acting) return t("Moment.Wait");
+    // The initiative tracker already says it.
+    return data.trackerShown ? "" : t("Moment.Turn").replace("{name}", data.acting);
+  }
   if (data.moment === "init") return t("Moment.Init");
   if (data.moment === "explore") return t("Moment.Explore");
   if (data.moment === "dying") return t("Dying");
@@ -158,9 +175,11 @@ const hitPoints = (data, t) => `<div class="docker-hp">${data.quickHp ? `<button
 /** The top row. Folded, it is the whole dock, so it also carries hit points, reactions, recovery and End turn. */
 export function statusRow(data, ui, t) {
   const text = momentText(data, t);
-  const rail = ui.folded && ["wait", "dying", "init"].includes(data.moment) ? railOf(data, t).entries.slice(0, 4).map((e, i) => (e.dim ? "" : railButton(e, i, t))).join("") : "";
+  // Off your turn the reactions wait for a trigger: in reach, but not asking to be used.
+  const quiet = data.moment === "wait";
+  const rail = ui.folded && ["wait", "dying", "init"].includes(data.moment) ? railOf(data, t).entries.slice(0, 4).map((e, i) => (e.dim ? "" : railButton(e, i, t, quiet))).join("") : "";
   const me = ui.folded ? `<div class="docker-fold-me">${portrait(data, t, `${data.name}: ${t("OpenSheet")}`)}${hitPoints(data, t)}</div>` : "";
-  return `<div class="docker-status">${me}${text ? `<b class="docker-moment">${esc(text)}</b>` : ""}${dyingPips(data.life, t)}${pips(data, t)}${attackNote(data, t)}${planRow(data, t)}${targetNote(data.target, t)}${ui.folded ? `<div class="docker-foldend">${rail}${endTurnButton(data, t)}${foldButton(true, t)}</div>` : ""}</div>`;
+  return `<div class="docker-status">${me}${text ? `<b class="docker-moment">${esc(text)}</b>` : ""}${dyingPips(data.life, t)}${pips(data, t)}${attackNote(data, t)}${planRow(data, t)}${targetNote(data.target, t)}${ui.folded ? `<div class="docker-foldend${quiet ? " docker-fold-quiet" : ""}">${rail}${endTurnButton(data, t)}${foldButton(true, t)}</div>` : ""}</div>`;
 }
 
 /* ---------- the creature ---------- */
@@ -321,11 +340,11 @@ export function slotsHtml(data, t) {
   return `<div class="docker-slots ${data.iconsOnly ? "docker-icons" : ""} ${["wait", "dying"].includes(data.moment) ? "docker-waiting" : ""}">${data.hotbar.map(slot).join("")}</div>`;
 }
 
-function railButton(e, index, t) {
+function railButton(e, index, t, quiet = false) {
   const detail = detailOf(e.action, e.dataset);
   const key = index !== null && index < 4 ? `<kbd>⇧${index + 1}</kbd>` : "";
   const row = ["exploration", "rollInit", "recovery"].includes(e.action);
-  return `<button type="button" class="${row ? "docker-rail-row" : "docker-hb"} ${e.dim ? "docker-dim" : ""} ${e.active ? "docker-active" : ""}" data-action="${e.action}"${dataset(e.dataset)} ${index === null ? "" : `data-rail="${index}"`} ${detail ? `data-detail="${esc(detail)}"` : `title="${esc(e.label)}"`} ${e.action === "exploration" ? `aria-pressed="${e.active}"` : ""}>${row ? "" : key}${barPicture(e.action, e.dataset, e)}<span class="docker-hb-name">${esc(e.label)}</span>${e.bonus ? `<b>${esc(e.bonus)}</b>` : ""}${line(e, t)}${e.active ? `<i class="docker-rail-on fa-solid fa-check"></i>` : row ? key : ""}</button>`;
+  return `<button type="button" class="${row ? "docker-rail-row" : "docker-hb"} ${e.dim ? "docker-dim" : ""} ${e.active ? "docker-active" : ""}" data-action="${e.action}"${dataset(e.dataset)} ${index === null ? "" : `data-rail="${index}"`} ${quiet ? `aria-label="${esc(e.label)}"` : ""} ${detail ? `data-detail="${esc(detail)}"` : `title="${esc(e.label)}"`} ${e.action === "exploration" ? `aria-pressed="${e.active}"` : ""}>${row ? "" : key}${barPicture(e.action, e.dataset, e)}<span class="docker-hb-name">${esc(e.label)}</span>${e.bonus ? `<b>${esc(e.bonus)}</b>` : ""}${line(e, t)}${e.active ? `<i class="docker-rail-on fa-solid fa-check"></i>` : row ? key : ""}</button>`;
 }
 
 function railHtml(data, t) {
@@ -385,7 +404,7 @@ function strikes(data, t, ui) {
     const reload = !draw && s.ammo?.requiresReload && !s.ammo.loaded && s.ammo.compatible.length ? ammoTools(s, t, true) : "";
     const traits = (s.traits ?? []).filter((trait) => trait.slug !== "attack").slice(0, 4).map((trait) => `<span class="docker-trait" ${trait.description ? `data-tooltip="${esc(trait.description)}" data-tooltip-direction="UP"` : ""}>${esc(trait.label ?? trait)}</span>`).join("");
     return `<div class="docker-strike ${s.ready === false ? "docker-unready" : ""} ${open ? "docker-open" : ""}"${tall ? ` style="grid-row: span ${tall}"` : ""}>
-    <img class="docker-art" src="${esc(s.img)}" alt="" data-detail="strike:${s.index}">
+    ${picture(s.img, KIND_ICONS.strikeAny, `data-detail="strike:${s.index}"`)}
     <div class="docker-strike-name" data-detail="strike:${s.index}" data-strike-drag="${s.index}"><b>${esc(s.label)}</b><small>${traits}</small></div>
     ${choices ? `<button type="button" class="docker-more" data-action="strikeMore" data-index="${s.index}" aria-expanded="${open}" title="${esc(t("Choices.Hint"))}" aria-label="${esc(t("Choices.Hint"))}"><i class="fa-solid fa-chevron-${open ? "up" : "down"}"></i></button>` : ""}
     <div class="docker-strike-does">${draw ? `${auxButton(s, draw, "docker-go")}${s.formulas?.damage ? `<span class="docker-strike-dmg">${esc(s.formulas.damage)}</span>` : ""}` : `${variantButtons(s.variants, s.index, next, "", mark(s.grade, t))}${reload}${s.hasDamage ? damageButtons(s.index, t, "", s.formulas) : ""}`}</div>

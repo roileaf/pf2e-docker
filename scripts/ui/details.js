@@ -164,6 +164,9 @@ export function attachDetails(root, getActor) {
       console.error("PF2e Docker | details card failed", target.dataset.detail, error);
       return;
     }
+    // With nothing to read, a button that shows only its picture still has to say its name.
+    const name = target.querySelector(".docker-hb-name");
+    if (!html && name && !name.getClientRects().length) html = `<header><b>${esc(name.textContent)}</b></header>`;
     if (!html || current !== target || !target.isConnected) return;
     card?.remove();
     card = document.createElement("aside");

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dockHtml, esc } from "../scripts/ui/dock-view.js";
+import { dockHtml, esc, pictureFailed } from "../scripts/ui/dock-view.js";
 import { healthBand, healthTone } from "../scripts/domain/health.js";
 
 const data = () => ({
@@ -201,4 +201,32 @@ test("folded, the line keeps the hit points and the reactions with their keys", 
   const html = dockHtml(d, { folded: true });
   assert.match(html, /docker-fold-me[\s\S]*data-action="quickHp"[^>]*>12</);
   assert.match(html, /data-rail="0"[\s\S]*⇧1[\s\S]*Stand Still/);
+});
+
+test("folded off your turn, reactions are quiet pictures that still say their name to a screen reader", () => {
+  const d = { ...data(), moment: "wait", actions: [{ id: "ss", slug: "stand-still", name: "Stand Still", glyph: "R", img: "" }] };
+  assert.match(dockHtml(d, { folded: true }), /docker-foldend docker-fold-quiet"[\s\S]*data-rail="0"[^>]*aria-label="Stand Still"/);
+  assert.doesNotMatch(dockHtml({ ...d, moment: "dying" }, { folded: true }), /docker-fold-quiet/, "a recovery check is due now");
+});
+
+test("whose turn it is shows only while the initiative tracker doesn't", () => {
+  const d = { ...data(), moment: "wait", acting: "Agobard" };
+  for (const folded of [true, false]) {
+    assert.match(dockHtml(d, { folded }), /docker-moment">Moment\.Turn</);
+    assert.doesNotMatch(dockHtml({ ...d, trackerShown: true }, { folded }), /docker-moment/);
+  }
+  // The tracker can't say whose turn a hidden creature's is.
+  assert.match(dockHtml({ ...d, acting: null, trackerShown: true }, { folded: true }), /Moment\.Wait/);
+});
+
+test("a picture that failed to load gives way to the icon it would have without one", () => {
+  const d = data();
+  d.actions = [{ id: "jr", slug: "judicious-retaliation", name: "Judicious Retaliation", glyph: "R", img: "worlds/gone/jr.webp" }];
+  d.strikes[0].img = "worlds/gone/sword.webp";
+  assert.match(dockHtml(d, { tab: "strikes" }), /<img class="docker-art" src="worlds\/gone\/jr\.webp"[^>]*data-icon="bolt"/);
+  assert.match(pictureFailed("worlds/gone/jr.webp", "bolt"), /^<i class="docker-art[^>]*fa-bolt/);
+  pictureFailed("worlds/gone/sword.webp", "khanda");
+  const html = dockHtml(d, { tab: "strikes" });
+  assert.doesNotMatch(html, /worlds\/gone/, "drawing the dock again doesn't ask for it again");
+  assert.match(html, /<i class="docker-art[^>]*fa-khanda"[^>]*data-detail="strike:0"/);
 });
