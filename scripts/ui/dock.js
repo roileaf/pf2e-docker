@@ -9,7 +9,7 @@ import { attackChoices } from "../domain/bar.js";
 import { budgetFor, combatantFor, isTracking, readRecord, writeRecord } from "../foundry/economy-store.js";
 import {
   changeEffect, setRollToggle,
-  castSpell, changeCondition, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, recallInCombater, variantChoices, statisticChoices, initiativeChoices, rollInitiativeWith, rollRecoveryAndApply, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction,
+  castSpell, changeCondition, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, recallKnowledge, variantChoices, statisticChoices, initiativeChoices, rollInitiativeWith, rollRecoveryAndApply, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction,
 } from "../foundry/use.js";
 import { attachPlace, createFold, readFolded, saveFolded } from "./dock-place.js";
 import { dockHtml } from "./dock-view.js";
@@ -163,11 +163,10 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       // The loaded count only reacts to right-click (unload); a stray left-click does nothing.
       ammoLoaded: () => {},
       itemAction: (event, target) => useItemAction(Dock.instance?.actor, target.dataset.id, event),
-      basicAction: async (event, target) => {
+      basicAction: (event, target) => {
         const actor = Dock.instance?.actor;
         const { slug, statistic, variant } = target.dataset;
-        // A skill's own Recall Knowledge button rolls that skill.
-        if (slug === "recall-knowledge" && !statistic && (await recallInCombater(actor))) return undefined;
+        if (slug === "recall-knowledge") return recallKnowledge(actor);
         const kinds = variant ? null : variantChoices(slug);
         if (kinds) {
           openMenu(target, {
@@ -177,7 +176,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
           });
           return undefined;
         }
-        // Actions that roll one of several skills (Aid, Recall Knowledge…) ask which one first.
+        // Actions that roll one of several skills (Aid, Escape…) ask which one first.
         let choices = statistic ? null : statisticChoices(actor, slug);
         if (!choices) return useBasicAction(actor, slug, event, statistic, undefined, variant);
         // Aid can also be a Strike (the attack roll against the Aid DC).

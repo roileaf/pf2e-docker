@@ -321,6 +321,34 @@ export async function useBasicAction(actor, slug, event, statistic, mapOverride,
   });
 }
 
+const recallLabel = () => game.i18n.localize(game.pf2e?.actions?.get?.("recall-knowledge")?.name ?? "PF2E.Actions.RecallKnowledge.Title");
+
+/** Recall Knowledge: through Combater about the creature targeted, otherwise one secret roll for the GM to judge. */
+export async function recallKnowledge(actor) {
+  if (!actor || (await recallInCombater(actor))) return;
+  await pay(actor, { type: "action", value: 1 }, { label: recallLabel() }, () => rollEverySkill(actor));
+}
+
+/** One secret d20 with its result for each knowledge skill and lore, the best first. Only the GM sees it. */
+async function rollEverySkill(actor) {
+  const known = [game.pf2e?.actions?.get?.("recall-knowledge")?.statistic ?? []].flat();
+  const extraRollOptions = ["action:recall-knowledge", "skill-check"];
+  const skills = Object.entries(actor.skills ?? {}).filter(([slug, s]) => s && (s.lore || known.includes(slug)))
+    .map(([, s]) => ({ label: s.label, rank: s.rank, mod: Number((s.withRollOptions?.({ extraRollOptions }) ?? s).check?.mod ?? s.mod) || 0 }))
+    .sort((a, b) => b.mod - a.mod);
+  const roll = await new Roll("1d20").evaluate();
+  const escape = foundry.utils.escapeHTML;
+  const targets = [...(game.user?.targets ?? [])];
+  const about = targets.length === 1 && targets[0].name ? `: ${escape(targets[0].name)}` : "";
+  const rows = skills.map((s) => `<tr><td>${escape(s.label)}${Number.isInteger(s.rank) ? ` <small>${escape(game.i18n.localize(`PF2E.ProficiencyLevel${s.rank}`))}</small>` : ""}</td><td>${s.mod >= 0 ? "+" : ""}${s.mod}</td><td><strong>${roll.total + s.mod}</strong></td></tr>`).join("");
+  const Message = ChatMessage.implementation;
+  return Message.create({
+    speaker: Message.getSpeaker({ actor }),
+    flavor: `<h4>${escape(recallLabel())}${about}</h4><table>${rows}</table>`,
+    rolls: [roll], blind: true, whisper: Message.getWhisperRecipients("GM").map((user) => user.id),
+  });
+}
+
 /** Recall Knowledge about the one creature targeted, run by Combater. False when Combater doesn't offer it. */
 export async function recallInCombater(actor) {
   const targets = [...(game.user?.targets ?? [])];
@@ -330,8 +358,7 @@ export async function recallInCombater(actor) {
     ui.notifications.warn(offer.hint);
     return true;
   }
-  const label = game.i18n.localize(game.pf2e?.actions?.get?.("recall-knowledge")?.name ?? "PF2E.Actions.RecallKnowledge.Title");
-  await pay(actor, { type: "action", value: 1 }, { label }, async () => (await recallWithCombater(actor, targets[0])) || null);
+  await pay(actor, { type: "action", value: 1 }, { label: recallLabel() }, async () => (await recallWithCombater(actor, targets[0])) || null);
   return true;
 }
 

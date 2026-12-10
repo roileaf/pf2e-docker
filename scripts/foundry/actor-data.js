@@ -299,10 +299,13 @@ function registryActions() {
   return registry ? values(registry) : [];
 }
 
-/** Actions that roll no skill: Aid, Interact, Take Cover, Raise a Shield and the like. */
-function basicActionList() {
-  return registryActions()
-    .filter((action) => !actionStatistics(action).length && action.cost)
+// One roll counts for every skill, so it isn't repeated under each of them.
+const EVERY_SKILL = "recall-knowledge";
+
+/** Actions that roll no skill of their own: Aid, Interact, Take Cover, Raise a Shield and the like. */
+export function basicActionList(actions = registryActions()) {
+  return actions
+    .filter((action) => action.cost && (action.slug === EVERY_SKILL || !actionStatistics(action).length))
     .map(actionEntry)
     .sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -311,6 +314,7 @@ function basicActionList() {
 export function skillActionMap(actions = registryActions()) {
   const map = {};
   for (const action of actions) {
+    if (action.slug === EVERY_SKILL) continue;
     for (const stat of actionStatistics(action)) (map[stat] ??= []).push(actionEntry(action));
   }
   // Encounter actions first, then exploration, then downtime.

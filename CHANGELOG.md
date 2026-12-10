@@ -12,7 +12,8 @@ The first release you can install.
 - Weapon buttons: draw, sheathe, drop, grip, reload, ammunition, versatile damage and thrown uses. A shield panel with raise, hardness and hit points.
 - Conditions can have a duration. Effects stand beside them.
 - Editable hero points and spell slots, Rest for the Night, and a recovery check that applies its result.
-- Actions that roll one of several skills (Aid, Recall Knowledge, Escape) ask which one, the best first. Administer First Aid asks whether to stabilize or stop bleeding.
+- Recall Knowledge is one button: one secret roll, with its result for every skill and lore sent to the GM.
+- Actions that roll one of several skills (Aid, Escape) ask which one, the best first. Administer First Aid asks whether to stabilize or stop bleeding.
 - Strikes and spells show their range and are dimmed when a target is out of reach.
 - Full details on hover, and Ctrl+K to search everything.
 - Folds to one line while others act.
@@ -37,7 +38,7 @@ The first release you can install.
 
 ### Other modules
 
-- PF2e Combater: what works from where you stand, the planned turn, Auto-fill, Delay and Ready, learned intel, Recall Knowledge with its question and the GM's ruling, and one shared count of actions. Needs API 1.3.0; Recall Knowledge needs a newer Combater.
+- PF2e Combater: what works from where you stand, the planned turn, Auto-fill, Delay and Ready, learned intel, Recall Knowledge with its question and the GM's ruling, and one shared count of actions. Needs PF2e Combater 3.6.0.
 - PF2e Visioner, PF2e Guarder, Range Finder and PF2e Dailies.
 
 ## 0.1.0

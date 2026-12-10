@@ -3,7 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } }, data: { operators: {} } };
-const { recallInCombater } = await import("../scripts/foundry/use.js");
+const { recallInCombater, recallKnowledge } = await import("../scripts/foundry/use.js");
+const { basicActionList, skillActionMap } = await import("../scripts/foundry/actor-data.js");
 const { cardHtml, cardView } = await import("../scripts/ui/creature-card.js");
 
 const token = { document: { uuid: "Scene.s.Token.ogre" } };
@@ -51,7 +52,34 @@ test("after a failed check nothing is rolled: it says why", async () => {
   assert.deepEqual(warnings, ["Already failed"]);
 });
 
-test("otherwise the dock asks for a skill as before", async () => {
+test("Recall Knowledge is one button, not one per skill", () => {
+  const recall = { slug: "recall-knowledge", name: "Recall Knowledge", cost: 1, statistic: ["arcana", "nature"], traits: [] };
+  const trip = { slug: "trip", name: "Trip", cost: 1, statistic: "athletics", traits: [] };
+  assert.deepEqual(basicActionList([recall, trip]).map((a) => a.slug), ["recall-knowledge"]);
+  assert.deepEqual(Object.keys(skillActionMap([recall, trip])), ["athletics"]);
+});
+
+test("without Combater's offer: one secret d20 for every knowledge skill and lore, for one action", async () => {
+  const { actor, spent, asked } = setup({ offer: null });
+  const posted = [];
+  const skill = (label, mod, extra = {}) => ({ label, mod, rank: 1, ...extra });
+  actor.name = "Kael";
+  actor.skills = { arcana: skill("Arcana", 3), nature: skill("Nature <b>", 9), athletics: skill("Athletics", 14), "ale-lore": skill("Ale Lore", 5, { lore: true }) };
+  game.pf2e = { actions: new Map([["recall-knowledge", { name: "Recall Knowledge", statistic: ["arcana", "nature"] }]]) };
+  foundry.utils = { escapeHTML: (s) => String(s).replaceAll("<", "&lt;") };
+  globalThis.Roll = class { constructor(formula) { this.formula = formula; } async evaluate() { this.total = 12; return this; } };
+  globalThis.ChatMessage = { implementation: { getSpeaker: () => ({}), getWhisperRecipients: () => [{ id: "gm" }], create: async (data) => { posted.push(data); return data; } } };
+  await recallKnowledge(actor);
+  assert.equal(posted.length, 1);
+  const [card] = posted;
+  assert.deepEqual([card.blind, card.whisper, card.rolls.map((r) => r.formula)], [true, ["gm"], ["1d20"]]);
+  assert.match(card.flavor, /Nature &lt;b>[\s\S]*21[\s\S]*Ale Lore[\s\S]*17[\s\S]*Arcana[\s\S]*15/, "the best first");
+  assert.doesNotMatch(card.flavor, /Athletics/);
+  assert.deepEqual(asked, []);
+  assert.deepEqual(spent, [1]);
+});
+
+test("otherwise Docker rolls it itself", async () => {
   assert.equal(await recallInCombater(setup({ api: false }).actor), false, "an older Combater");
   assert.equal(await recallInCombater(setup({ offer: null }).actor), false, "not offered for this creature");
   assert.equal(await recallInCombater(setup({ settings: { targetIntelEnabled: false } }).actor), false);
