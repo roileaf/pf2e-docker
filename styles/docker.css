@@ -241,6 +241,12 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-foldend .docker-hb > .docker-art { grid-row: auto; width: 24px; height: 24px; }
 .docker-foldend .docker-hb-name { -webkit-line-clamp: 1; }
 .docker-foldend .docker-hb-sub { grid-column: auto; }
+/* off your turn: small pictures, the name on hover */
+.docker-fold-quiet .docker-hb { grid-template-columns: auto 24px; gap: 4px; padding: 2px 4px; border-color: transparent; background: none; }
+.docker-fold-quiet .docker-hb kbd { background: none; color: var(--docker-dim); }
+.docker-fold-quiet .docker-hb-name, .docker-fold-quiet .docker-hb-sub { display: none; }
+.docker-fold-quiet .docker-hb > .docker-art { opacity: 0.75; }
+.docker-fold-quiet .docker-hb:hover > .docker-art, .docker-fold-quiet .docker-hb:focus-visible > .docker-art { opacity: 1; }
 
 /* the foot */
 .docker-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-height: 37px; padding: 3px 8px; border-top: 1px solid var(--docker-line); }

@@ -11,6 +11,7 @@ import { registerTargetCard } from "./ui/target-card.js";
 import { registerClock, registerDiceTray } from "./ui/clock.js";
 import { registerCombaterWindow } from "./ui/combater-window.js";
 import { trackLayout } from "./ui/overlay.js";
+import { watchPictures } from "./ui/pictures.js";
 
 // Overlays by the client setting that shows or hides them.
 const overlays = {};
@@ -22,6 +23,8 @@ Hooks.once("init", () => {
     const overlay = { ribbonShow: "ribbon", partyShow: "party", clockShow: "clock", clockPassTime: "clock", clockTreat: "clock", diceShow: "dice", partyChecksEnabled: "party", partyChecksShow: "party", encounterInfoEnabled: "ribbon", encounterInfoShow: "ribbon", partyCompact: "party", partyHideInCombat: "party" }[key];
     if (overlay) {
       overlays[overlay]?.scheduleRefresh();
+      // The dock says whose turn it is while the tracker doesn't.
+      if (key === "ribbonShow") Dock.instance?.scheduleRefresh();
       return;
     }
     const dock = Dock.instance;
@@ -45,6 +48,7 @@ Hooks.once("init", () => {
 Hooks.once("ready", () => {
   if (game.system.id !== "pf2e" && game.system.id !== "sf2e") return;
   trackLayout();
+  watchPictures();
   if (setting("dockEnabled")) registerCombaterWindow({ dockShows: () => setting("dockShow") && Boolean(Dock.instance?.actor) });
   const dock = setting("dockEnabled") ? registerDock() : null;
   if (dock) registerRanges(dock);

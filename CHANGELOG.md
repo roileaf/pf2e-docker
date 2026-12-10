@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Folded, the dock is quieter while others act: reactions are small pictures with their names on hover. Folded or open, it no longer says whose turn it is while the initiative tracker does.
+- A picture that can't be loaded shows an icon instead of a broken image.
+
 ## 0.2.0
 
 The first release you can install.

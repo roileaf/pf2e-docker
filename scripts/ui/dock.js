@@ -235,6 +235,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const data = await dockData(actor, { record, budget: budgetFor(this.actor), trackActions: isTracking(this.actor), hotbar: slotsShown(this.actor) });
     data.moment = momentOf(actor);
     data.acting = data.moment === "wait" ? this.#actingName() : null;
+    data.trackerShown = setting("ribbonEnabled") && setting("ribbonShow");
     data.target = targetOf(actor);
     data.heads = headsFor(actor);
     data.initiative = data.moment === "init" ? initiativeChoices(actor) : null;
