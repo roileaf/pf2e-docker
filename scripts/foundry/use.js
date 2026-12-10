@@ -120,11 +120,11 @@ export async function selectAmmo(actor, index, ammoId) {
   if (weapon) await weapon.update({ "system.selectedAmmoId": weapon.system.selectedAmmoId === ammoId ? null : ammoId });
 }
 
-/** Turn an exploration activity on or off, as the character sheet's toggle does. */
+/** Choose an exploration activity in place of the one before it, or stop the active one: one at a time. */
 export async function toggleExploration(actor, itemId) {
   if (!actor?.items?.has(itemId)) return;
   const list = (actor.system?.exploration ?? []).filter((id) => actor.items.has(id));
-  const next = list.includes(itemId) ? list.filter((id) => id !== itemId) : [...list, itemId];
+  const next = list.includes(itemId) ? list.filter((id) => id !== itemId).slice(-1) : [itemId];
   await actor.update({ "system.exploration": next });
 }
 

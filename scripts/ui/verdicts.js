@@ -46,7 +46,7 @@ export function decorateVerdicts(root, actor, index, t) {
   const strikeVerdict = (strike, altUsage) => index.get(`strike:${strike?.item?.id}:${strike?.slug}:${altUsage}`);
   for (const row of root.querySelectorAll(".docker-strike")) {
     const strike = strikes[Number(row.querySelector("[data-strike-drag]")?.dataset.strikeDrag)];
-    markStrike(row.querySelector(":scope > .docker-variants"), strikeVerdict(strike, ""), t);
+    markStrike(row.querySelector(":scope > .docker-strike-does > .docker-variants"), strikeVerdict(strike, ""), t);
     for (const variants of row.querySelectorAll(".docker-alt > .docker-variants")) {
       const alt = [...(strike?.altUsages ?? [])][Number(variants.querySelector("button")?.dataset.alt)];
       markStrike(variants, strikeVerdict(strike, alt?.item?.isRanged ? "thrown" : "melee"), t);

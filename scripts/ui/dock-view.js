@@ -342,7 +342,7 @@ function variantButtons(variants, index, next, alt = "", grade = "") {
 const formulaTip = (formula) => (formula ? ` data-tooltip="${esc(formula)}" data-tooltip-direction="UP"` : "");
 
 function damageButtons(index, t, alt = "", formulas = null) {
-  return `<div class="docker-damage"><button type="button" data-action="damage" data-index="${index}" data-alt="${alt}"${formulaTip(formulas?.damage)}>${esc(t("Damage"))}</button><button type="button" class="docker-crit" data-action="damage" data-index="${index}" data-alt="${alt}" data-critical="1"${formulaTip(formulas?.critical)}>${esc(t("Critical"))}</button></div>`;
+  return `<div class="docker-damage"><button type="button" data-action="damage" data-index="${index}" data-alt="${alt}" data-label="${esc(t("Damage"))}" aria-label="${esc(t("Damage"))}"${formulaTip(formulas?.damage)}>${esc(formulas?.damage ?? t("Damage"))}</button><button type="button" class="docker-crit" data-action="damage" data-index="${index}" data-alt="${alt}" data-critical="1"${formulaTip(formulas?.critical)}>${esc(t("Critical"))}</button></div>`;
 }
 
 const auxButtons = (s) => (s.auxiliary ?? []).flatMap((a) => (a.options?.length ? a.options.map((o) => ({ ...a, label: `${a.label}: ${o.label}`, selection: o.value })) : [a]));
@@ -377,15 +377,17 @@ function strikes(data, t, ui) {
   return `<div class="docker-strikes">${data.strikes.map((s) => {
     const open = ui.openStrike === s.index;
     const choices = strikeChoices(s, next, t);
+    // Opened, it reaches over the rows below (two lines of choices each), and the others fill in around it.
+    const tall = open && choices ? 1 + Math.ceil(choices.split("<div><span>").slice(1).length / 2) : 0;
     // A weapon that isn't in hand leads with drawing it; an empty one with loading it.
     const draw = s.ready === false ? auxButtons(s).find((a) => a.annotation === "draw") : null;
     const reload = !draw && s.ammo?.requiresReload && !s.ammo.loaded && s.ammo.compatible.length ? ammoTools(s, t, true) : "";
     const traits = (s.traits ?? []).filter((trait) => trait.slug !== "attack").slice(0, 4).map((trait) => `<span class="docker-trait" ${trait.description ? `data-tooltip="${esc(trait.description)}" data-tooltip-direction="UP"` : ""}>${esc(trait.label ?? trait)}</span>`).join("");
-    return `<div class="docker-strike ${s.ready === false ? "docker-unready" : ""} ${open ? "docker-open" : ""}">
+    return `<div class="docker-strike ${s.ready === false ? "docker-unready" : ""} ${open ? "docker-open" : ""}"${tall ? ` style="grid-row: span ${tall}"` : ""}>
     <img class="docker-art" src="${esc(s.img)}" alt="" data-detail="strike:${s.index}">
-    <div class="docker-strike-name" data-detail="strike:${s.index}" data-strike-drag="${s.index}"><b>${esc(s.label)}</b><small>${s.formulas?.damage ? `<span>${esc(s.formulas.damage)}</span>` : ""}${traits}</small></div>
-    ${draw ? auxButton(s, draw, "docker-go") : `${reload}${variantButtons(s.variants, s.index, next, "", mark(s.grade, t))}${s.hasDamage ? damageButtons(s.index, t, "", s.formulas) : ""}`}
+    <div class="docker-strike-name" data-detail="strike:${s.index}" data-strike-drag="${s.index}"><b>${esc(s.label)}</b><small>${traits}</small></div>
     ${choices ? `<button type="button" class="docker-more" data-action="strikeMore" data-index="${s.index}" aria-expanded="${open}" title="${esc(t("Choices.Hint"))}" aria-label="${esc(t("Choices.Hint"))}"><i class="fa-solid fa-chevron-${open ? "up" : "down"}"></i></button>` : ""}
+    <div class="docker-strike-does">${draw ? `${auxButton(s, draw, "docker-go")}${s.formulas?.damage ? `<span class="docker-strike-dmg">${esc(s.formulas.damage)}</span>` : ""}` : `${variantButtons(s.variants, s.index, next, "", mark(s.grade, t))}${reload}${s.hasDamage ? damageButtons(s.index, t, "", s.formulas) : ""}`}</div>
     ${open && choices ? `<div class="docker-strike-tools">${choices}</div>` : ""}
   </div>`;
   }).join("")}</div>`;
