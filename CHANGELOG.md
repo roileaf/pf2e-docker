@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.2
 
 - The GM can set the time: click it on the clock, type one such as 14:30 or 2:30 pm, and press Enter. It goes forward to the next such time.
 
