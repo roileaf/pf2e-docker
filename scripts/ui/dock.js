@@ -70,8 +70,9 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         const on = target.closest(".docker-toggle")?.classList.contains("docker-on");
         return setRollToggle(Dock.instance?.actor, { domain: d.domain, option: d.option, itemId: d.item, value: !on });
       },
-      untrained: function () {
-        this.ui.untrained = !this.ui.untrained;
+      hideUntrained: function (_event, target) {
+        // Creatures start with them hidden, characters with them shown: the button says which is in effect.
+        this.ui.hideUntrained = target.getAttribute("aria-pressed") !== "true";
         void this.render();
       },
       allSkills: function () {
@@ -239,7 +240,6 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const data = await dockData(actor, { record, budget: budgetFor(this.actor), trackActions: isTracking(this.actor), hotbar: slotsShown(this.actor) });
     data.moment = momentOf(actor);
     data.acting = data.moment === "wait" ? this.#actingName() : null;
-    data.trackerShown = setting("ribbonEnabled") && setting("ribbonShow");
     data.target = targetOf(actor);
     data.heads = headsFor(actor);
     data.initiative = data.moment === "init" ? initiativeChoices(actor) : null;

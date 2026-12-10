@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { dockHtml } from "../scripts/ui/dock-view.js";
+import { dockHtml, isUntrainedSkill } from "../scripts/ui/dock-view.js";
 import { movesWith } from "../scripts/foundry/actor-data.js";
 import { slotFromElement } from "../scripts/ui/hotbar.js";
 
@@ -95,4 +95,50 @@ test("tiles fill the width, however wide the dock is", () => {
   assert.match(css, /\.docker-strikes \{[^}]*repeat\(auto-fill/);
   assert.equal((css.match(/\.docker-skills \{/g) ?? []).length, 1);
   assert.match(css, /\.docker-skills \{ columns: \d+px/, "skills stack in columns, so a short one isn't stretched to its neighbour's height");
+});
+
+const skillsPane = (extra, ui = {}) => dockHtml(data({ perception: 5, ...extra }), { tab: "skills", ...ui }).split('class="docker-pane"')[1];
+const skillSet = [
+  { slug: "acrobatics", label: "Acrobatics", mod: 2, rank: 0, trained: false, actions: [{ slug: "balance", name: "Balance", glyph: "1" }] },
+  { slug: "athletics", label: "Athletics", mod: 9, rank: 2, trained: true, actions: [{ slug: "trip", name: "Trip", glyph: "1", attack: true }, { slug: "climb", name: "Climb", glyph: "1" }] },
+];
+
+test("untrained: rank 0 for a character, not in the stat block for a creature", () => {
+  assert.equal(isUntrainedSkill({ rank: 0 }, false), true);
+  assert.equal(isUntrainedSkill({}, false), true);
+  assert.equal(isUntrainedSkill({ rank: 1, trained: false }, false), false);
+  assert.equal(isUntrainedSkill({ rank: 0, trained: true }, true), false);
+  assert.equal(isUntrainedSkill({ trained: false }, true), true);
+});
+
+test("a skill's actions stand one to a line under it, each still its own button", () => {
+  const html = skillsPane({ skills: skillSet, economy: { attacks: 1 } });
+  const athletics = html.split('data-slug="athletics"')[1].split("docker-skill-row")[0];
+  assert.match(athletics, /^[^>]*><span><i class="docker-prof docker-prof-E">E<\/i>Athletics<\/span><b>\+9<\/b><\/button>\s*<div class="docker-chips">/);
+  assert.match(athletics, /class="docker-chip " data-action="basicAction" data-slug="trip" data-statistic="athletics" data-detail="action:trip" data-attack="1"[^>]*>Trip<span class="action-glyph docker-cost ">1<\/span><span class="docker-map-tag"/);
+  assert.match(athletics, /data-slug="climb"/);
+  const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
+  assert.match(css, /\.docker-chips \{ display: grid;/, "a list, not chips wrapping beside the name");
+  assert.match(css, /\.docker-chip > \.docker-cost \{ margin-left: auto;/, "the cost on the right");
+});
+
+test("a character's untrained skills are dimmed, and one button hides them", () => {
+  assert.match(skillsPane({ skills: skillSet }), /docker-skill-row docker-skill-untrained">\s*<button[^>]*data-slug="acrobatics"/);
+  assert.match(skillsPane({ skills: skillSet }), /docker-skills-bar"><button[^>]*data-action="hideUntrained" aria-pressed="false"[^>]*>[\s\S]*UntrainedCount/);
+  assert.doesNotMatch(skillsPane({ skills: skillSet }, { hideUntrained: true }), /acrobatics/);
+  assert.match(skillsPane({ skills: skillSet }, { hideUntrained: true }), /data-action="hideUntrained" aria-pressed="true"/);
+  assert.doesNotMatch(skillsPane({ skills: skillSet.slice(1) }), /hideUntrained/, "nothing to hide, no button");
+});
+
+test("a creature's skills outside its stat block start hidden, and show dimmed on request", () => {
+  const npc = { isNpc: true, skills: skillSet };
+  assert.doesNotMatch(skillsPane(npc), /acrobatics/);
+  assert.match(skillsPane(npc), /data-action="hideUntrained" aria-pressed="true"/);
+  assert.match(skillsPane(npc, { hideUntrained: false }), /docker-skill-untrained">\s*<button[^>]*data-slug="acrobatics"/);
+  assert.doesNotMatch(skillsPane(npc, { hideUntrained: false }), /docker-skill-untrained">\s*<button[^>]*data-slug="athletics"/);
+});
+
+test("in a fight, the button for slow activities sits in the toolbar beside the filter", () => {
+  const skills = [{ ...skillSet[0], actions: [{ slug: "earn-income", name: "Earn Income", glyph: "" }] }];
+  assert.match(skillsPane({ moment: "turn", skills }), /docker-skills-bar">[\s\S]*data-action="hideUntrained"[\s\S]*data-action="allSkills" aria-pressed="false"/);
 });

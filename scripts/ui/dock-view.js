@@ -124,11 +124,8 @@ function attackNote(data, t) {
 }
 
 function momentText(data, t) {
-  if (data.moment === "wait") {
-    if (!data.acting) return t("Moment.Wait");
-    // The initiative tracker already says it.
-    return data.trackerShown ? "" : t("Moment.Turn").replace("{name}", data.acting);
-  }
+  // Whose turn it is belongs to the combat tracker; the dock only says so when it can't tell.
+  if (data.moment === "wait") return data.acting ? "" : t("Moment.Wait");
   if (data.moment === "init") return t("Moment.Init");
   if (data.moment === "explore") return t("Moment.Explore");
   if (data.moment === "dying") return t("Dying");
@@ -203,7 +200,8 @@ export function statusRow(data, ui, t) {
   const quiet = data.moment === "wait";
   const rail = ui.folded && ["wait", "dying", "init"].includes(data.moment) ? railOf(data, t).entries.slice(0, 4).map((e, i) => (e.dim ? "" : railButton(e, i, t, quiet))).join("") : "";
   const me = ui.folded ? `<div class="docker-fold-me">${portrait(data, t, `${data.name}: ${t("OpenSheet")}`)}${hitPoints(data, t)}</div>` : "";
-  return `<div class="docker-status">${me}${text ? `<b class="docker-moment">${esc(text)}</b>` : ""}${dyingPips(data.life, t)}${pips(data, t)}${attackNote(data, t)}${planRow(data, t)}${targetNote(data.target, t)}${ui.folded ? `<div class="docker-foldend${quiet ? " docker-fold-quiet" : ""}">${rail}${endTurnButton(data, t)}${foldButton(true, t)}</div>` : ""}</div>`;
+  const html = `${me}${text ? `<b class="docker-moment">${esc(text)}</b>` : ""}${dyingPips(data.life, t)}${pips(data, t)}${attackNote(data, t)}${planRow(data, t)}${targetNote(data.target, t)}${ui.folded ? `<div class="docker-foldend${quiet ? " docker-fold-quiet" : ""}">${rail}${endTurnButton(data, t)}${foldButton(true, t)}</div>` : ""}`;
+  return html && `<div class="docker-status">${html}</div>`;
 }
 
 /* ---------- the creature ---------- */
@@ -509,6 +507,9 @@ function exploration(data, t) {
 }
 
 const RANKS = ["U", "T", "E", "M", "L"];
+
+/** A character's skill is untrained at rank 0; a creature's when its stat block doesn't list it. */
+export const isUntrainedSkill = (skill, isNpc) => (isNpc ? skill.trained === false : (skill.rank ?? 0) === 0);
 // Attack actions take the multiple attack penalty; the chip shows it once it applies.
 const MAP_STEPS = ["", "−5", "−10"];
 
@@ -520,10 +521,12 @@ function skillChips(list = [], statistic, t, mapStep = 0) {
   }).join("");
 }
 
-function skillRow({ action, slug = "", badge, label, mod, actions: list, grade }, t, mapStep) {
-  return `<div class="docker-skill-row">
+/** The skill and its bonus on top, its actions one to a line below. */
+function skillRow({ action, slug = "", badge, label, mod, actions: list, grade, untrained = false }, t, mapStep) {
+  const chips = skillChips(list, slug || "perception", t, mapStep);
+  return `<div class="docker-skill-row${untrained ? " docker-skill-untrained" : ""}">
     <button type="button" class="docker-skill" data-action="${action}" data-slug="${esc(slug)}"><span>${badge}${esc(label)}</span><b${mark(grade, t)}>${signed(mod)}</b></button>
-    <div class="docker-chips">${skillChips(list, slug || "perception", t, mapStep)}</div>
+    ${chips ? `<div class="docker-chips">${chips}</div>` : ""}
   </div>`;
 }
 
@@ -537,14 +540,18 @@ function skills(data, t, ui = {}) {
   const row = (s) => skillRow({
     action: "skill", slug: s.slug, mod: s.mod, label: s.label, actions: shown(s.actions), grade: data.statScale?.skills?.[s.slug],
     badge: data.isNpc ? "" : `<i class="docker-prof docker-prof-${RANKS[s.rank] ?? "U"}">${RANKS[s.rank] ?? "U"}</i>`,
+    untrained: isUntrainedSkill(s, data.isNpc),
   }, t, mapStep);
-  // An NPC's stat block skills come first; the ones it doesn't have fold away under one line.
-  const known = data.skills.filter((s) => s.trained !== false);
-  const other = data.skills.filter((s) => s.trained === false);
-  const fold = other.length ? more("untrained", `${t(ui.untrained ? "HideUntrained" : "ShowUntrained")} (${other.length})`) + (ui.untrained ? other.map(row).join("") : "") : "";
+  // A creature's stat block lists only what it is good at: the rest start hidden. A character's all show, dimmed.
+  const hide = ui.hideUntrained ?? Boolean(data.isNpc);
+  const untrained = data.skills.filter((s) => isUntrainedSkill(s, data.isNpc));
+  const listed = hide ? data.skills.filter((s) => !untrained.includes(s)) : data.skills;
   const rows = [skillRow({ action: "perception", badge: "", label: t("Perception"), mod: data.perception, actions: shown(data.perceptionActions), grade: data.statScale?.perception }, t, mapStep)]
-    .concat(known.map(row));
-  return `<div class="docker-skills">${rows.join("")}${slow ? more("allSkills", t(ui.allSkills ? "FewerSkillActions" : "AllSkillActions")) : ""}${fold}</div>`;
+    .concat(listed.map(row));
+  const filter = untrained.length ? `<button type="button" class="docker-skills-filter ${hide ? "docker-on" : ""}" data-action="hideUntrained" aria-pressed="${hide}" title="${esc(t("HideUntrainedHint"))}"><i class="fa-solid fa-${hide ? "eye-slash" : "eye"}"></i> ${esc(t("UntrainedCount").replace("{n}", untrained.length))}</button>` : "";
+  const slower = slow ? `<button type="button" class="docker-skills-filter ${ui.allSkills ? "docker-on" : ""}" data-action="allSkills" aria-pressed="${Boolean(ui.allSkills)}"><i class="fa-solid fa-hourglass-half"></i> ${esc(t(ui.allSkills ? "FewerSkillActions" : "AllSkillActions"))}</button>` : "";
+  const bar = filter || slower ? `<div class="docker-skills-bar">${filter}${slower}</div>` : "";
+  return `${bar}<div class="docker-skills">${rows.join("")}</div>`;
 }
 
 function inventory(data, t) {
@@ -598,7 +605,7 @@ function tabStrip(data, tab, empty, mode, ui, t) {
 }
 
 /**
- * The whole dock. `ui` = { tab (the open drawer, or null), folded, scale, openStrike, untrained, allSkills, allBasics, railOpen }.
+ * The whole dock. `ui` = { tab (the open drawer, or null), folded, scale, openStrike, hideUntrained, allSkills, allBasics, railOpen }.
  * `t` translates a key under PF2E_DOCKER.Dock.
  */
 export function dockHtml(data, ui, t = (key) => key) {

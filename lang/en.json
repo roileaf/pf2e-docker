@@ -314,7 +314,6 @@
         "None": "None."
       },
       "Moment": {
-        "Turn": "{name}'s turn",
         "Wait": "Not your turn",
         "Init": "Roll initiative",
         "Explore": "Exploring",
@@ -449,8 +448,6 @@
       "SpellDC": "Spell DC",
       "SpellAttack": "Spell attack",
       "SpellShort": "Spell",
-      "ShowUntrained": "Skills it doesn't have",
-      "HideUntrained": "Hide skills it doesn't have",
       "Toggles": "Toggles",
       "ResizeHint": "Drag to resize · Double-click to fit",
       "PerceptionShort": "Perc",
@@ -494,7 +491,9 @@
       "DCsAgainstYou": "DCs others roll against",
       "Senses": "Senses",
       "Languages": "Languages",
-      "LifeHint": "Click: +1 · Right-click: −1"
+      "LifeHint": "Click: +1 · Right-click: −1",
+      "UntrainedCount": "Untrained ({n})",
+      "HideUntrainedHint": "Show or hide the skills without training"
     },
     "Keys": {
       "Search": "PF2e Docker: search actions",

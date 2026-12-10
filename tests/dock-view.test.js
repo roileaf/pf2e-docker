@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { STAT_ICONS, TAB_ICONS, dockHtml, esc, pictureFailed, railMode } from "../scripts/ui/dock-view.js";
+import { STAT_ICONS, TAB_ICONS, dockHtml, esc, isUntrainedSkill, pictureFailed, railMode } from "../scripts/ui/dock-view.js";
 import { healthBand, healthTone } from "../scripts/domain/health.js";
 
 const data = () => ({
@@ -210,14 +210,19 @@ test("folded off your turn, reactions are quiet pictures that still say their na
   assert.doesNotMatch(dockHtml({ ...d, moment: "dying" }, { folded: true }), /docker-fold-quiet/, "a recovery check is due now");
 });
 
-test("whose turn it is shows only while the initiative tracker doesn't", () => {
+test("the dock never says whose turn it is: the combat tracker does", () => {
   const d = { ...data(), moment: "wait", acting: "Agobard" };
-  for (const folded of [true, false]) {
-    assert.match(dockHtml(d, { folded }), /docker-moment">Moment\.Turn</);
-    assert.doesNotMatch(dockHtml({ ...d, trackerShown: true }, { folded }), /docker-moment/);
-  }
-  // The tracker can't say whose turn a hidden creature's is.
-  assert.match(dockHtml({ ...d, acting: null, trackerShown: true }, { folded: true }), /Moment\.Wait/);
+  for (const folded of [true, false]) assert.doesNotMatch(dockHtml(d, { folded }), /docker-moment|Agobard/);
+  // Nobody can say whose turn a hidden creature's is.
+  assert.match(dockHtml({ ...d, acting: null }, { folded: true }), /docker-moment">Moment\.Wait</);
+});
+
+test("an unfolded dock with nothing to say about the turn has no empty row for it", () => {
+  const quiet = { ...data(), economy: null, moment: "turn" };
+  assert.doesNotMatch(dockHtml(quiet, {}), /docker-status/);
+  assert.match(dockHtml(quiet, { folded: true }), /docker-status/, "folded, the row is the whole dock");
+  assert.match(dockHtml({ ...quiet, target: { name: "Ogre" } }, {}), /docker-status[\s\S]*Ogre/);
+  assert.match(dockHtml({ ...quiet, moment: "explore" }, {}), /docker-status[\s\S]*Moment\.Explore/);
 });
 
 test("a picture that failed to load gives way to the icon it would have without one", () => {
