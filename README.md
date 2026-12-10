@@ -5,8 +5,8 @@ A HUD for Pathfinder Second Edition in Foundry VTT v14. One dock at the bottom o
 ## The dock
 
 - **Hero column:** portrait with an HP ring (temporary HP in blue), AC (gold while your shield is raised), Perception and Speed, and Fortitude, Reflex and Will buttons that roll.
-- **Action tracker:** three action glyphs and a reaction glyph. Using something from the dock spends its cost. Slowed and stunned take actions away; quickened adds one. Click a glyph to set how many actions are spent; right-click to reset the turn. In combat the count is stored on the combatant, so everyone sees the same thing.
-- **Multiple attack penalty:** the bonus for your next attack is highlighted and moves after each attack.
+- **Action tracker:** during encounters, three action glyphs and a reaction glyph. Using something from the dock spends its cost; on someone else's turn it takes your reaction. Slowed and stunned take actions away; quickened adds one. Going past what you have only warns and shows the excess. Click a glyph to spend an action; right-click to give one back. The count is stored on the combatant, so everyone sees the same thing.
+- **Multiple attack penalty:** the bonus for your next attack is highlighted and moves after each attack, spell attacks included. It doesn't apply on other creatures' turns.
 - **Conditions:** click to raise, Shift-click or right-click to lower.
 - **Tabs:** Strikes (every attack bonus, damage and critical), Actions (your actions and the basic actions), Spells (by entry and rank, with slots), Skills, Inventory (consumables).
 

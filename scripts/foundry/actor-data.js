@@ -80,6 +80,51 @@ function heroExtras(actor) {
     spellDC: best ? num(best.statistic.dc?.value) : null,
     spellAttack: best ? num(best.statistic.check?.mod ?? best.statistic.mod) : null,
     iwr,
+    // The DCs others roll against: saves for spells, Perception for Feint/Create a Diversion, Stealth and
+    // Athletics for Seek and maneuvers.
+    defenses: [
+      ["fortitude", actor.saves?.fortitude], ["reflex", actor.saves?.reflex], ["will", actor.saves?.will],
+      ["perception", actor.perception], ["stealth", actor.skills?.stealth], ["athletics", actor.skills?.athletics],
+    ].filter(([, s]) => Number.isFinite(s?.dc?.value)).map(([slug, s]) => ({ slug, label: s.label ?? slug, dc: s.dc.value })),
+    languages: values(actor.system?.details?.languages?.value).map((slug) => game.i18n.localize(CONFIG.PF2E?.languages?.[slug] ?? slug)),
+    senses: values(actor.perception?.senses?.contents ?? actor.perception?.senses).map((s) => s?.label).filter(Boolean),
+  };
+}
+
+// Damage and critical formulas for a strike, as text ("1d8+4 slashing"); null when the system can't say.
+async function damageFormulas(strike) {
+  const formula = async (fn) => {
+    try {
+      const value = await fn?.call(strike, { getFormula: true });
+      return typeof value === "string" ? value.replace(/<[^>]*>/g, "") : null;
+    } catch {
+      return null;
+    }
+  };
+  if (typeof strike?.damage !== "function") return null;
+  return { damage: await formula(strike.damage), critical: await formula(strike.critical) };
+}
+
+async function addDamageFormulas(actor, strikes) {
+  const source = values(actor.system?.actions);
+  for (const s of strikes) {
+    const strike = source[s.index];
+    s.formulas = await damageFormulas(strike);
+    for (const alt of s.altUsages ?? []) alt.formulas = await damageFormulas(values(strike?.altUsages)[alt.index]);
+  }
+  return strikes;
+}
+
+/** Dying, wounded and doomed, plus rest and daily preparations (characters only). */
+function lifeData(actor) {
+  if (actor?.type !== "character") return null;
+  const a = actor.system?.attributes ?? {};
+  return {
+    dying: num(a.dying?.value) ?? 0,
+    maxDying: num(a.dying?.max) ?? 4,
+    wounded: num(a.wounded?.value) ?? 0,
+    doomed: num(a.doomed?.value) ?? 0,
+    dailies: game.modules?.get?.("pf2e-dailies")?.active === true,
   };
 }
 
@@ -356,8 +401,9 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
     conditions: conditionList(actor),
     effects: effectList(actor),
     extras: heroExtras(actor),
+    life: lifeData(actor),
     toggles: toggleList(actor),
-    strikes: strikeList(actor),
+    strikes: await addDamageFormulas(actor, strikeList(actor)),
     actions: actionList(actor),
     basicActions: basicActionList(),
     exploration: explorationList(actor),

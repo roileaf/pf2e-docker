@@ -1,0 +1,146 @@
+// PF2e Combater keeps its own count of the turn (chat cards, movement, standing up, its planned steps).
+// When it is active the dock shows and changes that count instead of a second one, and leaves out what
+// Combater's window already shows. Needs Combater's `api.turn`; without it the dock counts by itself.
+import { setting } from "../settings.js";
+
+const COMBATER_ID = "pf2e-combater";
+const NOTHING = Object.freeze({ actions: false, reaction: false, endTurn: false, plan: false, turnMenu: false, autoFill: false });
+
+function turnApi() {
+  const module = globalThis.game?.modules?.get?.(COMBATER_ID);
+  return module?.active ? module.api?.turn ?? null : null;
+}
+
+/** Combater's count for a combatant, or null when it isn't tracking it (or sharing is off). */
+export function combaterState(combatant) {
+  if (!combatant || !setting("combaterEnabled")) return null;
+  try {
+    return turnApi()?.state(combatant.id) ?? null;
+  } catch (error) {
+    console.warn("pf2e-docker | Combater turn state failed", error);
+    return null;
+  }
+}
+
+/** What Combater's open window shows for a combatant, so the dock and ribbon can leave it out. */
+export function combaterShows(combatant) {
+  if (!combatant || !setting("hideDuplicates")) return NOTHING;
+  try {
+    return turnApi()?.shown(combatant.id) ?? NOTHING;
+  } catch {
+    return NOTHING;
+  }
+}
+
+/**
+ * The dock's record with Combater's count in place of its own. Combater counts strikes; the record's own
+ * `attacks` then holds only the attacks Combater can't tell apart (spell attacks, Trip and the like).
+ */
+export function withCombater(record, live) {
+  if (!live) return record;
+  return {
+    ...record,
+    spent: live.spent,
+    reactionUsed: Boolean(live.reaction?.used || live.reaction?.blocked),
+    attacks: live.ownTurn ? (record.attacks ?? 0) + live.attacks : 0,
+    live,
+  };
+}
+
+/**
+ * What a finished use still has to report, given Combater's count before and after it. Combater usually saw
+ * the chat card already; drawing a weapon or reloading may post nothing it recognizes.
+ */
+export function unreported(charge, before, after) {
+  if (!after) return { actions: 0, attack: false, reaction: false };
+  const sameTurn = before.ownTurn && after.ownTurn && before.turnKey === after.turnKey;
+  return {
+    actions: sameTurn ? Math.max(0, charge.actions - Math.max(0, after.spent - before.spent)) : 0,
+    attack: sameTurn && charge.attack && after.attacks <= before.attacks,
+    // PF2e Guarder counts a guardian's several reactions itself; taking one here could take two.
+    reaction: charge.reaction && Boolean(after.reaction) && !after.reaction.used && !after.reaction.guardian,
+  };
+}
+
+export const spendInCombater = (combatant, amount) => turnApi()?.spend(combatant.id, amount);
+
+export async function setCombaterReaction(combatant, used) {
+  try {
+    await turnApi()?.setReaction(combatant.id, used);
+  } catch (error) {
+    ui.notifications.warn(error?.message ?? String(error));
+  }
+}
+
+// Each part has a world and a client switch, and needs a Combater whose API has the call (1.3.0).
+function ask(feature, call, ...args) {
+  if (!setting(`${feature}Enabled`) || !setting(`${feature}Show`)) return null;
+  try {
+    return turnApi()?.[call]?.(...args) ?? null;
+  } catch (error) {
+    console.warn(`pf2e-docker | Combater ${call} failed`, error);
+    return null;
+  }
+}
+
+/** Which of the creature's actions work from where it stands, on its own turn; null otherwise. Takes ~30 ms. */
+export const combaterVerdicts = (combatant) => (combatant && globalThis.game?.combat?.combatant?.id === combatant.id ? ask("verdicts", "verdicts", combatant.id) : null);
+
+/** The steps planned for the running turn. */
+export const combaterPlan = (combatant) => (combatant ? ask("planStrip", "plan", combatant.id) ?? [] : []);
+/** What each step offers ({ steps: { id: { click, tools… } }, cycle, why, setup }), or null. Takes ~80 ms. */
+export const combaterPlanDetails = async (combatant) => {
+  try {
+    return combatant ? (await ask("planStrip", "planDetails", combatant.id)) ?? null : null;
+  } catch (error) {
+    console.warn("pf2e-docker | Combater planDetails failed", error);
+    return null;
+  }
+};
+/** A click on a step: its missing choice, run, or undo. */
+export const runCombaterStep = (combatant, instanceId, event) => turnApi()?.runStep?.(combatant.id, instanceId, event);
+export const useCombaterStepTool = (combatant, instanceId, tool, event) => turnApi()?.stepTool?.(combatant.id, instanceId, tool, event);
+export const moveCombaterStep = (combatant, instanceId, otherId) => turnApi()?.moveStep?.(combatant.id, instanceId, otherId);
+/** Show a step's target, path or area on the canvas; no id clears it. */
+export const previewCombaterStep = (combatant, instanceId = null) => void turnApi()?.previewStep?.(combatant?.id, instanceId)?.catch?.(() => {});
+export const openCombaterSetup = (combatant, id) => turnApi()?.planSetup?.(combatant.id, id);
+
+/** Whether dock buttons can go into the plan now. */
+export const canPlanFromDock = (combatant) => Boolean(combatant && turnApi()?.addStep && ask("planAdd", "planTools", combatant.id));
+/** What a button can plan: [{ id, label, cost, disabled, hint }]. */
+export const combaterAddOptions = async (combatant, button) => {
+  try {
+    return (await turnApi()?.addOptions?.(combatant.id, button)) ?? [];
+  } catch (error) {
+    console.warn("pf2e-docker | Combater addOptions failed", error);
+    return [];
+  }
+};
+export const addCombaterStep = (combatant, optionId) => turnApi()?.addStep?.(combatant.id, optionId);
+
+/** Planning buttons offered now: { autoFill, next, clear, undoClear }, or null. */
+export const combaterPlanTools = (combatant) => (combatant ? ask("autoFill", "planTools", combatant.id) : null);
+export const autoFillCombater = (combatant, options) => turnApi()?.autoFill?.(combatant.id, options);
+export const clearCombaterPlan = (combatant) => turnApi()?.clearPlan?.(combatant.id);
+export const undoCombaterClear = (combatant) => turnApi()?.undoClear?.(combatant.id);
+
+/** Delay and Ready: { delay: { enabled, label, hint }, ready: {…} }, or null off this creature's turn. */
+export const combaterControls = (combatant) => (combatant ? ask("turnMenu", "controls", combatant.id) : null);
+export const runCombaterControl = (combatant, action, event) => turnApi()?.control?.(combatant.id, action, event);
+
+/** What this user has learned about a token's creature: { facts: [{ id, label, values }], note }, or null. */
+export const combaterIntel = (token) => ask("targetIntel", "intel", token);
+
+/** Run `refresh` when Combater's count changes, or its window opens, closes or shows other parts. */
+export function onCombaterChange(refresh) {
+  for (const hook of [`${COMBATER_ID}.turnStateChanged`, `${COMBATER_ID}.minimalPartsChanged`, `${COMBATER_ID}.componentsChanged`, "closeCombaterPanel"]) Hooks.on(hook, refresh);
+  // The window redraws often; only a change in what it shows matters here.
+  let last = "";
+  Hooks.on("renderCombaterPanel", () => {
+    const now = JSON.stringify([globalThis.game?.combat?.combatant?.id, turnApi()?.shown?.(globalThis.game?.combat?.combatant?.id)]);
+    if (now === last) return;
+    last = now;
+    refresh();
+  });
+  Hooks.on("closeCombaterPanel", () => { last = ""; });
+}

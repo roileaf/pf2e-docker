@@ -1,30 +1,52 @@
 // Runs what a dock button asks for through the PF2e system's own rolls and actions.
 import { I18N } from "../constants.js";
 import { costSpend, spellCost, itemCost } from "../domain/glyphs.js";
-import { mapIndex, spend } from "../domain/economy.js";
+import { mapIndex, spend, turnCharge } from "../domain/economy.js";
 import { setting } from "../settings.js";
-import { budgetFor, readRecord, writeRecord } from "./economy-store.js";
+import { combaterState, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
+import { takeCoverInVisioner } from "./visioner.js";
+import { budgetFor, combatantFor, isActing, isTracking, ownRecord, readRecord, writeRecord } from "./economy-store.js";
 
 const say = (key, data) => globalThis.game?.i18n?.format?.(`${I18N}.${key}`, data) ?? key;
 
 /**
- * Check the turn can pay, run it, then spend the cost. A run that returns exactly null was cancelled
- * (the roll dialog was closed), so nothing is spent. Warns and skips the run when the turn can't pay.
- * With the tracker or auto-spend off, it just runs.
+ * Run a use, then take its cost from the turn. A run that returns exactly null didn't happen (the roll dialog
+ * was closed, no spell slot was left), so nothing is spent. Going past what the turn has only warns: free
+ * actions inside activities, extra reactions and GM rulings are beyond what the dock can know.
+ * Out of combat, or with the tracker or auto-spend off, it just runs.
  */
 async function pay(actor, cost, { attack = false, label = "" } = {}, run = async () => undefined) {
-  if (!setting("actionTracker") || !setting("actionAutoSpend")) return run();
-  const check = spend(readRecord(actor), { ...costSpend(cost), attack }, budgetFor(actor));
-  if (!check.ok) {
-    ui.notifications.warn(say(check.reason === "reaction" ? "Warn.NoReaction" : "Warn.NoActions", { name: label }));
-    return null;
-  }
+  if (!isTracking(actor) || !setting("actionAutoSpend")) return run();
+  const ownTurn = isActing(actor);
+  const combatant = combatantFor(actor);
+  const before = combaterState(combatant);
   const result = await run();
   if (result === null) return result;
-  // Read again: the record may have changed while a dialog was open.
-  const after = spend(readRecord(actor), { ...costSpend(cost), attack }, budgetFor(actor));
-  if (after.ok) await writeRecord(actor, after.record);
+  if (before) {
+    await reportToCombater(actor, combatant, before, turnCharge({ ...costSpend(cost), attack }, { ownTurn, record: readRecord(actor) }), label);
+    return result;
+  }
+  const record = readRecord(actor);
+  const budget = budgetFor(actor);
+  const after = spend(record, turnCharge({ ...costSpend(cost), attack }, { ownTurn, record }), budget);
+  await writeRecord(actor, after.record);
+  if (after.over === "reaction") ui.notifications.warn(say("Warn.OverReaction", { name: label }));
+  else if (after.over) ui.notifications.warn(say("Warn.OverActions", { name: label, spent: after.record.spent, budget }));
   return result;
+}
+
+/** PF2e Combater keeps the count: add only what it didn't see for itself, and warn past the budget. */
+async function reportToCombater(actor, combatant, before, charge, label) {
+  const missing = unreported(charge, before, combaterState(combatant));
+  if (missing.actions) await spendInCombater(combatant, missing.actions);
+  if (missing.attack) {
+    const own = ownRecord(actor);
+    await writeRecord(actor, { ...own, attacks: (own.attacks ?? 0) + 1 });
+  }
+  if (missing.reaction) await setCombaterReaction(combatant, true);
+  const spent = before.spent + charge.actions;
+  if (charge.reaction && before.reaction?.used) ui.notifications.warn(say("Warn.OverReaction", { name: label }));
+  else if (charge.actions > 0 && spent > before.total) ui.notifications.warn(say("Warn.OverActions", { name: label, spent, budget: before.total }));
 }
 
 /** The strike at `index`, or one of its alternate usages (thrown, melee) when `alt` is a number. */
@@ -163,8 +185,107 @@ export async function useItemAction(actor, itemId, event) {
   if (!item) return;
   const cost = itemCost(item);
   const attack = (item.system?.traits?.value ?? []).includes("attack");
-  // The system's chat card carries its own buttons (self-applied effects, frequency) like a sheet click does.
-  await pay(actor, cost, { attack, label: item.name }, () => item.toMessage(event, { create: true }));
+  // The system's own "use", as from the sheet or a macro: counts down the frequency, crafts, applies effects.
+  await pay(actor, cost, { attack, label: item.name }, () => game.pf2e.rollItemMacro(item.uuid, event));
+}
+
+/**
+ * Skills to pick from when a system action rolls more than one statistic and none was given:
+ * Aid takes any skill (its statistic is ""), Recall Knowledge, Escape, Arrest a Fall… list theirs.
+ * Null when the action needs no choice. Best modifier first.
+ */
+export function statisticChoices(actor, slug) {
+  const action = game.pf2e?.actions?.get?.(slug);
+  if (!action || typeof action.use !== "function") return null;
+  const st = action.statistic;
+  let slugs;
+  if (st === "") slugs = ["perception", ...Object.keys(actor?.skills ?? {})];
+  else if (Array.isArray(st) && st.length > 1) slugs = st;
+  else return null;
+  const stat = (s) => (s === "perception" ? actor?.perception : actor?.skills?.[s] ?? actor?.saves?.[s] ?? null);
+  const choices = slugs.map((s) => ({ slug: s, stat: stat(s) })).filter((c) => c.stat || c.slug === "unarmed")
+    .map((c) => ({ value: c.slug, label: c.stat ? `${c.stat.label} ${c.stat.mod >= 0 ? "+" : ""}${c.stat.mod}` : game.i18n.localize("PF2E.TraitUnarmed"), mod: c.stat?.mod ?? -99, cls: rankClass(c.stat) }));
+  choices.sort((a, b) => b.mod - a.mod);
+  return choices.length > 1 ? choices : null;
+}
+
+const RANK_LETTERS = ["U", "T", "E", "M", "L"];
+/** Menu class for a statistic's proficiency rank, in the system's rank colours (none for NPCs). */
+export const rankClass = (statistic) => (Number.isInteger(statistic?.rank) ? `docker-rank-item docker-prof-${RANK_LETTERS[statistic.rank] ?? "U"}` : "");
+
+/** Perception and every skill (lores too) an actor can roll initiative with; its default first, then best modifier. */
+export function initiativeChoices(actor) {
+  const current = actor?.system?.initiative?.statistic ?? "perception";
+  const stats = [["perception", actor?.perception], ...Object.entries(actor?.skills ?? {})].filter(([, s]) => s);
+  const choices = stats.map(([slug, s]) => ({ value: slug, label: `${s.label} ${s.mod >= 0 ? "+" : ""}${s.mod}`, mod: s.mod, current: slug === current, cls: rankClass(s) }));
+  return choices.sort((a, b) => (b.current - a.current) || (b.mod - a.mod));
+}
+
+/** Rolls initiative for a combatant with the given statistic (null: the sheet's default). */
+export async function rollInitiativeWith(combatant, slug = null) {
+  const actor = combatant?.actor;
+  if (!actor?.initiative) return combatant?.parent?.rollInitiative([combatant.id]);
+  if (!slug || slug === (actor.system?.initiative?.statistic ?? "perception")) return actor.initiative.roll({ combatant });
+  const Initiative = actor.initiative.constructor;
+  const initiative = new Initiative(actor, { statistic: slug, tiebreakPriority: actor.initiative.tiebreakPriority });
+  return initiative.roll({ combatant });
+}
+
+/** Durations offered for a timed condition. */
+export const CONDITION_DURATIONS = [
+  { value: "1:rounds", key: "Round1" }, { value: "2:rounds", key: "Round2" }, { value: "3:rounds", key: "Round3" },
+  { value: "1:minutes", key: "Minute1" }, { value: "10:minutes", key: "Minute10" }, { value: "1:hours", key: "Hour1" },
+  { value: "8:hours", key: "Hour8" }, { value: "1:days", key: "Day1" },
+];
+
+/**
+ * A condition for a set time: an effect with that duration grants the condition, and the system removes the
+ * condition with the effect when it runs out (it ends at the start of the creature's turn).
+ */
+export async function addTimedCondition(actor, slug, duration, label) {
+  const condition = game.pf2e?.ConditionManager?.getCondition?.(slug);
+  const uuid = condition?.sourceId ?? condition?.flags?.core?.sourceId;
+  if (!actor?.isOwner || !uuid) return null;
+  const [value, unit] = String(duration).split(":");
+  const name = `${game.i18n.localize(CONFIG.PF2E.conditionTypes[slug] ?? slug)} (${label})`;
+  return actor.createEmbeddedDocuments("Item", [{
+    type: "effect",
+    name,
+    img: condition.img,
+    system: {
+      tokenIcon: { show: false },
+      duration: { value: Number(value), unit, expiry: "turn-start", sustained: false },
+      rules: [{ key: "GrantItem", uuid, onDeleteActions: { granter: "cascade" } }],
+    },
+  }]);
+}
+
+/** Aid with a Strike: the attack roll against the Aid DC (15), paid as the reaction Aid is. */
+export async function aidWithStrike(actor, index, event) {
+  const strike = actor?.system?.actions?.[index];
+  const variant = strike?.variants?.[0];
+  if (!variant) return;
+  await pay(actor, { type: "reaction" }, { label: game.i18n.localize("PF2E.Actions.Aid.Title") }, () => variant.roll({
+    event,
+    dc: { value: 15, label: game.i18n.localize("PF2E.Actions.Aid.Title") },
+    options: ["action:aid", "action:aid:strike"],
+  }));
+}
+
+/**
+ * Recovery check, then the result on the dying value (the system only reports it): critical success -2,
+ * success -1, failure +1, critical failure +2. Losing dying entirely gives wounded (the system does that).
+ */
+export async function rollRecoveryAndApply(actor, event) {
+  if (!actor?.rollRecovery || !actor.hasCondition?.("dying")) return;
+  const roll = await actor.rollRecovery(event);
+  const degree = roll?.degreeOfSuccess ?? roll?.options?.degreeOfSuccess;
+  if (!Number.isInteger(degree)) return;
+  const change = [2, 1, -1, -2][degree];
+  for (let i = 0; i < Math.abs(change); i++) {
+    if (change > 0) await actor.increaseCondition("dying");
+    else if (actor.hasCondition("dying")) await actor.decreaseCondition("dying");
+  }
 }
 
 /** A system action (game.pf2e.actions). `statistic` picks the skill for actions several skills can roll. */
@@ -177,23 +298,40 @@ export async function useBasicAction(actor, slug, event, statistic, mapOverride)
   const attack = [...(action.traits ?? [])].includes("attack");
   // Attack actions (Trip, Grapple, Shove…) take the turn's multiple attack penalty like a Strike does.
   // An override comes from the right-click menu; a negative number is the penalty itself.
-  const map = Number.isFinite(mapOverride) ? mapOverride : attack && setting("actionTracker") ? mapIndex(readRecord(actor)) : 0;
+  const map = Number.isFinite(mapOverride) ? mapOverride : attack && isTracking(actor) ? mapIndex(readRecord(actor)) : 0;
   const options = { actors: [actor], event, ...(statistic ? { statistic } : {}), ...(map ? { multipleAttackPenalty: map } : {}) };
-  await pay(actor, cost, { attack, label: game.i18n.localize(action.name) }, () => action.use(options));
+  await pay(actor, cost, { attack, label: game.i18n.localize(action.name) }, async () => {
+    const cover = slug === "take-cover" ? await takeCoverInVisioner(actor) : "unavailable";
+    if (cover === "unavailable") return action.use(options);
+    return cover === "active" ? null : true;
+  });
 }
 
 export async function castSpell(actor, entryId, spellId, rank, slot, event) {
   const entry = actor.spellcasting?.get?.(entryId);
   const spell = actor.items.get(spellId);
   if (!entry || !spell) return;
-  await pay(actor, spellCost(spell), { label: spell.name },
-    () => entry.cast(spell, { rank: Number(rank) || spell.rank, slotId: Number(slot), message: true, event }));
+  const castRank = Number(rank) || spell.rank;
+  const slotId = Number(slot);
+  const attack = Boolean(spell.isAttack);
+  await pay(actor, spellCost(spell), { attack, label: spell.name }, async () => {
+    // cast() doesn't say whether a slot or focus point was left, so take it here, the way cast() does.
+    const consumes = typeof entry.consume === "function";
+    if (consumes && !spell.atWill && !(await entry.consume(spell, castRank, slotId))) return null;
+    return entry.cast(spell, { rank: castRank, slotId, message: true, event, ...(consumes ? { consume: false } : {}) });
+  });
 }
 
 export async function useConsumable(actor, itemId) {
   const item = actor.items.get(itemId);
   if (!item) return;
-  await pay(actor, { type: "action", value: 1 }, { label: item.name }, () => item.consume());
+  // consume() doesn't say whether it worked (a scroll this creature can't cast); the item's count does.
+  const count = () => (actor.items.has(itemId) ? `${item.quantity}|${item.uses?.value}` : "gone");
+  await pay(actor, { type: "action", value: 1 }, { label: item.name }, async () => {
+    const before = count();
+    await item.consume();
+    return count() === before ? null : true;
+  });
 }
 
 export async function setHeroPoints(actor, value) {

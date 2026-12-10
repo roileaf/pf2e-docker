@@ -1,6 +1,6 @@
 // Base for the small frameless pieces around the canvas (initiative ribbon, party frames, clock, dice tray).
 // A subclass sets DEFAULT_OPTIONS.id/classes/actions and implements build() returning HTML ("" hides it).
-import { MODULE_ID } from "../constants.js";
+import { I18N, MODULE_ID } from "../constants.js";
 import { setting } from "../settings.js";
 
 const REFRESH_DELAY = 50;
@@ -22,6 +22,9 @@ export class Overlay extends foundry.applications.api.ApplicationV2 {
   /** Client setting that hides this piece for one player, if any. */
   static SHOW = null;
 
+  /** Whether the overlay gets a corner grip that scales it (kept per browser). */
+  static RESIZABLE = false;
+
   async _renderHTML() {
     const show = this.constructor.SHOW;
     if (show && !setting(show)) return "";
@@ -31,6 +34,7 @@ export class Overlay extends foundry.applications.api.ApplicationV2 {
   _replaceHTML(result, content) {
     content.innerHTML = result;
     content.hidden = !result;
+    if (result && this.constructor.RESIZABLE) content.append(resizeGrip());
   }
 
   scheduleRefresh() {
@@ -46,7 +50,72 @@ export class Overlay extends foundry.applications.api.ApplicationV2 {
   _onFirstRender(context, options) {
     super._onFirstRender?.(context, options);
     makeDraggable(this.element);
+    if (this.constructor.RESIZABLE) makeScalable(this.element);
   }
+}
+
+const SCALE_MIN = 0.6;
+const SCALE_MAX = 2.2;
+const scaleKey = (id) => `${MODULE_ID}.scale.${id}`;
+
+function resizeGrip() {
+  const grip = document.createElement("i");
+  grip.className = "docker-scale-grip fa-solid fa-up-right-and-down-left-from-center";
+  grip.title = game.i18n.localize(`${I18N}.ScaleHint`);
+  return grip;
+}
+
+/**
+ * Drag the corner grip to make an overlay bigger or smaller; double-click the grip to reset. The size is
+ * kept per browser, like the position.
+ */
+export function makeScalable(element) {
+  const key = scaleKey(element.id);
+  const apply = (scale) => {
+    if (!scale || scale === 1) element.style.removeProperty("zoom");
+    else element.style.zoom = String(scale);
+  };
+  const read = () => {
+    try {
+      return Number(localStorage.getItem(key)) || 1;
+    } catch {
+      return 1;
+    }
+  };
+  const save = (scale) => {
+    try {
+      if (scale === 1) localStorage.removeItem(key);
+      else localStorage.setItem(key, String(scale));
+    } catch {
+      // storage unavailable; the size lasts until reload
+    }
+  };
+  apply(read());
+  let drag = null;
+  element.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || !event.target.closest(".docker-scale-grip")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const rect = element.getBoundingClientRect();
+    drag = { x: event.clientX, width: rect.width, scale: read() };
+  }, { capture: true });
+  window.addEventListener("pointermove", (event) => {
+    if (!drag) return;
+    const scale = Math.min(SCALE_MAX, Math.max(SCALE_MIN, drag.scale * (1 + (event.clientX - drag.x) / drag.width)));
+    drag.current = Math.round(scale * 100) / 100;
+    apply(drag.current);
+  });
+  window.addEventListener("pointerup", () => {
+    if (!drag) return;
+    if (drag.current) save(drag.current);
+    drag = null;
+  });
+  element.addEventListener("dblclick", (event) => {
+    if (!event.target.closest(".docker-scale-grip")) return;
+    event.stopPropagation();
+    save(1);
+    apply(1);
+  }, { capture: true });
 }
 
 const DRAG_THRESHOLD = 5;

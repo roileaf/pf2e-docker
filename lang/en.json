@@ -19,11 +19,83 @@
       },
       "actionTracker": {
         "Name": "Action tracker",
-        "Hint": "Show action and reaction glyphs and the multiple attack penalty in the dock. Actions reset at the start of each creature's turn; slowed, stunned and quickened change how many there are."
+        "Hint": "During encounters, show action and reaction glyphs and the multiple attack penalty in the dock. Actions reset at the start of each creature's turn; slowed, stunned and quickened change how many there are."
+      },
+      "combaterEnabled": {
+        "Name": "Share actions with PF2e Combater",
+        "Hint": "While PF2e Combater tracks a turn, the dock shows and changes its count of actions, reactions and attacks instead of keeping its own. Does nothing without PF2e Combater."
+      },
+      "verdictsEnabled": {
+        "Name": "Mark what works (PF2e Combater)",
+        "Hint": "On its turn, the dock marks which strikes, spells and actions work from where the creature stands: a green dot when one can be used on an enemy, dimmed when it can't. Hover for the reason. Players see only what PF2e Combater lets them know."
+      },
+      "verdictsShow": {
+        "Name": "Show what works",
+        "Hint": "Show PF2e Combater's marks on your dock's buttons."
+      },
+      "rangesEnabled": {
+        "Name": "Ranges on the dock",
+        "Hint": "The dock shows how far strikes and spells reach and dims what is out of range of your targets. With Range Finder installed this includes feats, throws and skill actions."
+      },
+      "rangesShow": {
+        "Name": "Show ranges",
+        "Hint": "Show ranges on your dock's strikes, spells, actions and slots."
+      },
+      "rangePreviewEnabled": {
+        "Name": "Range on the map (Range Finder)",
+        "Hint": "Resting the pointer on a strike, spell, action or slot shows its range on the map. Does nothing without Range Finder."
+      },
+      "rangePreviewShow": {
+        "Name": "Show the range on the map",
+        "Hint": "Show the range on your map while you hover the dock."
+      },
+      "planStripEnabled": {
+        "Name": "Planned turn in the dock (PF2e Combater)",
+        "Hint": "The turn planned in PF2e Combater shows as steps beside End turn. Hover a step to see its target, path or area, click to run or undo it, right-click for everything else."
+      },
+      "planStripShow": {
+        "Name": "Show the planned turn",
+        "Hint": "Show the planned steps in your dock, unless PF2e Combater's window already shows them."
+      },
+      "planAddEnabled": {
+        "Name": "Plan from the dock (PF2e Combater)",
+        "Hint": "On its turn, pointing at a strike, spell, item or action shows a small + that adds it to the plan instead of using it."
+      },
+      "planAddShow": {
+        "Name": "Show + to plan",
+        "Hint": "Show the small + on your dock's buttons."
+      },
+      "autoFillEnabled": {
+        "Name": "Auto-fill in the dock (PF2e Combater)",
+        "Hint": "A button beside End turn plans the turn with PF2e Combater's Auto-fill, shows the next plan or clears it. PF2e Combater's own limits for players apply."
+      },
+      "autoFillShow": {
+        "Name": "Show Auto-fill",
+        "Hint": "Show the Auto-fill button in your dock, unless PF2e Combater's window already has it."
+      },
+      "turnMenuEnabled": {
+        "Name": "Delay and Ready in the dock (PF2e Combater)",
+        "Hint": "A small arrow on End turn opens Delay and Ready."
+      },
+      "turnMenuShow": {
+        "Name": "Show Delay and Ready",
+        "Hint": "Show the arrow on End turn, unless PF2e Combater's window already has it."
+      },
+      "targetIntelEnabled": {
+        "Name": "Known intel on the hover card (PF2e Combater)",
+        "Hint": "A player hovering a creature sees the weaknesses, resistances, immunities, saves and senses their character has learned."
+      },
+      "targetIntelShow": {
+        "Name": "Show known intel",
+        "Hint": "Show what your character knows on the token hover card."
+      },
+      "hideDuplicates": {
+        "Name": "Show turn controls once",
+        "Hint": "Action glyphs and End turn appear in one place: in PF2e Combater's window while it is open on that creature, otherwise in the dock, otherwise in the initiative ribbon."
       },
       "actionAutoSpend": {
         "Name": "Spend actions automatically",
-        "Hint": "Using a strike, action, spell or item from the dock spends its cost, and warns when the turn can't pay for it."
+        "Hint": "Using a strike, action, spell or item from the dock during an encounter spends its cost. Going past what the turn has shows a warning but is never blocked. On another creature's turn, uses take your reaction."
       },
       "dockHotbar": {
         "Name": "Dock hotbar",
@@ -76,12 +148,53 @@
       "statScaleShow": {
         "Name": "Dock: show NPC stat grades",
         "Hint": "Show the grades on this computer."
+      },
+      "quickHpEnabled": {
+        "Name": "Dock: quick damage and healing",
+        "Hint": "Click the HP number in the dock to deal damage or heal, with a damage type for immunities, weaknesses and resistances."
+      },
+      "quickHpShow": {
+        "Name": "Dock: show quick damage and healing",
+        "Hint": "Use it on this computer."
+      },
+      "partyChecksEnabled": {
+        "Name": "Party frames: GM checks",
+        "Hint": "For the GM: each member's AC, Perception, Stealth and Will, and buttons that roll a secret check for the whole party."
+      },
+      "partyChecksShow": {
+        "Name": "Party frames: show GM checks",
+        "Hint": "Show them on this computer."
+      },
+      "encounterInfoEnabled": {
+        "Name": "Initiative ribbon: GM encounter tools",
+        "Hint": "For the GM: encounter difficulty and XP, and hide/defeated buttons on each combatant."
+      },
+      "encounterInfoShow": {
+        "Name": "Initiative ribbon: show GM encounter tools",
+        "Hint": "Show them on this computer."
+      },
+      "dockHotbarYield": {
+        "Name": "Dock: no slot row when Foundry's macro bar shows",
+        "Hint": "With Foundry's macro bar visible, the dock drops its own row of slots (End turn stays)."
+      },
+      "partyCompact": {
+        "Name": "Party frames: one line each",
+        "Hint": "Name and health only; AC, Perception, Stealth and Will show on hover."
+      },
+      "partyHideInCombat": {
+        "Name": "Party frames: hide during encounters",
+        "Hint": "The initiative ribbon already shows the party while an encounter runs. The GM keeps the group check buttons."
+      },
+      "ribbonCompact": {
+        "Name": "Initiative ribbon: compact round",
+        "Hint": "The round and encounter difficulty as a small chip instead of a labelled block."
       }
     },
     "Warn": {
-      "NoActions": "Not enough actions left this turn for {name}. Right-click an action glyph to get one back.",
-      "NoReaction": "Your reaction is already used, so {name} can't be used. Right-click the reaction glyph to get it back.",
-      "Loaded": "{weapon} is already fully loaded."
+      "OverActions": "{name}: that makes {spent} actions this turn, out of {budget}. Right-click an action glyph to give one back.",
+      "OverReaction": "{name}: your reaction was already used this round.",
+      "Loaded": "{weapon} is already fully loaded.",
+      "SlotGone": "{name} isn't available right now."
     },
     "Dock": {
       "AC": "AC",
@@ -95,7 +208,67 @@
       "SlotsHint": "Slots left. Click a slot to set how many remain; right-click to spend one.",
       "HeroPointsHint": "Hero points. Click a point to set how many you have; right-click to remove one.",
       "Reaction": "Reaction. Click to use it, right-click to get it back.",
+      "ActionsCombater": "Actions left, counted by PF2e Combater. The GM can correct the count.",
       "ActionsHint": "Actions this turn. Click to spend one, right-click to get one back.",
+      "OverHint": "More actions spent than this turn has. Right-click to give one back.",
+      "TurnMenu": "Delay or Ready",
+      "Plan": {
+        "Title": "Planned turn",
+        "AutoFill": "Auto-fill",
+        "AutoFillHint": "Plan the turn with PF2e Combater; steps you planned yourself stay. Shift-click plans the whole turn anew. Right-click for why this plan, and the plan setup.",
+        "Next": "Next plan",
+        "NextHint": "Another plan; right-click for the previous one.",
+        "Clear": "Clear the plan",
+        "ClearHint": "Remove the steps not done yet.",
+        "Add": "Add to the plan",
+        "AddHint": "Add to the plan instead of using it now.",
+        "CantAdd": "PF2e Combater can't plan this.",
+        "UndoClear": "Undo clear",
+        "UndoClearHint": "Put back the steps you just cleared.",
+        "Setup": "Plan setup",
+        "Why": "Why this plan:",
+        "Window": "Open PF2e Combater",
+        "SetupItem": {
+          "intent": "Turn intent",
+          "loadout": "Loadout",
+          "horizon": "Resource use",
+          "clock": "Effect clock",
+          "intel": "Intel",
+          "tactic": "Tactics"
+        },
+        "Tool": {
+          "open-draft-step": "Details",
+          "choose-summon": "Choose summon",
+          "choose-target": "Use my target",
+          "choose-area": "Place template",
+          "choose-recommended-area": "Best placement",
+          "remove-area": "Remove template",
+          "choose-swap-items": "Choose items",
+          "choose-destination": "Choose destination",
+          "cycle-destination": "Other destination",
+          "cycle-map": "Attack",
+          "cycle-movement": "Movement",
+          "cycle-route": "Route",
+          "cycle-weapon": "Weapon",
+          "cycle-amp": "Amp",
+          "execute-draft-step": "Run",
+          "revert-step": "Undo",
+          "duplicate-draft-step": "Duplicate",
+          "remove-draft-step": "Remove"
+        },
+        "Run": "Click to run. Right-click for options.",
+        "Undo": "Done. Click to undo."
+      },
+      "Range": {
+        "Out": "Out of range ({distance} {units} away)",
+        "Needs": "Only with {name}",
+        "ThrowOnly": "Throw only"
+      },
+      "Verdict": {
+        "Target": "Target",
+        "Damage": "Average damage",
+        "Range": "Range penalty"
+      },
       "MapHint": "Which attack comes next this turn. The matching strike bonus is highlighted.",
       "Attack1": "1st attack",
       "Attack2": "2nd",
@@ -202,7 +375,47 @@
       "HideUntrained": "Hide skills it doesn't have",
       "Toggles": "Toggles",
       "ResizeHint": "Drag to resize · Double-click to fit",
-      "PerceptionShort": "Perc"
+      "PerceptionShort": "Perc",
+      "QuickHpHint": "Damage or heal",
+      "AddConditionHint": "Add a condition · right-click: for a set time",
+      "ForHowLong": "for how long?",
+      "Duration": {
+        "Round1": "1 round",
+        "Round2": "2 rounds",
+        "Round3": "3 rounds",
+        "Minute1": "1 minute",
+        "Minute10": "10 minutes",
+        "Hour1": "1 hour",
+        "Hour8": "8 hours",
+        "Day1": "1 day",
+        "Custom": "Custom…",
+        "Apply": "Add",
+        "Unit": {
+          "rounds": "round",
+          "roundsPlural": "rounds",
+          "minutes": "minute",
+          "minutesPlural": "minutes",
+          "hours": "hour",
+          "hoursPlural": "hours",
+          "days": "day",
+          "daysPlural": "days"
+        }
+      },
+      "Dying": "Dying",
+      "Wounded": "Wounded",
+      "WoundedShort": "Wnd",
+      "Doomed": "Doomed",
+      "DoomedShort": "Doom",
+      "Recovery": "Recovery check",
+      "RecoveryHint": "Roll a recovery check (flat check against DC 10 + dying)",
+      "Rest": "Rest",
+      "RestHint": "Rest for the Night: regain HP and spells, reduce conditions (asks first)",
+      "Dailies": "Daily prep",
+      "DailiesHint": "Daily Preparations (PF2e Dailies)",
+      "DefenseDCs": "Defense DCs",
+      "Senses": "Senses",
+      "Languages": "Languages",
+      "LifeHint": "Click: +1 · Right-click: −1"
     },
     "Keys": {
       "Search": "PF2e Docker: search actions",
@@ -221,6 +434,7 @@
       "Round": "Round",
       "Previous": "Previous turn",
       "Next": "Next turn",
+      "UnknownShort": "Unknown",
       "Unknown": "Unknown creature",
       "Band": {
         "unharmed": "Unharmed",
@@ -238,10 +452,39 @@
       "Encounter": "Encounter",
       "RollInitiative": "Roll initiative",
       "RollNpcs": "Roll initiative for NPCs",
-      "RollAll": "Roll initiative for everyone"
+      "RollAll": "Roll initiative for everyone",
+      "Hide": "Hide from players",
+      "Reveal": "Show to players",
+      "Defeated": "Mark defeated",
+      "Undefeated": "Not defeated",
+      "Rating": {
+        "trivial": "Trivial",
+        "low": "Low",
+        "moderate": "Moderate",
+        "severe": "Severe",
+        "extreme": "Extreme"
+      },
+      "RatingHint": "Encounter difficulty for a party of {size} at level {level}: {xp} XP",
+      "RollInitiativeHint": "Roll initiative: pick the skill (Shift+click: the default)",
+      "HideName": "Hide name from players",
+      "RevealName": "Reveal name",
+      "Target": "Target (Shift: add)",
+      "Ping": "Ping",
+      "Link": "Link encounter to this scene",
+      "Unlink": "Unlink encounter from the scene",
+      "ClearMovement": "Clear movement histories",
+      "More": "Encounter"
     },
     "Party": {
-      "NotOnScene": "not on this scene"
+      "NotOnScene": "not on this scene",
+      "AC": "AC",
+      "Perc": "Perc",
+      "Stealth": "Stealth",
+      "Will": "Will",
+      "DC": "DC",
+      "DcHint": "Optional DC: the results show degrees of success",
+      "SecretHint": "Roll a secret check for the whole party; only GMs see the results",
+      "OtherCheck": "Another check"
     },
     "Target": {
       "Unknown": "Unknown creature",
@@ -271,6 +514,26 @@
       "Clear": "Clear the pool",
       "Empty": "Click a die to roll",
       "Flavor": "Dice tray"
-    }
+    },
+    "Hp": {
+      "Amount": "Amount",
+      "Untyped": "Untyped",
+      "Damage": "Damage",
+      "Heal": "Heal",
+      "Many": "{count} selected tokens",
+      "Hint": "Enter: damage · Shift+Enter: heal"
+    },
+    "Gm": {
+      "Title": "PF2e Docker",
+      "SecretCheck": "Secret check: {check}",
+      "DC": "DC",
+      "Degree": {
+        "criticalFailure": "Critical failure",
+        "failure": "Failure",
+        "success": "Success",
+        "criticalSuccess": "Critical success"
+      }
+    },
+    "ScaleHint": "Drag to resize · double-click to reset"
   }
 }

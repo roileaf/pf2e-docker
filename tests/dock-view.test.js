@@ -49,6 +49,13 @@ test("slowed shows a lost action glyph", () => {
   assert.equal((dockHtml(d, { tab: "strikes" }).match(/docker-lost/g) ?? []).length, 1);
 });
 
+test("actions spent past the budget show as an excess", () => {
+  const d = data();
+  assert.ok(!dockHtml(d, { tab: "strikes" }).includes("docker-over"));
+  d.economy = { ...d.economy, budget: 3, spent: 5 };
+  assert.match(dockHtml(d, { tab: "strikes" }), /docker-over[^>]*>[+]2</);
+});
+
 test("hides the economy row when the tracker is off", () => {
   const d = data();
   d.economy = null;

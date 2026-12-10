@@ -2,6 +2,7 @@ import { MODULE_ID } from "./constants.js";
 import { registerSettings, setting } from "./settings.js";
 import { Dock, dockActor, registerDock } from "./ui/dock.js";
 import { registerHotbarKeys } from "./ui/hotbar.js";
+import { registerRanges } from "./ui/ranges.js";
 import { openSearch } from "./ui/search.js";
 import { registerRibbon } from "./ui/ribbon.js";
 import { registerParty } from "./ui/party.js";
@@ -14,7 +15,8 @@ const overlays = {};
 
 Hooks.once("init", () => {
   registerSettings((key) => {
-    const overlay = { ribbonShow: "ribbon", partyShow: "party", clockShow: "clock", diceShow: "dice" }[key];
+    if (key === "combaterEnabled" || key === "hideDuplicates") overlays.ribbon?.scheduleRefresh();
+    const overlay = { ribbonShow: "ribbon", partyShow: "party", clockShow: "clock", diceShow: "dice", partyChecksEnabled: "party", partyChecksShow: "party", encounterInfoEnabled: "ribbon", encounterInfoShow: "ribbon", partyCompact: "party", partyHideInCombat: "party", ribbonCompact: "ribbon" }[key];
     if (overlay) {
       overlays[overlay]?.scheduleRefresh();
       return;
@@ -41,6 +43,7 @@ Hooks.once("ready", () => {
   if (game.system.id !== "pf2e" && game.system.id !== "sf2e") return;
   trackLayout();
   const dock = setting("dockEnabled") ? registerDock() : null;
+  if (dock) registerRanges(dock);
   if (setting("ribbonEnabled")) overlays.ribbon = registerRibbon();
   if (setting("partyEnabled")) overlays.party = registerParty();
   if (setting("clockEnabled")) overlays.clock = registerClock();

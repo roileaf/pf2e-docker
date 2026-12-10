@@ -13,6 +13,11 @@ export function creatureHealth(actor, { reveal = actor?.isOwner || globalThis.ga
   };
 }
 
+/** The system's "token sets name visibility" setting. While it is off, everyone sees every name. */
+export function tokensSetNames() {
+  return Boolean(globalThis.game?.pf2e?.settings?.tokens?.nameVisibility);
+}
+
 /** Conditions as { slug, label, value, img }, for frames and cards. */
 export function creatureConditions(actor) {
   return (actor?.conditions?.active ?? [])

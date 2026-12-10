@@ -1,0 +1,111 @@
+// The dock's uses against a fake encounter: what gets charged, and what doesn't.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { castSpell, rollStrike, useConsumable, useItemAction } from "../scripts/foundry/use.js";
+import { isTracking, readRecord } from "../scripts/foundry/economy-store.js";
+
+function setup({ started = true, round = 1, turn = 0, others = 1 } = {}) {
+  const warnings = [];
+  const rolls = [];
+  const items = new Map();
+  const entry = { slots: 1, casts: [], consume: async function () { return this.slots > 0 ? (this.slots--, true) : false; }, cast: async function (spell, options) { this.casts.push(options); } };
+  const actor = {
+    id: "hero", uuid: "Actor.hero", isOwner: true, conditions: { active: [] }, items,
+    system: { actions: [{ label: "Sword", variants: [0, 1, 2].map((v) => ({ roll: async () => { rolls.push(v); return {}; } })) }] },
+    spellcasting: { get: () => entry },
+  };
+  const flags = {};
+  const combatant = { id: "c-hero", actorId: "hero", actor, isOwner: true, getFlag: (_s, key) => flags[key], setFlag: async (_s, key, value) => { flags[key] = value; } };
+  const turns = [combatant, ...Array.from({ length: others }, (_, i) => ({ id: `c${i}`, actorId: `foe${i}`, actor: { uuid: `Actor.foe${i}` } }))];
+  const combat = { started, round, turn, turns, combatants: turns, get combatant() { return this.turns[this.turn]; } };
+  globalThis.Hooks = { callAll: () => {} };
+  globalThis.ui = { notifications: { warn: (message) => warnings.push(message) } };
+  globalThis.game = { combat, i18n: { format: (key) => key, localize: (key) => key }, pf2e: {} };
+  return { actor, combat, combatant, entry, items, rolls, warnings };
+}
+
+test("out of combat nothing is tracked, so nothing runs out", async () => {
+  const { actor, rolls, warnings } = setup({ started: false });
+  assert.equal(isTracking(actor), false);
+  for (let i = 0; i < 5; i++) await rollStrike(actor, 0, 0);
+  assert.equal(rolls.length, 5);
+  assert.equal(warnings.length, 0);
+  assert.equal(readRecord(actor).spent, 0);
+});
+
+test("a strike past the budget still rolls, with a warning", async () => {
+  const { actor, rolls, warnings } = setup();
+  for (let i = 0; i < 4; i++) await rollStrike(actor, 0, 0);
+  assert.equal(rolls.length, 4);
+  assert.deepEqual(warnings, ["PF2E_DOCKER.Warn.OverActions"]);
+  assert.equal(readRecord(actor).spent, 4);
+});
+
+test("a strike on someone else's turn takes the reaction, not an action", async () => {
+  const { actor, combat, rolls, warnings } = setup();
+  for (let i = 0; i < 3; i++) await rollStrike(actor, 0, i);
+  combat.turn = 1;
+  assert.equal(readRecord(actor).attacks, 0);
+  await rollStrike(actor, 0, 0);
+  assert.equal(rolls.length, 4);
+  assert.equal(warnings.length, 0);
+  assert.equal(readRecord(actor).spent, 3);
+  assert.equal(readRecord(actor).reactionUsed, true);
+});
+
+test("a combatant added above keeps this turn's count", async () => {
+  const { actor, combat } = setup();
+  await rollStrike(actor, 0, 0);
+  combat.turns.unshift({ id: "new", actorId: "new", actor: { uuid: "Actor.new" } });
+  combat.turn = 1;
+  assert.equal(readRecord(actor).spent, 1);
+  assert.equal(readRecord(actor).attacks, 1);
+});
+
+test("a spell attack counts as an attack; without a slot nothing is cast or charged", async () => {
+  const { actor, entry, items } = setup();
+  items.set("ray", { name: "Ray", rank: 1, atWill: false, isAttack: true, system: { time: { value: "2" }, traits: { value: ["attack"] } } });
+  await castSpell(actor, "e", "ray", "1", "0");
+  assert.equal(entry.casts.length, 1);
+  assert.equal(entry.casts[0].consume, false, "the slot was already taken");
+  assert.deepEqual([readRecord(actor).spent, readRecord(actor).attacks], [2, 1]);
+  await castSpell(actor, "e", "ray", "1", "0");
+  assert.equal(entry.casts.length, 1);
+  assert.deepEqual([readRecord(actor).spent, readRecord(actor).attacks], [2, 1]);
+});
+
+test("a cantrip takes no slot", async () => {
+  const { actor, entry, items } = setup();
+  entry.slots = 0;
+  items.set("light", { name: "Light", rank: 1, atWill: true, system: { time: { value: "2" }, traits: { value: ["cantrip"] } } });
+  await castSpell(actor, "e", "light", "1", "0");
+  assert.equal(entry.casts.length, 1);
+  assert.equal(readRecord(actor).spent, 2);
+});
+
+test("a scroll that can't be cast costs nothing; a potion that is drunk costs an action", async () => {
+  const { actor, items } = setup();
+  items.set("scroll", { name: "Scroll", quantity: 1, uses: { value: 1, max: 1 }, consume: async () => undefined });
+  await useConsumable(actor, "scroll");
+  assert.equal(readRecord(actor).spent, 0);
+  items.set("potion", { name: "Potion", quantity: 2, uses: { value: 1, max: 1 }, async consume() { this.quantity--; } });
+  await useConsumable(actor, "potion");
+  assert.equal(readRecord(actor).spent, 1);
+  items.set("last", { name: "Last", quantity: 1, uses: { value: 1, max: 1 }, consume: async () => { items.delete("last"); } });
+  await useConsumable(actor, "last");
+  assert.equal(readRecord(actor).spent, 2);
+});
+
+test("abilities go through the system's own use, which counts their frequency", async () => {
+  const { actor, items } = setup();
+  const used = [];
+  game.pf2e.rollItemMacro = async (uuid) => { used.push(uuid); return {}; };
+  items.set("feat", { uuid: "Actor.hero.Item.feat", name: "Feat", system: { actionType: { value: "action" }, actions: { value: 1 }, traits: { value: [] } } });
+  await useItemAction(actor, "feat");
+  assert.deepEqual(used, ["Actor.hero.Item.feat"]);
+  assert.equal(readRecord(actor).spent, 1);
+  // A cancelled formula picker returns null.
+  game.pf2e.rollItemMacro = async () => null;
+  await useItemAction(actor, "feat");
+  assert.equal(readRecord(actor).spent, 1);
+});

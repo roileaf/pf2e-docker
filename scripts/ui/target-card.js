@@ -2,7 +2,9 @@
 // shows it), a health band, distance and conditions. The GM also gets HP, AC, saves, Perception and the
 // Recall Knowledge DC.
 import { I18N, MODULE_ID } from "../constants.js";
-import { creatureConditions, creatureHealth } from "../foundry/creature.js";
+import { combaterIntel } from "../foundry/combater.js";
+import { creatureConditions, creatureHealth, tokensSetNames } from "../foundry/creature.js";
+import { healthHidden, onVisionerChange } from "../foundry/visioner.js";
 import { esc } from "./dock-view.js";
 import { tokenFor } from "./overlay.js";
 import { setting } from "../settings.js";
@@ -16,20 +18,20 @@ export function targetView(token, { user, from = null } = {}) {
   if (!actor) return null;
   const isGM = Boolean(user?.isGM);
   const owner = Boolean(actor.isOwner);
-  const modes = CONST.TOKEN_DISPLAY_MODES;
-  const nameVisible = isGM || owner || [modes.HOVER, modes.ALWAYS].includes(token.document.displayName);
   const known = isGM || owner;
+  const nameVisible = known || !tokensSetNames() || token.document.playersCanSeeName;
   let distance = null;
   if (from && from !== token) {
-    const path = canvas.grid.measurePath([from.center, token.center]);
-    distance = `${Math.round(path.distance)} ${canvas.scene?.grid?.units ?? ""}`.trim();
+    // The system's distance: edge to edge for big creatures, elevation included.
+    const value = from.distanceTo(token);
+    if (Number.isFinite(value)) distance = `${Math.round(value)} ${canvas.scene?.grid?.units ?? ""}`.trim();
   }
   const sys = actor.system ?? {};
   return {
     name: nameVisible ? token.name : t("Unknown"),
     level: known && Number.isFinite(actor.level) ? actor.level : null,
     kind: actor.type,
-    health: creatureHealth(actor, { reveal: known }),
+    health: (isGM || !owner) && healthHidden(token) ? null : creatureHealth(actor, { reveal: known }),
     conditions: creatureConditions(actor),
     distance,
     gm: isGM ? {
@@ -38,8 +40,18 @@ export function targetView(token, { user, from = null } = {}) {
       perception: actor.perception?.mod,
       rk: actor.identificationDCs?.standard?.dc ?? null,
     } : null,
-    player: !known,
+    // Party members are known to the table: no Recall Knowledge prompt for them.
+    player: !known && !(actor.hasPlayerOwner || actor.alliance === "party"),
+    intel: known ? null : combaterIntel(token.document),
   };
+}
+
+// What helps when picking a target; the rest of what is known is a click away in Combater's Intel window.
+const INTEL_SHOWN = ["weaknesses", "resistances", "immunities", "saves", "perception", "senses"];
+
+function intelHtml(intel) {
+  const facts = (intel?.facts ?? []).filter((f) => INTEL_SHOWN.includes(f.id)).sort((a, b) => INTEL_SHOWN.indexOf(a.id) - INTEL_SHOWN.indexOf(b.id));
+  return facts.length ? `<div class="docker-tc-intel"><i class="fa-solid fa-brain"></i>${facts.map((f) => `<span class="docker-intel-${esc(f.id)}">${esc(f.label)} <b>${f.values.map(esc).join(", ")}</b></span>`).join("")}</div>` : "";
 }
 
 export function targetHtml(v, tr = t) {
@@ -62,7 +74,30 @@ export function targetHtml(v, tr = t) {
     : "";
   const level = v.level !== null ? `<small>${esc(tr("Level", { level: v.level }))}</small>` : "";
   return `<header><b>${esc(v.name)}</b>${level}${health}</header>
-    ${bits.length || conditions ? `<div class="docker-tc-line">${bits.join("")}${conditions}</div>` : ""}`;
+    ${bits.length || conditions ? `<div class="docker-tc-line">${bits.join("")}${conditions}</div>` : ""}${intelHtml(v.intel)}`;
+}
+
+const VISIONER_BADGES = "#pf2e-visioner-tooltip-badge-layer > *";
+const EDGE = 8;
+const GAP = 12;
+
+/**
+ * Where the card goes: right of the token, or left of it when that doesn't fit, always on screen. Near the
+ * bottom edge it moves up, level with the badges Visioner shows above the token, so it steps past those.
+ */
+export function cardPosition(token, card, view, badges = []) {
+  const top = Math.max(EDGE, Math.min(view.height - card.height - EDGE, token.top));
+  const center = (token.left + token.right) / 2;
+  const beside = badges.filter((b) => {
+    const width = b.right - b.left;
+    const own = Math.abs(b.bottom - token.top) <= GAP && Math.abs((b.left + b.right) / 2 - center) <= width * 2;
+    return own && b.top < top + card.height && b.bottom > top;
+  });
+  const right = Math.max(token.right + GAP, ...beside.map((b) => b.right + EDGE));
+  const left = Math.min(token.left - GAP, ...beside.map((b) => b.left - EDGE)) - card.width;
+  const limit = view.width - card.width - EDGE;
+  if (right <= limit) return { left: right, top };
+  return { left: left >= EDGE ? left : Math.max(EDGE, limit), top };
 }
 
 export function registerTargetCard(getDockActor) {
@@ -85,10 +120,12 @@ export function registerTargetCard(getDockActor) {
     card.className = `${MODULE_ID} docker-target`;
     card.innerHTML = html;
     document.body.append(card);
-    const point = canvas.clientCoordinatesFromCanvas({ x: token.x + token.w, y: token.y });
-    const box = card.getBoundingClientRect();
-    card.style.left = `${Math.min(window.innerWidth - box.width - 8, point.x + 12)}px`;
-    card.style.top = `${Math.max(8, Math.min(window.innerHeight - box.height - 8, point.y))}px`;
+    const start = canvas.clientCoordinatesFromCanvas({ x: token.x, y: token.y });
+    const end = canvas.clientCoordinatesFromCanvas({ x: token.x + token.w, y: token.y });
+    const badges = [...document.querySelectorAll(VISIONER_BADGES)].map((badge) => badge.getBoundingClientRect());
+    const { left, top } = cardPosition({ left: start.x, right: end.x, top: start.y }, card.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight }, badges);
+    card.style.left = `${left}px`;
+    card.style.top = `${top}px`;
   };
   Hooks.on("hoverToken", (token, isHovered) => {
     if (!isHovered) {
@@ -101,6 +138,11 @@ export function registerTargetCard(getDockActor) {
     timer = setTimeout(() => show(token), SHOW_DELAY);
   });
   for (const hook of ["canvasPan", "canvasTearDown", "deleteToken", "controlToken"]) Hooks.on(hook, hide);
+  onVisionerChange(() => {
+    if (!card) return;
+    if (hovered.visible) show(hovered);
+    else hide();
+  });
   Hooks.on("updateToken", (doc) => {
     if (hovered?.document === doc) hide();
   });

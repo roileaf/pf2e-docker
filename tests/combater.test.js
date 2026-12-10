@@ -1,0 +1,73 @@
+// The dock on PF2e Combater's count: one number, and only what Combater missed is reported to it.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { unreported, withCombater } from "../scripts/foundry/combater.js";
+import { budgetFor, readRecord } from "../scripts/foundry/economy-store.js";
+import { rollStrike } from "../scripts/foundry/use.js";
+import { dockHtml } from "../scripts/ui/dock-view.js";
+
+const live = (over = {}) => ({ ownTurn: true, turnKey: "t1", total: 3, spent: 0, attacks: 0, canAdjust: false, reaction: { used: false, blocked: false, guardian: false }, ...over });
+
+function setup({ seesChat = true } = {}) {
+  const state = live();
+  const spends = [];
+  const flags = { turn: { round: 1, spent: 2, attacks: 0, reactionUsed: false } };
+  const roll = async () => { if (seesChat) { state.spent += 1; state.attacks += 1; } return {}; };
+  const actor = { id: "hero", uuid: "Actor.hero", isOwner: true, conditions: { active: [] }, items: new Map(), system: { actions: [{ label: "Sword", variants: [{ roll }] }] } };
+  const combatant = { id: "c1", actorId: "hero", actor, isOwner: true, getFlag: (_s, k) => flags[k], setFlag: async (_s, k, v) => { flags[k] = v; } };
+  const module = { active: true, api: { turn: { state: () => ({ ...state }), spend: async (_id, n) => { spends.push(n); state.spent += n; }, setReaction: async () => true, shown: () => ({}) } } };
+  const warnings = [];
+  globalThis.Hooks = { callAll: () => {} };
+  globalThis.ui = { notifications: { warn: (m) => warnings.push(m) } };
+  globalThis.game = { modules: { get: (id) => (id === "pf2e-combater" ? module : null) }, i18n: { format: (k) => k, localize: (k) => k }, combat: { started: true, round: 1, turn: 0, turns: [combatant], combatants: [combatant], combatant } };
+  return { actor, state, spends, module, warnings };
+}
+
+test("Combater's count replaces the dock's own, stale or not", () => {
+  const { actor, module } = setup();
+  assert.equal(readRecord(actor).spent, 0);
+  assert.equal(budgetFor(actor), 3);
+  module.active = false;
+  assert.equal(readRecord(actor).spent, 2, "without Combater the dock counts by itself");
+});
+
+test("a strike Combater saw in chat is not counted twice", async () => {
+  const { actor, spends } = setup();
+  await rollStrike(actor, 0, 0);
+  assert.deepEqual(spends, []);
+  assert.equal(readRecord(actor).spent, 1);
+  assert.equal(readRecord(actor).attacks, 1);
+});
+
+test("a use Combater did not see is reported to it", async () => {
+  const { actor, spends } = setup({ seesChat: false });
+  await rollStrike(actor, 0, 0);
+  assert.deepEqual(spends, [1]);
+  assert.equal(readRecord(actor).spent, 1);
+  assert.equal(readRecord(actor).attacks, 1);
+});
+
+test("going past Combater's budget warns", async () => {
+  const { actor, state, warnings } = setup();
+  state.spent = 3;
+  await rollStrike(actor, 0, 0);
+  assert.deepEqual(warnings, ["PF2E_DOCKER.Warn.OverActions"]);
+});
+
+test("nothing is charged to another turn, and a guardian's reactions are left to Guarder", () => {
+  const charge = { actions: 1, attack: true, reaction: false };
+  assert.deepEqual(unreported(charge, live(), live({ turnKey: "t2" })), { actions: 0, attack: false, reaction: false });
+  const react = { actions: 0, attack: false, reaction: true };
+  const off = live({ ownTurn: false, turnKey: null });
+  assert.equal(unreported(react, off, off).reaction, true);
+  assert.equal(unreported(react, off, { ...off, reaction: { used: false, guardian: true } }).reaction, false);
+  assert.equal(withCombater({ attacks: 2 }, off).attacks, 0, "no penalty off its own turn");
+});
+
+test("the dock leaves out glyphs Combater's window shows, but keeps the attack penalty", () => {
+  const data = { name: "A", hp: { value: 1, max: 1, ratio: 1 }, saves: [], conditions: [], strikes: [], actions: [], skills: [], spells: [], inventory: [], economy: { budget: 3, spent: 0, attacks: 0 } };
+  assert.match(dockHtml(data, { tab: "strikes" }), /data-action="glyph"/);
+  const html = dockHtml({ ...data, economy: { ...data.economy, elsewhere: true } }, { tab: "strikes" });
+  assert.doesNotMatch(html, /data-action="glyph"|data-action="reaction"/);
+  assert.match(html, /docker-map/);
+});

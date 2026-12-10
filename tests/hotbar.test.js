@@ -1,0 +1,184 @@
+// The dock's hotbar: what a slot remembers, what it runs later, and when its keys are live.
+import test from "node:test";
+import assert from "node:assert/strict";
+
+class FakeReplacement {
+  static create(value) {
+    return Object.assign(new FakeReplacement(), { value });
+  }
+}
+class FakeDeletion {}
+globalThis.foundry = {
+  applications: { api: { ApplicationV2: class {} } },
+  data: { operators: { ForcedReplacement: FakeReplacement, ForcedDeletion: FakeDeletion } },
+};
+globalThis.CONST = { KEYBINDING_PRECEDENCE: { PRIORITY: 0 }, TOKEN_DISPLAY_MODES: { HOVER: 30, ALWAYS: 50 } };
+
+const { registerHotbarKeys, resolveSlot, rememberStrike, runSlot, slotsShown, writeSlots } = await import("../scripts/ui/hotbar.js");
+const { attachDetails } = await import("../scripts/ui/details.js");
+const { Dock } = await import("../scripts/ui/dock.js");
+const { targetView } = await import("../scripts/ui/target-card.js");
+const { ribbonHtml, ribbonView } = await import("../scripts/ui/ribbon.js");
+
+const aux = (action, annotation, hands) => ({ action, annotation, hands });
+const strike = (id, label, auxiliaryActions = []) => ({ slug: label.toLowerCase(), label, item: { id }, variants: [{}, {}, {}], auxiliaryActions });
+
+function hero(actions = []) {
+  const items = new Map(actions.map((s) => [s.item.id, s.item]));
+  return { type: "character", isOwner: true, items, system: { actions }, flags: {}, getFlag() { return this.flags; } };
+}
+
+function fakeGame(settings = {}) {
+  const warnings = [];
+  globalThis.ui = { notifications: { warn: (message) => warnings.push(message) } };
+  globalThis.game = {
+    user: { isGM: false }, i18n: { format: (key) => key, localize: (key) => key },
+    settings: { get: (_m, key) => { if (key in settings) return settings[key]; throw new Error("default"); } },
+  };
+  return warnings;
+}
+
+test("a strike slot follows its weapon when the list changes", () => {
+  const sword = strike("s", "Sword");
+  const bow = strike("b", "Bow");
+  const slot = rememberStrike(hero([sword, bow]), { action: "strike", dataset: { index: "1", variant: "0" }, label: "Bow +10" });
+  assert.equal(resolveSlot(hero([strike("d", "Dagger"), sword, bow]), slot).index, 2);
+  assert.equal(resolveSlot(hero([bow]), slot).index, 0);
+  assert.equal(resolveSlot(hero([sword]), slot), null, "the weapon is gone: run nothing");
+});
+
+test("strikes that share an item are told apart", () => {
+  const jaws = { ...strike("form", "Jaws") };
+  const claw = { ...strike("form", "Claw") };
+  const slot = rememberStrike(hero([jaws, claw]), { action: "strikeAny", dataset: { index: "1" }, label: "Claw" });
+  assert.equal(resolveSlot(hero([claw, jaws]), slot).index, 0);
+});
+
+test("slots saved before this kept only the position: the label finds the weapon", () => {
+  const old = { action: "strike", dataset: { index: "0", variant: "0" }, label: "Bow +10" };
+  assert.equal(resolveSlot(hero([strike("s", "Sword"), strike("b", "Bow")]), old).index, 1);
+  assert.equal(resolveSlot(hero([strike("s", "Sword")]), old), null);
+});
+
+test("Draw stays Draw: a weapon button that isn't offered right now runs nothing", () => {
+  const worn = strike("s", "Sword", [aux("interact", "draw", 1)]);
+  const held = strike("s", "Sword", [aux("interact", "sheathe", 0), aux("release", "drop", 0)]);
+  const draw = rememberStrike(hero([worn]), { action: "auxiliary", dataset: { index: "0", aux: "0" }, label: "Sword Draw" });
+  assert.equal(resolveSlot(hero([worn]), draw).aux, 0);
+  assert.equal(resolveSlot(hero([held]), draw), null);
+  const drop = rememberStrike(hero([held]), { action: "auxiliary", dataset: { index: "0", aux: "1" }, label: "Sword Drop" });
+  assert.equal(resolveSlot(hero([held]), drop).aux, 1);
+});
+
+test("a prepared spell uses a slot that still holds it", () => {
+  const actor = hero();
+  actor.items.set("fb", {}).set("haste", {});
+  let prepared = [{ id: "fb", expended: false }, { id: "fb", expended: false }];
+  actor.spellcasting = { get: () => ({ system: { slots: { slot3: { prepared } } } }) };
+  const slot = { action: "spell", dataset: { entry: "e", id: "fb", group: "3", rank: "3", slot: "0", prepared: "1" }, label: "Fireball" };
+  assert.equal(Number(resolveSlot(actor, slot).slot), 0);
+  prepared = [{ id: "fb", expended: true }, { id: "fb", expended: false }];
+  assert.equal(resolveSlot(actor, slot).slot, 1, "the first copy is spent: use the second");
+  prepared = [{ id: "haste", expended: false }, { id: "fb", expended: false }];
+  assert.equal(resolveSlot(actor, slot).slot, 1, "another spell is prepared there now");
+  prepared = [{ id: "haste", expended: false }];
+  assert.equal(resolveSlot(actor, slot), null);
+});
+
+test("a slot whose thing is gone says so and runs nothing", async () => {
+  const warnings = fakeGame();
+  const ran = [];
+  const dock = { actor: hero(), runAction: (...args) => ran.push(args) };
+  await runSlot(dock, { action: "consumable", dataset: { id: "potion" }, label: "Potion" });
+  assert.equal(ran.length, 0);
+  assert.deepEqual(warnings, ["PF2E_DOCKER.Warn.SlotGone"]);
+});
+
+test("writing a slot replaces what was there instead of merging with it", async () => {
+  const actor = hero();
+  let change;
+  actor.update = async (data) => { change = data; };
+  await writeSlots(actor, { 0: { action: "strike", label: "Sword" }, 1: null });
+  const slots = change.flags["pf2e-docker"].hotbar;
+  assert.ok(slots[0] instanceof FakeReplacement);
+  assert.deepEqual(slots[0].value, { action: "strike", label: "Sword" });
+  assert.ok(slots[1] instanceof FakeDeletion);
+});
+
+test("number keys are only taken while the slots are on screen", () => {
+  const actor = hero();
+  actor.flags = { 0: { action: "save", dataset: { slug: "will" }, label: "Will" } };
+  const ran = [];
+  const dock = { actor, rendered: true, element: null, runAction: (...args) => ran.push(args) };
+  const press = (settings) => {
+    fakeGame(settings);
+    const keys = {};
+    game.keybindings = { register: (_m, name, data) => { keys[name] = data; } };
+    registerHotbarKeys(() => dock);
+    return keys.slot1.onDown({ event: {} });
+  };
+  assert.equal(press({}), true);
+  assert.equal(press({ dockHotbar: false }), false);
+  assert.equal(press({ dockHideHotbar: false }), false, "Foundry's macro bar shows and the slots give way");
+  assert.equal(press({ dockHideHotbar: false, dockHotbarYield: false }), true);
+  assert.equal(slotsShown({ type: "npc" }), false);
+});
+
+test("Shift-click on a condition lowers it; on an item it opens the sheet", () => {
+  fakeGame();
+  const opened = [];
+  const item = { parent: {}, sheet: { render: () => opened.push("sheet") } };
+  const handlers = {};
+  const root = { addEventListener: (type, fn) => { handlers[type] = fn; } };
+  attachDetails(root, () => ({ conditions: { bySlug: () => [item] }, items: new Map([["x", item]]) }));
+  const click = (dataset) => {
+    let stopped = false;
+    handlers.click({ shiftKey: true, target: { closest: () => ({ dataset }) }, preventDefault() {}, stopImmediatePropagation() { stopped = true; } });
+    return stopped;
+  };
+  assert.equal(click({ action: "condition", detail: "condition:frightened" }), false);
+  assert.equal(opened.length, 0);
+  assert.equal(click({ action: "effect", detail: "item:x" }), true);
+  assert.equal(opened.length, 1);
+});
+
+test("a menu opened from a slot or the search box appears there, not in the screen's corner", () => {
+  globalThis.document = { createElement: () => ({ dataset: {} }) };
+  const rect = (left) => ({ getBoundingClientRect: () => ({ left }) });
+  let seen;
+  const dock = {
+    actor: {}, element: { querySelector: () => rect(700) },
+    options: { actions: { basicAction: (_event, target) => { seen = target.getBoundingClientRect().left; } } },
+  };
+  Dock.prototype.runAction.call(dock, "basicAction", { slug: "aid" }, {}, rect(300));
+  assert.equal(seen, 300);
+  Dock.prototype.runAction.call(dock, "basicAction", { slug: "aid" }, {});
+  assert.equal(seen, 700);
+  delete globalThis.document;
+});
+
+test("names are hidden only when the system's name setting says tokens decide", () => {
+  const turns = [{ id: "r", name: "Redcap", initiative: 1, playersCanSeeName: false, actor: { system: {} } }];
+  const combat = { turns, started: true, round: 1 };
+  assert.equal(ribbonView(combat, { isGM: false }, { tokenNames: true }).entries[0].name, null);
+  assert.equal(ribbonView(combat, { isGM: false }, { tokenNames: false }).entries[0].name, "Redcap");
+  const gm = (tokenNames) => ribbonHtml(ribbonView(combat, { isGM: true }, { tools: true, tokenNames }));
+  assert.match(gm(true), /toggleName/);
+  assert.doesNotMatch(gm(false), /toggleName/, "nothing to toggle when names are always shown");
+
+  const token = { name: "Redcap", document: { playersCanSeeName: false }, actor: { system: {}, type: "npc" } };
+  fakeGame();
+  game.pf2e = { settings: { tokens: { nameVisibility: true } } };
+  assert.notEqual(targetView(token, { user: game.user }).name, "Redcap");
+  game.pf2e.settings.tokens.nameVisibility = false;
+  assert.equal(targetView(token, { user: game.user }).name, "Redcap");
+});
+
+test("hover distance is the system's, edge to edge", () => {
+  fakeGame();
+  globalThis.canvas = { scene: { grid: { units: "ft" } } };
+  const token = { name: "Ogre", document: { playersCanSeeName: true }, actor: { system: {}, type: "npc" } };
+  assert.equal(targetView(token, { user: game.user, from: { distanceTo: () => 5 } }).distance, "5 ft");
+  assert.equal(targetView(token, { user: game.user, from: { distanceTo: () => NaN } }).distance, null);
+  delete globalThis.canvas;
+});

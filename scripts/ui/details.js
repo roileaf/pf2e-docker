@@ -82,7 +82,7 @@ async function enrich(html, item) {
 }
 
 /** Card HTML for a resolved target. */
-async function cardHtml({ item, action }, hint, rank = null) {
+async function cardHtml({ item, action }, hint, rank = null, verdict = null) {
   let name; let img; let glyph; let level = ""; let traits; let meta = []; let description;
   if (item) {
     name = item.name;
@@ -107,6 +107,7 @@ async function cardHtml({ item, action }, hint, rank = null) {
   return `<header>${img ? `<img src="${esc(img)}" alt="">` : ""}<b>${esc(name)}</b>${glyph ? `<span class="action-glyph">${esc(glyph)}</span>` : ""}${level ? `<small>${esc(level)}</small>` : ""}</header>
     ${traits.length ? `<div class="docker-detail-traits">${traits.map((trait) => `<span class="docker-trait" ${traitTooltip(trait)}>${esc(traitLabel(trait))}</span>`).join("")}</div>` : ""}
     ${meta.length ? `<dl>${meta.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}
+    ${verdict?.text ? `<div class="docker-detail-verdict ${verdict.works ? "" : "docker-v-no"}">${esc(verdict.text).replaceAll("\n", "<br>")}</div>` : ""}
     <div class="docker-detail-body">${description || `<em>${esc(loc(`${I18N}.Dock.Details.NoDescription`))}</em>`}</div>
     ${hint ? `<footer>${esc(hint)}</footer>` : ""}`;
 }
@@ -116,6 +117,11 @@ export async function detailCard(actor, detail, rank = null) {
   const resolved = resolveDetail(actor, detail);
   if (!resolved?.item && !resolved?.action) return null;
   return cardHtml(resolved, "", rank);
+}
+
+/** Combater's verdict on a button, else its range (ranges.js). */
+function noteOf({ dataset, classList }) {
+  return dataset.verdict ? { text: dataset.verdict, works: !classList.contains("docker-v-no") } : { text: dataset.rangeNote, works: !classList.contains("docker-r-out") };
 }
 
 /** Wires the hover card and shift-click-to-open onto the dock's root element. */
@@ -153,7 +159,7 @@ export function attachDetails(root, getActor) {
     let html;
     try {
       const hint = target.dataset.hint ?? (resolved.item?.sheet ? loc(`${I18N}.Dock.Details.ShiftHint`) : "");
-      html = await cardHtml(resolved, hint, Number(target.dataset.group) || Number(target.dataset.rank) || null);
+      html = await cardHtml(resolved, hint, Number(target.dataset.group) || Number(target.dataset.rank) || null, noteOf(target));
     } catch (error) {
       console.error("PF2e Docker | details card failed", target.dataset.detail, error);
       return;
@@ -196,10 +202,11 @@ export function attachDetails(root, getActor) {
     } else hide();
   }, { passive: false });
 
-  // Shift-click opens the item's sheet instead of using it.
+  // Shift-click opens the item's sheet instead of using it. On a condition it lowers the value (the dock does that).
   root.addEventListener("click", (event) => {
     if (!event.shiftKey) return;
     const target = event.target.closest("[data-detail]");
+    if (target?.dataset.action === "condition") return;
     const item = target && resolveDetail(getActor(), target.dataset.detail)?.item;
     if (!item?.sheet || !item.parent) return;
     event.preventDefault();

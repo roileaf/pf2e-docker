@@ -2,6 +2,42 @@
 
 ## Unreleased
 
+- Action tracker: it warns instead of blocking. Going past your actions still rolls, and the dock shows the excess (+1) until you right-click to give it back.
+- Action tracker: runs only during encounters, so nothing runs out in exploration.
+- Action tracker: a Strike on someone else's turn (Reactive Strike) takes the reaction instead of an action, with no multiple attack penalty.
+- Action tracker: the reaction comes back every turn even if you used nothing from the dock; adding or removing combatants no longer resets the turn under way; spell attacks count toward the multiple attack penalty.
+- A spell with no slot or focus point left, or a scroll you can't cast, no longer costs actions.
+- Hotbar: a slot follows its weapon, weapon button or prepared spell when your lists change, and says so when it isn't available.
+- Hotbar: dropping something on a filled slot fully replaces it; number keys go to Foundry's macro bar whenever the dock's slots aren't shown.
+- Shift-click on a condition lowers it, as its tooltip says.
+- The skill menu for Aid, Recall Knowledge and the like opens at the hotbar slot or search button instead of the screen's corner.
+- Ribbon and hover card follow the system's name visibility setting: names are hidden only when tokens decide them.
+- Hover card distance is measured edge to edge, with elevation, as the system does.
+- Actions and feats with a frequency (once per day…) count down when used from the dock.
+- Secret party checks no longer throw or ask for 3D dice.
+- Ranges on the dock: strikes and spells show how far they reach, and what is out of range of your targets is dimmed with the reason. With Range Finder, feats, throws and skill actions count too, and resting the pointer on a strike, spell, action or slot shows its range on the map. Both have world and client settings. Needs Range Finder with the range API; without it, plain spell ranges and range increments are used.
+- PF2e Visioner: Take Cover opens its preview (for players, on the GM's screen) and still costs its action, its "Hide Health Estimates on Hidden Tokens" setting also covers the hover card and the ribbon, and the hover card stays clear of its badges. Needs Visioner with the Take Cover API; with an older one, the system's Take Cover is used.
+- Hover card: near the right edge it opens on the token's left instead of covering the token.
+- PF2e Combater in the dock: marks on strikes, spells and actions for what works from where you stand (with the reason, target, average damage and range penalty on hover), the planned turn (hover a step to see its target, path or area on the map, click to run or undo it, right-click for target, destination, template, weapon and the rest, drag to reorder), Auto-fill with next plan, clear, undo clear and plan setup, a small + on the dock's own buttons that adds them to the plan, Delay and Ready behind an arrow on End turn, and what your character knows on the token hover card. Each has its own world and client setting. Needs PF2e Combater with API 1.3.0.
+- PF2e Combater: the dock shares its count of actions, reactions and attacks, and action glyphs and End turn show in one place. Two settings, on by default.
+- Ribbon: names, initiative and health line up in rows inside the ribbon; End turn and Begin fit their labels.
+- Dock: Rest, Daily prep and toggles are small buttons at the hero's right edge; class/spell DCs share one row; conditions sit next to hero points; empty slots fade with a drag hint; thinner portrait ring.
+
+- GM tools: party frames show each member's AC, Perception, Stealth and Will, with buttons that roll a secret check for the whole party (optional DC, one GM-only card). Click the dock's HP number to deal damage (with a damage type for IWR) or heal, to every selected token. The ribbon shows encounter difficulty and XP, and hide/defeated buttons on each combatant. Each has its own world and client settings.
+- Damage and Crit buttons show their formula on hover.
+- Skill proficiency badges use the system's rank colours.
+- Skill pickers (initiative, Aid…) show each skill on its rank colour; Aid also lists your Strikes (attack roll against the Aid DC).
+- Right-click a condition in the add menu to add it for a set time (1 round … 1 day, or a custom number of rounds/minutes/hours/days): a timed effect grants it and removes it when it runs out.
+- Hero panel: Rest for the Night and Daily Preparations (PF2e Dailies); when dying, dying pips and a Recovery check that applies its result; wounded/doomed/dying chips adjust with click/right-click; info icons for defense DCs, senses and languages.
+- Initiative ribbon: target and ping on hover for everyone; reveal name, scene link and clear movement histories for the GM; right-click a portrait (GM) for Foundry's combatant menu (edit, reroll, clear initiative, remove…); a corner grip resizes the ribbon and party frames; PF2e Visioner's stealth-initiative marker sits on the portrait.
+- With "Hide Foundry's macro bar" off, the dock moves up so the macro bar stays visible.
+- Space savers, each a client setting: no dock slot row when Foundry's macro bar shows; one-line party frames (stats on hover); party frames hidden while an encounter runs (the GM keeps the group checks); a compact round chip on the initiative ribbon.
+- Initiative ribbon: a short name under each portrait (first name for PCs).
+- Initiative ribbon: the roll die sits on the portrait; clicking it picks the skill to roll initiative with (the sheet's default starred on top, then best modifier); Shift+click rolls the default.
+- Actions that roll one of several skills (Aid, Recall Knowledge, Escape, Arrest a Fall, Decipher Writing…) ask which skill first, best modifier on top, instead of failing.
+- Works with your other modules: PF2e Combater's action/reaction glyphs and intel buttons and PF2e Guarder's reaction pips show on the initiative ribbon; Range Finder draws a range when you point at a strike, action or spell in the dock (its ruler buttons are hidden there); Animater plays from the chat cards the dock posts.
+- Drag a strike's name to the hotbar: the slot rolls the next attack by the action tracker (Shift-click, or tracker off: pick the attack from a menu).
+
 - Dock: hover cards with full details (scrollable, trait meanings on hover), Shift-click opens item sheets.
 - Dock: weapon buttons (Draw, Sheathe, Drop, grip, versatile damage, thrown/melee usages), Reload and ammunition, attack skill actions take the multiple attack penalty with a right-click override menu.
 - Dock: editable hero points and spell slots, prepared slots marked expended with right-click, skill actions on every skill, Exploration tab with activity toggles, grouped actions, shield panel (raise/lower, hardness, HP), speed follows the token's movement type, portrait opens the sheet, compact layout.
