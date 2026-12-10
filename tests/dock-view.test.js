@@ -217,9 +217,11 @@ test("the dock never says whose turn it is: the combat tracker does", () => {
   assert.match(dockHtml({ ...d, acting: null }, { folded: true }), /docker-moment">Moment\.Wait</);
 });
 
-test("an unfolded dock with nothing to say about the turn has no empty row for it", () => {
+test("an unfolded dock with nothing to say about the turn has only the conditions in its row", () => {
   const quiet = { ...data(), economy: null, moment: "turn" };
-  assert.doesNotMatch(dockHtml(quiet, {}), /docker-status/);
+  const row = dockHtml({ ...quiet, conditions: [], effects: [] }, {}).match(/<div class="docker-status">[\s\S]*?<\/div>\s*<nav/)[0];
+  assert.match(row, /data-action="addCondition"/);
+  assert.doesNotMatch(row, /docker-(?:moment|act|aim|plan)/, "nothing else to say about the turn");
   assert.match(dockHtml(quiet, { folded: true }), /docker-status/, "folded, the row is the whole dock");
   assert.match(dockHtml({ ...quiet, target: { name: "Ogre" } }, {}), /docker-status[\s\S]*Ogre/);
   assert.match(dockHtml({ ...quiet, moment: "explore" }, {}), /docker-status[\s\S]*Moment\.Explore/);
@@ -306,14 +308,16 @@ test("defenses and speed are icons with their values; the full name is in the to
   assert.doesNotMatch(defs, /<span>/, "no text headers");
 });
 
-test("conditions and effects float above the dock; the hero points stay with the character", () => {
+test("conditions and effects end the turn row, after the reaction; the hero points stay with the character", () => {
   const d = { ...data(), effects: [{ id: "e1", label: "Bless", img: "b.webp" }] };
   const html = dockHtml(d, {});
-  assert.match(html, /docker-shelf"><div class="docker-effects-float"><div class="docker-conds">[\s\S]*data-slug="frightened"[\s\S]*data-id="e1"[\s\S]*data-action="addCondition"[\s\S]*docker-heads/);
+  const status = html.match(/<div class="docker-status">[\s\S]*?<nav class="docker-tabs">/)[0];
+  assert.match(status, /docker-react[\s\S]*<div class="docker-conds">[\s\S]*data-slug="frightened"[\s\S]*data-id="e1"[\s\S]*data-action="addCondition"/);
+  assert.match(html, /<div class="docker-shelf"><div class="docker-heads">/, "the shelf is only the creatures and the handle");
   const hero = html.match(/<div class="docker-hero">[\s\S]*?<div class="docker-slots|<div class="docker-hero">[\s\S]*$/)[0];
   assert.match(hero, /docker-hero-points/);
   assert.doesNotMatch(hero, /docker-conds|addCondition/);
-  assert.doesNotMatch(dockHtml(d, { folded: true }), /docker-effects-float/);
+  assert.doesNotMatch(dockHtml(d, { folded: true }), /docker-conds/);
 });
 
 test("an open drawer floats above the dock, outside it", () => {

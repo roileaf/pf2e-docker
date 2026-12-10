@@ -2,8 +2,8 @@
 // except an optional translate function so tests can run without a game.
 //
 // The bar never moves: ten slots in the middle, the creature left of it, what the moment adds right of it.
-// Above it the turn (actions, plan, target), then a strip of tab icons and End turn. An open drawer floats above
-// the whole dock, apart from it. Folded, only the turn is left.
+// Above it the turn (actions, plan, target, and the conditions and effects at its right), then a strip of tab icons
+// and End turn. An open drawer floats above the whole dock, apart from it. Folded, only the turn is left.
 import { isNextStep, railOf, slotFace, spellFace } from "../domain/bar.js";
 import { signed } from "../foundry/actor-data.js";
 import { EDGES } from "./dock-place.js";
@@ -194,6 +194,14 @@ const portrait = (data, t, title = t("OpenSheet")) => face(data.img, { ratio: da
 
 const hitPoints = (data, t) => `<div class="docker-hp">${data.quickHp ? `<button type="button" class="docker-hp-btn" data-action="quickHp" title="${esc(t("QuickHpHint"))}">${data.hp.value}</button>` : `<b>${data.hp.value}</b>`}<small> / <span${mark(data.statScale?.hp, t)}>${data.hp.max}</span></small>${data.hp.temp ? ` <span class="docker-temp">+${data.hp.temp}</span>` : ""}</div>`;
 
+/** Conditions and effects at the right end of the turn row, under the handle. */
+function conditionStrip(data, t) {
+  const chip = (kind, action, x, key, hint) => `<a class="docker-cond ${kind}" data-action="${action}" ${key} data-hint="${esc(t(hint))}"><img src="${esc(x.img)}" alt="${esc(x.label)}">${x.value ? `<b class="docker-cond-val">${x.value}</b>` : ""}</a>`;
+  const conditions = (data.conditions ?? []).map((c) => chip("", "condition", c, `data-slug="${esc(c.slug)}" data-detail="condition:${esc(c.slug)}"`, "ConditionHint")).join("");
+  const effects = (data.effects ?? []).map((e) => chip("docker-effect", "effect", e, `data-id="${esc(e.id)}" data-detail="item:${esc(e.id)}"`, "EffectHint")).join("");
+  return `<div class="docker-conds">${conditions}${effects}<a class="docker-cond docker-cond-add" data-action="addCondition" title="${esc(t("AddCondition"))}"><i class="fa-solid fa-plus"></i></a></div>`;
+}
+
 /** The top row. Folded, it is the whole dock, so it also carries hit points, reactions, recovery and End turn. */
 export function statusRow(data, ui, t) {
   const text = momentText(data, t);
@@ -201,7 +209,7 @@ export function statusRow(data, ui, t) {
   const quiet = data.moment === "wait";
   const rail = ui.folded && ["wait", "dying", "init"].includes(data.moment) ? railOf(data, t).entries.slice(0, 4).map((e, i) => (e.dim ? "" : railButton(e, i, t, quiet))).join("") : "";
   const me = ui.folded ? `<div class="docker-fold-me">${portrait(data, t, `${data.name}: ${t("OpenSheet")}`)}${hitPoints(data, t)}</div>` : "";
-  const html = `${me}${text ? `<b class="docker-moment">${esc(text)}</b>` : ""}${dyingPips(data.life, t)}${pips(data, t)}${attackNote(data, t)}${planRow(data, t)}${targetNote(data.target, t)}${ui.folded ? `<div class="docker-foldend${quiet ? " docker-fold-quiet" : ""}">${rail}${endTurnButton(data, t)}${foldButton(true, t)}</div>` : ""}`;
+  const html = `${me}${text ? `<b class="docker-moment">${esc(text)}</b>` : ""}${dyingPips(data.life, t)}${pips(data, t)}${attackNote(data, t)}${planRow(data, t)}${targetNote(data.target, t)}${ui.folded ? `<div class="docker-foldend${quiet ? " docker-fold-quiet" : ""}">${rail}${endTurnButton(data, t)}${foldButton(true, t)}</div>` : conditionStrip(data, t)}`;
   return html && `<div class="docker-status">${html}</div>`;
 }
 
@@ -287,14 +295,6 @@ export function shieldPanel(sh, t) {
 function stateRow(data, t) {
   if (!data.heroPoints) return "";
   return `<div class="docker-state"><span class="docker-hero-points" title="${esc(t("HeroPointsHint"))}">${esc(t("Hero"))} ${Array.from({ length: data.heroPoints.max }, (_, i) => `<a class="docker-hero-pip ${i < data.heroPoints.value ? "" : "docker-empty"}" data-action="heroPoint" data-index="${i}"></a>`).join("")}</span></div>`;
-}
-
-/** Conditions and effects float above the dock's left edge, so they cost the character no room. */
-export function effectsFloat(data, t) {
-  const chip = (kind, action, x, key, hint) => `<a class="docker-cond ${kind}" data-action="${action}" ${key} data-hint="${esc(t(hint))}"><img src="${esc(x.img)}" alt="${esc(x.label)}">${x.value ? `<b class="docker-cond-val">${x.value}</b>` : ""}</a>`;
-  const conditions = (data.conditions ?? []).map((c) => chip("", "condition", c, `data-slug="${esc(c.slug)}" data-detail="condition:${esc(c.slug)}"`, "ConditionHint")).join("");
-  const effects = (data.effects ?? []).map((e) => chip("docker-effect", "effect", e, `data-id="${esc(e.id)}" data-detail="item:${esc(e.id)}"`, "EffectHint")).join("");
-  return `<div class="docker-effects-float"><div class="docker-conds">${conditions}${effects}<a class="docker-cond docker-cond-add" data-action="addCondition" title="${esc(t("AddCondition"))}"><i class="fa-solid fa-plus"></i></a></div></div>`;
 }
 
 /** What to hit a monster with, and what not to. */
@@ -625,7 +625,7 @@ export function dockHtml(data, ui, t = (key) => key) {
     <div class="docker-main">${hero(data, t)}${data.hotbar ? slotsHtml(data, t) : ""}${mode.show ? railHtml(rail, t) : ""}</div>`;
   return `<div class="docker-wrap ${classes}" style="--docker-scale:${Number(ui.scale) || 1}">
     ${drawer}
-    <div class="docker-shelf">${ui.folded ? "" : effectsFloat(data, t)}${headsRow(data, t)}</div>
+    <div class="docker-shelf">${headsRow(data, t)}</div>
     <div class="docker-dock">${statusRow(data, ui, t)}${body}</div>
   </div>`;
 }
