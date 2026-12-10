@@ -2,8 +2,8 @@
 // except an optional translate function so tests can run without a game.
 //
 // The bar never moves: ten slots in the middle, the creature left of it, what the moment adds right of it.
-// Above it the turn (actions, plan, target), then a strip of tab icons and End turn; drawers open above that.
-// Folded, only the turn is left.
+// Above it the turn (actions, plan, target), then a strip of tab icons and End turn. An open drawer floats above
+// the whole dock, apart from it. Folded, only the turn is left.
 import { isNextStep, railOf, slotFace, spellFace } from "../domain/bar.js";
 import { signed } from "../foundry/actor-data.js";
 
@@ -616,11 +616,12 @@ export function dockHtml(data, ui, t = (key) => key) {
   const mode = railMode(rail, data.moment, ui);
   const compact = Boolean(data.hotbar) && iconsOnly(data);
   const classes = [ui.folded ? "docker-folded" : "", data.isNpc ? "docker-npc" : "", data.hotbar ? "" : "docker-no-bar", mode.show ? "" : "docker-no-rail", compact ? "docker-compact" : ""].filter(Boolean).join(" ");
+  const drawer = tab && !ui.folded ? `<div class="docker-drawer"><div class="docker-resize" title="${esc(t("ResizeHint"))}"></div><div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : "";
   const body = ui.folded ? "" : `
-    ${tab ? `<div class="docker-drawer"><div class="docker-resize" title="${esc(t("ResizeHint"))}"></div><div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : ""}
     ${tabStrip(data, tab, empty, mode, ui, t)}
     <div class="docker-main">${hero(data, t)}${data.hotbar ? slotsHtml(data, t) : ""}${mode.show ? railHtml(rail, t) : ""}</div>`;
   return `<div class="docker-wrap ${classes}" style="--docker-scale:${Number(ui.scale) || 1}">
+    ${drawer}
     <div class="docker-shelf">${ui.folded ? "" : effectsFloat(data, t)}${headsRow(data, t)}</div>
     <div class="docker-dock">${statusRow(data, ui, t)}${body}</div>
   </div>`;

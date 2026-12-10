@@ -11,6 +11,7 @@ const SETTINGS = {
   dockHotbarYield: { scope: "client", type: Boolean, default: true },
   dockAutoFold: { scope: "client", type: Boolean, default: true },
   dockIconsOnly: { scope: "client", type: Boolean, default: true },
+  dockTheme: { scope: "client", type: String, default: "foundry", choices: { foundry: "PF2E_DOCKER.Settings.dockTheme.Choices.foundry", slate: "PF2E_DOCKER.Settings.dockTheme.Choices.slate" } },
   rollNeededShared: { scope: "world", type: Boolean, default: false },
   statScaleEnabled: { scope: "world", type: Boolean, default: true },
   quickHpEnabled: { scope: "world", type: Boolean, default: true },

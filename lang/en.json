@@ -165,6 +165,14 @@
         "Name": "Dock: pictures only",
         "Hint": "The bar shows its ten slots as two rows of pictures without names, and the dock shrinks to fit them. Names and details show on hover. Turn this off for wide tiles with names."
       },
+      "dockTheme": {
+        "Name": "Dock: colours",
+        "Hint": "Foundry matches the dark charcoal of Foundry's own interface, with the map showing faintly through. Slate is the dock's original cool blue-grey.",
+        "Choices": {
+          "foundry": "Foundry",
+          "slate": "Slate"
+        }
+      },
       "rollNeededShared": {
         "Name": "Dock: share the roll needed with players",
         "Hint": "With a target, the bar shows the d20 roll that succeeds, worked out from its AC and DCs. The GM always sees it; turn this on to show it to players too."

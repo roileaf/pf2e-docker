@@ -32,6 +32,13 @@ const t = (key) => game.i18n.localize(`${I18N}.Dock.${key}`);
 const altIndex = (target) => (target.dataset.alt === "" || target.dataset.alt === undefined ? undefined : Number(target.dataset.alt));
 const slotTarget = (target) => ({ entryId: target.dataset.entry, kind: target.dataset.kind, rank: Number(target.dataset.rank) });
 
+/** The palette for the dock and everything around the map: Foundry's own dark interface, or the original slate. */
+export function applyDockTheme(theme, body = document.body) {
+  const name = theme === "slate" ? "slate" : "foundry";
+  body.dataset.dockerTheme = name;
+  body.classList.toggle("docker-theme-slate", name === "slate");
+}
+
 /** The actor the dock follows: the first controlled token this user owns, else their assigned character. */
 export function dockActor() {
   const token = canvas?.tokens?.controlled?.find((entry) => entry.actor?.isOwner && ["character", "npc"].includes(entry.actor.type));

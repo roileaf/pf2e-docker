@@ -1,6 +1,6 @@
 import { MODULE_ID } from "./constants.js";
 import { registerSettings, setting } from "./settings.js";
-import { Dock, dockActor, registerDock } from "./ui/dock.js";
+import { Dock, applyDockTheme, dockActor, registerDock } from "./ui/dock.js";
 import { registerHotbarKeys } from "./ui/hotbar.js";
 import { registerRanges } from "./ui/ranges.js";
 import { openSearch } from "./ui/search.js";
@@ -18,6 +18,7 @@ const overlays = {};
 
 Hooks.once("init", () => {
   registerSettings((key) => {
+    if (key === "dockTheme") return applyDockTheme(setting("dockTheme"));
     if (key === "combaterEnabled" || key === "hideDuplicates" || key === "dockShow" || key === "actionTracker") overlays.ribbon?.scheduleRefresh();
     if (key === "hideDuplicates" || key === "dockShow") overlays.party?.scheduleRefresh();
     const overlay = { ribbonShow: "ribbon", partyShow: "party", clockShow: "clock", clockPassTime: "clock", clockTreat: "clock", diceShow: "dice", partyChecksEnabled: "party", partyChecksShow: "party", encounterInfoEnabled: "ribbon", encounterInfoShow: "ribbon", partyCompact: "party", partyHideInCombat: "party" }[key];
@@ -45,6 +46,7 @@ Hooks.once("init", () => {
 
 Hooks.once("ready", () => {
   if (game.system.id !== "pf2e" && game.system.id !== "sf2e") return;
+  applyDockTheme(setting("dockTheme"));
   trackLayout();
   watchPictures();
   if (setting("dockEnabled")) registerCombaterWindow({ dockShows: () => setting("dockShow") && Boolean(Dock.instance?.actor) });
