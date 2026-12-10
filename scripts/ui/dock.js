@@ -1,6 +1,5 @@
 import { I18N, MODULE_ID } from "../constants.js";
 import { setSpent } from "../domain/economy.js";
-import { applyHp } from "../foundry/gm.js";
 import { encounterEntry, headsFor, momentOf, targetFacts } from "../foundry/moment.js";
 import { setting } from "../settings.js";
 import { dockData, toggleList } from "../foundry/actor-data.js";
@@ -10,7 +9,7 @@ import { attackChoices } from "../domain/bar.js";
 import { budgetFor, combatantFor, isTracking, readRecord, writeRecord } from "../foundry/economy-store.js";
 import {
   changeEffect, setRollToggle,
-  castSpell, changeCondition, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, statisticChoices, initiativeChoices, rollInitiativeWith, rollRecoveryAndApply, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction,
+  castSpell, changeCondition, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, variantChoices, statisticChoices, initiativeChoices, rollInitiativeWith, rollRecoveryAndApply, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction,
 } from "../foundry/use.js";
 import { attachPlace, createFold, readFolded, saveFolded } from "./dock-place.js";
 import { dockHtml } from "./dock-view.js";
@@ -21,7 +20,7 @@ import { openDurationInput, openMenu } from "./menu.js";
 import { attachPlanAdd } from "./plan-add.js";
 import { openSearch } from "./search.js";
 import { decorateVerdicts, verdictIndex } from "./verdicts.js";
-import { hpTargets, openHpPopover } from "./hp-popover.js";
+import { openHpPopover } from "./hp-popover.js";
 import { tokenFor } from "./overlay.js";
 import { targetView } from "./target-card.js";
 
@@ -87,13 +86,6 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       undoBar: () => undoBar(Dock.instance?.actor).then(() => Dock.instance?.scheduleRefresh()),
       lookAt: function (_event, target) {
         return this.lookAt(target.dataset.uuid);
-      },
-      adjustHp: (_event, target) => {
-        const input = target.closest(".docker-adjust")?.querySelector("input");
-        const amount = Math.abs(Math.trunc(Number(input?.value)));
-        if (!amount) return undefined;
-        input.value = "";
-        return applyHp(hpTargets(Dock.instance?.actor), amount * Number(target.dataset.sign), "");
       },
       rollInit: (_event, target) => {
         const actor = Dock.instance?.actor;
@@ -169,10 +161,19 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       itemAction: (event, target) => useItemAction(Dock.instance?.actor, target.dataset.id, event),
       basicAction: (event, target) => {
         const actor = Dock.instance?.actor;
-        const { slug, statistic } = target.dataset;
+        const { slug, statistic, variant } = target.dataset;
+        const kinds = variant ? null : variantChoices(slug);
+        if (kinds) {
+          openMenu(target, {
+            title: game.i18n.localize(game.pf2e.actions.get(slug).name),
+            items: kinds,
+            onPick: (value, pickEvent) => void useBasicAction(actor, slug, pickEvent, statistic, undefined, value),
+          });
+          return undefined;
+        }
         // Actions that roll one of several skills (Aid, Recall Knowledge…) ask which one first.
         let choices = statistic ? null : statisticChoices(actor, slug);
-        if (!choices) return useBasicAction(actor, slug, event, statistic);
+        if (!choices) return useBasicAction(actor, slug, event, statistic, undefined, variant);
         // Aid can also be a Strike (the attack roll against the Aid DC).
         if (slug === "aid") {
           const strikes = (actor.system?.actions ?? []).map((s, i) => ({ s, i })).filter(({ s }) => s?.variants?.length && s.ready !== false);
@@ -278,9 +279,6 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
 
   _replaceHTML(result, content) {
     this.hidePlanAdd?.();
-    // A redraw mid-typing keeps the amount and the cursor.
-    const amount = content.querySelector(".docker-adjust input");
-    const typed = amount ? { value: amount.value, focused: amount === document.activeElement } : null;
     const pane = content.querySelector(".docker-pane");
     const scroll = pane?.scrollTop ?? 0;
     content.innerHTML = result;
@@ -291,10 +289,6 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const next = content.querySelector(".docker-pane");
     if (next && this.lastTab === this.ui.tab) next.scrollTop = scroll;
     this.lastTab = this.ui.tab;
-    const input = typed && content.querySelector(".docker-adjust input");
-    if (!input) return;
-    input.value = typed.value;
-    if (typed.focused) input.focus();
   }
 
   /** The sheet's checkboxes as a menu; it reopens after each tick so several can be set in a row. */
@@ -341,7 +335,6 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     // Enter commits the shield HP without the dock grabbing other keys.
     this.element.addEventListener("keydown", (event) => {
       if (event.target.matches?.(".docker-shield-hp") && event.key === "Enter") event.target.blur();
-      else if (event.target.matches?.(".docker-adjust input") && event.key === "Enter") event.target.parentElement.querySelector(`[data-sign="${event.shiftKey ? -1 : 1}"]`)?.click();
     });
     this.attachPlan();
     this.hidePlanAdd = attachPlanAdd(this.element, { actor: () => this.actor, combatant: () => combatantFor(this.actor), t });

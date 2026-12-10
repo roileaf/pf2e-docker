@@ -3,6 +3,7 @@ import { VALUED_CONDITIONS } from "../constants.js";
 import { actionGlyph, itemCost, spellCost } from "../domain/glyphs.js";
 import { healthTone, hpRatio } from "../domain/health.js";
 import { barFor } from "../ui/hotbar.js";
+import { ownConditions } from "./creature.js";
 
 const SAVES = ["fortitude", "reflex", "will"];
 const loc = (key) => globalThis.game?.i18n?.localize?.(key) ?? key;
@@ -15,8 +16,7 @@ export function signed(value) {
 }
 
 function conditionList(actor) {
-  return values(actor.conditions?.active ?? actor.itemTypes?.condition)
-    .filter((condition) => !condition.system?.references?.parent?.id) // granted by another condition (e.g. dying → unconscious)
+  return ownConditions(values(actor.conditions?.active ?? actor.itemTypes?.condition))
     .map((condition) => {
       const slug = condition.slug ?? condition.system?.slug;
       const value = condition.value ?? condition.system?.value?.value ?? null;
@@ -191,6 +191,15 @@ const MOVE_SPEEDS = { walk: "land", travel: "travel", fly: "fly", swim: "swim", 
 
 function speedValue(speed) {
   return num(speed?.total ?? speed?.value ?? speed, 0);
+}
+
+// Basic actions that need a speed of their own.
+const NEEDS_SPEED = { fly: "fly", burrow: "burrow" };
+
+/** The basic actions without the ways of moving this creature doesn't have. */
+export function movesWith(actions, actor) {
+  const speeds = actor.system?.movement?.speeds ?? {};
+  return actions.filter(({ slug }) => !NEEDS_SPEED[slug] || speedValue(speeds[NEEDS_SPEED[slug]]) > 0);
 }
 
 /** The speed for the token's current movement action, and the actions this creature can switch to. */
@@ -426,7 +435,7 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
     toggles: toggleList(actor),
     strikes: await addDamageFormulas(actor, strikeList(actor)),
     actions: actionList(actor),
-    basicActions: basicActionList(),
+    basicActions: movesWith(basicActionList(), actor),
     exploration: explorationList(actor),
     endTurn: isOwnTurn(actor),
     skills: skillList(actor),

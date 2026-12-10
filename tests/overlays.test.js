@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 // The overlays extend Foundry's ApplicationV2; a bare stand-in is enough to test their pure view functions.
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } } };
 const { buildCommands, searchCommands } = await import("../scripts/ui/search.js");
-const { ribbonHtml, ribbonView } = await import("../scripts/ui/ribbon.js");
+const { countBeyond, ribbonHtml, ribbonView } = await import("../scripts/ui/ribbon.js");
 const { partyHtml, partyView } = await import("../scripts/ui/party.js");
 const { diceHtml, poolFormula } = await import("../scripts/ui/clock.js");
 const { dockHtml, slotsHtml } = await import("../scripts/ui/dock-view.js");
@@ -167,6 +167,7 @@ test("space savers: one-line party rows, party hidden in combat, End turn withou
 });
 
 const creature = (name, extra = {}) => ({ name, hasPlayerOwner: true, conditions: { active: [] }, system: { attributes: { hp: { value: 5, max: 10 } } }, ...extra });
+const rowsOf = (html) => html.split("<li ").slice(1);
 function encounter(names, current, extra = {}) {
   const turns = names.map((name, i) => ({ id: name, name, isOwner: true, initiative: 30 - i, actor: creature(name), ...extra[name] }));
   return { started: true, round: 2, turns, combatant: turns.find((c) => c.id === current) };
@@ -174,49 +175,89 @@ function encounter(names, current, extra = {}) {
 
 test("the tracker starts with who acts now and marks where the next round begins", () => {
   const view = ribbonView(encounter(["A", "B", "C", "D"], "C"), { isGM: true });
-  assert.deepEqual(view.entries.map((e) => [e.id, e.turnsAway, e.newRound]), [["C", 0, false], ["D", 1, false], ["A", 2, true], ["B", 3, false]]);
+  assert.deepEqual(view.entries.map((e) => [e.id, e.current, e.newRound]), [["C", true, false], ["D", false, false], ["A", false, true], ["B", false, false]]);
   const html = ribbonHtml(view, (key, data) => (data ? key + Object.values(data) : key));
-  assert.match(html, /data-combatant="C"[\s\S]*NowTurn[\s\S]*data-combatant="D"[\s\S]*NextUp[\s\S]*RoundStart3[\s\S]*data-combatant="A"[\s\S]*InTurns2/);
+  assert.match(html, /docker-rb-current[^>]*data-combatant="C"[\s\S]*data-combatant="D"[\s\S]*RoundStart3[\s\S]*data-combatant="A"/);
   assert.equal((html.match(/docker-rb-wrap/g) ?? []).length, 1);
   assert.equal(ribbonView(encounter(["A", "B"], "A"), { isGM: true }).entries.some((e) => e.newRound), false, "the round ends with the last one shown");
 });
 
 test("a hidden creature's turn: players see who comes next, nobody as acting", () => {
   const combat = encounter(["A", "B", "C"], "B", { B: { hidden: true } });
-  assert.deepEqual(ribbonView(combat, { isGM: false }).entries.map((e) => [e.id, e.turnsAway]), [["C", 1], ["A", 2]]);
+  assert.deepEqual(ribbonView(combat, { isGM: false }).entries.map((e) => [e.id, e.current]), [["C", false], ["A", false]]);
 });
 
-test("the defeated don't count as turns when the encounter skips them", () => {
+test("the defeated say so instead of their health", () => {
   const combat = encounter(["A", "B", "C"], "A", { B: { isDefeated: true } });
-  combat.settings = { skipDefeated: true };
   const view = ribbonView(combat, { isGM: true });
-  assert.deepEqual(view.entries.map((e) => [e.id, e.turnsAway]), [["A", 0], ["B", null], ["C", 1]]);
-  assert.match(ribbonHtml(view, tr), /data-combatant="B"[\s\S]*Down/);
+  assert.match(rowsOf(ribbonHtml(view, tr))[1], /docker-rb-note">Down</);
 });
 
-test("a condition says more than the place in line, but not more than Now and Next", () => {
-  const frightened = { actor: creature("x", { conditions: { active: [{ slug: "frightened", name: "Frightened 1", img: "f" }] } }) };
-  const html = ribbonHtml(ribbonView(encounter(["A", "B", "C"], "A", { B: frightened, C: frightened }), { isGM: true }), tr);
-  const rows = html.split("<li ").slice(1);
-  assert.match(rows[1], /<small[^>]*>NextUp/);
-  assert.match(rows[2], /<small[^>]*>Frightened 1/);
+test("everyone's health is written out: numbers for those who may read them, a word for the rest", () => {
+  const ally = { isOwner: false, actor: creature("B", { testUserPermission: (_user, level) => level === "OBSERVER", system: { attributes: { hp: { value: 12, max: 48, temp: 3 } } } }) };
+  const foe = { isOwner: false, actor: creature("C", { hasPlayerOwner: false, system: { attributes: { hp: { value: 30, max: 100 } } } }) };
+  const rows = rowsOf(ribbonHtml(ribbonView(encounter(["A", "B", "C", "D"], "A", { B: ally, C: foe, D: { actor: null } }), { isGM: false }), tr));
+  assert.match(rows[0], /docker-rb-note[^>]*>5\/10</);
+  assert.match(rows[1], /docker-rb-note docker-tone-text-bad">12\/48 <span class="docker-temp">\+3</, "an ally's numbers, as in the party frames");
+  assert.match(rows[2], /docker-rb-note docker-band-bloodied">Band\.bloodied</);
+  assert.doesNotMatch(rows[2], /30/);
+  assert.match(rows[3], /docker-rb-note"></, "nothing to say about a creature without HP");
+});
+
+test("conditions stand beside the portrait, the worst first, also on the creature acting", () => {
+  const ail = (...slugs) => ({ actor: creature("x", { conditions: { active: slugs.map((slug) => ({ slug, name: slug, img: `${slug}.webp` })) } }) });
+  const rows = rowsOf(ribbonHtml(ribbonView(encounter(["A", "B"], "A", { A: ail("prone", "frightened", "dying"), B: ail("prone", "fatigued", "stunned", "sickened") }), { isGM: true }), tr));
+  const icons = (row) => [...row.split("docker-rb-conds")[1].split("</span>")[0].matchAll(/src="(\w+)\.webp"/g)].map((m) => m[1]);
+  assert.deepEqual(icons(rows[0]), ["dying", "frightened", "prone"]);
+  assert.deepEqual(icons(rows[1]), ["stunned", "sickened"]);
+  assert.match(rows[1], /<b>\+2<\/b>/);
+  assert.match(rows[1], /title="[^"]*stunned, sickened, prone, fatigued/, "all of them on hover");
+});
+
+test("the tracker marks the creatures you target", () => {
+  const rows = rowsOf(ribbonHtml(ribbonView(encounter(["A", "B"], "A", { B: { token: { object: { isTargeted: true } } } }), { isGM: true }), tr));
+  assert.doesNotMatch(rows[0], /docker-rb-aim/);
+  assert.match(rows[1], /docker-rb-aim/);
+});
+
+test("a long list counts who is out of sight", () => {
+  const rects = Array.from({ length: 6 }, (_, i) => ({ left: i * 50, right: i * 50 + 50 }));
+  assert.equal(countBeyond(rects, 300), 0);
+  assert.equal(countBeyond(rects, 290), 0, "a sliver cut off still counts as seen");
+  assert.equal(countBeyond(rects, 210), 2);
+  assert.match(ribbonHtml(ribbonView(encounter(["A"], "A"), { isGM: true }), tr), /data-action="ribbonRest" hidden/);
 });
 
 test("before the start: what everyone rolled, in order", () => {
   const combat = { ...encounter(["A", "B"], null, { B: { initiative: null } }), started: false, round: 0 };
   const html = ribbonHtml(ribbonView(combat, { isGM: true }), (key, data) => (data ? key + Object.values(data) : key));
   assert.match(html, /data-combatant="A"[\s\S]*Rolled30[\s\S]*data-combatant="B"[\s\S]*ToRoll/);
-  assert.doesNotMatch(html, /NowTurn|docker-rb-wrap/);
+  assert.doesNotMatch(html, /5\/10<|docker-rb-wrap/);
 });
 
-test("the tracker lights the reaction of creatures this user runs", () => {
+test("the tracker marks a spent reaction of creatures this user runs, and says nothing about a ready one", () => {
   const combat = encounter(["A", "B", "C"], "A", { B: { isOwner: false } });
   const reactionOf = (c) => ({ A: false, B: false, C: true })[c.id];
   const rows = ribbonHtml(ribbonView(combat, { isGM: false }, { reactionOf }), tr).split("<li ").slice(1);
-  assert.match(rows[0], /docker-rb-re"[^>]*ReactionReady/);
+  assert.doesNotMatch(rows[0], /docker-rb-re/);
   assert.doesNotMatch(rows[1], /docker-rb-re/);
-  assert.match(rows[2], /docker-rb-re docker-spent"[^>]*ReactionUsed/);
-  assert.doesNotMatch(ribbonHtml(ribbonView(combat, { isGM: false }, { reactionOf }), tr, { docked: "A" }).split("<li ")[1], /docker-rb-re/, "the dock shows it");
+  assert.match(rows[2], /docker-rb-re"[^>]*ReactionUsed/);
+  assert.doesNotMatch(ribbonHtml(ribbonView(combat, { isGM: false }, { reactionOf }), tr, { docked: "C" }).split("<li ")[3], /docker-rb-re"/, "the dock shows it");
+});
+
+test("creatures of the same name are numbered, whoever acts first", () => {
+  const same = (id) => ({ id, name: "Celdar" });
+  const numbers = (combat, user = { isGM: true }) => Object.fromEntries(ribbonView(combat, user).entries.map((e) => [e.id, e.number]));
+  const combat = encounter(["A", "B", "C"], "C", { A: { name: "Celdar" }, C: { name: "Celdar" } });
+  assert.deepEqual(numbers(combat), { C: 2, A: 1, B: null });
+  combat.combatants = [combat.turns[2], combat.turns[0], combat.turns[1]];
+  assert.deepEqual(numbers(combat), { C: 1, A: 2, B: null }, "in the order they joined, which initiative doesn't change");
+  const rows = rowsOf(ribbonHtml(ribbonView(combat, { isGM: true }), tr));
+  assert.match(rows[0], /title="Celdar 1 ·[\s\S]*docker-rb-name"><span>Celdar<\/span> <em>1<\/em></);
+  assert.doesNotMatch(rows.at(-1), /<em>/);
+  // A number must not give away a hidden creature or a name.
+  const ambush = encounter(["A", "B", "C"], "A", { A: { name: "Goblin", isOwner: false }, B: { ...same("B"), name: "Goblin", hidden: true, isOwner: false }, C: { name: "Goblin", isOwner: false, playersCanSeeName: false } });
+  assert.deepEqual(numbers(ambush, { isGM: false }), { A: null, C: null });
 });
 
 test("party frames: distance in a fight, the activity outside it, your own character left out", () => {
@@ -232,5 +273,5 @@ test("party frames: distance in a fight, the activity outside it, your own chara
   assert.deepEqual(calm.map((m) => [m.name, m.note]), [["Kael", ""], ["Ezren", "Search"]]);
   assert.match(partyHtml(fight, tr), /data-actor="e"[\s\S]*Ezren[\s\S]*25 ft[\s\S]*5[\s\S]*10/);
   ezren.conditions.active = [{ slug: "prone", name: "Prone", img: "p.webp" }, { slug: "frightened", name: "Frightened 2", img: "f.webp" }];
-  assert.match(partyHtml(partyView([ezren], { from, fighting: true, user: { isGM: false } }), tr), /title="Prone"[\s\S]*title="Frightened 2"/);
+  assert.match(partyHtml(partyView([ezren], { from, fighting: true, user: { isGM: false } }), tr), /title="Frightened 2"[\s\S]*title="Prone"/);
 });

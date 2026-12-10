@@ -3,9 +3,10 @@
 // up to date, and closes with Escape, a click elsewhere or a second click on the same creature.
 import { MODULE_ID } from "../constants.js";
 import { onCombaterChange } from "../foundry/combater.js";
-import { ringOf } from "../foundry/creature.js";
+import { namesakeNumbers, ringOf, tokensSetNames } from "../foundry/creature.js";
 import { applyHp } from "../foundry/gm.js";
 import { encounterEntry, targetFacts } from "../foundry/moment.js";
+import { rollRecoveryAndApply } from "../foundry/use.js";
 import { coverFrom, onVisionerChange } from "../foundry/visioner.js";
 import { setting } from "../settings.js";
 import { esc } from "./dock-view.js";
@@ -34,10 +35,11 @@ function learnedSaves(facts) {
 }
 
 /**
- * What the card shows. The caller says what can be done: `recall`, `treat`, `adjust`, `target` (and whether it is
- * `aimed` at), `select`, and for the GM `tools` ({ hidden, defeated, nameShown }) while it is in an encounter.
+ * What the card shows. The caller says what can be done: `recall`, `treat`, `firstAid`, `recover` (its recovery
+ * check), `adjust`, `target` (and whether it is `aimed` at), `select`, and for the GM `tools` ({ hidden, defeated,
+ * nameShown }) while it is in an encounter. `number` tells creatures of the same name apart.
  */
-export function cardView(token, { user, from = null, shared = false, hit = null, cover = null, recall = false, treat = false, adjust = false, target = false, aimed = false, select = false, ping = false, tools = null } = {}) {
+export function cardView(token, { user, from = null, shared = false, hit = null, cover = null, recall = false, treat = false, firstAid = false, recover = false, adjust = false, target = false, aimed = false, select = false, ping = false, tools = null, number = null } = {}) {
   const v = targetView(token, { user, from });
   if (!v) return null;
   const { actor } = token;
@@ -48,18 +50,33 @@ export function cardView(token, { user, from = null, shared = false, hit = null,
   const all = saves.every((s) => s.mod !== null);
   const low = all ? Math.min(...saves.map((s) => s.mod)) : null;
   const marked = !actor.hasPlayerOwner && all && saves.some((s) => s.mod !== low);
+  const dying = dyingOf(actor, v.conditions);
   return {
     ...v,
-    offGuard: facts.offGuard && from !== token,
+    number,
+    dying,
+    conditions: v.conditions.filter((c) => c.slug !== "dying"),
+    // Someone dying is unconscious, so always off-guard.
+    offGuard: facts.offGuard && from !== token && !dying,
     cover,
     hit,
     defenses: known || v.player ? { ac: facts.ac ?? null, saves: saves.map((s) => ({ ...s, low: marked && s.mod === low })), perception: known ? actor.perception?.mod ?? null : null } : null,
     recallDC: user?.isGM && !actor.hasPlayerOwner ? actor.identificationDCs?.standard?.dc ?? null : null,
     intel,
     recall: recall && v.player,
-    treat, adjust, target, aimed, select, ping, tools,
+    treat, firstAid, recover, adjust, target, aimed, select, ping, tools,
   };
 }
+
+/** How close to death: { label ("Dying 3"), max, dc } of the recovery check. Null when it isn't dying. */
+function dyingOf(actor, conditions) {
+  const condition = conditions.find((c) => c.slug === "dying");
+  if (!condition) return null;
+  const { max, recoveryDC } = actor.system?.attributes?.dying ?? {};
+  return { label: condition.label, max: max ?? null, dc: Number.isFinite(recoveryDC) ? recoveryDC + (condition.value ?? 0) : null };
+}
+
+const dyingLine = (d, tr) => (d ? `<div class="docker-tc-dying"><b>${esc(d.label)}</b>${d.max ? `<span>${esc(tr("DiesAt", { value: d.max }))}</span>` : ""}${d.dc ? `<span>${esc(tr("RecoveryDC", { dc: d.dc }))}</span>` : ""}</div>` : "");
 
 function youLine(v, tr) {
   const bits = [
@@ -67,6 +84,7 @@ function youLine(v, tr) {
     v.offGuard ? `<span class="docker-good">${esc(tr("OffGuard"))}</span>` : "",
     v.cover ? `<span class="docker-tc-warn">${esc(tr(`Cover.${v.cover}`))}</span>` : "",
     v.hit ? `<span title="${esc(v.hit.label)}">${esc(tr("Hits"))} <b>${esc(v.hit.need)}</b></span>` : "",
+    v.recallDC ? `<span title="${esc(tr("RecallDC"))}"><i class="fa-solid fa-brain"></i> <b>${v.recallDC}</b></span>` : "",
     // Off-guard is said once, whether it comes from the condition or from flanking.
     ...v.conditions.filter((c) => !(v.offGuard && c.slug === "off-guard")).map((c) => `<span class="docker-tc-cond">${c.img ? `<img src="${esc(c.img)}" alt="">` : ""}${esc(c.label)}</span>`),
   ].join("");
@@ -77,7 +95,7 @@ function defenseLine(v, tr) {
   const d = v.defenses;
   if (!d) return "";
   const cell = (label, value, low = false) => `<span${low ? ` class="docker-tc-low" title="${esc(tr("LowestSave"))}"` : value === null ? ` title="${esc(tr("NotLearned"))}"` : ""}>${esc(label)}<b>${value === null ? "?" : value}</b></span>`;
-  return `<div class="docker-tc-defs">${cell("AC", d.ac)}${d.saves.map((s) => cell(tr(`Save.${s.slug}`), s.mod === null ? null : signed(s.mod), s.low)).join("")}${d.perception === null ? "" : cell(tr("Perception"), signed(d.perception))}${v.recallDC ? `<span title="${esc(tr("RecallDC"))}"><i class="fa-solid fa-brain"></i><b>${v.recallDC}</b></span>` : ""}</div>`;
+  return `<div class="docker-tc-defs">${cell("AC", d.ac)}${d.saves.map((s) => cell(tr(`Save.${s.slug}`), s.mod === null ? null : signed(s.mod), s.low)).join("")}${d.perception === null ? "" : cell(tr("Perception"), signed(d.perception))}</div>`;
 }
 
 function intelLine(facts) {
@@ -86,26 +104,28 @@ function intelLine(facts) {
 }
 
 function buttons(v, tr) {
-  const text = (id, icon, key, on = false) => `<button type="button" class="${on ? "docker-on" : ""}" data-card="${id}"><i class="fa-solid fa-${icon}"></i>${esc(tr(key))}</button>`;
+  const text = (id, icon, key, on = false, main = false) => `<button type="button" class="${on ? "docker-on" : ""}${main ? "docker-tc-main" : ""}" data-card="${id}"><i class="fa-solid fa-${icon}"></i>${esc(tr(key))}</button>`;
   const icon = (id, name, key, on = false) => `<button type="button" class="docker-tc-icon${on ? " docker-on" : ""}" data-card="${id}" title="${esc(tr(key))}" aria-label="${esc(tr(key))}"><i class="fa-solid fa-${name}"></i></button>`;
   const x = v.tools;
+  const aid = [v.firstAid ? text("firstAid", "kit-medical", "FirstAid", false, true) : "", v.recover ? text("recover", "heart-pulse", "Recover", false, true) : ""].join("");
   const row = [
-    v.target ? text("target", "crosshairs", v.aimed ? "Targeted" : "Aim", v.aimed) : "",
+    v.target ? (aid ? icon : text)("target", "crosshairs", v.aimed ? "Targeted" : "Aim", v.aimed) : "",
     v.recall ? text("recall", "brain", "Recall") : "",
     v.treat ? text("treat", "kit-medical", "Treat") : "",
-    v.select ? text("select", "arrow-pointer", "Select") : "",
+    v.select ? icon("select", "arrow-pointer", "Select") : "",
     v.ping ? icon("ping", "signal-stream", "Ping") : "",
     x ? `<span class="docker-tc-tools">${icon("toggleHidden", x.hidden ? "eye-slash" : "eye", x.hidden ? "Reveal" : "Hide", x.hidden)}${icon("toggleDefeated", "skull", x.defeated ? "Undefeated" : "Defeated", x.defeated)}${x.nameShown === null || x.nameShown === undefined ? "" : icon("toggleName", "signature", x.nameShown ? "HideName" : "RevealName", x.nameShown)}</span>` : "",
   ].join("");
   const adjust = v.adjust ? `<div class="docker-tc-adjust"><input type="number" min="0" placeholder="0" aria-label="${esc(tr("Amount"))}"><button type="button" data-card="damage">${esc(tr("Damage"))}</button><button type="button" data-card="heal">${esc(tr("Heal"))}</button></div>` : "";
-  return `${row ? `<div class="docker-tc-acts">${row}</div>` : ""}${adjust}`;
+  return `${aid ? `<div class="docker-tc-acts">${aid}</div>` : ""}${row ? `<div class="docker-tc-acts">${row}</div>` : ""}${adjust}`;
 }
 
 export function cardHtml(v, tr = t) {
   if (!v) return "";
-  const ring = v.health ? ringOf(v.health) : null;
+  // Nothing is left of a dying creature's bar.
+  const ring = v.health && !v.dying ? ringOf(v.health) : null;
   const level = Number.isFinite(v.level) ? ` <small>${esc(tr("Level", { level: v.level }))}</small>` : "";
-  return `<header><span><b>${esc(v.name)}</b>${level}</span>${healthText(v.health, tr)}${ring ? `<i class="docker-tc-bar docker-tone-${ring.tone}" style="--ratio:${(ring.ratio * 100).toFixed(0)}%"></i>` : ""}</header>${youLine(v, tr)}${defenseLine(v, tr)}${intelLine(v.intel)}${buttons(v, tr)}`;
+  return `<header><span><b>${esc(v.number ? `${v.name} ${v.number}` : v.name)}</b>${level}</span>${healthText(v.health, tr)}${ring ? `<i class="docker-tc-bar docker-tone-${ring.tone}" style="--ratio:${(ring.ratio * 100).toFixed(0)}%"></i>` : ""}</header>${dyingLine(v.dying, tr)}${youLine(v, tr)}${defenseLine(v, tr)}${intelLine(v.intel)}${buttons(v, tr)}`;
 }
 
 /** The token a click on the map opens the card for, or null: a drag, another tool, or a creature the dock shows. */
@@ -200,13 +220,17 @@ class CreatureCard {
     const canAct = Boolean(this.getDock()?.actor);
     const gm = user.isGM && setting("encounterInfoEnabled") && setting("encounterInfoShow");
     const hp = actor.system?.attributes?.hp;
+    const dying = Boolean(actor.hasCondition?.("dying"));
     const view = cardView(token, {
       user, from,
       shared: setting("rollNeededShared"),
       hit: here ? hitOn(from, token, { user }) : null,
       cover: here ? coverFrom(from, token) : null,
       recall: canAct && here,
-      treat: canAct && here && ally && !game.combat?.started && own?.skills?.medicine?.rank > 0 && hp?.value < hp?.max,
+      firstAid: canAct && here && ally && dying && Boolean(own?.skills?.medicine),
+      recover: dying && actor.isOwner && typeof actor.rollRecovery === "function",
+      number: combatant ? namesakeNumbers(game.combat, user, { tokenNames: tokensSetNames() }).get(combatant.id) ?? null : null,
+      treat: canAct && here && ally && !dying && !game.combat?.started && own?.skills?.medicine?.rank > 0 && hp?.value < hp?.max,
       adjust: here && actor.isOwner && Boolean(hp?.max),
       target: here && token !== from,
       aimed: user.targets.has(token),
@@ -278,6 +302,8 @@ class CreatureCard {
       // Aimed first, so the roll and the GM know who it is about.
       case "recall": aim(); use("recall-knowledge"); break;
       case "treat": aim(); use("treat-wounds", { statistic: "medicine" }); break;
+      case "firstAid": aim(); use("administer-first-aid", { statistic: "medicine", variant: "stabilize" }); break;
+      case "recover": await rollRecoveryAndApply(token.actor, event); break;
       case "select": this.close(); await focusToken(token); return;
       case "ping": void canvas.ping(token.center); break;
       case "damage": await this.adjust(1); break;

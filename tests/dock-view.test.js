@@ -151,9 +151,10 @@ test("the target line shows the AC only when it is known", () => {
   assert.doesNotMatch(top({ name: "Ogre", distance: "5 ft" }), /AC \d/);
 });
 
-test("only monsters get the quick damage box", () => {
-  assert.doesNotMatch(dockHtml({ ...data(), quickHp: true }, {}), /adjustHp/);
-  assert.match(dockHtml({ ...data(), isNpc: true, quickHp: true }, {}), /data-action="adjustHp"/);
+test("damage and healing have one way in: the HP number", () => {
+  const html = dockHtml({ ...data(), isNpc: true, quickHp: true }, {});
+  assert.match(html, /data-action="quickHp"/);
+  assert.doesNotMatch(html, /adjustHp|docker-adjust/);
 });
 
 test("slots show no number while Foundry's macro bar has the keys", () => {

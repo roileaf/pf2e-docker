@@ -4,7 +4,7 @@
 // A click opens the creature's card, which holds the rarer tools.
 import { I18N, MODULE_ID } from "../constants.js";
 import { setting } from "../settings.js";
-import { creatureConditions, creatureHealth, ringOf, tokensSetNames } from "../foundry/creature.js";
+import { creatureConditions, creatureHealth, mayRead, namesakeNumbers, ringOf, tokensSetNames } from "../foundry/creature.js";
 import { combaterShows, onCombaterChange } from "../foundry/combater.js";
 import { combatantFor, isTracking, readRecord } from "../foundry/economy-store.js";
 import { healthHidden, onVisionerChange } from "../foundry/visioner.js";
@@ -21,8 +21,7 @@ const t = (key, data) => (data ? game.i18n.format(`${I18N}.Ribbon.${key}`, data)
 /**
  * Pure view data for a combat, as one user sees it. `tokenNames`: tokens decide which names players see.
  * `reactionOf(combatant)`: whether its reaction is spent, null when nobody counts it.
- * While it runs, entries start at the creature acting now; `turnsAway` counts only those this user sees, so a
- * hidden creature doesn't give itself away.
+ * While it runs, entries start at the creature acting now.
  */
 export function ribbonView(combat, user, { rating = null, tools = false, tokenNames = true, reactionOf = null } = {}) {
   if (!combat?.turns?.length) return null;
@@ -32,34 +31,32 @@ export function ribbonView(combat, user, { rating = null, tools = false, tokenNa
   const order = combat.turns.map((_c, i) => (at + i) % combat.turns.length)
     .map((i) => ({ c: combat.turns[i], wrapped: i < at }))
     .filter(({ c }) => isGM || (!c.hidden && c.visible !== false));
-  let away = 0;
+  const numbers = namesakeNumbers(combat, user, { tokenNames });
   const entries = order.map(({ c, wrapped }, i) => {
     const actor = c.actor;
     const reveal = isGM || c.isOwner;
     const nameVisible = reveal || !tokenNames || c.playersCanSeeName !== false;
     const rolled = c.initiative !== null && c.initiative !== undefined;
     const defeated = Boolean(c.isDefeated ?? c.defeated);
-    const acting = c === current;
-    const skipped = defeated && Boolean(combat.settings?.skipDefeated);
-    let turnsAway = null;
-    if (acting) turnsAway = 0;
-    else if (combat.started && !skipped) turnsAway = away += 1;
+    // An ally's numbers, as in the party frames; names and reactions stay with those who run the creature.
+    const readable = reveal || mayRead(actor, user);
     return {
       id: c.id,
       name: nameVisible ? c.name : null,
+      number: numbers.get(c.id) ?? null,
       img: c.token?.texture?.src ?? c.img ?? actor?.img ?? "icons/svg/mystery-man.svg",
       initiative: rolled ? c.initiative : null,
       needsRoll: !rolled && Boolean(reveal),
-      current: acting,
-      turnsAway,
+      current: c === current,
       newRound: wrapped && !order[i - 1]?.wrapped && i > 0,
       hidden: Boolean(c.hidden),
       defeated,
       owner: Boolean(c.isOwner),
       npc: !actor?.hasPlayerOwner,
       alliance: actor?.alliance ?? (actor?.hasPlayerOwner ? "party" : "opposition"),
-      health: !reveal && healthHidden(c.token?.object) ? null : creatureHealth(actor, { reveal }),
-      condition: creatureConditions(actor)[0]?.label ?? null,
+      health: !readable && healthHidden(c.token?.object) ? null : creatureHealth(actor, { reveal: readable }),
+      conditions: creatureConditions(actor),
+      targeted: Boolean(c.token?.object?.isTargeted),
       reactionUsed: reveal && combat.started && !defeated ? reactionOf?.(c) ?? null : null,
     };
   });
@@ -85,36 +82,53 @@ const ratingChip = (r, tr) => (r
 /** First word of a PC name ("Ed \"Doc\" Carver" → "Ed"); NPCs keep the full name, cut short by CSS. The tooltip has it all. */
 const shortName = (name) => String(name).trim().split(/\s+/)[0] ?? "";
 
-/** The one line under a name: whose turn, what ails it, or how long until it acts. */
+/** The one line under a name: what it rolled before the start, then how hurt it is. The order says when it acts. */
 function entryNote(e, started, tr) {
-  if (!started) return { text: e.initiative === null ? tr("ToRoll") : tr("Rolled", { n: e.initiative }) };
-  if (e.current) return { text: tr("NowTurn") };
-  if (e.defeated) return { text: tr("Down") };
-  if (e.turnsAway === 1) return { text: tr("NextUp") };
-  if (e.initiative === null) return { text: tr("ToRoll") };
-  return e.condition ? { text: e.condition, ails: true } : { text: tr("InTurns", { n: e.turnsAway }) };
+  const line = (text, cls = "") => `<small class="docker-rb-note${cls && ` ${cls}`}">${text}</small>`;
+  if (e.initiative === null) return line(esc(tr("ToRoll")));
+  if (!started) return line(esc(tr("Rolled", { n: e.initiative })));
+  if (e.defeated) return line(esc(tr("Down")));
+  const h = e.health;
+  if (!h) return line("");
+  if (!h.reveal) return line(esc(tr(`Band.${h.band}`)), `docker-band-${h.band}`);
+  return line(`${h.value}/${h.max}${h.temp ? ` <span class="docker-temp">+${h.temp}</span>` : ""}`, `docker-tone-text-${h.tone}`);
 }
 
-const MANY = 9;
+const MAX_CONDITIONS = 3;
+
+/** Small pictures down the portrait's side; with more than fit, the last place says how many are left. */
+function conditionIcons(list) {
+  if (!list.length) return "";
+  const shown = list.length > MAX_CONDITIONS ? list.slice(0, MAX_CONDITIONS - 1) : list;
+  const rest = list.length - shown.length;
+  return `<span class="docker-rb-conds">${shown.map((c) => `<img src="${esc(c.img)}" alt="${esc(c.label)}">`).join("")}${rest ? `<b>+${rest}</b>` : ""}</span>`;
+}
+
+/** How many creatures lie beyond the list's right edge; one that is more than half in view counts as seen. */
+export function countBeyond(rects, edge) {
+  return rects.filter((r) => (r.left + r.right) / 2 > edge).length;
+}
 
 export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElsewhere = false } = {}) {
   if (!view) return "";
   const card = (e) => {
     const cls = [e.current && "docker-rb-current", e.hidden && "docker-rb-hidden", e.defeated && "docker-rb-defeated", docked && e.id === docked && "docker-rb-docked", `docker-rb-${e.alliance}`].filter(Boolean).join(" ");
-    const note = entryNote(e, view.started, tr);
     const title = [
-      e.name ?? tr("Unknown"),
+      e.name === null ? tr("Unknown") : e.number ? `${e.name} ${e.number}` : e.name,
       e.health && !e.defeated && (e.health.reveal ? `${e.health.value}/${e.health.max}` : tr(`Band.${e.health.band}`)),
       e.initiative !== null && tr("InitiativeOf", { n: e.initiative }),
+      e.conditions.map((c) => c.label).join(", "),
+      e.targeted && tr("Targeted"),
     ].filter(Boolean).join(" · ");
     const roll = e.needsRoll ? `<button type="button" class="docker-rb-roll" data-action="rollInitiative" data-combatant="${esc(e.id)}" title="${esc(tr("RollInitiativeHint"))}"><i class="fa-solid fa-dice-d20"></i></button>` : "";
-    const reaction = e.reactionUsed === null || e.reactionUsed === undefined || (docked && e.id === docked) ? ""
-      : `<span class="action-glyph docker-rb-re${e.reactionUsed ? " docker-spent" : ""}" title="${esc(tr(e.reactionUsed ? "ReactionUsed" : "ReactionReady"))}">R</span>`;
+    // Nearly everyone has a reaction ready; the one that is gone is worth knowing.
+    const reaction = e.reactionUsed && !(docked && e.id === docked) ? `<span class="action-glyph docker-rb-re" title="${esc(tr("ReactionUsed"))}">R</span>` : "";
+    const aim = e.targeted && !roll ? `<i class="docker-rb-aim fa-solid fa-crosshairs"></i>` : "";
     const divider = e.newRound ? `<li class="docker-rb-wrap">${esc(tr("RoundStart", { n: view.round + 1 }))}</li>` : "";
     // data-combatant-id and .combatant-controls match Foundry's tracker rows: PF2e Combater and
     // PF2e Guarder add their action, reaction and intel badges there.
     return `${divider}<li class="docker-rb ${cls}" data-combatant="${esc(e.id)}" data-combatant-id="${esc(e.id)}" title="${esc(title)}">
-      ${face(e.img, ringOf(e.health))}${e.defeated ? `<i class="docker-rb-skull fa-solid fa-skull"></i>` : ""}${roll}${reaction}<b class="docker-rb-name">${esc(e.name === null ? tr("UnknownShort") : e.npc ? e.name : shortName(e.name))}</b><small class="docker-rb-note${note.ails ? " docker-ails" : ""}">${esc(note.text)}</small><span class="combatant-controls docker-rb-ext"></span></li>`;
+      ${face(e.img, ringOf(e.health))}${e.defeated ? `<i class="docker-rb-skull fa-solid fa-skull"></i>` : ""}${conditionIcons(e.conditions)}${roll}${aim}${reaction}<b class="docker-rb-name"><span>${esc(e.name === null ? tr("UnknownShort") : e.npc ? e.name : shortName(e.name))}</span>${e.number ? ` <em>${e.number}</em>` : ""}</b>${entryNote(e, view.started, tr)}<span class="combatant-controls docker-rb-ext"></span></li>`;
   };
   // The GM runs the encounter from here; a player gets End turn on their own turn.
   let controls = "";
@@ -131,7 +145,7 @@ export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElse
   const round = view.started
     ? `<div class="docker-rb-round"><b>${esc(tr("Round"))} ${view.round}</b>${ratingChip(view.rating, tr)}</div>`
     : `<div class="docker-rb-round docker-rb-prep"><b>${esc(tr("Initiative"))}</b>${ratingChip(view.rating, tr)}</div>`;
-  return `<div class="docker-ribbon${view.entries.length > MANY ? " docker-rb-many" : ""}">${round}<ol>${view.entries.map(card).join("")}</ol>${controls ? `<div class="docker-rb-controls">${controls}</div>` : ""}</div>`;
+  return `<div class="docker-ribbon">${round}<ol>${view.entries.map(card).join("")}</ol><button type="button" class="docker-rb-rest" data-action="ribbonRest" hidden></button>${controls ? `<div class="docker-rb-controls">${controls}</div>` : ""}</div>`;
 }
 
 export class Ribbon extends Overlay {
@@ -177,6 +191,9 @@ export class Ribbon extends Overlay {
           },
         });
       },
+      ribbonRest: function () {
+        this.#scrollOn();
+      },
       toggleSceneLink: () => game.combat?.toggleSceneLink?.(),
       clearMovement: () => game.combat?.clearMovementHistories?.(),
     },
@@ -195,7 +212,47 @@ export class Ribbon extends Overlay {
     const place = before && { left: before.scrollLeft, acting: content.querySelector(".docker-rb-current")?.dataset.combatant };
     super._replaceHTML(result, content, options);
     const list = content.querySelector("ol");
-    if (list && place?.left && place.acting === content.querySelector(".docker-rb-current")?.dataset.combatant) list.scrollLeft = place.left;
+    this.#fit();
+    if (list && place?.left && place.acting === content.querySelector(".docker-rb-current")?.dataset.combatant) {
+      list.scrollLeft = place.left;
+      this.#count();
+    }
+  }
+
+  /** Smaller portraits when the list doesn't fit, and the "+N" button when that isn't enough. */
+  #fit() {
+    const list = this.element?.querySelector("ol");
+    const button = this.element?.querySelector(".docker-rb-rest");
+    if (!list || !button) return;
+    const place = list.scrollLeft;
+    const fits = () => list.scrollWidth <= list.clientWidth + 1;
+    button.hidden = true;
+    list.parentElement.classList.remove("docker-rb-many");
+    if (!fits()) list.parentElement.classList.add("docker-rb-many");
+    button.hidden = fits();
+    list.scrollLeft = place;
+    this.#count();
+  }
+
+  /** How many are still to come, or at the end of the list the way back. */
+  #count() {
+    const list = this.element?.querySelector("ol");
+    const button = this.element?.querySelector(".docker-rb-rest");
+    if (!list || !button || button.hidden) return;
+    const left = countBeyond([...list.querySelectorAll(".docker-rb")].map((row) => row.getBoundingClientRect()), list.getBoundingClientRect().right);
+    button.innerHTML = left ? `+${left}` : "<i class=\"fa-solid fa-angles-left\"></i>";
+    button.title = left ? t("Rest", { n: left }) : t("ToStart");
+  }
+
+  #scrollOn() {
+    const list = this.element.querySelector("ol");
+    const more = this.element.querySelector(".docker-rb-rest").textContent;
+    list.scrollTo({ left: !more ? 0 : list.scrollLeft + list.clientWidth * 0.85, behavior: "smooth" });
+  }
+
+  _onClose(options) {
+    super._onClose(options);
+    this.resized?.disconnect();
   }
 
   /** The dock and PF2e Combater's window show the turn in full, so the ribbon leaves out its copy. */
@@ -248,6 +305,9 @@ export class Ribbon extends Overlay {
       const c = combatantOf(event);
       if (c?.actor) pickCreature({ token: c.token?.object ?? null, actor: c.actor, combatant: c }, event.target.closest("[data-combatant]"));
     });
+    this.resized = new ResizeObserver(() => this.#fit());
+    this.resized.observe(this.element);
+    this.element.addEventListener("scroll", () => this.#count(), { capture: true, passive: true });
     // The wheel scrolls a list that doesn't fit.
     this.element.addEventListener("wheel", (event) => {
       const list = event.target.closest("ol");
@@ -271,7 +331,7 @@ export class Ribbon extends Overlay {
 export function registerRibbon() {
   const ribbon = new Ribbon();
   const refresh = () => ribbon.scheduleRefresh();
-  for (const hook of ["createCombat", "updateCombat", "deleteCombat", "combatStart", "combatTurnChange", "createCombatant", "updateCombatant", "deleteCombatant", "updateActor", "updateToken", "createItem", "updateItem", "deleteItem", "canvasReady"]) Hooks.on(hook, refresh);
+  for (const hook of ["createCombat", "updateCombat", "deleteCombat", "combatStart", "combatTurnChange", "createCombatant", "updateCombatant", "deleteCombatant", "updateActor", "updateToken", "createItem", "updateItem", "deleteItem", "canvasReady", "targetToken"]) Hooks.on(hook, refresh);
   // A reaction used on a creature this user can't write to changes no document.
   Hooks.on(`${MODULE_ID}.recordChanged`, refresh);
   // The dock follows the selected token a moment later; the ribbon hides what it shows.

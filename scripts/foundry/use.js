@@ -293,8 +293,17 @@ export async function rollRecoveryAndApply(actor, event) {
   }
 }
 
-/** A system action (game.pf2e.actions). `statistic` picks the skill for actions several skills can roll. */
-export async function useBasicAction(actor, slug, event, statistic, mapOverride) {
+/** The kinds of an action that has several (Administer First Aid: stabilize or stop bleeding), null otherwise. */
+export function variantChoices(slug) {
+  const variants = [...(game.pf2e?.actions?.get?.(slug)?.variants?.values?.() ?? [])];
+  return variants.length > 1 ? variants.map((v) => ({ value: v.slug, label: game.i18n.localize(v.name) })) : null;
+}
+
+/**
+ * A system action (game.pf2e.actions). `statistic` picks the skill for actions several skills can roll, `variant`
+ * the kind for actions that come in several.
+ */
+export async function useBasicAction(actor, slug, event, statistic, mapOverride, variant) {
   const action = game.pf2e?.actions?.get?.(slug);
   if (!action) return;
   // Exploration and downtime activities cost nothing from the turn.
@@ -304,7 +313,7 @@ export async function useBasicAction(actor, slug, event, statistic, mapOverride)
   // Attack actions (Trip, Grapple, Shove…) take the turn's multiple attack penalty like a Strike does.
   // An override comes from the right-click menu; a negative number is the penalty itself.
   const map = Number.isFinite(mapOverride) ? mapOverride : attack && isTracking(actor) ? mapIndex(readRecord(actor)) : 0;
-  const options = { actors: [actor], event, ...(statistic ? { statistic } : {}), ...(map ? { multipleAttackPenalty: map } : {}) };
+  const options = { actors: [actor], event, ...(statistic ? { statistic } : {}), ...(variant ? { variant } : {}), ...(map ? { multipleAttackPenalty: map } : {}) };
   await pay(actor, cost, { attack, label: game.i18n.localize(action.name) }, async () => {
     const cover = slug === "take-cover" ? await takeCoverInVisioner(actor) : "unavailable";
     if (cover === "unavailable") return action.use(options);

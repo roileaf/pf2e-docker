@@ -243,8 +243,7 @@ function stateRow(data, t) {
   const chip = (kind, action, x, key, hint) => `<a class="docker-cond ${kind}" data-action="${action}" ${key} data-hint="${esc(t(hint))}"><img src="${esc(x.img)}" alt="${esc(x.label)}">${x.value ? `<b class="docker-cond-val">${x.value}</b>` : ""}</a>`;
   const conditions = data.conditions.map((c) => chip("", "condition", c, `data-slug="${esc(c.slug)}" data-detail="condition:${esc(c.slug)}"`, "ConditionHint")).join("");
   const effects = (data.effects ?? []).map((e) => chip("docker-effect", "effect", e, `data-id="${esc(e.id)}" data-detail="item:${esc(e.id)}"`, "EffectHint")).join("");
-  const adjust = data.isNpc && data.quickHp ? `<span class="docker-adjust"><input type="number" min="0" aria-label="${esc(t("Amount"))}" placeholder="0"><button type="button" data-action="adjustHp" data-sign="1">${esc(t("Damage"))}</button><button type="button" data-action="adjustHp" data-sign="-1">${esc(t("Heal"))}</button></span>` : "";
-  return `<div class="docker-state">${hero}${adjust}<div class="docker-conds">${conditions}${effects}<a class="docker-cond docker-cond-add" data-action="addCondition" title="${esc(t("AddCondition"))}"><i class="fa-solid fa-plus"></i></a></div></div>`;
+  return `<div class="docker-state">${hero}<div class="docker-conds">${conditions}${effects}<a class="docker-cond docker-cond-add" data-action="addCondition" title="${esc(t("AddCondition"))}"><i class="fa-solid fa-plus"></i></a></div></div>`;
 }
 
 /** What to hit a monster with, and what not to. */
@@ -400,38 +399,41 @@ const BASIC_GROUPS = [
 const card = ({ action, attrs, img, slug = "", name, sub = "", cost = "", cls = "", detail = "" }) => `<button type="button" class="docker-card ${cls}" data-action="${action}" data-detail="${esc(detail)}" ${attrs}>
   ${art({ img, slug })}<span class="docker-card-name"><b>${esc(name)}</b>${sub ? `<small>${sub}</small>` : ""}</span>${cost}</button>`;
 
+/** A group of tiles with its name on the left, so the name costs no line of its own. */
+const group = (name, cards, cls = "") => `<div class="docker-group"><div class="docker-group-name">${name}</div><div class="docker-grid ${cls}">${cards.join("")}</div></div>`;
+
 function actions(data, t) {
   const ownCard = (a) => card({ action: "itemAction", attrs: `data-id="${esc(a.id)}"`, detail: `item:${a.id}`, img: a.img, name: a.name, sub: a.frequency?.max ? `${a.frequency.value}/${a.frequency.max}` : "", cls: a.frequency?.max && !a.frequency.value ? "docker-expended" : "", cost: glyph(a.glyph) });
   const basicCard = (a) => card({ action: "basicAction", attrs: `data-slug="${esc(a.slug)}"`, detail: `action:${a.slug}`, img: a.img, slug: a.slug, name: a.name, cost: glyph(a.glyph) });
-  const section = (title, cards, sub = "") => (cards.length ? `<div class="docker-group"><h4>${esc(title)}${sub ? ` <small>${esc(sub)}</small>` : ""}</h4><div class="docker-grid">${cards.join("")}</div></div>` : "");
+  const section = (title, cards) => (cards.length ? group(`<h4>${esc(title)}</h4>`, cards) : "");
 
-  // Your own actions by what they cost: actions, reactions, free actions.
-  const kind = (a) => (a.glyph === "R" ? "Reactions" : a.glyph === "F" ? "Free" : a.glyph ? "Actions" : "Other");
-  const own = ["Actions", "Reactions", "Free", "Other"]
-    .map((k) => section(t(`Groups.${k}`), data.actions.filter((a) => kind(a) === k).map(ownCard), data.isNpc ? "" : t("YourActions")));
+  // Your own actions in one group, the cheapest first: every tile shows its cost.
+  const order = ["1", "1 or 2", "1 to 3", "2", "2 or 3", "3", "R", "F"];
+  const place = (x) => (x.glyph ? order.indexOf(x.glyph) + 1 || order.length : order.length + 1);
+  const own = section(t(data.isNpc ? "Tabs.abilities" : "YourActions"), [...data.actions].sort((x, y) => place(x) - place(y)).map(ownCard));
 
   // System actions by what they are for.
   const basic = data.basicActions ?? [];
   const grouped = new Set(BASIC_GROUPS.flatMap(([, slugs]) => slugs));
   const basicSections = BASIC_GROUPS.map(([name, slugs]) => section(t(`Groups.${name}`), basic.filter((a) => slugs.includes(a.slug)).map(basicCard)))
     .concat(section(t("Groups.OtherBasic"), basic.filter((a) => !grouped.has(a.slug)).map(basicCard)));
-  return own.join("") + basicSections.join("");
+  return own + basicSections.join("");
 }
 
 function spells(data, t) {
   if (!data.spells.length) return `<p class="docker-empty-note">${esc(t("Empty.Spells"))}</p>`;
-  return data.spells.map((entry) => `<h4>${esc(entry.name)}</h4>${entry.groups.map((group) => `<div class="docker-group"><div class="docker-rank"><b>${esc(group.label)}</b>${group.uses ? `<span class="docker-spell-slots" title="${esc(t("SlotsHint"))}">${Array.from({ length: group.uses.max }, (_, i) => `<a class="docker-slot ${i < group.uses.value ? "docker-full" : ""}" data-action="spellSlot" data-entry="${esc(entry.id)}" data-kind="${group.uses.kind}" data-rank="${esc(group.uses.rank ?? "")}" data-index="${i}" data-value="${group.uses.value}"></a>`).join("")}</span>` : ""}</div>
-    <div class="docker-grid">${group.spells.map((s) => {
-    const f = spellFace(s, group, data, t);
+  const several = data.spells.length > 1;
+  return data.spells.map((entry) => `${several ? `<h4>${esc(entry.name)}</h4>` : ""}${entry.groups.map((rank) => group(`<b>${esc(rank.label)}</b>${rank.uses ? `<span class="docker-spell-slots" title="${esc(t("SlotsHint"))}">${Array.from({ length: rank.uses.max }, (_, i) => `<a class="docker-slot ${i < rank.uses.value ? "docker-full" : ""}" data-action="spellSlot" data-entry="${esc(entry.id)}" data-kind="${rank.uses.kind}" data-rank="${esc(rank.uses.rank ?? "")}" data-index="${i}" data-value="${rank.uses.value}"></a>`).join("")}</span>` : ""}`, rank.spells.map((s) => {
+    const f = spellFace(s, rank, data, t);
     const sub = f.mod ? `<b>${esc(f.mod)}</b>${f.need ? ` <span class="docker-need">${esc(f.need)}</span>` : ""}` : f.text ? `<span class="${f.good ? "docker-good" : ""}">${esc(f.text)}</span>` : "";
     return card({
       action: "spell",
-      attrs: `data-entry="${esc(entry.id)}" data-id="${esc(s.id)}" data-rank="${esc(s.rank ?? "")}" data-group="${esc(group.id)}" data-slot="${s.slot}" data-prepared="${s.prepared ? 1 : ""}" data-expended="${s.expended ? 1 : ""}" ${s.prepared ? `data-hint="${esc(t("PreparedHint"))}"` : ""}`,
+      attrs: `data-entry="${esc(entry.id)}" data-id="${esc(s.id)}" data-rank="${esc(s.rank ?? "")}" data-group="${esc(rank.id)}" data-slot="${s.slot}" data-prepared="${s.prepared ? 1 : ""}" data-expended="${s.expended ? 1 : ""}" ${s.prepared ? `data-hint="${esc(t("PreparedHint"))}"` : ""}`,
       cls: s.expended ? "docker-expended" : "",
       detail: `item:${s.id}`, sub, img: s.img, name: s.name,
       cost: s.cost ? glyph(s.glyph) : s.glyph ? `<span class="docker-cost-text">${esc(s.glyph)}</span>` : "",
     });
-  }).join("")}</div></div>`).join("")}`).join("");
+  }), "docker-grid-wide")).join("")}`).join("");
 }
 
 /** Exploration activities toggle on and off rather than being used. */
@@ -486,7 +488,7 @@ function skills(data, t, ui = {}) {
 
 function inventory(data, t) {
   if (!data.inventory.length) return `<p class="docker-empty-note">${esc(t("Empty.Inventory"))}</p>`;
-  return `<div class="docker-grid">${data.inventory.map((i) => card({
+  return `<div class="docker-grid docker-grid-wide">${data.inventory.map((i) => card({
     action: "consumable", attrs: `data-id="${esc(i.id)}"`, detail: `item:${i.id}`, img: i.img, name: i.name,
     sub: i.uses ? `${i.uses.value}/${i.uses.max}` : "", cost: `${glyph(i.glyph)}<span class="docker-qty">×${i.quantity}</span>`,
   })).join("")}</div>`;
@@ -498,7 +500,10 @@ function macros(data, t) {
   const tile = (m) => `<button type="button" class="docker-card docker-macro" draggable="true" data-action="macro" data-uuid="${esc(m.uuid)}" data-slot="${m.slot}" title="${esc(`${m.name}\n${t("Macros.Hint")}`)}"><img src="${esc(m.img)}" alt=""><span class="docker-card-name"><b>${esc(m.name)}</b></span></button>`;
   const add = `<button type="button" class="docker-card docker-macro docker-macro-new" data-action="newMacro" title="${esc(t("Macros.NewHint"))}"><i class="fa-solid fa-plus"></i><span class="docker-card-name">${esc(t("Macros.New"))}</span></button>`;
   const last = pages.length - 1;
-  const groups = (pages.length ? pages : [{ page: 1, macros: [] }]).map((p, i) => `<div class="docker-group">${pages.length > 1 ? `<h4>${esc(t("Macros.Page").replace("{n}", p.page))}</h4>` : ""}<div class="docker-grid docker-macros">${p.macros.map(tile).join("")}${i >= last ? add : ""}</div></div>`);
+  const tiles = (p, i) => [...p.macros.map(tile), ...(i >= last ? [add] : [])];
+  const groups = (pages.length ? pages : [{ page: 1, macros: [] }]).map((p, i) => (pages.length > 1
+    ? group(`<h4>${esc(t("Macros.Page").replace("{n}", p.page))}</h4>`, tiles(p, i))
+    : `<div class="docker-grid">${tiles(p, i).join("")}</div>`));
   return groups.join("");
 }
 

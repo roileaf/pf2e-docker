@@ -6,7 +6,7 @@ globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } }, dat
 const { tagHtml, tagPosition, tagView } = await import("../scripts/ui/target-card.js");
 const { cardHtml, cardView, clickedToken } = await import("../scripts/ui/creature-card.js");
 const { nextHit } = await import("../scripts/foundry/hits.js");
-const { ringOf } = await import("../scripts/foundry/creature.js");
+const { creatureConditions, ringOf } = await import("../scripts/foundry/creature.js");
 
 const tr = (key, data) => (data ? `${key}(${Object.values(data).join(",")})` : key);
 const gm = { isGM: true };
@@ -141,6 +141,46 @@ test("the card's buttons fit the creature: target, select, and the GM's combatan
   assert.match(cardHtml(cardView(ogre(), { user: player, from, ping: true }), tr), /data-card="ping"/);
   const plain = cardHtml(cardView(ogre(), { user: player, from }), tr);
   assert.doesNotMatch(plain, /data-card=/);
+});
+
+// As PF2e stores them: some conditions are real items marked in their flags, others exist only in memory.
+const dyingConditions = () => {
+  const stored = (id, slug, by) => ({ id, slug, name: slug, img: `${slug}.webp`, flags: { pf2e: { grantedBy: by ? { id: by } : null } }, system: { references: {} } });
+  return [{ ...stored("d", "dying"), name: "Dying 3", value: 3 }, stored("u", "unconscious", "d"), stored("b", "blinded", "u"), stored("p", "prone", "u"), { id: "o", slug: "off-guard", name: "Off-Guard", system: { references: { parent: { id: "p" } } } }];
+};
+
+test("a condition that comes with another one isn't listed again", () => {
+  assert.deepEqual(creatureConditions({ conditions: { active: dyingConditions() } }).map((c) => c.slug), ["dying"]);
+  const fromSpell = { id: "f", slug: "frightened", name: "Frightened 1", flags: { pf2e: { grantedBy: { id: "an-effect" } } } };
+  assert.deepEqual(creatureConditions({ conditions: { active: [fromSpell] } }).map((c) => c.slug), ["frightened"], "one that comes from an effect still is");
+});
+
+const fallen = (extra = {}) => ogre({
+  type: "character", alliance: "party", hasPlayerOwner: true, conditions: { active: dyingConditions() }, hasCondition: (slug) => slug === "off-guard",
+  system: { attributes: { hp: { value: 0, max: 63 }, ac: { value: 17 }, dying: { value: 3, max: 4, recoveryDC: 10 } } }, ...extra,
+}, { name: "Celdar" });
+
+test("a dying creature: how close to death and the recovery DC, once, in place of the empty bar", () => {
+  setup();
+  const html = cardHtml(cardView(fallen(), { user: gm, from }), tr);
+  assert.match(html, /docker-tc-dying[\s\S]*Dying 3[\s\S]*DiesAt\(4\)[\s\S]*RecoveryDC\(13\)/);
+  assert.equal((html.match(/Dying 3/g) ?? []).length, 1);
+  assert.doesNotMatch(html, /docker-tc-bar|unconscious|blinded|prone|OffGuard/);
+  assert.doesNotMatch(cardHtml(cardView(ogre(), { user: gm, from }), tr), /docker-tc-dying/);
+});
+
+test("a dying creature: First Aid and the recovery check come first, aiming steps back to an icon", () => {
+  setup();
+  const html = cardHtml(cardView(fallen(), { user: gm, from, target: true, select: true, firstAid: true, recover: true }), tr);
+  assert.match(html, /docker-tc-main" data-card="firstAid"[\s\S]*data-card="recover"[\s\S]*docker-tc-icon[^>]*data-card="target"/);
+  const calm = cardHtml(cardView(ogre(), { user: gm, from, target: true, select: true }), tr);
+  assert.match(calm, /data-card="target"><i[^>]*><\/i>Aim/);
+  assert.match(calm, /docker-tc-icon" data-card="select"/, "Select is an icon, so the buttons stay on one row");
+});
+
+test("creatures of the same name: the card says which one it is", () => {
+  setup();
+  assert.match(cardHtml(cardView(ogre(), { user: gm, from, number: 2 }), tr), /<b>Ogre 2<\/b>/);
 });
 
 test("the roll that hits: the first strike that reaches, at its next penalty", () => {

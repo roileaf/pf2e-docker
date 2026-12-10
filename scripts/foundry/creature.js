@@ -32,9 +32,36 @@ export function tokensSetNames() {
   return Boolean(globalThis.game?.pf2e?.settings?.tokens?.nameVisibility);
 }
 
-/** Conditions as { slug, label, value, img }, for frames and cards. */
+// What matters most first: out of the fight, then losing actions, then what makes it easier to hit or worse at hitting.
+const WORST_FIRST = [
+  "dying", "unconscious", "petrified", "paralyzed", "controlled", "confused", "stunned", "restrained", "grabbed", "slowed",
+  "persistent-damage", "fleeing", "blinded", "off-guard", "frightened", "sickened", "immobilized", "prone", "clumsy", "enfeebled", "stupefied", "drained", "doomed", "wounded",
+];
+const severity = (slug) => (WORST_FIRST.indexOf(slug) + 1 || WORST_FIRST.length + 1);
+
+/**
+ * Leaves out conditions that only come with another one: dying brings unconscious, which brings blinded and prone.
+ * The system marks the ones it stores in their flags and the ones it keeps in memory in their references.
+ */
+export function ownConditions(conditions) {
+  const ids = new Set(conditions.map((condition) => condition.id).filter(Boolean));
+  return conditions.filter((condition) => !condition.system?.references?.parent?.id && !ids.has(condition.flags?.pf2e?.grantedBy?.id));
+}
+
+/** Numbers for combatants that share a name, by id, in the order they joined. Only counts those whose name this user sees. */
+export function namesakeNumbers(combat, user, { tokenNames = true } = {}) {
+  const all = combat?.combatants?.contents ?? (Array.isArray(combat?.combatants) ? combat.combatants : combat?.turns ?? []);
+  const groups = new Map();
+  for (const c of all) {
+    const seen = user?.isGM || (!c.hidden && c.visible !== false && (c.isOwner || !tokenNames || c.playersCanSeeName !== false));
+    if (seen) groups.set(c.name, [...(groups.get(c.name) ?? []), c.id]);
+  }
+  return new Map([...groups.values()].filter((ids) => ids.length > 1).flatMap((ids) => ids.map((id, i) => [id, i + 1])));
+}
+
+/** Conditions as { slug, label, value, img }, the worst first, for frames and cards. */
 export function creatureConditions(actor) {
-  return (actor?.conditions?.active ?? [])
-    .filter((condition) => !condition.system?.references?.parent?.id)
-    .map((condition) => ({ slug: condition.slug, label: condition.name, value: condition.value ?? null, img: condition.img }));
+  return ownConditions([...(actor?.conditions?.active ?? [])])
+    .map((condition) => ({ slug: condition.slug, label: condition.name, value: condition.value ?? null, img: condition.img }))
+    .sort((a, b) => severity(a.slug) - severity(b.slug));
 }
