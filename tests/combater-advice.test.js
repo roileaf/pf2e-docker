@@ -7,7 +7,7 @@ import { verdictIndex, verdictText } from "../scripts/ui/verdicts.js";
 
 // The overlay base class needs Foundry's ApplicationV2 to exist.
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } } };
-const { targetHtml } = await import("../scripts/ui/target-card.js");
+const { cardHtml } = await import("../scripts/ui/creature-card.js");
 const tr = (key) => key;
 // The folded dock is only its top row, End turn included.
 const topRow = (data) => statusRow({ moment: "turn", name: "Kael", hp: { value: 5, max: 10, ratio: 0.5, tone: "good" }, ...data }, { folded: true }, tr);
@@ -64,8 +64,8 @@ test("Auto-fill is offered on its own turn; next and clear only beside a plan", 
   assert.doesNotMatch(topRow({ hotbar: null, plan, planTools: { autoFill: false, next: false, clear: true } }), /autoFill|nextPlan/);
 });
 
-test("the hover card shows what the character knows, the useful facts first", () => {
-  const card = targetHtml({ name: "Ogre", level: null, health: null, conditions: [], distance: null, gm: null, player: true, intel: { facts: [{ id: "languages", label: "Languages", values: ["Jotun"] }, { id: "saves", label: "Saves", values: ["Will low"] }, { id: "weaknesses", label: "Weaknesses", values: ["Fire <5>"] }] } }, tr);
+test("the creature card shows what the character knows, the useful facts first", () => {
+  const card = cardHtml({ name: "Ogre", level: null, health: null, conditions: [], distance: null, player: true, intel: [{ id: "languages", label: "Languages", values: ["Jotun"] }, { id: "saves", label: "Saves", values: ["Will low"] }, { id: "weaknesses", label: "Weaknesses", values: ["Fire <5>"] }] }, tr);
   assert.ok(card.indexOf("Weaknesses") < card.indexOf("Saves"));
   assert.match(card, /Fire &lt;5&gt;/);
   assert.doesNotMatch(card, /Jotun/);

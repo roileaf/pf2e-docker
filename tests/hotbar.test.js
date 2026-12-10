@@ -18,7 +18,7 @@ const { registerHotbarKeys, barFor, canUndoBar, readSlots, resolveSlot, remember
 const { attachDetails } = await import("../scripts/ui/details.js");
 const { Dock } = await import("../scripts/ui/dock.js");
 const { targetView } = await import("../scripts/ui/target-card.js");
-const { ribbonHtml, ribbonView } = await import("../scripts/ui/ribbon.js");
+const { ribbonView } = await import("../scripts/ui/ribbon.js");
 
 const aux = (action, annotation, hands) => ({ action, annotation, hands });
 const strike = (id, label, auxiliaryActions = []) => ({ slug: label.toLowerCase(), label, item: { id }, variants: [{}, {}, {}], auxiliaryActions });
@@ -45,6 +45,21 @@ test("a strike slot follows its weapon when the list changes", () => {
   assert.equal(resolveSlot(hero([strike("d", "Dagger"), sword, bow]), slot).index, 2);
   assert.equal(resolveSlot(hero([bow]), slot).index, 0);
   assert.equal(resolveSlot(hero([sword]), slot), null, "the weapon is gone: run nothing");
+});
+
+test("an attack button dragged to the bar becomes its whole strike", () => {
+  const name = { textContent: "Sword" };
+  const row = { querySelector: (s) => (s.includes("img") ? { getAttribute: () => "s.webp" } : name) };
+  const chip = (alt) => ({ dataset: { action: "strike", index: "0", variant: "1", alt }, textContent: "+9", querySelector: () => null, closest: (s) => (s.includes("tools") ? { querySelector: () => ({ textContent: "Thrown" }) } : row) });
+  assert.deepEqual(slotFromElement(chip("")), { action: "strikeAny", dataset: { index: "0" }, label: "Sword", img: "s.webp", icon: null, glyph: "1" });
+  const thrown = slotFromElement(chip("0"));
+  assert.deepEqual([thrown.dataset, thrown.label], [{ index: "0", alt: "0" }, "Sword (Thrown)"]);
+});
+
+test("slots saved as one attack are read as the whole strike", () => {
+  const actor = hero([strike("s", "Sword")]);
+  actor.flags = { 0: { action: "strike", dataset: { index: "0", variant: "1", alt: "" }, label: "Sword +9" } };
+  assert.deepEqual([readSlots(actor)[0].action, readSlots(actor)[0].dataset], ["strikeAny", { index: "0" }]);
 });
 
 test("strikes that share an item are told apart", () => {
@@ -229,9 +244,6 @@ test("names are hidden only when the system's name setting says tokens decide", 
   const combat = { turns, started: true, round: 1 };
   assert.equal(ribbonView(combat, { isGM: false }, { tokenNames: true }).entries[0].name, null);
   assert.equal(ribbonView(combat, { isGM: false }, { tokenNames: false }).entries[0].name, "Redcap");
-  const gm = (tokenNames) => ribbonHtml(ribbonView(combat, { isGM: true }, { tools: true, tokenNames }));
-  assert.match(gm(true), /toggleName/);
-  assert.doesNotMatch(gm(false), /toggleName/, "nothing to toggle when names are always shown");
 
   const token = { name: "Redcap", document: { playersCanSeeName: false }, actor: { system: {}, type: "npc" } };
   fakeGame();

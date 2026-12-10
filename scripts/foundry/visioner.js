@@ -32,6 +32,18 @@ export function healthHidden(token) {
   }
 }
 
+/** "lesser", "standard" or "greater" cover the target has from this token, or null. */
+export function coverFrom(from, target) {
+  if (!from || !target || from === target) return null;
+  try {
+    const cover = visioner("getCover")?.getCover(from.id, target.id);
+    return ["lesser", "standard", "greater"].includes(cover) ? cover : null;
+  } catch (error) {
+    console.warn("pf2e-docker | Visioner's cover failed", error);
+    return null;
+  }
+}
+
 /** Calls back when what Visioner hides may have changed. */
 export function onVisionerChange(callback) {
   if (!globalThis.game?.modules?.get?.(VISIONER)?.active) return;

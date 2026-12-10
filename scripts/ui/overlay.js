@@ -204,8 +204,10 @@ export function tokenFor(actor) {
 export async function focusToken(token) {
   if (!token) return;
   if (token.actor?.isOwner) token.control({ releaseOthers: true });
-  await canvas.animatePan({ x: token.center.x, y: token.center.y, duration: 250 });
+  await panTo(token);
 }
+
+export const panTo = (token) => canvas.animatePan({ x: token.center.x, y: token.center.y, duration: 250 });
 
 /**
  * Keeps the overlays clear of Foundry's own UI, wherever it is on this table: below a camera strip at the

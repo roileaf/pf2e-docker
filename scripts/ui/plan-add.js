@@ -13,6 +13,13 @@ const PLANNABLE = [
 ].join(",");
 const WEAPON_STEPS = { draw: "draw", sheathe: "sheathe", drop: "release" };
 
+/** "thrown" or "melee" for another way to use a weapon, null for its usual one. */
+function altUsage(strike, alt) {
+  const usage = alt === undefined || alt === "" ? null : [...(strike.altUsages ?? [])][Number(alt)];
+  if (!usage) return null;
+  return usage.item?.isRanged ? "thrown" : "melee";
+}
+
 /** The Combater button key of a dock control: { kind, itemId, slug, altUsage, rank }, or null. */
 export function planKey(element, actor) {
   const strikes = actor?.system?.actions ?? [];
@@ -20,8 +27,7 @@ export function planKey(element, actor) {
     const button = element.querySelector("button");
     const strike = strikes[Number(button?.dataset.index)];
     if (!strike?.item?.id) return null;
-    const alt = button.dataset.alt === undefined || button.dataset.alt === "" ? null : [...(strike.altUsages ?? [])][Number(button.dataset.alt)];
-    return { kind: "strike", itemId: strike.item.id, slug: strike.slug, altUsage: alt ? (alt.item?.isRanged ? "thrown" : "melee") : null };
+    return { kind: "strike", itemId: strike.item.id, slug: strike.slug, altUsage: altUsage(strike, button.dataset.alt) };
   }
   if (element.dataset.action === "auxiliary") {
     const strike = strikes[Number(element.dataset.index)];
@@ -34,7 +40,7 @@ export function planKey(element, actor) {
   if (kind === "strike" && element.dataset.does === "strikeAny") {
     const strike = strikes[Number(id)];
     if (!strike?.item?.id) return null;
-    return drawIndex(strike) >= 0 ? { kind: "weapon", itemId: strike.item.id, slug: "draw" } : { kind: "strike", itemId: strike.item.id, slug: strike.slug, altUsage: null };
+    return drawIndex(strike) >= 0 ? { kind: "weapon", itemId: strike.item.id, slug: "draw" } : { kind: "strike", itemId: strike.item.id, slug: strike.slug, altUsage: altUsage(strike, element.dataset.alt) };
   }
   return kind === "action" && id ? { kind, slug: id } : null;
 }

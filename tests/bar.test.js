@@ -1,7 +1,7 @@
 // The bar: what it starts with, what each slot says, and what the panel beside it offers.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { defaultBar, isNextStep, needed, railOf, slotFace } from "../scripts/domain/bar.js";
+import { attackChoices, defaultBar, isNextStep, needed, railOf, slotFace } from "../scripts/domain/bar.js";
 
 const tr = (key) => key;
 const strike = (index, label, extra = {}) => ({ index, label, img: `${index}.webp`, slug: label.toLowerCase(), ready: true, agile: false, variants: [{ index: 0, label: "+16" }, { index: 1, label: "+11" }, { index: 2, label: "+6" }], ...extra });
@@ -38,12 +38,24 @@ test("a new bar doesn't shuffle when a weapon is sheathed or a spell is spent", 
   assert.ok(before.includes("Ignition") && before.includes("Fireball"));
 });
 
-test("a strike slot says the next attack's bonus, and the roll needed only when the AC is known", () => {
-  const slot = { action: "strikeAny", dataset: { index: "1" }, label: "Sword", glyph: "1" };
-  assert.deepEqual([face(slot).mod, face(slot).need], ["+16", ""]);
-  const second = data({ economy: { budget: 3, spent: 1, attacks: 1 }, target: { name: "Ogre", ac: 24 } });
-  assert.deepEqual([face(slot, second).mod, face(slot, second).need], ["+11", "13+"]);
-  assert.equal(face(slot, data({ target: { name: "Ogre" } })).need, "");
+test("a strike slot is the whole strike, not one attack of it", () => {
+  const slot = { action: "strikeAny", dataset: { index: "1" }, label: "Sword +16", glyph: "1" };
+  const f = face(slot, data({ target: { name: "Ogre", ac: 24 } }));
+  assert.deepEqual([f.label, f.glyph, f.mod, f.need], ["Sword", "1", "", ""]);
+  const thrown = data();
+  thrown.strikes[1].altUsages = [{ index: 0, label: "Thrown", variants: [] }];
+  assert.equal(face({ ...slot, dataset: { index: "1", alt: "0" } }, thrown).label, "Sword (Thrown)");
+});
+
+test("using it offers each attack with its bonus, the roll needed when the AC is known, and marks the next one", () => {
+  const variants = [{ label: "+16" }, { label: "+11 (MAP -5)" }, { label: "+6 (MAP -10)" }];
+  const plain = attackChoices(variants, {}, tr);
+  assert.deepEqual(plain.map((c) => [c.value, c.label]), [["0", "Attack1 +16"], ["1", "Attack2 +11"], ["2", "Attack3 +6"]]);
+  assert.ok(plain.every((c) => !c.cls), "nothing to mark when nobody counts attacks");
+  const second = attackChoices(variants, { ac: 24, attacks: 1 }, tr);
+  assert.deepEqual(second.map((c) => c.label), ["Attack1 +16 · 8+", "Attack2 +11 · 13+", "Attack3 +6 · 18+"]);
+  assert.deepEqual(second.map((c) => Boolean(c.cls)), [false, true, false]);
+  assert.equal(attackChoices(variants, { attacks: 5 }, tr).findIndex((c) => c.cls), 2, "the fourth attack is like the third");
   assert.equal(needed(50, 10), "2+");
   assert.equal(needed(-5, 40), "20+");
 });

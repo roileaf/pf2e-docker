@@ -1,0 +1,176 @@
+// Hovering a creature shows a small tag; a click opens its card. What each user may see on them, and where they go.
+import test from "node:test";
+import assert from "node:assert/strict";
+
+globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } }, data: { operators: {} } };
+const { tagHtml, tagPosition, tagView } = await import("../scripts/ui/target-card.js");
+const { cardHtml, cardView, clickedToken } = await import("../scripts/ui/creature-card.js");
+const { nextHit } = await import("../scripts/foundry/hits.js");
+const { ringOf } = await import("../scripts/foundry/creature.js");
+
+const tr = (key, data) => (data ? `${key}(${Object.values(data).join(",")})` : key);
+const gm = { isGM: true };
+const player = { isGM: false };
+
+function ogre(extra = {}, token = {}) {
+  return {
+    name: "Ogre", visible: true, document: { playersCanSeeName: true }, ...token,
+    actor: {
+      type: "npc", level: 5, isOwner: false, alliance: "opposition", conditions: { active: [] },
+      system: { attributes: { hp: { value: 30, max: 75 }, ac: { value: 21 } } },
+      saves: { fortitude: { mod: 15, dc: { value: 25 } }, reflex: { mod: 9, dc: { value: 19 } }, will: { mod: 11, dc: { value: 21 } } },
+      perception: { mod: 11, dc: { value: 21 } }, identificationDCs: { standard: { dc: 20 } }, ...extra,
+    },
+  };
+}
+const from = { distanceTo: () => 20, isFlanking: () => false };
+
+function setup({ settings = {}, modules = {} } = {}) {
+  globalThis.canvas = { scene: { grid: { units: "ft" } }, tokens: { controlled: [], placeables: [] } };
+  globalThis.game = {
+    user: player, combat: null, i18n: { localize: (k) => k, format: (k) => k },
+    modules: { get: (id) => modules[id] }, settings: { get: (_m, k) => settings[k] ?? true },
+  };
+}
+
+test("the tag: distance and health, then one useful thing", () => {
+  setup();
+  const tag = tagView(ogre(), { user: player, from });
+  assert.equal(tag.distance, "20 ft");
+  assert.equal(tag.fact, null);
+  const html = tagHtml(tag, tr);
+  assert.match(html, /20 ft[\s\S]*Band\.bloodied/);
+  assert.doesNotMatch(html, /30|75|21/, "no numbers a player shouldn't have");
+  assert.doesNotMatch(html, /Ogre/, "the token has its name already");
+  const hurt = ogre({ conditions: { active: [{ slug: "frightened", name: "Frightened 2", value: 2, img: "f.webp" }, { slug: "prone", name: "Prone", img: "p.webp" }] } });
+  assert.equal(tagView(hurt, { user: player, from }).fact.text, "Frightened 2");
+  assert.match(tagHtml(tagView(hurt, { user: player, from, hit: { label: "Longsword", need: "8+" } }), tr), /HitsWith\(Longsword,8\+\)/, "the roll needed comes first");
+});
+
+test("the GM's tag has the exact health, and the AC when there is no roll to show", () => {
+  setup();
+  const html = tagHtml(tagView(ogre(), { user: gm, from }), tr);
+  assert.match(html, /30\/75/);
+  assert.match(html, /AC 21/);
+});
+
+test("the tag leaves out a distance the dock shows already, and stays away with nothing to say", () => {
+  setup({ modules: { "pf2e-visioner": { active: true, api: { hidesHealthEstimate: () => true } } } });
+  assert.equal(tagView(ogre(), { user: player, from, distanceShown: true }), null);
+  assert.equal(tagView(ogre(), { user: player, from }).distance, "20 ft");
+});
+
+test("the tag sits above the token, steps over Visioner's badges and goes below at the top edge", () => {
+  const view = { width: 1000, height: 600 };
+  const size = { width: 80, height: 40 };
+  const token = { left: 100, right: 200, top: 200, bottom: 300 };
+  assert.deepEqual(tagPosition(token, size, view), { left: 110, top: 152 });
+  assert.equal(tagPosition(token, size, view, [{ left: 130, right: 170, top: 160, bottom: 196 }]).top, 112);
+  assert.equal(tagPosition(token, size, view, [{ left: 600, right: 640, top: 160, bottom: 196 }]).top, 152, "another token's badge");
+  assert.equal(tagPosition({ ...token, top: 20, bottom: 120 }, size, view).top, 128);
+  assert.equal(tagPosition({ ...token, left: 0, right: 30 }, size, view).left, 8);
+});
+
+test("the card: a player sees what is known and question marks for the rest", () => {
+  setup();
+  const view = cardView(ogre(), { user: player, from, recall: true });
+  const html = cardHtml(view, tr);
+  assert.match(html, /Ogre/);
+  assert.match(html, /Band\.bloodied/);
+  assert.equal((html.match(/<b>\?<\/b>/g) ?? []).length, 4, "AC and three saves");
+  assert.match(html, /data-card="recall"/);
+  assert.doesNotMatch(html, /30\/75|data-card="damage"|Level/);
+  assert.doesNotMatch(html, /\+15|\+9/);
+});
+
+test("the card: the GM sees defenses with the lowest save marked, and can change hit points", () => {
+  setup();
+  const html = cardHtml(cardView(ogre(), { user: gm, from, recall: true, adjust: true }), tr);
+  assert.match(html, /30\/75/);
+  assert.match(html, /AC<b>21<\/b>/);
+  assert.match(html, /docker-tc-low[^>]*>Save\.reflex<b>\+9<\/b>/);
+  assert.equal((html.match(/docker-tc-low/g) ?? []).length, 1);
+  assert.match(html, /RecallDC[\s\S]*<b>20<\/b>/);
+  assert.match(html, /data-card="damage"[\s\S]*data-card="heal"/);
+  assert.doesNotMatch(html, /data-card="recall"/, "nothing to recall for the GM");
+});
+
+test("the card says what helps you: off-guard, cover and the roll that hits", () => {
+  setup();
+  const html = cardHtml(cardView(ogre(), { user: gm, from: { distanceTo: () => 5, isFlanking: () => true }, cover: "lesser", hit: { label: "Longsword", need: "8+" } }), tr);
+  assert.match(html, /OffGuard/);
+  assert.match(html, /Cover\.lesser/);
+  assert.match(html, /Hits<\/?[^>]*> ?<b>8\+<\/b>|Hits <b>8\+<\/b>/);
+  assert.match(html, /AC<b>19<\/b>/, "flanked, as the dock counts it");
+});
+
+test("a world that shares the roll needed shares the defenses behind it", () => {
+  setup();
+  assert.match(cardHtml(cardView(ogre(), { user: player, from, shared: true }), tr), /AC<b>21<\/b>/);
+});
+
+test("saves learned in Combater's Intel fill their question marks, vaguer ones stay a line of text", () => {
+  const card = (values) => {
+    setup({ modules: { "pf2e-combater": { active: true, api: { turn: { intel: () => ({ facts: [{ id: "saves", label: "Saves", values }, { id: "weaknesses", label: "Weaknesses", values: ["Fire 5"] }] }) } } } } });
+    return cardHtml(cardView(ogre(), { user: player, from }), tr);
+  };
+  const exact = card(["Reflex DC 19"]);
+  assert.match(exact, /Save\.reflex<b>\+9<\/b>/);
+  assert.match(exact, /Save\.will<b>\?<\/b>/);
+  assert.doesNotMatch(exact, /Saves/, "not said twice");
+  assert.match(exact, /Weaknesses <b>Fire 5<\/b>/);
+  assert.match(card(["Reflex low"]), /Saves <b>Reflex low<\/b>/);
+});
+
+test("party members: no question marks, and their numbers when their sheet is open to you", () => {
+  setup();
+  const seelah = (open) => ogre({ type: "character", alliance: "party", hasPlayerOwner: true, testUserPermission: (_u, level) => open && level === "OBSERVER" }, { name: "Seelah" });
+  const closed = cardHtml(cardView(seelah(false), { user: player, from, recall: true, treat: true }), tr);
+  assert.doesNotMatch(closed, /\?|data-card="recall"|30\/75/);
+  assert.match(closed, /data-card="treat"/);
+  assert.match(cardHtml(cardView(seelah(true), { user: player, from }), tr), /30\/75[\s\S]*AC<b>21<\/b>/);
+});
+
+test("the card's buttons fit the creature: target, select, and the GM's combatant switches", () => {
+  setup();
+  const html = cardHtml(cardView(ogre(), { user: gm, from, target: true, aimed: true, select: true, tools: { hidden: true, defeated: false, nameShown: false } }), tr);
+  assert.match(html, /docker-on" data-card="target"/);
+  assert.match(html, /data-card="select"/);
+  assert.match(html, /docker-on" data-card="toggleHidden"/);
+  assert.match(html, /data-card="toggleDefeated"[\s\S]*data-card="toggleName"/);
+  assert.match(cardHtml(cardView(ogre(), { user: player, from, ping: true }), tr), /data-card="ping"/);
+  const plain = cardHtml(cardView(ogre(), { user: player, from }), tr);
+  assert.doesNotMatch(plain, /data-card=/);
+});
+
+test("the roll that hits: the first strike that reaches, at its next penalty", () => {
+  setup();
+  const strike = (label, reach, mods, extra = {}) => ({ type: "strike", label, ready: true, item: { slug: label.toLowerCase(), isMelee: true, reach }, variants: mods.map((m) => ({ label: m })), ...extra });
+  const actor = { system: { actions: [strike("Fist", 5, ["+9", "+5"]), strike("Axe", 5, ["+13", "+8 (MAP -5)"], { ready: false }), strike("Spear", 10, ["+12", "+7 (MAP -5)"])] }, getReach: ({ weapon }) => weapon.reach };
+  const at = (distance) => ({ actor, distanceTo: () => distance });
+  assert.deepEqual(nextHit(at(5), ogre(), { ac: 21 }), { label: "Spear", need: "9+" }, "a weapon before the fist, and only one in hand");
+  assert.deepEqual(nextHit(at(10), ogre(), { ac: 21, attacks: 1 }), { label: "Spear", need: "14+" });
+  assert.equal(nextHit(at(30), ogre(), { ac: 21 }), null, "nothing reaches");
+  assert.equal(nextHit(at(5), ogre(), {}), null, "AC not known");
+  assert.equal(nextHit(at(5), ogre({ alliance: "party" }), { ac: 21 }), null, "not against allies");
+});
+
+test("what others may only guess, the ring doesn't give away", () => {
+  const health = (value, reveal) => ({ value, max: 100, ratio: value / 100, temp: 5, tone: "good", band: "hurt", reveal });
+  assert.deepEqual(ringOf(health(71, true)), { ratio: 0.71, tone: "good", temp: 0.05 });
+  assert.deepEqual(ringOf(health(71, false)), ringOf(health(52, false)));
+  assert.deepEqual(ringOf(null), { ratio: 0, tone: "good", temp: 0 });
+});
+
+test("a click opens the card only where it selects nothing the dock would show", () => {
+  const token = ogre({ isOwner: false });
+  const own = ogre({ isOwner: true, type: "character" });
+  const chest = ogre({ isOwner: true, type: "loot" });
+  const click = { button: 0, moved: 2, tool: "select" };
+  assert.equal(clickedToken(token, click, { dock: true }), token);
+  assert.equal(clickedToken(own, click, { dock: true }), null);
+  assert.equal(clickedToken(own, click, { dock: false }), own);
+  assert.equal(clickedToken(chest, click, { dock: true }), chest);
+  for (const change of [{ button: 2 }, { moved: 40 }, { tool: "target" }, { shift: true }]) assert.equal(clickedToken(token, { ...click, ...change }, { dock: true }), null);
+  assert.equal(clickedToken(null, click, { dock: true }), null);
+});

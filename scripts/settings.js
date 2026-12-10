@@ -29,6 +29,8 @@ const SETTINGS = {
   partyHideInCombat: { scope: "client", type: Boolean, default: true },
   targetCardEnabled: { scope: "world", type: Boolean, default: true, requiresReload: true },
   targetCardShow: { scope: "client", type: Boolean, default: true },
+  creatureCardEnabled: { scope: "world", type: Boolean, default: true },
+  creatureCardShow: { scope: "client", type: Boolean, default: true },
   clockEnabled: { scope: "world", type: Boolean, default: true, requiresReload: true },
   clockShow: { scope: "client", type: Boolean, default: true },
   diceEnabled: { scope: "world", type: Boolean, default: true, requiresReload: true },

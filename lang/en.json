@@ -118,12 +118,20 @@
         "Hint": "Hide the party frames just for you."
       },
       "targetCardEnabled": {
-        "Name": "Token hover card",
-        "Hint": "Hovering a token shows a card with its health, distance and conditions. The GM also sees AC, saves, Perception and the Recall Knowledge DC."
+        "Name": "Token hover tag",
+        "Hint": "Hovering a token shows a small tag with its distance, its health and one thing that helps: a condition, or the roll that hits it. Players only see what they may know."
       },
       "targetCardShow": {
-        "Name": "Show the token hover card",
-        "Hint": "Turn the hover card off just for you."
+        "Name": "Show the token hover tag",
+        "Hint": "Turn the hover tag off just for you."
+      },
+      "creatureCardEnabled": {
+        "Name": "Creature card",
+        "Hint": "Clicking a creature on the map, in the initiative tracker or in the party frames opens a card with its distance, defenses and things to do with it. Players only see what they have learned."
+      },
+      "creatureCardShow": {
+        "Name": "Show the creature card",
+        "Hint": "Turn the card off just for you; clicks then only show and select tokens."
       },
       "clockEnabled": {
         "Name": "Clock",
@@ -179,7 +187,7 @@
       },
       "encounterInfoEnabled": {
         "Name": "Initiative ribbon: GM encounter tools",
-        "Hint": "For the GM: encounter difficulty and XP, and hide/defeated buttons on each combatant."
+        "Hint": "For the GM: encounter difficulty and XP in the ribbon, and buttons to hide a combatant, mark it defeated or show its name on its card."
       },
       "encounterInfoShow": {
         "Name": "Initiative ribbon: show GM encounter tools",
@@ -199,7 +207,7 @@
       },
       "ribbonCompact": {
         "Name": "Initiative ribbon: compact round",
-        "Hint": "The round and encounter difficulty as a small chip instead of a labelled block."
+        "Hint": "The round as “R2” instead of “Round 2”."
       }
     },
     "Warn": {
@@ -514,14 +522,9 @@
       "End": "End encounter",
       "Begin": "Begin",
       "EndTurn": "End turn",
-      "Encounter": "Encounter",
       "RollInitiative": "Roll initiative",
       "RollNpcs": "Roll initiative for NPCs",
       "RollAll": "Roll initiative for everyone",
-      "Hide": "Hide from players",
-      "Reveal": "Show to players",
-      "Defeated": "Mark defeated",
-      "Undefeated": "Not defeated",
       "Rating": {
         "trivial": "Trivial",
         "low": "Low",
@@ -531,14 +534,22 @@
       },
       "RatingHint": "Encounter difficulty for a party of {size} at level {level}: {xp} XP",
       "RollInitiativeHint": "Roll initiative: pick the skill (Shift+click: the default)",
-      "HideName": "Hide name from players",
-      "RevealName": "Reveal name",
-      "Target": "Target (Shift: add)",
-      "Ping": "Ping",
       "Link": "Link encounter to this scene",
       "Unlink": "Unlink encounter from the scene",
       "ClearMovement": "Clear movement histories",
-      "More": "Encounter"
+      "More": "Encounter",
+      "Initiative": "Initiative",
+      "RoundLetter": "R",
+      "RoundStart": "Round {n}",
+      "NowTurn": "Now",
+      "NextUp": "Next",
+      "InTurns": "In {n} turns",
+      "Down": "Down",
+      "Rolled": "Rolled {n}",
+      "ToRoll": "To roll",
+      "InitiativeOf": "initiative {n}",
+      "ReactionReady": "Reaction ready",
+      "ReactionUsed": "Reaction spent"
     },
     "Party": {
       "NotOnScene": "not on this scene",
@@ -554,11 +565,8 @@
     "Target": {
       "Unknown": "Unknown creature",
       "Level": "Level {level}",
-      "Distance": "Distance",
-      "Conditions": "Conditions",
       "Perception": "Perc",
       "RecallDC": "Recall DC",
-      "RecallHint": "Use Recall Knowledge to learn more.",
       "Save": {
         "fortitude": "Fort",
         "reflex": "Ref",
@@ -571,7 +579,32 @@
         "bloodied": "Bloodied",
         "nearDeath": "Near death",
         "down": "Down"
-      }
+      },
+      "HitsWith": "{name} hits on {roll}",
+      "Hits": "Hits on",
+      "OffGuard": "Off-guard",
+      "LowestSave": "Lowest save",
+      "NotLearned": "Not learned yet",
+      "Cover": {
+        "lesser": "Lesser cover",
+        "standard": "Cover",
+        "greater": "Greater cover"
+      },
+      "Aim": "Target",
+      "Targeted": "Targeted",
+      "Recall": "Recall Knowledge",
+      "Treat": "Treat Wounds",
+      "Select": "Select",
+      "Ping": "Ping",
+      "Amount": "Amount",
+      "Damage": "Damage",
+      "Heal": "Heal",
+      "Hide": "Hide from players",
+      "Reveal": "Show to players",
+      "Defeated": "Mark defeated",
+      "Undefeated": "Not defeated",
+      "HideName": "Hide name from players",
+      "RevealName": "Reveal name"
     },
     "Dice": {
       "Hint": "Click to roll. Shift-click to add it to a pool.",

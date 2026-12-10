@@ -18,7 +18,7 @@ const mark = (grade, t) => (grade
   ? ` data-scale="${grade.key}" data-tooltip="${esc(`${t(`Scale.${grade.key}`)} · ${signed(grade.ref)}`)}"`
   : "");
 
-const glyph = (text, extra = "") => (text ? `<span class="action-glyph docker-cost ${extra}">${esc(text)}</span>` : "");
+export const glyph = (text, extra = "") => (text ? `<span class="action-glyph docker-cost ${extra}">${esc(text)}</span>` : "");
 const dataset = (values = {}) => Object.entries(values).map(([k, v]) => ` data-${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${esc(v)}"`).join("");
 
 /* ---------- pictures ---------- */
@@ -51,7 +51,7 @@ function art({ img, icon = null, slug = "" }) {
 }
 
 /** A portrait in a ring that shows how hurt it is. */
-function face(src, { ratio = 0, tone = "good", temp = 0 } = {}, extra = "") {
+export function face(src, { ratio = 0, tone = "good", temp = 0 } = {}, extra = "") {
   const arc = (share, cls) => (share > 0 ? `<circle class="docker-ring ${cls}" cx="59" cy="59" r="54" transform="rotate(-90 59 59)" stroke-dasharray="${(RING * Math.min(1, share)).toFixed(1)} 400"/>` : "");
   return `<span class="docker-face"><svg viewBox="0 0 118 118" aria-hidden="true"><circle class="docker-ring-bg" cx="59" cy="59" r="54"/>${arc(ratio, `docker-tone-${tone}`)}${arc(temp, "docker-ring-temp")}</svg><img src="${esc(src)}" alt="" ${extra}></span>`;
 }
@@ -281,7 +281,7 @@ function line(f, t) {
 /** What the hover card of a slot shows; empty for rolls and macros, which keep a plain tooltip. */
 function detailOf(action, d) {
   if (!d) return "";
-  if (["strikeAny", "strike", "damage", "auxiliary", "reload"].includes(action)) return `strike:${d.index}`;
+  if (["strikeAny", "damage", "auxiliary", "reload"].includes(action)) return `strike:${d.index}`;
   if (action === "basicAction") return `action:${d.slug}`;
   return d.id ? `item:${d.id}` : "";
 }
@@ -298,7 +298,7 @@ export function slotsHtml(data, t) {
     const detail = detailOf(s.action, s.now);
     const state = [f.dim ? "docker-dim" : "", next ? "docker-next" : "", f.active ? "docker-active" : ""].filter(Boolean).join(" ");
     const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(t("HotbarHint"))}"` : `title="${esc(`${f.label}\n${t("HotbarHint")}`)}"`;
-    return `<a class="docker-hb ${state}" data-hotbar="${i}" draggable="true" data-does="${esc(s.action ?? "")}" ${hover} aria-label="${esc(f.label)}">${key}${barPicture(s.action, s.now ?? s.dataset, s.macro && !f.img ? { ...f, icon: "code" } : f)}<span class="docker-hb-name">${esc(f.label)}</span>${line(f, t)}</a>`;
+    return `<a class="docker-hb ${state}" data-hotbar="${i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(f.label)}">${key}${barPicture(s.action, s.now ?? s.dataset, s.macro && !f.img ? { ...f, icon: "code" } : f)}<span class="docker-hb-name">${esc(f.label)}</span>${line(f, t)}</a>`;
   };
   return `<div class="docker-slots ${data.iconsOnly ? "docker-icons" : ""} ${data.moment === "wait" ? "docker-waiting" : ""}">${data.hotbar.map(slot).join("")}</div>`;
 }

@@ -6,6 +6,7 @@ import { setting } from "../settings.js";
 import { dockData, toggleList } from "../foundry/actor-data.js";
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
 import { autoFillCombater, clearCombaterPlan, combaterControls, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterShows, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, setCombaterReaction, spendInCombater, undoCombaterClear, useCombaterStepTool } from "../foundry/combater.js";
+import { attackChoices } from "../domain/bar.js";
 import { budgetFor, combatantFor, isTracking, readRecord, writeRecord } from "../foundry/economy-store.js";
 import {
   changeEffect, setRollToggle,
@@ -105,7 +106,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       save: (event, target) => rollSave(Dock.instance?.actor, target.dataset.slug, event),
       skill: (event, target) => rollSkill(Dock.instance?.actor, target.dataset.slug, event),
       strikeAny: function (event, target) {
-        this.strikeAny(Number(target.dataset.index), event, target);
+        this.strikeAny(Number(target.dataset.index), event, target, altIndex(target));
       },
       strike: (event, target) => rollStrike(Dock.instance?.actor, Number(target.dataset.index), Number(target.dataset.variant), event, altIndex(target)),
       damage: (event, target) => rollDamage(Dock.instance?.actor, Number(target.dataset.index), Boolean(target.dataset.critical), event, altIndex(target)),
@@ -462,22 +463,19 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     return handler.call(this, event, target) ?? true;
   }
 
-  /** A strike from the bar: draw the weapon if it isn't in hand, else the tracker's next attack, or pick the attack (Shift, or no tracker running). */
-  strikeAny(index, event, anchor) {
+  /** A strike from the bar: draw the weapon if it isn't in hand, else pick which attack of the turn this is. */
+  strikeAny(index, event, anchor, alt = undefined) {
     const actor = this.actor;
     const strike = actor?.system?.actions?.[index];
     if (!strike) return undefined;
     const draw = drawIndex(strike);
     if (draw >= 0) return void useAuxiliary(actor, index, draw);
-    const variants = [...(strike.variants ?? [])];
-    if (isTracking(actor) && !event?.shiftKey) {
-      const next = Math.min(variants.length - 1, readRecord(actor)?.attacks ?? 0);
-      return void rollStrike(actor, index, Math.max(0, next), event, null);
-    }
+    const variants = [...((alt === undefined ? strike : strike.altUsages?.[alt])?.variants ?? [])];
+    if (variants.length < 2) return void rollStrike(actor, index, 0, event, alt);
     openMenu(anchor, {
       title: strike.label,
-      items: variants.map((v, i) => ({ value: String(i), label: String(v.label ?? i) })),
-      onPick: (value, pickEvent) => rollStrike(actor, index, Number(value), pickEvent, null),
+      items: attackChoices(variants, { ac: targetOf(actor)?.ac, attacks: isTracking(actor) ? readRecord(actor)?.attacks ?? 0 : null }, t),
+      onPick: (value, pickEvent) => rollStrike(actor, index, Number(value), pickEvent, alt),
     });
     return undefined;
   }

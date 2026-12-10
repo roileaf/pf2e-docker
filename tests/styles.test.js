@@ -11,9 +11,13 @@ const rule = (selector) => [...css.matchAll(/(?<=^|\})\s*([^{}@]+)\{([^{}]*)\}/g
   .filter(([, selectors]) => selectors.split(",").some((s) => s.trim() === selector)).map(([, , body]) => body).join(";");
 
 test("everything put on the page itself floats above it", () => {
-  for (const selector of ["#pf2e-docker-dock", ".docker-overlay", ".docker-menu", ".docker-detail", ".docker-search", ".docker-target", ".docker-hp-pop", ".docker-plan-add"]) {
+  for (const selector of ["#pf2e-docker-dock", ".docker-overlay", ".docker-menu", ".docker-detail", ".docker-search", ".docker-target", ".docker-tag", ".docker-hp-pop", ".docker-plan-add"]) {
     assert.match(rule(selector), /position:\s*fixed/, selector);
   }
+});
+
+test("the plan's + jumps from button to button: Foundry would slide it for half a second", () => {
+  assert.match(rule(".docker-plan-add"), /transition:\s*none/);
 });
 
 test("every block is closed and no section is there twice", () => {

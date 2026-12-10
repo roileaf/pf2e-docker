@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Hover card: now a small tag above the token with its distance, health and one thing that helps (a condition, or the roll that hits it). Clicking a creature on the map, in the initiative ribbon or in the party frames opens its card: distance, off-guard, cover (with PF2e Visioner), the roll that hits, defenses with "?" for what you haven't learned, what Recall Knowledge taught you, and buttons to target it, Recall Knowledge, Treat Wounds, ping, and for the GM damage, healing, hide, defeated and show name. World and client settings.
+- Initiative ribbon: starts with whoever acts now and counts down to everyone else ("Next", "In 3 turns"), with a line where the next round begins. Health is a ring around the portrait, conditions show under the name, and an arrow lights while a creature you run still has its reaction. Long lists scroll. The hide, defeated, name and ping buttons moved to the creature card.
+- Party frames: health rings, and each member's distance in a fight or exploration activity outside one. Players no longer see the character the dock shows twice ("hide duplicates" setting).
+- Bar: a strike's slot is the whole strike. Using it asks which attack of the turn it is, with each bonus (and the roll needed, when you may know it) and the next one marked. Slots saved as one attack change over by themselves.
+- The + that adds to PF2e Combater's plan no longer slides between buttons.
 - Action tracker: it warns instead of blocking. Going past your actions still rolls, and the dock shows the excess (+1) until you right-click to give it back.
 - Action tracker: runs only during encounters, so nothing runs out in exploration.
 - Action tracker: a Strike on someone else's turn (Reactive Strike) takes the reaction instead of an action, with no multiple attack penalty.

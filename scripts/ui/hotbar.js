@@ -30,9 +30,16 @@ function barOwner(actor) {
 
 const storedBar = (actor) => barOwner(actor)?.getFlag?.(MODULE_ID, FLAG);
 
+/** A slot is a whole strike; older bars saved one of its attacks. */
+function wholeStrike(slot) {
+  if (slot?.action !== "strike") return slot;
+  const { index, alt } = slot.dataset;
+  return { ...slot, action: "strikeAny", dataset: { index, ...(alt === undefined || alt === "" ? {} : { alt }) } };
+}
+
 export function readSlots(actor) {
   const stored = storedBar(actor) ?? (actor && started.get(actor)) ?? {};
-  return Array.from({ length: SLOT_COUNT }, (_, i) => stored[i] ?? null);
+  return Array.from({ length: SLOT_COUNT }, (_, i) => wholeStrike(stored[i] ?? null));
 }
 
 /** The bar to draw: each slot with `now`, its dataset brought up to date (null when its thing isn't there). */
@@ -83,7 +90,7 @@ export async function undoBar(actor) {
 
 /** What a dock control does, in a form a slot can store and replay. */
 export function slotFromElement(element) {
-  // A whole strike: the attack number is picked when the slot is used.
+  // A whole strike, also from one of its attack buttons: the attack is picked when the slot is used.
   if (element.dataset.strikeDrag !== undefined) {
     const row = element.closest(".docker-strike");
     return {
@@ -95,6 +102,13 @@ export function slotFromElement(element) {
       glyph: "1",
     };
   }
+  if (element.dataset.action === "strike") {
+    const row = element.closest(".docker-strike");
+    const name = row?.querySelector(".docker-strike-name b")?.textContent?.trim() ?? "";
+    const { alt } = element.dataset;
+    const usage = alt ? element.closest(".docker-strike-tools > div")?.querySelector("span")?.textContent?.trim() : "";
+    return wholeStrike({ action: "strike", dataset: { index: element.dataset.index, alt }, label: usage ? `${name} (${usage})` : name, img: row?.querySelector("img")?.getAttribute("src") ?? null, icon: null, glyph: "1" });
+  }
   const dataset = {};
   for (const [key, value] of Object.entries(element.dataset)) if (!SKIP_KEYS.has(key)) dataset[key] = value;
   const row = element.closest(".docker-strike, .docker-skill-row");
@@ -103,7 +117,7 @@ export function slotFromElement(element) {
   const label = (row && rowName && rowName.trim() !== own?.trim() ? `${rowName.trim()} ${own.trim()}` : own ?? "").replace(/\s+/g, " ").trim();
   const img = element.querySelector("img")?.getAttribute("src") ?? row?.querySelector("img")?.getAttribute("src") ?? null;
   const icon = element.querySelector(".docker-card-icon")?.className.match(/fa-([\w-]+)$/)?.[1] ?? null;
-  const glyph = element.querySelector(".action-glyph")?.textContent ?? (element.dataset.action === "strike" ? "1" : "");
+  const glyph = element.querySelector(".action-glyph")?.textContent ?? "";
   return { action: element.dataset.action, dataset, label, img, icon, glyph };
 }
 

@@ -71,14 +71,33 @@ export function isNextStep(label, plan) {
 
 const attacks = (data) => Math.min(2, data.economy?.attacks ?? 0);
 
-/** What a strike's button says: the bonus of its next attack and the roll that hits. */
-function strikeFace(strike, data, tr, variant = attacks(data)) {
+/** A strike's slot: the weapon (or one way to use it). Which attack it is gets picked on use. */
+function strikeFace(strike, alt, tr) {
   if (!strike) return null;
-  const face = { label: strike.label, img: strike.img };
-  if (strike.ready === false) return { ...face, dim: true, text: tr("Slot.DrawFirst") };
+  const usage = alt === undefined ? null : strike.altUsages?.[Number(alt)]?.label;
+  const face = { label: usage ? `${strike.label} (${usage})` : strike.label, img: strike.img };
+  return strike.ready === false ? { ...face, dim: true, text: tr("Slot.DrawFirst") } : face;
+}
+
+/**
+ * The attacks to choose from when a strike slot is used: each with its bonus, the roll that hits when the AC is
+ * known, and the next one marked when attacks are counted (`attacks`).
+ */
+export function attackChoices(variants, { ac = null, attacks: made = null } = {}, tr = (key) => key) {
+  const next = made === null ? -1 : Math.min(variants.length - 1, made);
+  return variants.map((v, i) => {
+    const mod = number(v.label);
+    const bonus = Number.isFinite(mod) ? ` ${signed(mod)}` : "";
+    const need = bonus && Number.isFinite(ac) ? ` · ${needed(mod, ac)}` : "";
+    return { value: String(i), label: `${tr(`Attack${i + 1}`)}${bonus}${need}`, cls: i === next ? "docker-menu-next" : "" };
+  });
+}
+
+/** The bonus of one attack and the roll that hits with it. */
+function attackFace(strike, data, variant) {
   const label = strike.variants?.[variant]?.label ?? strike.variants?.at(-1)?.label ?? "";
   const mod = number(label);
-  return { ...face, mod: label, value: mod, need: Number.isFinite(mod) && Number.isFinite(data.target?.ac) ? needed(mod, data.target.ac) : "" };
+  return { mod: label, value: mod, need: Number.isFinite(mod) && Number.isFinite(data.target?.ac) ? needed(mod, data.target.ac) : "" };
 }
 
 function actionFace({ slug, statistic }, data) {
@@ -107,8 +126,7 @@ export function spellFace(spell, group, data, tr = (key) => key) {
 function liveFace(slot, data, tr) {
   const now = slot.now;
   switch (slot.action) {
-    case "strikeAny": return strikeFace(data.strikes?.find((s) => s.index === Number(now.index)), data, tr);
-    case "strike": return now.alt ? {} : strikeFace(data.strikes?.find((s) => s.index === Number(now.index)), data, tr, Number(now.variant));
+    case "strikeAny": return strikeFace(data.strikes?.find((s) => s.index === Number(now.index)), now.alt, tr);
     case "itemAction": {
       const a = data.actions?.find((x) => x.id === now.id);
       if (!a) return null;
@@ -167,8 +185,7 @@ function reactions(data, tr) {
     if (a.slug === "shield-block" && !data.shieldRaised) return { ...entry, dim: true, text: tr("Slot.NotRaised") };
     if (!REACTIVE.test(a.slug ?? "") || !weapon) return entry;
     // Off your turn there is no multiple attack penalty.
-    const { mod, value, need } = strikeFace(weapon, data, tr, 0);
-    return { ...entry, mod: mod ?? "", value, need: need ?? "" };
+    return weapon.ready === false ? entry : { ...entry, ...attackFace(weapon, data, 0) };
   });
 }
 

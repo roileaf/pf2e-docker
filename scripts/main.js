@@ -6,6 +6,7 @@ import { registerRanges } from "./ui/ranges.js";
 import { openSearch } from "./ui/search.js";
 import { registerRibbon } from "./ui/ribbon.js";
 import { registerParty } from "./ui/party.js";
+import { isCardOpen, registerCreatureCard } from "./ui/creature-card.js";
 import { registerTargetCard } from "./ui/target-card.js";
 import { registerClock, registerDiceTray } from "./ui/clock.js";
 import { trackLayout } from "./ui/overlay.js";
@@ -15,7 +16,8 @@ const overlays = {};
 
 Hooks.once("init", () => {
   registerSettings((key) => {
-    if (key === "combaterEnabled" || key === "hideDuplicates") overlays.ribbon?.scheduleRefresh();
+    if (key === "combaterEnabled" || key === "hideDuplicates" || key === "dockShow" || key === "actionTracker") overlays.ribbon?.scheduleRefresh();
+    if (key === "hideDuplicates" || key === "dockShow") overlays.party?.scheduleRefresh();
     const overlay = { ribbonShow: "ribbon", partyShow: "party", clockShow: "clock", diceShow: "dice", partyChecksEnabled: "party", partyChecksShow: "party", encounterInfoEnabled: "ribbon", encounterInfoShow: "ribbon", partyCompact: "party", partyHideInCombat: "party", ribbonCompact: "ribbon" }[key];
     if (overlay) {
       overlays[overlay]?.scheduleRefresh();
@@ -48,7 +50,10 @@ Hooks.once("ready", () => {
   if (setting("partyEnabled")) overlays.party = registerParty();
   if (setting("clockEnabled")) overlays.clock = registerClock();
   if (setting("diceEnabled")) overlays.dice = registerDiceTray();
-  if (setting("targetCardEnabled")) registerTargetCard(() => Dock.instance?.actor ?? dockActor());
+  const getActor = () => Dock.instance?.actor ?? dockActor();
+  let hideTag = null;
+  if (setting("targetCardEnabled")) hideTag = registerTargetCard(getActor, { isOpen: isCardOpen, dockShows: () => Boolean(Dock.instance?.actor) && setting("dockShow") });
+  registerCreatureCard({ getActor, getDock: () => Dock.instance, onOpen: () => hideTag?.() });
 
   game.modules.get(MODULE_ID).api = Object.freeze({
     dock: () => dock,
