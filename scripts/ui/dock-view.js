@@ -41,7 +41,7 @@ const TINTS = {
   life: "kit-medical heart-pulse",
 };
 const tint = (icon) => Object.keys(TINTS).find((key) => TINTS[key].split(" ").includes(icon)) ?? "steel";
-const DEFAULT_IMG = /(?:^|\/)(?:icons\/svg\/(?:mystery-man|item-bag)|default-icons\/[^/]+|actions\/(?:OneAction|TwoActions|ThreeActions|FreeAction|Reaction|Passive))\.(?:svg|webp)$/;
+const DEFAULT_IMG = /(?:^|\/)(?:icons\/svg\/(?:mystery-man|item-bag)|icons\/sundries\/books\/book-red-exclamation|default-icons\/[^/]+|actions\/(?:OneAction|TwoActions|ThreeActions|FreeAction|Reaction|Passive))\.(?:svg|webp)$/;
 
 /** A picture tile: the item's own art, or a tinted icon where there is none. */
 function art({ img, icon = null, slug = "" }) {
@@ -264,11 +264,13 @@ function hero(data, t) {
 const KIND_ICONS = { skill: "dice-d20", perception: "eye", save: "shield-halved", shieldRaise: "shield", damage: "burst", auxiliary: "hand", reload: "rotate", strikeAny: "khanda", consumable: "flask" };
 
 /** The short line under a name: cost, then the bonus and roll needed, or a word on why not. */
-function line(f) {
+function line(f, t) {
   const roll = f.mod ? `<b>${esc(f.mod)}</b>${f.need ? `<span class="docker-need" data-need="${parseInt(f.need, 10)}">${esc(f.need)}</span>` : ""}` : "";
   const text = f.text ? `<span class="docker-hb-text ${f.good ? "docker-good" : ""}">${esc(f.text)}</span>` : "";
+  // "Needs" is followed by the cost it can't pay.
+  const short = f.dim && f.text === t("Slot.NeedsActions");
   const cost = f.dim && f.text ? "" : glyph(f.glyph);
-  return cost || roll || text ? `<span class="docker-hb-sub">${cost}${roll}${text}</span>` : "";
+  return cost || roll || text ? `<span class="docker-hb-sub">${cost}${roll}${text}${short ? glyph(f.glyph) : ""}</span>` : "";
 }
 
 /** What the hover card of a slot shows; empty for rolls and macros, which keep a plain tooltip. */
@@ -284,28 +286,28 @@ const barPicture = (action, d, f) => art({ img: f.img, icon: f.icon ?? ACTION_IC
 /** The ten slots. */
 export function slotsHtml(data, t) {
   const slot = (s, i) => {
-    const key = (i + 1) % 10;
-    if (!s) return `<a class="docker-hb docker-hb-empty" data-hotbar="${i}" title="${esc(t("HotbarEmpty"))}"><kbd>${key}</kbd><span>${esc(t("DragHere"))}</span></a>`;
+    const key = data.slotKeys === false ? "" : `<kbd>${(i + 1) % 10}</kbd>`;
+    if (!s) return `<a class="docker-hb docker-hb-empty" data-hotbar="${i}" title="${esc(t("HotbarEmpty"))}">${key}<span>${esc(t("DragHere"))}</span></a>`;
     const f = slotFace({ now: s.dataset ?? {}, ...s }, data, t);
     const next = !f.dim && data.moment !== "wait" && isNextStep(f.label, data.plan);
     const detail = detailOf(s.action, s.now);
     const state = [f.dim ? "docker-dim" : "", next ? "docker-next" : "", f.active ? "docker-active" : ""].filter(Boolean).join(" ");
     const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(t("HotbarHint"))}"` : `title="${esc(`${f.label}\n${t("HotbarHint")}`)}"`;
-    return `<a class="docker-hb ${state}" data-hotbar="${i}" draggable="true" data-does="${esc(s.action ?? "")}" ${hover} aria-label="${esc(f.label)}"><kbd>${key}</kbd>${barPicture(s.action, s.now ?? s.dataset, s.macro && !f.img ? { ...f, icon: "code" } : f)}<span class="docker-hb-name">${esc(f.label)}</span>${line(f)}</a>`;
+    return `<a class="docker-hb ${state}" data-hotbar="${i}" draggable="true" data-does="${esc(s.action ?? "")}" ${hover} aria-label="${esc(f.label)}">${key}${barPicture(s.action, s.now ?? s.dataset, s.macro && !f.img ? { ...f, icon: "code" } : f)}<span class="docker-hb-name">${esc(f.label)}</span>${line(f, t)}</a>`;
   };
   return `<div class="docker-slots ${data.iconsOnly ? "docker-icons" : ""} ${data.moment === "wait" ? "docker-waiting" : ""}">${data.hotbar.map(slot).join("")}</div>`;
 }
 
-function railButton(e, index) {
+function railButton(e, index, t) {
   const detail = detailOf(e.action, e.dataset);
   const key = index !== null && index < 4 ? `<kbd>⇧${index + 1}</kbd>` : "";
   const row = ["exploration", "rollInit", "recovery"].includes(e.action);
-  return `<button type="button" class="${row ? "docker-rail-row" : "docker-hb"} ${e.dim ? "docker-dim" : ""} ${e.active ? "docker-active" : ""}" data-action="${e.action}"${dataset(e.dataset)} ${index === null ? "" : `data-rail="${index}"`} ${detail ? `data-detail="${esc(detail)}"` : `title="${esc(e.label)}"`} ${e.action === "exploration" ? `aria-pressed="${e.active}"` : ""}>${row ? "" : key}${barPicture(e.action, e.dataset, e)}<span class="docker-hb-name">${esc(e.label)}</span>${line(e)}${e.active ? `<i class="docker-rail-on fa-solid fa-check"></i>` : row ? key : ""}</button>`;
+  return `<button type="button" class="${row ? "docker-rail-row" : "docker-hb"} ${e.dim ? "docker-dim" : ""} ${e.active ? "docker-active" : ""}" data-action="${e.action}"${dataset(e.dataset)} ${index === null ? "" : `data-rail="${index}"`} ${detail ? `data-detail="${esc(detail)}"` : `title="${esc(e.label)}"`} ${e.action === "exploration" ? `aria-pressed="${e.active}"` : ""}>${row ? "" : key}${barPicture(e.action, e.dataset, e)}<span class="docker-hb-name">${esc(e.label)}</span>${line(e, t)}${e.active ? `<i class="docker-rail-on fa-solid fa-check"></i>` : row ? key : ""}</button>`;
 }
 
 function railHtml(data, t) {
   const rail = railOf(data, t);
-  return `<aside class="docker-rail docker-rail-${rail.kind}"><h4>${esc(rail.title)}</h4><div>${rail.entries.map((e, i) => railButton(e, i)).join("") || `<p class="docker-empty-note">${esc(t("Rail.None"))}</p>`}</div></aside>`;
+  return `<aside class="docker-rail docker-rail-${rail.kind}"><h4>${esc(rail.title)}</h4><div>${rail.entries.map((e, i) => railButton(e, i, t)).join("") || `<p class="docker-empty-note">${esc(t("Rail.None"))}</p>`}</div></aside>`;
 }
 
 /* ---------- drawers ---------- */
@@ -356,7 +358,7 @@ function strikes(data, t, ui) {
     // A weapon that isn't in hand leads with drawing it; an empty one with loading it.
     const draw = s.ready === false ? auxButtons(s).find((a) => a.annotation === "draw") : null;
     const reload = !draw && s.ammo?.requiresReload && !s.ammo.loaded && s.ammo.compatible.length ? ammoTools(s, t, true) : "";
-    const traits = (s.traits ?? []).map((trait) => `<span class="docker-trait" ${trait.description ? `data-tooltip="${esc(trait.description)}" data-tooltip-direction="UP"` : ""}>${esc(trait.label ?? trait)}</span>`).join("");
+    const traits = (s.traits ?? []).filter((trait) => trait.slug !== "attack").slice(0, 4).map((trait) => `<span class="docker-trait" ${trait.description ? `data-tooltip="${esc(trait.description)}" data-tooltip-direction="UP"` : ""}>${esc(trait.label ?? trait)}</span>`).join("");
     return `<div class="docker-strike ${s.ready === false ? "docker-unready" : ""} ${open ? "docker-open" : ""}">
     <img class="docker-art" src="${esc(s.img)}" alt="" data-detail="strike:${s.index}">
     <div class="docker-strike-name" data-detail="strike:${s.index}" data-strike-drag="${s.index}"><b>${esc(s.label)}</b><small>${s.formulas?.damage ? `<span>${esc(s.formulas.damage)}</span>` : ""}${traits}</small></div>

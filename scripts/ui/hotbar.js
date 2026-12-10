@@ -41,9 +41,14 @@ export function barFor(actor, data) {
   return readSlots(actor).map((slot) => slot && { ...slot, now: slot.macro ? {} : resolveSlot(actor, slot) });
 }
 
-/** Whether the dock draws its slots for this actor. Their number keys work only then. */
+/** Whether the dock draws its slots for this actor. */
 export function slotsShown(actor) {
-  return Boolean(actor) && setting("dockHotbar") && !(setting("dockHotbarYield") && !setting("dockHideHotbar"));
+  return Boolean(actor) && Boolean(setting("dockHotbar"));
+}
+
+/** Whether 1–0 use the slots: not while Foundry's macro bar shows and keeps those keys. */
+export function slotKeysShown() {
+  return !(setting("dockHotbarYield") && !setting("dockHideHotbar"));
 }
 
 async function saveSlots(actor, changes) {
@@ -247,7 +252,7 @@ export function registerHotbarKeys(getDock) {
       precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY,
       onDown: (context) => {
         const dock = getDock();
-        if (!slotsShown(dock?.actor) || !dock.rendered || context?.event?.repeat) return false;
+        if (!slotsShown(dock?.actor) || !slotKeysShown() || !dock.rendered || context?.event?.repeat) return false;
         const slot = readSlots(dock.actor)[i];
         if (!slot) return false;
         void runSlot(dock, slot, context.event, dock.element?.querySelector(`[data-hotbar="${i}"]`));

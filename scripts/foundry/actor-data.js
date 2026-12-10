@@ -224,7 +224,7 @@ function strikeList(actor) {
       img: strike.item?.img ?? strike.imageUrl ?? "icons/svg/sword.svg",
       ready: strike.ready !== false,
       agile: values(strike.traits).some((trait) => (trait.name ?? trait) === "agile"),
-      traits: values(strike.traits).map((trait) => ({ label: trait.label ?? trait.name ?? String(trait), description: loc(trait.description ?? "") })).slice(0, 4),
+      traits: values(strike.traits).map((trait) => ({ slug: trait.name ?? String(trait), label: trait.label ?? trait.name ?? String(trait), description: loc(trait.description ?? "") })),
       variants: variantList(strike),
       hasDamage: typeof strike.damage === "function",
       auxiliary: auxiliaryList(strike),

@@ -14,7 +14,7 @@ import {
 import { attachPlace, readFolded, saveFolded } from "./dock-place.js";
 import { dockHtml } from "./dock-view.js";
 import { attachDetails } from "./details.js";
-import { DRAGGABLE, attachHotbar, canUndoBar, slotsShown, undoBar } from "./hotbar.js";
+import { DRAGGABLE, attachHotbar, canUndoBar, slotKeysShown, slotsShown, undoBar } from "./hotbar.js";
 import { openDurationInput, openMenu } from "./menu.js";
 import { attachPlanAdd } from "./plan-add.js";
 import { openSearch } from "./search.js";
@@ -228,6 +228,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     data.heads = headsFor(actor);
     data.initiative = data.moment === "init" ? initiativeChoices(actor) : null;
     data.iconsOnly = setting("dockIconsOnly");
+    data.slotKeys = slotKeysShown();
     data.barUndo = Boolean(data.hotbar) && canUndoBar(actor);
     this.watched = new Set([...data.heads.map((h) => h.uuid), ...[...(game.user?.targets ?? [])].map((token) => token.actor?.uuid)]);
     // What PF2e Combater's window already shows for this creature isn't shown twice.

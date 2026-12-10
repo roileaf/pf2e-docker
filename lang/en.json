@@ -15,7 +15,7 @@
       },
       "dockHideHotbar": {
         "Name": "Hide Foundry's macro bar while the dock is open",
-        "Hint": "The dock sits where the macro bar is. Turn this off to keep the macro bar visible."
+        "Hint": "Gives the dock the macro bar's place at the bottom of the screen. Turn this off to keep the macro bar visible under the dock."
       },
       "actionTracker": {
         "Name": "Action tracker",
@@ -182,8 +182,8 @@
         "Hint": "Show them on this computer."
       },
       "dockHotbarYield": {
-        "Name": "Dock: no slots when Foundry's macro bar shows",
-        "Hint": "With Foundry's macro bar visible, the dock drops its own ten slots (End turn stays)."
+        "Name": "Dock: leave the number keys to Foundry's macro bar",
+        "Hint": "While Foundry's macro bar is visible, keys 1–0 run its macros and the dock's slots work by clicking. Turn this off to use the keys for the dock's slots."
       },
       "partyCompact": {
         "Name": "Party frames: one line each",
@@ -278,7 +278,7 @@
         "Spent": "Spent",
         "NoSlots": "No slots left",
         "NoFocus": "No focus points",
-        "NeedsActions": "Needs {n} actions",
+        "NeedsActions": "Needs",
         "NoActions": "No actions left",
         "Left": "{n} left",
         "Used": "Used up",

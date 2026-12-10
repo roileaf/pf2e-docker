@@ -141,7 +141,7 @@ function shortOf(glyph, data, tr) {
   const cost = Number(glyph);
   const left = data.economy.budget - data.economy.spent;
   if (!cost || cost <= left) return "";
-  return left > 0 ? fill(tr("Slot.NeedsActions"), { n: cost }) : tr("Slot.NoActions");
+  return left > 0 ? tr("Slot.NeedsActions") : tr("Slot.NoActions");
 }
 
 /**

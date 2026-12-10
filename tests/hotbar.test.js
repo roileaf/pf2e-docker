@@ -14,7 +14,7 @@ globalThis.foundry = {
 };
 globalThis.CONST = { KEYBINDING_PRECEDENCE: { PRIORITY: 0 }, TOKEN_DISPLAY_MODES: { HOVER: 30, ALWAYS: 50 } };
 
-const { registerHotbarKeys, barFor, canUndoBar, readSlots, resolveSlot, rememberStrike, runSlot, slotFromElement, slotsShown, undoBar, writeSlots } = await import("../scripts/ui/hotbar.js");
+const { registerHotbarKeys, barFor, canUndoBar, readSlots, resolveSlot, rememberStrike, runSlot, slotFromElement, slotKeysShown, slotsShown, undoBar, writeSlots } = await import("../scripts/ui/hotbar.js");
 const { attachDetails } = await import("../scripts/ui/details.js");
 const { Dock } = await import("../scripts/ui/dock.js");
 const { targetView } = await import("../scripts/ui/target-card.js");
@@ -183,7 +183,9 @@ test("number keys are only taken while the slots are on screen", () => {
   };
   assert.equal(press({}), true);
   assert.equal(press({ dockHotbar: false }), false);
-  assert.equal(press({ dockHideHotbar: false }), false, "Foundry's macro bar shows and the slots give way");
+  assert.equal(press({ dockHideHotbar: false }), false, "Foundry's macro bar shows and keeps its number keys");
+  assert.equal(slotsShown(actor), true, "the slots stay on screen all the same");
+  assert.equal(slotKeysShown(), false);
   assert.equal(press({ dockHideHotbar: false, dockHotbarYield: false }), true);
   assert.equal(slotsShown({ type: "npc" }), true, "monsters have a bar too");
 });

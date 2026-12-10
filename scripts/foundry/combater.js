@@ -34,7 +34,8 @@ export function combaterShows(combatant) {
 
 /**
  * The dock's record with Combater's count in place of its own. Combater counts strikes; the record's own
- * `attacks` then holds only the attacks Combater can't tell apart (spell attacks, Trip and the like).
+ * `attacks` then holds only the attacks Combater can't tell apart (spell attacks, Trip and the like), and only
+ * those made while this count ran: going back to a turn starts a new count in the same round.
  */
 export function withCombater(record, live) {
   if (!live) return record;
@@ -42,10 +43,13 @@ export function withCombater(record, live) {
     ...record,
     spent: live.spent,
     reactionUsed: Boolean(live.reaction?.used || live.reaction?.blocked),
-    attacks: live.ownTurn ? (record.attacks ?? 0) + live.attacks : 0,
+    attacks: live.ownTurn ? ownAttacks(record, live.turnKey) + live.attacks : 0,
     live,
   };
 }
+
+/** The attacks the dock itself noted during one of Combater's counts. */
+export const ownAttacks = (record, turnKey) => (record?.turnKey === turnKey ? record.attacks ?? 0 : 0);
 
 /**
  * What a finished use still has to report, given Combater's count before and after it. Combater usually saw

@@ -39,6 +39,17 @@ test("a strike Combater saw in chat is not counted twice", async () => {
   assert.equal(readRecord(actor).attacks, 1);
 });
 
+test("attacks of an earlier count are forgotten when Combater starts the turn afresh", async () => {
+  const { actor, state } = setup({ seesChat: false });
+  await rollStrike(actor, 0, 0);
+  assert.equal(readRecord(actor).attacks, 1);
+  // The GM stepped back to this turn: same round, new count.
+  Object.assign(state, { turnKey: "t2", spent: 0 });
+  assert.equal(readRecord(actor).attacks, 0);
+  await rollStrike(actor, 0, 0);
+  assert.equal(readRecord(actor).attacks, 1);
+});
+
 test("a use Combater did not see is reported to it", async () => {
   const { actor, spends } = setup({ seesChat: false });
   await rollStrike(actor, 0, 0);

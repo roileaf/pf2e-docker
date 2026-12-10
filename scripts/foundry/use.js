@@ -3,7 +3,7 @@ import { I18N } from "../constants.js";
 import { costSpend, spellCost, itemCost } from "../domain/glyphs.js";
 import { mapIndex, spend, turnCharge } from "../domain/economy.js";
 import { setting } from "../settings.js";
-import { combaterState, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
+import { combaterState, ownAttacks, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
 import { takeCoverInVisioner } from "./visioner.js";
 import { budgetFor, combatantFor, isActing, isTracking, ownRecord, readRecord, writeRecord } from "./economy-store.js";
 
@@ -41,7 +41,7 @@ async function reportToCombater(actor, combatant, before, charge, label) {
   if (missing.actions) await spendInCombater(combatant, missing.actions);
   if (missing.attack) {
     const own = ownRecord(actor);
-    await writeRecord(actor, { ...own, attacks: (own.attacks ?? 0) + 1 });
+    await writeRecord(actor, { ...own, turnKey: before.turnKey, attacks: ownAttacks(own, before.turnKey) + 1 });
   }
   if (missing.reaction) await setCombaterReaction(combatant, true);
   const spent = before.spent + charge.actions;

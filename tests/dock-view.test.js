@@ -155,3 +155,30 @@ test("only monsters get the quick damage box", () => {
   assert.doesNotMatch(dockHtml({ ...data(), quickHp: true }, {}), /adjustHp/);
   assert.match(dockHtml({ ...data(), isNpc: true, quickHp: true }, {}), /data-action="adjustHp"/);
 });
+
+test("slots show no number while Foundry's macro bar has the keys", () => {
+  const d = { ...data(), hotbar: Array(10).fill(null) };
+  assert.match(dockHtml(d, {}), /data-hotbar="0"[^>]*><kbd>1</);
+  assert.doesNotMatch(dockHtml({ ...d, slotKeys: false }, {}), /data-hotbar="0"[^>]*><kbd>/);
+});
+
+test("the stock feat picture gives way to the dock's own icon", () => {
+  const d = data();
+  d.actions = [{ id: "x", slug: "stand-still", name: "Stand Still", glyph: "R", img: "icons/sundries/books/book-red-exclamation.webp" }];
+  assert.doesNotMatch(dockHtml(d, { tab: "actions" }), /book-red-exclamation/);
+});
+
+test("strikes don't say they are attacks", () => {
+  const d = data();
+  d.strikes[0].traits = [{ slug: "attack", label: "Attack" }, { slug: "agile", label: "Agile" }];
+  const html = dockHtml(d, { tab: "strikes" });
+  assert.match(html, /docker-trait"[^>]*>Agile</);
+  assert.doesNotMatch(html, /docker-trait"[^>]*>Attack</);
+});
+
+test("a slot that costs more than is left shows how much in action symbols", () => {
+  const d = { ...data(), moment: "turn", economy: { budget: 3, spent: 2, reactionUsed: false, attacks: 0 } };
+  d.actions = [{ id: "sc", slug: "sudden-charge", name: "Sudden Charge", glyph: "2", img: "" }];
+  d.hotbar = [{ action: "itemAction", dataset: { id: "sc" }, label: "Sudden Charge", glyph: "2" }, ...Array(9).fill(null)];
+  assert.match(dockHtml(d, {}), /docker-dim[\s\S]*?Slot\.NeedsActions<\/span><span class="action-glyph docker-cost ">2</);
+});
