@@ -452,7 +452,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 
 /* initiative tracker: who acts now first, then everyone after them. A pale border is "now"; gold is the next thing to do.
    A used reaction top right, target below it, conditions down the left side */
-#pf2e-docker-ribbon { top: calc(var(--docker-top, 0px) + 6px); --from: min(var(--docker-party-left, 72px) + 226px, 50vw - 220px); --to: min(var(--docker-right, 320px) + 210px, 50vw - 220px); left: var(--from); right: var(--to); width: fit-content; max-width: calc(100vw - var(--from) - var(--to)); margin: 0 auto; }
+#pf2e-docker-ribbon { top: calc(var(--docker-top, 0px) + 6px); --from: min(var(--docker-party-left, 72px) + 226px, 50vw - 220px); --to: min(var(--docker-clock-right, 378px) + 210px, 50vw - 220px); left: var(--from); right: var(--to); width: fit-content; max-width: calc(100vw - var(--from) - var(--to)); margin: 0 auto; }
 .docker-ribbon { display: flex; align-items: center; gap: 4px; padding: 5px 8px; background: var(--docker-panel); border: 1px solid var(--docker-line); border-radius: 8px; box-shadow: 0 8px 24px -10px #000c; }
 .docker-rb-round { flex: none; display: grid; justify-items: center; gap: 1px; padding: 0 8px 0 4px; white-space: nowrap; color: var(--docker-pale); }
 .docker-rb-rating { font-size: 12px; font-style: normal; }
@@ -618,8 +618,8 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 /* PF2e Combater's own window, while the dock shows the turn (combater-window.js) */
 .docker-aside { visibility: hidden !important; pointer-events: none !important; }
 
-/* clock: one line in a fight */
-#pf2e-docker-clock { top: calc(var(--docker-top, 0px) + 8px); right: var(--docker-right, 320px); }
+/* clock: one line in a fight; left of PF2e's effect icons */
+#pf2e-docker-clock { top: calc(var(--docker-top, 0px) + 8px); right: var(--docker-clock-right, 378px); }
 .docker-clock { display: grid; gap: 5px; min-width: 200px; padding: 6px 10px 8px; background: var(--docker-panel); border: 1px solid var(--docker-line); border-radius: 8px; }
 .docker-clock:hover { border-color: var(--docker-line-hi); }
 .docker-clock-now, .docker-clock.docker-clock-slim { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; white-space: nowrap; }

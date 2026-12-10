@@ -209,6 +209,19 @@ export async function focusToken(token) {
 
 export const panTo = (token) => canvas.animatePan({ x: token.center.x, y: token.center.y, duration: 250 });
 
+const EFFECT_ICON = 48;
+
+/**
+ * How far from the window's right edge something clears PF2e's effect icons, which run down the column beside the
+ * sidebar; null without that column. The room is kept even with no icons: they follow the selected token, and
+ * the clock would jump with every selection. `height`: the column's own, before Foundry scales its interface (its width can be 0).
+ */
+export function clearOfEffects(column, height, windowWidth) {
+  if (!column) return null;
+  const scale = column.height && height ? column.height / height : 1;
+  return Math.round(windowWidth - column.right + EFFECT_ICON * scale + 10);
+}
+
 /**
  * Keeps the overlays clear of Foundry's own UI, wherever it is on this table: below a camera strip at the
  * top, right of the scene controls, left of the sidebar. Sets CSS variables on <body> that the overlays use.
@@ -227,10 +240,13 @@ export function trackLayout() {
     const navRight = nav && nav.offsetParent !== null ? nav.getBoundingClientRect().right : 0;
     style.setProperty("--docker-party-left", `${Math.round(Math.max(controls?.right ?? 60, navRight) + 8)}px`);
     style.setProperty("--docker-right", `${Math.round(window.innerWidth - (sidebar?.left ?? window.innerWidth) + 12)}px`);
+    const column = document.querySelector("#ui-right-column-1");
+    const clockRight = clearOfEffects(column?.getBoundingClientRect(), column?.offsetHeight, window.innerWidth);
+    if (clockRight !== null) style.setProperty("--docker-clock-right", `${clockRight}px`);
   };
   update();
   const observer = new ResizeObserver(update);
-  for (const selector of ["#ui-left", "#scene-controls", "#scene-navigation", "#sidebar", "#camera-views"]) {
+  for (const selector of ["#ui-left", "#scene-controls", "#scene-navigation", "#sidebar", "#camera-views", "#ui-right-column-1"]) {
     const element = document.querySelector(selector);
     if (element) observer.observe(element);
   }
