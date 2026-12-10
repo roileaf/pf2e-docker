@@ -1,0 +1,79 @@
+// What is going on around the dock's creature: the moment it is in, the creatures its tabs switch between, and
+// what this user may know about its target.
+import { healthTone } from "../domain/health.js";
+
+const KINDS = ["character", "npc"];
+const MAX_HEADS = 8;
+
+const same = (a, b) => Boolean(a && b) && (a === b || a.uuid === b.uuid);
+
+/** This creature's place in the encounter, started or not. Two tokens of one monster have a place each. */
+export function encounterEntry(actor, combat = globalThis.game?.combat) {
+  if (!actor || !combat?.combatants) return null;
+  return [...combat.combatants].find((c) => (actor.isToken ? c.tokenId === actor.token?.id : c.actorId === actor.id || same(c.actor, actor))) ?? null;
+}
+
+/** "explore", "init" (hasn't rolled initiative), "turn", "wait" (someone else's turn) or "dying". */
+export function momentOf(actor, combat = globalThis.game?.combat) {
+  if (Number(actor?.system?.attributes?.dying?.value) > 0) return "dying";
+  const entry = encounterEntry(actor, combat);
+  if (!entry) return "explore";
+  if (entry.initiative === null || entry.initiative === undefined) return "init";
+  return combat.started && combat.combatant?.id === entry.id ? "turn" : "wait";
+}
+
+/**
+ * The creatures one click away: for the GM the monsters in the fight, for a player their own creatures on the
+ * scene. Empty when there is nothing to switch to.
+ */
+export function headsFor(actor, { user = game.user, combat = game.combat, tokens = canvas?.tokens?.placeables ?? [] } = {}) {
+  const acting = combat?.started ? combat.combatant : null;
+  let list;
+  if (user.isGM) {
+    if (!actor || actor.hasPlayerOwner) return [];
+    list = [...(combat?.turns ?? [])].filter((c) => c.actor && KINDS.includes(c.actor.type) && !c.actor.hasPlayerOwner && !(c.isDefeated ?? c.defeated))
+      .map((c) => ({ actor: c.actor, name: c.token?.name ?? c.name, now: c.id === acting?.id }));
+    if (!list.some((h) => same(h.actor, actor))) return [];
+  } else {
+    const own = tokens.filter((t) => t.actor?.isOwner && KINDS.includes(t.actor.type)).map((t) => ({ actor: t.actor, name: t.name }));
+    if (user.character && !own.some((h) => same(h.actor, user.character))) own.push({ actor: user.character, name: user.character.name });
+    list = own.filter((h, i) => own.findIndex((x) => same(x.actor, h.actor)) === i)
+      .sort((a, b) => Number(same(b.actor, user.character)) - Number(same(a.actor, user.character)) || a.name.localeCompare(b.name))
+      .map((h) => ({ ...h, now: Boolean(acting) && same(acting.actor, h.actor) }));
+  }
+  if (list.length < 2) return [];
+  return list.slice(0, MAX_HEADS).map(({ actor: a, name, now }) => {
+    const hp = a.system?.attributes?.hp ?? {};
+    const health = { value: Number(hp.value) || 0, max: Number(hp.max) || 0 };
+    return { uuid: a.uuid, name, img: a.img, hp: health.value, ratio: health.max ? health.value / health.max : 0, tone: healthTone(health), on: same(a, actor), now };
+  });
+}
+
+/**
+ * What helps against the target: off-guard is open to all; AC, DCs and the lowest save only when `known`
+ * (the GM, or a world that shares them).
+ */
+export function targetFacts(from, target, { known = false } = {}) {
+  const actor = target?.actor;
+  if (!actor) return null;
+  const marked = Boolean(actor.hasCondition?.("off-guard"));
+  let flanked = false;
+  try {
+    flanked = Boolean(from?.isFlanking?.(target));
+  } catch {
+    // an unusual token; the system decides when rolling
+  }
+  const offGuard = marked || flanked;
+  if (!known) return { offGuard };
+  const ac = Number(actor.system?.attributes?.ac?.value);
+  const saves = ["fortitude", "reflex", "will"].filter((slug) => Number.isFinite(actor.saves?.[slug]?.mod));
+  const dcs = Object.fromEntries([...saves.map((slug) => [slug, actor.saves[slug].dc?.value]), ["perception", actor.perception?.dc?.value], ...["stealth", "athletics", "deception"].map((slug) => [slug, actor.skills?.[slug]?.dc?.value])]
+    .filter(([, dc]) => Number.isFinite(dc)));
+  return {
+    offGuard,
+    // The condition is part of the AC already; flanking is only worked out when rolling.
+    ...(Number.isFinite(ac) ? { ac: ac - (flanked && !marked ? 2 : 0) } : {}),
+    dcs,
+    lowSave: saves.length ? saves.reduce((low, slug) => (actor.saves[slug].mod < actor.saves[low].mod ? slug : low)) : null,
+  };
+}

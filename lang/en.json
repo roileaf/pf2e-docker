@@ -98,8 +98,8 @@
         "Hint": "Using a strike, action, spell or item from the dock during an encounter spends its cost. Going past what the turn has shows a warning but is never blocked. On another creature's turn, uses take your reaction."
       },
       "dockHotbar": {
-        "Name": "Dock hotbar",
-        "Hint": "Ten slots under the dock. Drag any dock button or a macro onto a slot; number keys 1–0 use them."
+        "Name": "Dock bar",
+        "Hint": "Ten slots in the middle of the dock, filled to start with. Drag any dock button or a macro onto a slot to change it, or a slot off the bar to clear it; number keys 1–0 use them."
       },
       "ribbonEnabled": {
         "Name": "Initiative ribbon",
@@ -141,6 +141,14 @@
         "Name": "Show the dice tray",
         "Hint": "Hide the dice tray just for you."
       },
+      "dockIconsOnly": {
+        "Name": "Dock: pictures only",
+        "Hint": "The bar shows its ten slots in one row, as pictures without names. Names and details show on hover."
+      },
+      "rollNeededShared": {
+        "Name": "Dock: share the roll needed with players",
+        "Hint": "With a target, the bar shows the d20 roll that succeeds, worked out from its AC and DCs. The GM always sees it; turn this on to show it to players too."
+      },
       "statScaleEnabled": {
         "Name": "Dock: NPC stat grades",
         "Hint": "Grades an NPC's AC, HP, Perception, saves, skills and Strikes from Terrible to Extreme for its level, for the GM. Needs the module pf2e See Simple Scale Statistics."
@@ -174,8 +182,8 @@
         "Hint": "Show them on this computer."
       },
       "dockHotbarYield": {
-        "Name": "Dock: no slot row when Foundry's macro bar shows",
-        "Hint": "With Foundry's macro bar visible, the dock drops its own row of slots (End turn stays)."
+        "Name": "Dock: no slots when Foundry's macro bar shows",
+        "Hint": "With Foundry's macro bar visible, the dock drops its own ten slots (End turn stays)."
       },
       "partyCompact": {
         "Name": "Party frames: one line each",
@@ -262,8 +270,55 @@
       "Range": {
         "Out": "Out of range ({distance} {units} away)",
         "Needs": "Only with {name}",
-        "ThrowOnly": "Throw only"
+        "ThrowOnly": "Throw only",
+        "TooFar": "Too far"
       },
+      "Slot": {
+        "DrawFirst": "Draw first",
+        "Spent": "Spent",
+        "NoSlots": "No slots left",
+        "NoFocus": "No focus points",
+        "NeedsActions": "Needs {n} actions",
+        "NoActions": "No actions left",
+        "Left": "{n} left",
+        "Used": "Used up",
+        "Gone": "Not available",
+        "ReactionUsed": "Reaction used",
+        "NotRaised": "Shield not raised"
+      },
+      "Rail": {
+        "Reactions": "Reactions",
+        "Exploring": "Exploring as",
+        "Initiative": "Roll initiative",
+        "OtherSkill": "Other skill…",
+        "None": "None."
+      },
+      "Moment": {
+        "Turn": "{name}'s turn",
+        "Wait": "Not your turn",
+        "Init": "Roll initiative",
+        "Explore": "Exploring",
+        "Yours": "Your turn"
+      },
+      "Choices": {
+        "Hint": "Grip, damage type, ammunition and throws",
+        "Ammo": "Ammunition",
+        "Type": "Damage type",
+        "Hands": "Hands"
+      },
+      "Now": "Now",
+      "MoveHint": "Drag to move the dock · Double-click to put it back",
+      "OffGuard": "Off-guard",
+      "DragHere": "Drag here",
+      "Find": "Find",
+      "UndoBar": "Undo bar change",
+      "Amount": "Amount",
+      "Heal": "Heal",
+      "WeakTo": "Weak to",
+      "Resists": "Resists",
+      "ImmuneTo": "Immune to",
+      "AllSkillActions": "Show activities that take minutes or longer",
+      "FewerSkillActions": "Hide activities that take minutes or longer",
       "Verdict": {
         "Target": "Target",
         "Damage": "Average damage",
@@ -271,21 +326,22 @@
       },
       "MapHint": "Which attack comes next this turn. The matching strike bonus is highlighted.",
       "Attack1": "1st attack",
-      "Attack2": "2nd",
-      "Attack3": "3rd+",
+      "Attack2": "2nd attack",
+      "Attack3": "3rd attack",
       "ConditionHint": "Click to raise, Shift-click or right-click to lower",
       "Damage": "Damage",
       "Critical": "Crit",
       "YourActions": "Your actions",
       "BasicActions": "Basic actions",
-      "Collapse": "Hide the drawer",
-      "Expand": "Show the drawer",
+      "Collapse": "Fold the dock to one line",
+      "Expand": "Unfold the dock",
       "OpenSheet": "Open the character sheet",
       "MovementHint": "Click to switch movement type.",
       "Shield": {
         "Raise": "Raise",
         "Lower": "Lower",
         "Hardness": "Hardness",
+        "HardnessShort": "Hard",
         "BT": "BT",
         "Broken": "Broken",
         "Destroyed": "Destroyed",
@@ -334,6 +390,7 @@
       "Tabs": {
         "strikes": "Strikes",
         "actions": "Actions",
+        "abilities": "Abilities",
         "exploration": "Exploration",
         "spells": "Spells",
         "skills": "Skills",
@@ -347,7 +404,7 @@
       },
       "AddCondition": "Add a condition",
       "HotbarEmpty": "Drag a dock button or a macro here",
-      "HotbarHint": "Click or press its number to use. Right-click to clear. Drag to move.",
+      "HotbarHint": "Click or press its number to use. Drag to move, or off the bar to clear.",
       "EndTurn": "End turn",
       "SearchHint": "Search everything you can do (Ctrl+K)",
       "SearchPlaceholder": "Search {name}'s strikes, spells, actions, items…",
@@ -419,6 +476,10 @@
     },
     "Keys": {
       "Search": "PF2e Docker: search actions",
+      "Rail1": "PF2e Docker: side panel 1 (reactions)",
+      "Rail2": "PF2e Docker: side panel 2",
+      "Rail3": "PF2e Docker: side panel 3",
+      "Rail4": "PF2e Docker: side panel 4",
       "Slot1": "PF2e Docker: hotbar slot 1",
       "Slot2": "PF2e Docker: hotbar slot 2",
       "Slot3": "PF2e Docker: hotbar slot 3",

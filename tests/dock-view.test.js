@@ -96,7 +96,7 @@ test("strike shows weapon buttons and attack skill actions show the MAP", () => 
   const d = data();
   d.strikes[0].auxiliary = [{ index: 0, label: "Draw (1H)", glyph: "1", options: [] }];
   d.strikes[0].versatile = [{ value: "piercing", label: "Piercing", glyph: "bow-arrow", selected: true }, { value: "slashing", label: "Slashing", glyph: "axe", selected: false }];
-  let html = dockHtml(d, { tab: "strikes" });
+  let html = dockHtml(d, { tab: "strikes", openStrike: 0 });
   assert.match(html, /data-action="auxiliary" data-index="\d+" data-aux="0"[^>]*>Draw \(1H\)/);
   assert.match(html, /class="docker-on" data-action="versatile"[^>]*data-value="piercing"/);
   d.skills[0].actions = [{ slug: "trip", name: "Trip", glyph: "1", kind: "", attack: true }];
@@ -112,4 +112,46 @@ test("spells tab is struck out and closed when there is no spellcasting", () => 
   assert.match(html, /class="docker-tab-empty" disabled[^>]*>Tabs\.spells</);
   assert.doesNotMatch(html, /data-tab="spells"/);
   assert.match(html, /class="docker-on" data-action="dockTab" data-tab="strikes"/);
+});
+
+test("drawers start closed; the bar, the character and the side panel are always there", () => {
+  const html = dockHtml({ ...data(), hotbar: Array(10).fill(null) }, { tab: null });
+  assert.doesNotMatch(html, /docker-drawer|aria-expanded="true"/);
+  assert.match(html, /docker-hero[\s\S]*docker-slots[\s\S]*docker-rail[\s\S]*docker-tabs/);
+  assert.match(dockHtml(data(), { tab: "skills" }), /data-tab="skills" aria-expanded="true"/);
+});
+
+test("folded, only the top row and End turn are left", () => {
+  const html = dockHtml({ ...data(), moment: "turn", endTurn: true, hotbar: Array(10).fill(null) }, { folded: true, tab: "strikes" });
+  assert.match(html, /docker-folded[\s\S]*docker-act[\s\S]*data-action="endTurn"[\s\S]*data-action="collapse"/);
+  assert.doesNotMatch(html, /docker-hero-top|data-hotbar|docker-tabs|docker-pane/);
+});
+
+test("a sheathed weapon leads with Draw; its choices wait behind an arrow", () => {
+  const d = data();
+  d.strikes[0] = { ...d.strikes[0], ready: false, auxiliary: [{ index: 0, label: "Draw 1H", annotation: "draw", glyph: "1", options: [] }] };
+  const html = dockHtml(d, { tab: "strikes" });
+  assert.match(html, /class="docker-go" data-action="auxiliary"/);
+  assert.doesNotMatch(html, /data-action="strike"|docker-strike-tools/);
+  assert.match(html, /data-action="strikeMore" data-index="0" aria-expanded="false"/);
+  assert.match(dockHtml(d, { tab: "strikes", openStrike: 0 }), /docker-strike-tools/);
+});
+
+test("a fight hides the skill activities that take minutes, until asked", () => {
+  const d = { ...data(), moment: "turn" };
+  d.skills[0].actions = [{ slug: "climb", name: "Climb", glyph: "1" }, { slug: "earn-income", name: "Earn Income", glyph: "" }];
+  assert.doesNotMatch(dockHtml(d, { tab: "skills" }), /earn-income/);
+  assert.match(dockHtml(d, { tab: "skills" }), /data-action="allSkills"/);
+  assert.match(dockHtml(d, { tab: "skills", allSkills: true }), /earn-income/);
+});
+
+test("the target line shows the AC only when it is known", () => {
+  const top = (target) => dockHtml({ ...data(), target }, { folded: true });
+  assert.match(top({ name: "Ogre", distance: "5 ft", offGuard: true, ac: 24 }), /Ogre[\s\S]*5 ft[\s\S]*OffGuard[\s\S]*AC 24/);
+  assert.doesNotMatch(top({ name: "Ogre", distance: "5 ft" }), /AC \d/);
+});
+
+test("only monsters get the quick damage box", () => {
+  assert.doesNotMatch(dockHtml({ ...data(), quickHp: true }, {}), /adjustHp/);
+  assert.match(dockHtml({ ...data(), isNpc: true, quickHp: true }, {}), /data-action="adjustHp"/);
 });

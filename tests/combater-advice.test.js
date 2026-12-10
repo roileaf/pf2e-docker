@@ -2,13 +2,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { combaterControls, combaterIntel, combaterPlan, combaterPlanTools, combaterVerdicts } from "../scripts/foundry/combater.js";
-import { hotbarRow } from "../scripts/ui/dock-view.js";
+import { statusRow } from "../scripts/ui/dock-view.js";
 import { verdictIndex, verdictText } from "../scripts/ui/verdicts.js";
 
 // The overlay base class needs Foundry's ApplicationV2 to exist.
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } } };
 const { targetHtml } = await import("../scripts/ui/target-card.js");
 const tr = (key) => key;
+// The folded dock is only its top row, End turn included.
+const topRow = (data) => statusRow({ moment: "turn", ...data }, { folded: true }, tr);
 const thrown = { kind: "strike", itemId: "dagger1", slug: "dagger", altUsage: "thrown", state: "yes", reasons: ["Target is in range."], target: { id: "t", name: "Ogre" }, averageDamage: 2.5, rangePenalty: 2 };
 
 test("verdicts are found by the button's own key and explain themselves", () => {
@@ -28,7 +30,7 @@ test("planned turn: any step runs, a done one undoes, details say what a step st
     { instanceId: "b", label: "<Fear>", cost: 2, target: "Ogre", status: "pending" },
     { instanceId: "c", label: "Step", cost: 1, target: "", status: "pending" },
   ];
-  const chips = (planDetails) => hotbarRow({ hotbar: null, endTurn: true, plan, turnMenu: true, planDetails }, tr).match(/<button[^>]*docker-plan-step[\s\S]*?<\/button>/g);
+  const chips = (planDetails) => topRow({ hotbar: null, endTurn: true, plan, turnMenu: true, planDetails }).match(/<button[^>]*docker-plan-step[\s\S]*?<\/button>/g);
   const plain = chips(null);
   assert.equal(plain.length, 3);
   assert.match(plain[0], /docker-done[\s\S]*Plan\.Undo[\s\S]*fa-rotate-left/);
@@ -43,23 +45,23 @@ test("planned turn: any step runs, a done one undoes, details say what a step st
   assert.doesNotMatch(detailed[0], /from before it ran/);
   assert.match(detailed[1], /−5/);
   assert.match(detailed[2], /docker-needs[\s\S]*Choose where[\s\S]*fa-location-crosshairs/);
-  const html = hotbarRow({ hotbar: null, endTurn: true, plan, turnMenu: true }, tr);
+  const html = topRow({ hotbar: null, endTurn: true, plan, turnMenu: true });
   assert.match(html, /data-action="turnMenu"/);
-  assert.doesNotMatch(hotbarRow({ hotbar: null, endTurn: true }, tr), /turnMenu|docker-plan/);
+  assert.doesNotMatch(topRow({ hotbar: null, endTurn: true }), /turnMenu|docker-plan/);
 });
 
 test("Auto-fill is offered on its own turn; next and clear only beside a plan", () => {
-  const empty = hotbarRow({ hotbar: null, endTurn: true, plan: [], planTools: { autoFill: true, next: false, clear: false } }, tr);
+  const empty = topRow({ hotbar: null, endTurn: true, plan: [], planTools: { autoFill: true, next: false, clear: false } });
   assert.match(empty, /data-action="autoFill"[\s\S]*Plan\.AutoFill/);
   assert.doesNotMatch(empty, /nextPlan|clearPlan/);
   const plan = [{ instanceId: "a", label: "Stride", cost: 1, target: "", status: "pending" }];
-  const full = hotbarRow({ hotbar: null, endTurn: true, plan, planTools: { autoFill: true, next: true, clear: true } }, tr);
+  const full = topRow({ hotbar: null, endTurn: true, plan, planTools: { autoFill: true, next: true, clear: true } });
   assert.ok(full.indexOf("autoFill") < full.indexOf("docker-plan-step") && full.indexOf("docker-plan-step") < full.indexOf("nextPlan"));
   assert.match(full, /data-action="clearPlan"/);
-  assert.match(hotbarRow({ hotbar: null, plan, planTools: { next: true }, planDetails: { steps: {}, cycle: { position: 2, total: 5 } } }, tr), /2\/5/);
-  assert.match(hotbarRow({ hotbar: null, plan: [], planTools: { undoClear: true } }, tr), /data-action="undoClear"/);
+  assert.match(topRow({ hotbar: null, plan, planTools: { next: true }, planDetails: { steps: {}, cycle: { position: 2, total: 5 } } }), /2\/5/);
+  assert.match(topRow({ hotbar: null, plan: [], planTools: { undoClear: true } }), /data-action="undoClear"/);
   // A GM may keep Auto-fill from players; clearing their own plan still works.
-  assert.doesNotMatch(hotbarRow({ hotbar: null, plan, planTools: { autoFill: false, next: false, clear: true } }, tr), /autoFill|nextPlan/);
+  assert.doesNotMatch(topRow({ hotbar: null, plan, planTools: { autoFill: false, next: false, clear: true } }), /autoFill|nextPlan/);
 });
 
 test("the hover card shows what the character knows, the useful facts first", () => {

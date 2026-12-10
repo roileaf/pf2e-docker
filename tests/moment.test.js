@@ -1,0 +1,70 @@
+// What is going on around the dock's creature: the moment, its tabs, and what is known of its target.
+import test from "node:test";
+import assert from "node:assert/strict";
+
+globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } }, data: { operators: {} } };
+const { headsFor, momentOf, targetFacts } = await import("../scripts/foundry/moment.js");
+const { clampMove } = await import("../scripts/ui/dock-place.js");
+
+const hp = (value, max = 100) => ({ attributes: { hp: { value, max } } });
+const creature = (id, extra = {}) => ({ id, uuid: `Actor.${id}`, name: id, type: "npc", isOwner: true, img: `${id}.webp`, system: hp(80), ...extra });
+const fight = (entries, { started = true, current = 0 } = {}) => {
+  const turns = entries.map((e, i) => ({ id: `c${i}`, actorId: e.actor.id, name: e.actor.name, initiative: 10, isOwner: e.actor.isOwner, ...e }));
+  return { started, round: 1, turns, combatants: turns, combatant: started ? turns[current] : null };
+};
+
+test("the moment: exploring, rolling initiative, your turn, waiting, dying", () => {
+  const kael = creature("kael", { type: "character" });
+  const ogre = creature("ogre");
+  assert.equal(momentOf(kael, null), "explore");
+  assert.equal(momentOf(kael, fight([{ actor: ogre }])), "explore", "not in this fight");
+  assert.equal(momentOf(kael, fight([{ actor: ogre }, { actor: kael, initiative: null }])), "init");
+  assert.equal(momentOf(kael, fight([{ actor: kael }, { actor: ogre }])), "turn");
+  assert.equal(momentOf(kael, fight([{ actor: ogre }, { actor: kael }])), "wait");
+  assert.equal(momentOf(kael, fight([{ actor: kael }], { started: false })), "wait");
+  kael.system.attributes.dying = { value: 2 };
+  assert.equal(momentOf(kael, fight([{ actor: kael }])), "dying");
+});
+
+test("two tokens of one monster are two creatures", () => {
+  const token = (id) => creature("ogre", { uuid: `Scene.s.Token.${id}`, isToken: true, token: { id } });
+  const [a, b] = [token("t1"), token("t2")];
+  const combat = fight([{ actor: a, tokenId: "t1", name: "Ogre 1" }, { actor: b, tokenId: "t2", name: "Ogre 2" }]);
+  assert.equal(momentOf(a, combat), "turn");
+  assert.equal(momentOf(b, combat), "wait");
+  const heads = headsFor(b, { user: { isGM: true }, combat, tokens: [] });
+  assert.deepEqual(heads.map((h) => [h.name, h.on, h.now]), [["Ogre 1", false, true], ["Ogre 2", true, false]]);
+});
+
+test("the GM's tabs are the monsters in the fight; a player's are their own creatures", () => {
+  const kael = creature("kael", { type: "character", hasPlayerOwner: true });
+  const ash = creature("ash", { hasPlayerOwner: true });
+  const ogre = creature("ogre");
+  const dead = creature("dead");
+  const combat = fight([{ actor: kael }, { actor: ogre }, { actor: dead, isDefeated: true }, { actor: creature("boss") }]);
+  assert.deepEqual(headsFor(ogre, { user: { isGM: true }, combat, tokens: [] }).map((h) => h.name), ["ogre", "boss"]);
+  assert.deepEqual(headsFor(kael, { user: { isGM: true }, combat, tokens: [] }), [], "a character the GM looks at stands alone");
+  const tokens = [{ actor: ash, name: "Ash" }, { actor: creature("other", { isOwner: false }), name: "x" }, { actor: kael, name: "Kael" }, { actor: kael, name: "Kael" }];
+  assert.deepEqual(headsFor(ash, { user: { isGM: false, character: kael }, combat, tokens }).map((h) => [h.name, h.on]), [["Kael", false], ["Ash", true]], "your character comes first");
+  assert.deepEqual(headsFor(kael, { user: { isGM: false, character: kael }, combat: null, tokens: tokens.slice(1) }), [], "nothing to switch to");
+});
+
+test("players learn the target's AC and DCs only when the world shares them", () => {
+  const target = { actor: creature("ogre", { system: { attributes: { hp: { value: 1, max: 1 }, ac: { value: 26 } } }, saves: { fortitude: { mod: 18, dc: { value: 28 } }, reflex: { mod: 12, dc: { value: 22 } }, will: { mod: 15, dc: { value: 25 } } }, perception: { dc: { value: 25 } } }) };
+  const from = { isFlanking: () => true };
+  assert.deepEqual(targetFacts(from, target, { known: false }), { offGuard: true });
+  const gm = targetFacts(from, target, { known: true });
+  assert.equal(gm.ac, 24, "flanked: two lower than on its sheet");
+  assert.deepEqual([gm.dcs.reflex, gm.dcs.perception, gm.lowSave], [22, 25, "reflex"]);
+  target.actor.hasCondition = (slug) => slug === "off-guard";
+  assert.equal(targetFacts(from, target, { known: true }).ac, 26, "the condition is already in its AC");
+});
+
+test("a moved dock can't leave the screen", () => {
+  const view = { width: 1000, height: 800 };
+  const home = { left: 100, top: 500, width: 800, height: 290 };
+  assert.deepEqual(clampMove({ x: 50, y: -100 }, home, view), { x: 50, y: -100 });
+  assert.deepEqual(clampMove({ x: 900, y: 400 }, home, view), { x: 100, y: 10 });
+  assert.deepEqual(clampMove({ x: -900, y: -4000 }, home, view), { x: -100, y: -500 });
+  assert.deepEqual(clampMove({ x: 5, y: 5 }, { left: 0, top: 0, width: 1200, height: 900 }, view), { x: 0, y: 0 }, "bigger than the screen: stay home");
+});

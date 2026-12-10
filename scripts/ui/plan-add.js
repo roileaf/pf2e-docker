@@ -1,6 +1,7 @@
 // A small + on the dock's strikes, spells, items and actions that adds them to PF2e Combater's plan instead
 // of using them now. One floating button serves them all, so the dock's own buttons keep their markup.
 import { addCombaterStep, canPlanFromDock, combaterAddOptions } from "../foundry/combater.js";
+import { drawIndex } from "../foundry/use.js";
 import { openMenu } from "./menu.js";
 
 const PLANNABLE = [
@@ -8,6 +9,7 @@ const PLANNABLE = [
   ".docker-pane [data-action=\"auxiliary\"]",
   ".docker-pane .docker-card[data-detail]",
   ".docker-pane .docker-chip[data-detail]",
+  ".docker-slots .docker-hb[data-detail]",
 ].join(",");
 const WEAPON_STEPS = { draw: "draw", sheathe: "sheathe", drop: "release" };
 
@@ -28,6 +30,12 @@ export function planKey(element, actor) {
   }
   const [kind, id] = String(element.dataset.detail ?? "").split(":");
   if (kind === "item" && id) return { kind, itemId: id, rank: Number(element.dataset.group) || null };
+  // A bar slot: its strike, or drawing the weapon while it isn't in hand.
+  if (kind === "strike" && element.dataset.does === "strikeAny") {
+    const strike = strikes[Number(id)];
+    if (!strike?.item?.id) return null;
+    return drawIndex(strike) >= 0 ? { kind: "weapon", itemId: strike.item.id, slug: "draw" } : { kind: "strike", itemId: strike.item.id, slug: strike.slug, altUsage: null };
+  }
   return kind === "action" && id ? { kind, slug: id } : null;
 }
 

@@ -206,7 +206,8 @@ export function attachDetails(root, getActor) {
   root.addEventListener("click", (event) => {
     if (!event.shiftKey) return;
     const target = event.target.closest("[data-detail]");
-    if (target?.dataset.action === "condition") return;
+    // On a bar slot it picks which attack to make.
+    if (target?.dataset.action === "condition" || target?.dataset.hotbar !== undefined) return;
     const item = target && resolveDetail(getActor(), target.dataset.detail)?.item;
     if (!item?.sheet || !item.parent) return;
     event.preventDefault();

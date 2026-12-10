@@ -14,7 +14,7 @@ globalThis.foundry = {
 };
 globalThis.CONST = { KEYBINDING_PRECEDENCE: { PRIORITY: 0 }, TOKEN_DISPLAY_MODES: { HOVER: 30, ALWAYS: 50 } };
 
-const { registerHotbarKeys, resolveSlot, rememberStrike, runSlot, slotsShown, writeSlots } = await import("../scripts/ui/hotbar.js");
+const { registerHotbarKeys, barFor, canUndoBar, readSlots, resolveSlot, rememberStrike, runSlot, slotFromElement, slotsShown, undoBar, writeSlots } = await import("../scripts/ui/hotbar.js");
 const { attachDetails } = await import("../scripts/ui/details.js");
 const { Dock } = await import("../scripts/ui/dock.js");
 const { targetView } = await import("../scripts/ui/target-card.js");
@@ -105,6 +105,70 @@ test("writing a slot replaces what was there instead of merging with it", async 
   assert.ok(slots[1] instanceof FakeDeletion);
 });
 
+// A stand-in for an actor whose flag updates are applied, as Foundry applies them.
+function owner(extra = {}) {
+  const actor = { uuid: "Actor.o", type: "npc", isOwner: true, items: new Map(), system: { actions: [] }, stored: undefined, getFlag() { return this.stored; }, ...extra };
+  actor.update = async (change) => {
+    actor.stored = { ...actor.stored };
+    for (const [i, slot] of Object.entries(change.flags["pf2e-docker"].hotbar)) {
+      if (slot instanceof FakeDeletion) delete actor.stored[i];
+      else actor.stored[i] = slot.value;
+    }
+  };
+  return actor;
+}
+const bare = { strikes: [], actions: [], skills: [], spells: [], inventory: [], basicActions: [{ slug: "stride", name: "Stride", glyph: "1" }, { slug: "step", name: "Step", glyph: "1" }] };
+const labels = (actor) => readSlots(actor).filter(Boolean).map((s) => s.label);
+
+test("a new bar is only saved once changed, then whole; undo brings back what was there", async () => {
+  const actor = owner();
+  barFor(actor, bare);
+  assert.deepEqual(labels(actor), ["Stride", "Step"]);
+  assert.equal(actor.stored, undefined);
+  assert.equal(canUndoBar(actor), false);
+  await writeSlots(actor, { 0: null });
+  assert.deepEqual(labels(actor), ["Step"], "the rest stays");
+  assert.equal(canUndoBar(actor), true);
+  await undoBar(actor);
+  assert.deepEqual(labels(actor), ["Stride", "Step"]);
+  assert.equal(canUndoBar(actor), false);
+});
+
+test("an emptied bar stays empty", async () => {
+  const actor = owner();
+  barFor(actor, bare);
+  await writeSlots(actor, { 0: null, 1: null });
+  assert.deepEqual(barFor(actor, bare).filter(Boolean), []);
+});
+
+test("monsters of one kind share the bar of the actor they come from", async () => {
+  const baseActor = owner();
+  const token = (id) => ({ uuid: `Token.${id}`, isToken: true, token: { baseActor }, type: "npc", isOwner: true, items: new Map(), system: { actions: [] }, getFlag: () => undefined });
+  barFor(token(1), bare);
+  await writeSlots(token(1), { 3: { action: "perception", dataset: {}, label: "Perception" } });
+  assert.ok(labels(token(2)).includes("Perception"));
+});
+
+test("a button in the side panel drags with its own name, not its key", () => {
+  const node = (text) => ({ textContent: text });
+  const element = { dataset: { action: "itemAction", id: "x", rail: "0" }, firstChild: node("⇧1"), closest: () => null, querySelector: (q) => (q.includes(".docker-hb-name") ? node("Reactive Strike") : null) };
+  const slot = slotFromElement(element);
+  assert.equal(slot.label, "Reactive Strike");
+  assert.deepEqual(slot.dataset, { id: "x" });
+});
+
+test("Shift and a number use the side panel, and fall through when it has no such button", () => {
+  fakeGame();
+  const keys = {};
+  game.keybindings = { register: (_m, name, data) => { keys[name] = data; } };
+  let clicked = 0;
+  registerHotbarKeys(() => ({ actor: hero(), rendered: true, element: { querySelector: (q) => (q === "[data-rail=\"0\"]" ? { click: () => { clicked++; } } : null) } }));
+  assert.deepEqual(keys.rail1.editable, [{ key: "Digit1", modifiers: ["Shift"] }]);
+  assert.equal(keys.rail1.onDown({ event: {} }), true);
+  assert.equal(keys.rail2.onDown({ event: {} }), false);
+  assert.equal(clicked, 1);
+});
+
 test("number keys are only taken while the slots are on screen", () => {
   const actor = hero();
   actor.flags = { 0: { action: "save", dataset: { slug: "will" }, label: "Will" } };
@@ -121,7 +185,7 @@ test("number keys are only taken while the slots are on screen", () => {
   assert.equal(press({ dockHotbar: false }), false);
   assert.equal(press({ dockHideHotbar: false }), false, "Foundry's macro bar shows and the slots give way");
   assert.equal(press({ dockHideHotbar: false, dockHotbarYield: false }), true);
-  assert.equal(slotsShown({ type: "npc" }), false);
+  assert.equal(slotsShown({ type: "npc" }), true, "monsters have a bar too");
 });
 
 test("Shift-click on a condition lowers it; on an item it opens the sheet", () => {
@@ -138,6 +202,7 @@ test("Shift-click on a condition lowers it; on an item it opens the sheet", () =
   };
   assert.equal(click({ action: "condition", detail: "condition:frightened" }), false);
   assert.equal(opened.length, 0);
+  assert.equal(click({ hotbar: "0", detail: "item:x" }), false, "on a bar slot, Shift picks the attack");
   assert.equal(click({ action: "effect", detail: "item:x" }), true);
   assert.equal(opened.length, 1);
 });

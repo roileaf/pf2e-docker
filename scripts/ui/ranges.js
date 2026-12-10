@@ -127,9 +127,20 @@ function decorate(root, actor, t) {
   }
   for (const slot of root.querySelectorAll("[data-hotbar]")) {
     const status = statusOf(sourceAt(actor, slot));
-    slot.classList.toggle("docker-r-out", Boolean(status?.out));
-    slot.dataset.plainTitle ??= slot.title;
-    slot.title = [slot.dataset.plainTitle, status?.note].filter(Boolean).join("\n");
+    const faded = slot.classList.contains("docker-dim");
+    slot.classList.toggle("docker-r-out", Boolean(status?.out) && !faded);
+    if (status) slot.dataset.rangeNote = status.note;
+    else delete slot.dataset.rangeNote;
+    const line = slot.querySelector(".docker-hb-sub");
+    if (status?.out && !faded && line) {
+      const far = document.createElement("span");
+      far.className = "docker-range";
+      far.textContent = t("TooFar");
+      line.append(far);
+    }
+    // A range penalty makes the roll that much harder.
+    const need = slot.querySelector("[data-need]");
+    if (need) need.textContent = `${Math.min(20, Number(need.dataset.need) + Math.abs(Number(status?.penalty.replace("−", "-")) || 0))}+`;
   }
 }
 

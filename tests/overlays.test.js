@@ -7,7 +7,7 @@ const { ribbonHtml, ribbonView } = await import("../scripts/ui/ribbon.js");
 const { partyHtml } = await import("../scripts/ui/party.js");
 const { clockHtml, diceHtml, poolFormula } = await import("../scripts/ui/clock.js");
 const { targetHtml } = await import("../scripts/ui/target-card.js");
-const { hotbarRow } = await import("../scripts/ui/dock-view.js");
+const { dockHtml, slotsHtml } = await import("../scripts/ui/dock-view.js");
 
 const tr = (key) => key;
 
@@ -65,15 +65,13 @@ test("dice pool formula, clock and hover card render", () => {
   assert.match(card, /RecallHint/); // as the brain icon's tooltip
 });
 
-test("hotbar row: filled and empty slots, End turn on your turn", () => {
+test("the bar: filled and empty slots", () => {
   const slots = Array.from({ length: 10 }, () => null);
   slots[0] = { action: "strike", dataset: {}, label: "Longsword +13", img: "s.webp", glyph: "1" };
-  const html = hotbarRow({ hotbar: slots, endTurn: true }, tr);
+  const html = slotsHtml({ hotbar: slots, moment: "turn" }, tr);
   assert.equal((html.match(/data-hotbar=/g) ?? []).length, 10);
   assert.match(html, /data-hotbar="0" draggable="true"[^>]*><kbd>1<\/kbd><img/);
   assert.match(html, /data-hotbar="9"[^>]*><kbd>0<\/kbd>/);
-  assert.match(html, /data-action="endTurn"/);
-  assert.equal(hotbarRow({ hotbar: null }, tr), "");
 });
 
 test("ribbon: GM gets encounter controls, players get End turn on their own turn", () => {
@@ -181,6 +179,7 @@ test("space savers: one-line party rows, party hidden in combat, End turn withou
   assert.equal(partyHtml([member], tr, { hidden: true }), "");
   assert.match(partyHtml([member], tr, { hidden: true, checks: true }), /data-check/);
   assert.doesNotMatch(partyHtml([member], tr, { hidden: true, checks: true }), /docker-party"/);
-  assert.match(hotbarRow({ hotbar: null, endTurn: true }, tr), /docker-hotbar-turn[^]*endTurn/);
-  assert.equal(hotbarRow({ hotbar: null, endTurn: false }, tr), "");
+  const dock = (endTurn) => dockHtml({ name: "A", hp: {}, saves: [], conditions: [], strikes: [], actions: [], skills: [], spells: [], inventory: [], hotbar: null, endTurn }, {}, tr);
+  assert.match(dock(true), /data-action="endTurn"/);
+  assert.doesNotMatch(dock(false), /data-action="endTurn"|data-hotbar/);
 });

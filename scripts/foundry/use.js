@@ -75,6 +75,11 @@ export async function useAuxiliary(actor, index, auxIndex, selection = null) {
   await pay(actor, cost, { label: aux.label }, () => aux.execute({ selection }));
 }
 
+/** Which of a strike's buttons draws the weapon, when it isn't in hand; -1 when there is nothing to draw. */
+export function drawIndex(strike) {
+  return strike?.ready === false ? [...(strike.auxiliaryActions ?? [])].findIndex((aux) => aux.annotation === "draw") : -1;
+}
+
 /** Load one piece of ammunition, the way the sheet's reloader does, paying the weapon's reload cost. */
 export async function reloadWeapon(actor, index, ammoId) {
   const strike = actor?.system?.actions?.[index];

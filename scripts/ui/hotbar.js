@@ -1,9 +1,12 @@
-// The dock's own hotbar: ten slots per actor, filled by dragging anything from the dock (or a macro)
-// onto a slot. Number keys 1–0 use them while the dock is showing.
+// The dock's bar: ten slots per actor. It starts filled (domain/bar.js); dragging anything from the dock, or a
+// macro, onto a slot changes it. Number keys 1–0 use the slots while the dock is showing, Shift+1–4 the panel
+// beside them.
 import { I18N, MODULE_ID } from "../constants.js";
+import { defaultBar } from "../domain/bar.js";
 import { setting } from "../settings.js";
 
 export const SLOT_COUNT = 10;
+export const RAIL_KEYS = 4;
 const FLAG = "hotbar";
 const DRAG_TYPE = `${MODULE_ID}.slot`;
 
@@ -13,24 +16,64 @@ export const DRAGGABLE = [
   "exploration", "auxiliary", "reload", "shieldRaise",
 ].map((action) => `[data-action="${action}"]`).concat("[data-strike-drag]").join(",");
 
-const SKIP_KEYS = new Set(["action", "detail", "hint", "tooltip", "tooltipDirection"]);
+const SKIP_KEYS = new Set(["action", "detail", "hint", "tooltip", "tooltipDirection", "rail", "label", "rangeNote", "verdict"]);
+
+// The bars of creatures nobody has arranged, worked out on each redraw. Nothing is saved until someone changes one.
+const started = new WeakMap();
+// The bar as it was before its last change, for this session only.
+const before = new WeakMap();
+
+/** Monsters of one kind share a bar: it is kept on the actor their tokens come from. */
+function barOwner(actor) {
+  return (actor?.isToken ? actor.token?.baseActor : null) ?? actor;
+}
+
+const storedBar = (actor) => barOwner(actor)?.getFlag?.(MODULE_ID, FLAG);
 
 export function readSlots(actor) {
-  const stored = actor?.getFlag?.(MODULE_ID, FLAG) ?? {};
+  const stored = storedBar(actor) ?? (actor && started.get(actor)) ?? {};
   return Array.from({ length: SLOT_COUNT }, (_, i) => stored[i] ?? null);
+}
+
+/** The bar to draw: each slot with `now`, its dataset brought up to date (null when its thing isn't there). */
+export function barFor(actor, data) {
+  if (!storedBar(actor)) started.set(actor, defaultBar(data).map((slot) => slot && rememberStrike(actor, slot)));
+  return readSlots(actor).map((slot) => slot && { ...slot, now: slot.macro ? {} : resolveSlot(actor, slot) });
 }
 
 /** Whether the dock draws its slots for this actor. Their number keys work only then. */
 export function slotsShown(actor) {
-  return Boolean(actor) && actor.type !== "npc" && setting("dockHotbar") && !(setting("dockHotbarYield") && !setting("dockHideHotbar"));
+  return Boolean(actor) && setting("dockHotbar") && !(setting("dockHotbarYield") && !setting("dockHideHotbar"));
 }
 
-/** Fill or empty slots: { index: slot | null }. A slot is replaced whole; merging would leave the old one's parts in it. */
-export async function writeSlots(actor, changes) {
-  if (!actor?.isOwner) return;
+async function saveSlots(actor, changes) {
   const { ForcedDeletion, ForcedReplacement } = foundry.data.operators;
   const slots = Object.fromEntries(Object.entries(changes).map(([index, slot]) => [index, slot ? ForcedReplacement.create(slot) : new ForcedDeletion()]));
-  await actor.update({ flags: { [MODULE_ID]: { [FLAG]: slots } } });
+  await barOwner(actor).update({ flags: { [MODULE_ID]: { [FLAG]: slots } } });
+}
+
+/**
+ * Fill or empty slots: { index: slot | null }. A slot is replaced whole; merging would leave the old one's parts
+ * in it. The first change to a bar saves all of it, so the rest stays where it was.
+ */
+export async function writeSlots(actor, changes) {
+  const owner = barOwner(actor);
+  if (!owner?.isOwner) return;
+  const old = readSlots(actor);
+  const first = storedBar(actor) ? {} : Object.fromEntries(old.flatMap((slot, i) => (slot ? [[i, slot]] : [])));
+  before.set(owner, old);
+  await saveSlots(actor, { ...first, ...changes });
+}
+
+export const canUndoBar = (actor) => Boolean(actor) && before.has(barOwner(actor));
+
+/** Put the bar back as it was before its last change. */
+export async function undoBar(actor) {
+  const owner = barOwner(actor);
+  const old = owner && before.get(owner);
+  if (!old) return;
+  before.delete(owner);
+  await saveSlots(actor, Object.fromEntries(old.map((slot, i) => [i, slot])));
 }
 
 /** What a dock control does, in a form a slot can store and replay. */
@@ -49,9 +92,9 @@ export function slotFromElement(element) {
   }
   const dataset = {};
   for (const [key, value] of Object.entries(element.dataset)) if (!SKIP_KEYS.has(key)) dataset[key] = value;
-  const row = element.closest(".docker-strike, .docker-skill-row, .docker-shield");
-  const own = element.querySelector(".docker-card-name b")?.textContent ?? element.firstChild?.textContent ?? element.textContent;
-  const rowName = row?.querySelector(".docker-strike-name b, .docker-skill span, .docker-shield-head b")?.textContent;
+  const row = element.closest(".docker-strike, .docker-skill-row");
+  const own = element.dataset.label ?? element.querySelector(".docker-card-name b, .docker-hb-name")?.textContent ?? element.firstChild?.textContent ?? element.textContent;
+  const rowName = row?.querySelector(".docker-strike-name b, .docker-skill span")?.textContent;
   const label = (row && rowName && rowName.trim() !== own?.trim() ? `${rowName.trim()} ${own.trim()}` : own ?? "").replace(/\s+/g, " ").trim();
   const img = element.querySelector("img")?.getAttribute("src") ?? row?.querySelector("img")?.getAttribute("src") ?? null;
   const icon = element.querySelector(".docker-card-icon")?.className.match(/fa-([\w-]+)$/)?.[1] ?? null;
@@ -126,19 +169,31 @@ export async function runSlot(dock, slot, event, anchor = null) {
   return dock.runAction(slot.action, dataset, event, anchor);
 }
 
-/** Drag from the dock to a slot, slot to slot, or a macro from the sidebar; click to use, right-click to clear. */
+/**
+ * Drag from the dock to a slot, slot to slot, off the bar to clear, or a macro from the sidebar; click to use,
+ * right-click to clear.
+ */
 export function attachHotbar(dock) {
   const root = dock.element;
+  // The slot being dragged, until it lands on another one.
+  let moving = null;
   root.addEventListener("dragstart", (event) => {
     const fromSlot = event.target.closest?.("[data-hotbar]");
     const source = fromSlot ?? event.target.closest?.(DRAGGABLE);
     if (!source) return;
+    moving = fromSlot ? Number(fromSlot.dataset.hotbar) : null;
     const payload = fromSlot ? { from: Number(fromSlot.dataset.hotbar) } : { slot: rememberStrike(dock.actor, slotFromElement(source)) };
     event.dataTransfer.setData("text/plain", JSON.stringify({ type: DRAG_TYPE, ...payload }));
     event.dataTransfer.effectAllowed = "copyMove";
     root.classList.add("docker-dragging");
   });
-  root.addEventListener("dragend", () => root.classList.remove("docker-dragging"));
+  root.addEventListener("dragend", (event) => {
+    root.classList.remove("docker-dragging");
+    const index = moving;
+    moving = null;
+    if (index === null || !dock.actor || document.elementFromPoint(event.clientX, event.clientY)?.closest?.(".docker-slots")) return;
+    void writeSlots(dock.actor, { [index]: null });
+  });
   root.addEventListener("dragover", (event) => {
     if (event.target.closest?.("[data-hotbar]")) event.preventDefault();
   });
@@ -147,6 +202,7 @@ export function attachHotbar(dock) {
     if (!target || !dock.actor) return;
     event.preventDefault();
     root.classList.remove("docker-dragging");
+    moving = null;
     let data;
     try {
       data = JSON.parse(event.dataTransfer.getData("text/plain"));
@@ -178,7 +234,10 @@ export function attachHotbar(dock) {
   });
 }
 
-/** Number keys 1–0 use the dock's slots; with no slots on screen or an empty slot they fall through to Foundry's macros. */
+/**
+ * Number keys 1–0 use the dock's slots, Shift+1–4 the panel beside them. With no slots on screen, or nothing in
+ * that place, they fall through to Foundry.
+ */
 export function registerHotbarKeys(getDock) {
   for (let i = 0; i < SLOT_COUNT; i++) {
     const digit = (i + 1) % 10;
@@ -192,6 +251,20 @@ export function registerHotbarKeys(getDock) {
         const slot = readSlots(dock.actor)[i];
         if (!slot) return false;
         void runSlot(dock, slot, context.event, dock.element?.querySelector(`[data-hotbar="${i}"]`));
+        return true;
+      },
+    });
+  }
+  for (let i = 0; i < RAIL_KEYS; i++) {
+    game.keybindings.register(MODULE_ID, `rail${i + 1}`, {
+      name: `${I18N}.Keys.Rail${i + 1}`,
+      editable: [{ key: `Digit${i + 1}`, modifiers: ["Shift"] }],
+      precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY,
+      onDown: (context) => {
+        const dock = getDock();
+        const button = dock?.rendered && !context?.event?.repeat ? dock.element?.querySelector(`[data-rail="${i}"]`) : null;
+        if (!button) return false;
+        button.click();
         return true;
       },
     });

@@ -2,7 +2,7 @@
 import { VALUED_CONDITIONS } from "../constants.js";
 import { actionGlyph, itemCost, spellCost } from "../domain/glyphs.js";
 import { healthTone, hpRatio } from "../domain/health.js";
-import { readSlots } from "../ui/hotbar.js";
+import { barFor } from "../ui/hotbar.js";
 
 const SAVES = ["fortitude", "reflex", "will"];
 const loc = (key) => globalThis.game?.i18n?.localize?.(key) ?? key;
@@ -147,6 +147,7 @@ function auxiliaryList(strike) {
   return values(strike.auxiliaryActions).map((aux, index) => ({
     index,
     label: aux.label,
+    annotation: aux.annotation ?? null,
     glyph: aux.glyph ?? actionGlyph(aux.actions),
     cost: aux.actions ? { type: "action", value: Number(aux.actions) } : null,
     options: values(aux.options).map((option) => ({ value: option.value, label: loc(option.label) })),
@@ -217,6 +218,7 @@ function strikeList(actor) {
     .filter(({ strike }) => strike?.type === "strike" && strike.visible !== false)
     .map(({ strike, index }) => ({
       index,
+      slug: strike.slug ?? null,
       label: strike.label,
       mod: num(strike.totalModifier),
       img: strike.item?.img ?? strike.imageUrl ?? "icons/svg/sword.svg",
@@ -250,10 +252,12 @@ function actionList(actor) {
     .sort((a, b) => a.item.name.localeCompare(b.item.name))
     .map(({ item, cost }) => ({
       id: item.id,
+      slug: item.slug ?? item.system?.slug ?? null,
       name: item.name,
       img: item.img,
       glyph: actionGlyph(cost),
       cost,
+      frequency: item.system?.frequency?.max ? { value: num(item.system.frequency.value), max: num(item.system.frequency.max) } : null,
       attack: values(item.system?.traits?.value).includes("attack"),
     }));
 }
@@ -275,6 +279,8 @@ function actionEntry(action) {
     // Exploration and downtime activities have no action cost; the dock names their kind instead.
     kind: action.cost ? "" : traits.includes("downtime") ? "downtime" : traits.includes("exploration") ? "exploration" : "",
     attack: traits.includes("attack"),
+    // What it rolls against: "will", "reflex"... A fixed DC or a function says nothing about the target.
+    dc: typeof action.difficultyClass === "string" ? action.difficultyClass : null,
   };
 }
 
@@ -318,6 +324,19 @@ export function perceptionActions() {
   return skillActionMap().perception ?? [];
 }
 
+/** What a spell rolls: the save it calls for and its DC, or the spell attack. */
+function spellRoll(spell, entry) {
+  const statistic = spell.statistic ?? entry.statistic;
+  const save = spell.system?.defense?.save?.statistic ?? null;
+  return {
+    save,
+    saveLabel: save ? loc(globalThis.CONFIG?.PF2E?.saves?.[save] ?? save) : "",
+    dc: num(statistic?.dc?.value, null),
+    attack: Boolean(spell.isAttack),
+    mod: num(statistic?.check?.mod ?? statistic?.mod, null),
+  };
+}
+
 async function spellEntries(actor) {
   const entries = values(actor.spellcasting?.regular);
   const out = [];
@@ -351,6 +370,7 @@ async function spellEntries(actor) {
             prepared: Boolean(entry.isPrepared) && group.id !== "cantrips",
             glyph: actionGlyph(cost) || (active.spell.system?.time?.value ?? ""),
             cost,
+            ...spellRoll(active.spell, entry),
           };
         }).filter(Boolean),
       })).filter((group) => group.spells.length),
@@ -378,7 +398,7 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
   const heroPoints = actor.system?.resources?.heroPoints;
   // PF2e 8.x keeps speeds under system.movement.speeds; older data used attributes.speed.
   const speed = actor.system?.movement?.speeds?.land ?? actor.system?.attributes?.speed;
-  return {
+  const data = {
     name: actor.name,
     img: actor.img,
     levelLabel: actor.type === "character"
@@ -407,7 +427,6 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
     actions: actionList(actor),
     basicActions: basicActionList(),
     exploration: explorationList(actor),
-    hotbar: hotbar ? readSlots(actor) : null,
     endTurn: isOwnTurn(actor),
     skills: skillList(actor),
     perceptionActions: perceptionActions(),
@@ -415,4 +434,6 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
     inventory: inventoryList(actor),
     economy: trackActions ? { budget, spent: record?.spent ?? 0, reactionUsed: Boolean(record?.reactionUsed), attacks: record?.attacks ?? 0 } : null,
   };
+  data.hotbar = hotbar ? barFor(actor, data) : null;
+  return data;
 }
