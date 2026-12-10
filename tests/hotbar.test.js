@@ -188,7 +188,8 @@ test("number keys are only taken while the slots are on screen", () => {
   const actor = hero();
   actor.flags = { 0: { action: "save", dataset: { slug: "will" }, label: "Will" } };
   const ran = [];
-  const dock = { actor, rendered: true, element: null, runAction: (...args) => ran.push(args) };
+  const open = { querySelector: (q) => (q === "[data-hotbar=\"0\"]" ? { dataset: {}, getBoundingClientRect: () => ({}) } : null) };
+  const dock = { actor, rendered: true, element: open, runAction: (...args) => ran.push(args) };
   const press = (settings) => {
     fakeGame(settings);
     const keys = {};
@@ -203,6 +204,10 @@ test("number keys are only taken while the slots are on screen", () => {
   assert.equal(slotKeysShown(), false);
   assert.equal(press({ dockMacros: false, dockHotbarYield: false }), true);
   assert.equal(slotsShown({ type: "npc" }), true, "monsters have a bar too");
+  ran.length = 0;
+  dock.element = { querySelector: () => null };
+  assert.equal(press({}), false, "folded to one line, the dock has no slots on screen");
+  assert.equal(ran.length, 0);
 });
 
 test("Shift-click on a condition lowers it; on an item it opens the sheet", () => {

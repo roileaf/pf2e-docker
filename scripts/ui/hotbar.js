@@ -267,9 +267,11 @@ export function registerHotbarKeys(getDock) {
       onDown: (context) => {
         const dock = getDock();
         if (!slotsShown(dock?.actor) || !slotKeysShown() || !dock.rendered || context?.event?.repeat) return false;
-        const slot = readSlots(dock.actor)[i];
+        // Folded to one line, the dock has no slots on screen.
+        const button = dock.element?.querySelector(`[data-hotbar="${i}"]`);
+        const slot = button ? readSlots(dock.actor)[i] : null;
         if (!slot) return false;
-        void runSlot(dock, slot, context.event, dock.element?.querySelector(`[data-hotbar="${i}"]`));
+        void runSlot(dock, slot, context.event, button);
         return true;
       },
     });
