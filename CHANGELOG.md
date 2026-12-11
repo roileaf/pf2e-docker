@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.15
 
 - The Skills tab's group filters have their own row under the window, so they no longer scroll away or take up its space.
 
