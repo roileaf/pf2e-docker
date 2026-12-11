@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.4
 
 - Drag the grip beside the dock's handle to make the dock bigger or smaller. Double-click it for the normal size.
 - An open tab can be made wider or narrower by its sides and top corners, as well as taller by its top edge. Double-click an edge to put it back.
