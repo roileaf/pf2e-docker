@@ -7,6 +7,7 @@ const { buildCommands, searchCommands } = await import("../scripts/ui/search.js"
 const { countBeyond, ribbonHtml, ribbonView } = await import("../scripts/ui/ribbon.js");
 const { partyHtml, partyView } = await import("../scripts/ui/party.js");
 const { diceHtml, poolFormula } = await import("../scripts/ui/clock.js");
+const { healthState } = await import("../scripts/domain/health.js");
 const { ringOf } = await import("../scripts/foundry/creature.js");
 const { dockHtml, slotsHtml } = await import("../scripts/ui/dock-view.js");
 
@@ -49,7 +50,7 @@ test("ribbon hides hidden combatants and health numbers from players", () => {
 test("party frames show numbers only when revealed", () => {
   const html = partyHtml([
     { id: "1", name: "Ed", img: "e.webp", onScene: true, active: true, conditions: [], health: { value: 40, max: 58, temp: 0, ratio: 0.69, tone: "good", reveal: true } },
-    { id: "2", name: "Silva", img: "s.webp", onScene: false, active: false, conditions: [], health: { value: 10, max: 48, temp: 0, ratio: 0.2, tone: "bad", reveal: false } },
+    { id: "2", name: "Silva", img: "s.webp", onScene: false, active: false, conditions: [], health: { value: 10, max: 48, temp: 0, ratio: 0.2, tone: "bad", state: healthState({ value: 10, max: 48 }), reveal: false } },
   ], tr);
   assert.match(html, /docker-pm-active[^>]*data-actor="1"[\s\S]*40\/58/);
   assert.doesNotMatch(html, /10\/48/);
@@ -214,7 +215,7 @@ test("everyone's health is written out: numbers for those who may read them, a w
   const rows = rowsOf(ribbonHtml(ribbonView(encounter(["A", "B", "C", "D"], "A", { B: ally, C: foe, D: { actor: null } }), { isGM: false }), tr));
   assert.match(rows[0], /docker-rb-note[^>]*>5\/10</);
   assert.match(rows[1], /docker-rb-note docker-tone-text-bad">12\/48 <span class="docker-temp">\+3</, "an ally's numbers, as in the party frames");
-  assert.match(rows[2], /docker-rb-note docker-band-bloodied">Band\.bloodied</);
+  assert.match(rows[2], /docker-rb-note docker-tone-text-bad">Band\.bloodied</);
   assert.doesNotMatch(rows[2], /30/);
   assert.match(rows[3], /docker-rb-note"></, "nothing to say about a creature without HP");
 });
@@ -312,10 +313,10 @@ test("a player's tracker marks their own creature and only says who is hurt", ()
 });
 
 test("ring and words agree on how bad it is", () => {
-  const tone = (band) => ringOf({ reveal: false, band }).tone;
-  assert.deepEqual(["unharmed", "scratched", "hurt", "bloodied", "nearDeath"].map(tone), ["good", "good", "warn", "bad", "bad"]);
+  const tone = (value) => ringOf({ reveal: false, state: healthState({ value, max: 100 }) }).tone;
+  assert.deepEqual([100, 80, 60, 40, 10].map(tone), ["good", "good", "warn", "bad", "bad"]);
   const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
-  assert.match(css, /\.docker-band-unharmed, \.docker-band-scratched \{ color: var\(--docker-good\)/);
+  assert.match(css, /\.docker-tone-text-good \{ color: var\(--docker-good\)/);
 });
 
 test("a party frame's tooltip says in words what the ring shows", () => {

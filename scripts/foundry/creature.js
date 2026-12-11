@@ -1,18 +1,15 @@
-// What this user may see about a creature: exact HP for its owners and the GM, a health band for everyone else.
-import { healthBand, healthTone, hpRatio } from "../domain/health.js";
+// What this user may see about a creature: exact HP for its owners and the GM, a health state for everyone else.
+import { healthState, healthStates, healthTone, hpRatio } from "../domain/health.js";
+import { setting } from "../settings.js";
 
 /** Whether this user may read the creature's numbers: the GM, its owners, and whoever can open its sheet. */
 export const mayRead = (actor, user = globalThis.game?.user) => Boolean(user?.isGM || actor?.isOwner || actor?.testUserPermission?.(user, "OBSERVER"));
 
-// How full the ring is for someone who only knows the band.
-const BAND_RING = { unharmed: 1, scratched: 0.8, hurt: 0.6, bloodied: 0.3, nearDeath: 0.12, down: 0 };
-
-/** What a health ring or bar may show: exact for those who know, otherwise one look per band. */
+/** What a health ring or bar may show: exact for those who know, otherwise one look per state. */
 export function ringOf(health) {
   if (!health) return { ratio: 0, tone: "good", temp: 0 };
   if (health.reveal) return { ratio: health.ratio, tone: health.tone, temp: health.temp ? health.temp / Math.max(1, health.max) : 0 };
-  const ratio = BAND_RING[health.band] ?? 0;
-  return { ratio, tone: healthTone({ value: ratio, max: 1 }), temp: 0 };
+  return { ratio: health.state.ring, tone: health.state.tone, temp: 0 };
 }
 
 export function creatureHealth(actor, { reveal = actor?.isOwner || globalThis.game?.user?.isGM } = {}) {
@@ -22,7 +19,7 @@ export function creatureHealth(actor, { reveal = actor?.isOwner || globalThis.ga
   const max = Number(hp.max) || 0;
   return {
     value, max, temp: Number(hp.temp) || 0,
-    ratio: hpRatio({ value, max }), tone: healthTone({ value, max }), band: healthBand({ value, max }),
+    ratio: hpRatio({ value, max }), tone: healthTone({ value, max }), state: healthState({ value, max }, healthStates(setting("healthStates"))),
     reveal: Boolean(reveal),
   };
 }

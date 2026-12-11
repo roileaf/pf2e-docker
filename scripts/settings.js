@@ -18,6 +18,8 @@ const SETTINGS = {
   dockSlotNames: { scope: "client", type: Boolean, default: false },
   dockCardPlace: { scope: "client", type: String, default: "beside", choices: ["beside", "left", "right", "above"] },
   dockIconsOnly: { scope: "client", type: Boolean, default: false },
+  // Edited in a window of its own: see ui/health-states.js.
+  healthStates: { scope: "world", config: false, type: Array, default: [] },
   rollNeededShared: { scope: "world", type: Boolean, default: false },
   statScaleEnabled: { scope: "world", type: Boolean, default: true },
   quickHpEnabled: { scope: "world", type: Boolean, default: true },

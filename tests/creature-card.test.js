@@ -6,6 +6,7 @@ globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } }, dat
 const { tagHtml, tagPosition, tagView } = await import("../scripts/ui/target-card.js");
 const { aimAt, cardHtml, cardView, clickedToken, pickCreature } = await import("../scripts/ui/creature-card.js");
 const { nextHit } = await import("../scripts/foundry/hits.js");
+const { healthState } = await import("../scripts/domain/health.js");
 const { creatureConditions, ringOf } = await import("../scripts/foundry/creature.js");
 
 const tr = (key, data) => (data ? `${key}(${Object.values(data).join(",")})` : key);
@@ -196,7 +197,7 @@ test("the roll that hits: the first strike that reaches, at its next penalty", (
 });
 
 test("what others may only guess, the ring doesn't give away", () => {
-  const health = (value, reveal) => ({ value, max: 100, ratio: value / 100, temp: 5, tone: "good", band: "hurt", reveal });
+  const health = (value, reveal) => ({ value, max: 100, ratio: value / 100, temp: 5, tone: "good", state: healthState({ value, max: 100 }), reveal });
   assert.deepEqual(ringOf(health(71, true)), { ratio: 0.71, tone: "good", temp: 0.05 });
   assert.deepEqual(ringOf(health(71, false)), ringOf(health(52, false)));
   assert.deepEqual(ringOf(null), { ratio: 0, tone: "good", temp: 0 });
@@ -241,7 +242,7 @@ test("a creature this user can't see is neither shown on the map nor targeted", 
 
 test("who only knows the state gets the word, not a bar that looks like an amount", async () => {
   const { cardHtml } = await import("../scripts/ui/creature-card.js");
-  const html = (reveal) => cardHtml({ name: "Ogre", conditions: [], tools: null, health: { value: 40, max: 50, temp: 0, ratio: 0.8, tone: "good", band: "scratched", reveal } }, (key) => key);
+  const html = (reveal) => cardHtml({ name: "Ogre", conditions: [], tools: null, health: { value: 40, max: 50, temp: 0, ratio: 0.8, tone: "good", state: healthState({ value: 40, max: 50 }), reveal } }, (key) => key);
   assert.match(html(false), /Band\.scratched/);
   assert.doesNotMatch(html(false), /docker-tc-bar/);
   assert.match(html(true), /40\/50[\s\S]*docker-tc-bar[^>]*--ratio:80%/);

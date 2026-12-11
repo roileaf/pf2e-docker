@@ -1,6 +1,7 @@
 // Hover a token: a small tag above it with its distance, its health and one thing that helps. A click opens the
 // full card (creature-card.js). `targetView` is what this user may know, for the tag, the card and the dock.
 import { I18N, MODULE_ID } from "../constants.js";
+import { stateLabel } from "../domain/health.js";
 import { combaterIntel } from "../foundry/combater.js";
 import { creatureConditions, creatureHealth, mayRead, tokensSetNames } from "../foundry/creature.js";
 import { isActing, readRecord, turnFor } from "../foundry/economy-store.js";
@@ -66,7 +67,7 @@ export function healthText(h, tr) {
   if (!h) return "";
   return h.reveal
     ? `<b class="docker-tc-hp docker-tone-text-${h.tone}">${h.value}/${h.max}${h.temp ? ` <span class="docker-temp">+${h.temp}</span>` : ""}</b>`
-    : `<b class="docker-tc-hp docker-band-${h.band}">${esc(tr(`Band.${h.band}`))}</b>`;
+    : `<b class="docker-tc-hp docker-tone-text-${h.state.tone}">${esc(stateLabel(h.state, tr))}</b>`;
 }
 
 export function tagHtml(v, tr = t) {

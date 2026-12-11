@@ -12,16 +12,24 @@ import { registerTargetCard } from "./ui/target-card.js";
 import { registerClock, registerDiceTray } from "./ui/clock.js";
 import { registerCombaterWindow } from "./ui/combater-window.js";
 import { trackLayout } from "./ui/overlay.js";
+import { registerHealthStates } from "./ui/health-states.js";
 import { watchPictures } from "./ui/pictures.js";
 import { applyTheme } from "./ui/theme.js";
 
 // Overlays by the client setting that shows or hides them.
 const overlays = {};
+let card = null;
 
 Hooks.once("init", () => {
+  registerHealthStates();
   registerSettings((key) => {
     if (key === "dockTheme") {
       applyTheme();
+      return;
+    }
+    if (key === "healthStates") {
+      for (const overlay of [...Object.values(overlays), Dock.instance]) overlay?.scheduleRefresh();
+      card?.refresh();
       return;
     }
     if (key === "combaterEnabled" || key === "hideDuplicates" || key === "dockShow" || key === "actionTracker") overlays.ribbon?.scheduleRefresh();
@@ -77,7 +85,7 @@ Hooks.once("ready", () => {
   const getActor = () => Dock.instance?.actor ?? dockActor();
   let hideTag = null;
   if (setting("targetCardEnabled")) hideTag = registerTargetCard(getActor, { isOpen: isCardOpen, dockShows: () => Boolean(Dock.instance?.actor) && setting("dockShow") });
-  registerCreatureCard({ getActor, getDock: () => Dock.instance, onOpen: () => hideTag?.() });
+  card = registerCreatureCard({ getActor, getDock: () => Dock.instance, onOpen: () => hideTag?.() });
 
   game.modules.get(MODULE_ID).api = Object.freeze({
     dock: () => dock,

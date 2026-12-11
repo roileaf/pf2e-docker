@@ -240,6 +240,21 @@
         "Hint": "The initiative ribbon already shows the party while an encounter runs. The GM keeps the group check buttons."
       }
     },
+    "HealthStates": {
+      "Name": "Health states",
+      "Hint": "The words players see instead of hit points, such as Bloodied, and the percentage each one starts at.",
+      "Edit": "Edit health states",
+      "Title": "Health states",
+      "Note": "Players see these on creatures whose hit points they may not read. A creature with hit points left never shows the last one.",
+      "From": "% or more",
+      "Zero": "0 hit points",
+      "Label": "What players see",
+      "Add": "Add a state",
+      "Remove": "Remove this state",
+      "Reset": "Use the defaults",
+      "Save": "Save",
+      "Twice": "Another state starts at this percentage."
+    },
     "Warn": {
       "OverActions": "{name}: that makes {spent} actions this turn, out of {budget}. Right-click an action glyph to give one back.",
       "OverReaction": "{name}: your reaction was already used this round.",

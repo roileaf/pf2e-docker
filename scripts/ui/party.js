@@ -5,6 +5,7 @@
 import { I18N, MODULE_ID } from "../constants.js";
 import { setting } from "../settings.js";
 import { creatureConditions, creatureHealth, mayRead, ringOf } from "../foundry/creature.js";
+import { stateLabel } from "../domain/health.js";
 import { DC_STEPS, levelDC, MAX_DC_LEVEL, partyLevel } from "../domain/dc.js";
 import { rollPartyCheck, statisticFor } from "../foundry/gm.js";
 import { Dock } from "./dock.js";
@@ -92,8 +93,8 @@ export function partyHtml(view, tr = (key) => key, { checks = false, labels = {}
     const h = m.health;
     const conds = m.conditions.slice(0, MAX_CONDITIONS).map((c) => `<img src="${esc(c.img)}" alt="" ${tip(c.label)}>`).join("")
       + (m.conditions.length > MAX_CONDITIONS ? `<small>+${m.conditions.length - MAX_CONDITIONS}</small>` : "");
-    const band = h && !h.reveal ? ` · ${tr(`Band.${h.band}`)}` : "";
-    const name = `${m.name}${m.onScene ? "" : ` (${tr(m.away || "NotOnScene")})`}${band}`;
+    const state = h && !h.reveal ? ` · ${stateLabel(h.state, tr)}` : "";
+    const name = `${m.name}${m.onScene ? "" : ` (${tr(m.away || "NotOnScene")})`}${state}`;
     const hint = rowHint({ own: m.own, sheet: m.owner }, tr);
     const title = rowTitle(name, hint, m.stats
       ? `<b>${esc(name)}</b><br>${[[tr("AC"), m.stats.ac, false], [tr("Perc"), m.stats.perception], [tr("Stealth"), m.stats.stealth], [tr("Will"), m.stats.will]].filter(([, v]) => v !== null && v !== undefined).map(([l, v, s = true]) => `${esc(l)} ${s ? signed(v) : v}`).join(" · ")}`

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- "Health states" in the settings lets the GM change the words players see instead of hit points, such as Bloodied, and the percentage each one starts at. States can be added and removed, and the colour and ring follow the percentage.
+
 ## 0.2.4
 
 - Drag the grip beside the dock's handle to make the dock bigger or smaller. Double-click it for the normal size.

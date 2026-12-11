@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { dockHtml, esc, pictureFailed } from "../scripts/ui/dock-view.js";
-import { healthBand, healthTone } from "../scripts/domain/health.js";
+import { healthState, healthTone } from "../scripts/domain/health.js";
 
 const data = () => ({
   name: "Kael <the Bold>",
@@ -71,10 +71,10 @@ test("unknown tab falls back to strikes", () => {
   assert.match(dockHtml(data(), { tab: "nope" }), /docker-strike/);
 });
 
-test("health bands and tones", () => {
-  assert.equal(healthBand({ value: 10, max: 10 }), "unharmed");
-  assert.equal(healthBand({ value: 4, max: 10 }), "bloodied");
-  assert.equal(healthBand({ value: 0, max: 10 }), "down");
+test("health states and tones", () => {
+  assert.equal(healthState({ value: 10, max: 10 }).key, "unharmed");
+  assert.equal(healthState({ value: 4, max: 10 }).key, "bloodied");
+  assert.equal(healthState({ value: 0, max: 10 }).key, "down");
   assert.equal(healthTone({ value: 9, max: 10 }), "good");
   assert.equal(healthTone({ value: 2, max: 10 }), "bad");
 });

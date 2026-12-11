@@ -1,10 +1,11 @@
 // Initiative tracker: who acts now, then everyone after them in turn order, across the top of the screen.
 // Players see what they're allowed to (no hidden combatants, names only when the system shows them,
-// health as a band for creatures they don't own); the GM sees everything and gets turn controls.
+// health as a word for creatures they don't own); the GM sees everything and gets turn controls.
 // A click opens the creature's card, which holds the rarer tools.
 import { I18N, MODULE_ID } from "../constants.js";
 import { setting } from "../settings.js";
 import { creatureConditions, creatureHealth, mayRead, namesakeNumbers, ringOf, tokensSetNames } from "../foundry/creature.js";
+import { healthStates, stateLabel } from "../domain/health.js";
 import { combaterShows, onCombaterChange } from "../foundry/combater.js";
 import { isTracking, readRecord, turnFor } from "../foundry/economy-store.js";
 import { healthHidden, onVisionerChange } from "../foundry/visioner.js";
@@ -89,12 +90,12 @@ function entryNote(e, started, tr) {
   const line = (text, cls = "") => `<small class="docker-rb-note${cls && ` ${cls}`}">${text}</small>`;
   if (e.initiative === null) return line(esc(tr("ToRoll")));
   if (!started) return line(esc(e.initiative));
-  if (e.defeated) return line(esc(tr("Down")));
+  if (e.defeated) return line(esc(healthStates(setting("healthStates")).at(-1).label ?? tr("Down")));
   const h = e.health;
   if (!h) return line("");
   // A full green ring needs no words: they stand out on those who are hurt.
-  if (!h.reveal && h.band === "unharmed") return line("");
-  if (!h.reveal) return line(esc(tr(`Band.${h.band}`)), `docker-band-${h.band}`);
+  if (!h.reveal && h.state.full) return line("");
+  if (!h.reveal) return line(esc(stateLabel(h.state, tr)), `docker-tone-text-${h.state.tone}`);
   return line(`${h.value}/${h.max}${h.temp ? ` <span class="docker-temp">+${h.temp}</span>` : ""}`, `docker-tone-text-${h.tone}`);
 }
 
@@ -119,7 +120,7 @@ export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElse
     const cls = [e.current && "docker-rb-current", e.hidden && "docker-rb-hidden", e.defeated && "docker-rb-defeated", docked && e.id === docked && "docker-rb-docked", !view.isGM && e.owner && "docker-rb-own", e.name === null && e.number && "docker-rb-unnamed", `docker-rb-${e.alliance}`].filter(Boolean).join(" ");
     const title = [
       [e.name ?? tr("Unknown"), e.number].filter(Boolean).join(" "),
-      e.health && !e.defeated && (e.health.reveal ? `${e.health.value}/${e.health.max}` : tr(`Band.${e.health.band}`)),
+      e.health && !e.defeated && (e.health.reveal ? `${e.health.value}/${e.health.max}` : stateLabel(e.health.state, tr)),
       e.initiative !== null && tr("InitiativeOf", { n: e.initiative }),
       e.conditions.map((c) => c.label).join(", "),
       e.targeted && tr("Targeted"),

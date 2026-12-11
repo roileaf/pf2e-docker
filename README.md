@@ -48,7 +48,7 @@ In the tracker and the party frames, pointing at a creature lights its token. Cl
 - Show a creature's portrait or token image to the players: right-click the portrait on the dock.
 - Buttons on the clock that pass time.
 
-Players see health as a word, such as Bloodied, on creatures whose numbers they may not read.
+Players see health as a word, such as Bloodied, on creatures whose numbers they may not read. "Health states" in the settings changes the words and the percentage each one starts at.
 
 ## Works with
 

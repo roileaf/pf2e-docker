@@ -76,7 +76,7 @@ test("the hover card leaves out health Visioner hides, except on a player's own 
   assert.equal(targetView(foe(), { user: { isGM: true } }).health, null, "the GM & players choice covers the GM");
   assert.equal(targetView(foe(true), { user: { isGM: false } }).health.value, 10);
   setup({ hidesHealthEstimate: () => false });
-  assert.equal(targetView(foe(), { user: { isGM: false } }).health.band !== undefined, true);
+  assert.equal(targetView(foe(), { user: { isGM: false } }).health.state !== undefined, true);
   setup({});
   assert.ok(targetView(foe(), { user: { isGM: false } }).health, "an older Visioner hides nothing");
 });
