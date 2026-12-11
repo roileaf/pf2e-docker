@@ -32,8 +32,14 @@ test("every block is closed and no section is there twice", () => {
     assert.ok(depth >= 0 && depth <= 2, "unbalanced braces");
   }
   assert.equal(depth, 0);
-  for (const selector of [".docker-strikes", ".docker-rail-row .docker-art", ".docker-dock .range-finder-btn", ".docker-rb", ".docker-pm"]) {
+  for (const selector of [".docker-strikes", ".docker-rail-row .docker-art", ".docker-wrap .range-finder-btn", ".docker-rb", ".docker-pm"]) {
     const count = [...css.matchAll(/^([^\s{}@][^{}@\n]*)\{/gm)].filter(([, s]) => s.trim() === selector).length;
     assert.equal(count, 1, selector);
   }
+});
+
+test("a drawer is as tall as what is in it, up to the height you drag it to", () => {
+  const place = readFileSync(new URL("../scripts/ui/dock-place.js", import.meta.url), "utf8");
+  assert.match(place, /pane\.style\.maxHeight = /);
+  assert.doesNotMatch(place, /pane\.style\.height = /);
 });

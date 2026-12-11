@@ -128,7 +128,7 @@ test("monsters have no Exploration tab, characters without activities keep it, c
 test("drawers start closed; the bar, the character and the side panel are always there", () => {
   const html = dockHtml({ ...data(), hotbar: Array(10).fill(null) }, { tab: null });
   assert.doesNotMatch(html, /docker-drawer|aria-expanded="true"/);
-  assert.match(html, /docker-hero[\s\S]*docker-slots[\s\S]*docker-rail[\s\S]*docker-tabs/);
+  assert.match(html, /docker-tabs[\s\S]*docker-hero[\s\S]*docker-slots[\s\S]*docker-rail/);
   assert.match(dockHtml(data(), { tab: "skills" }), /data-tab="skills" aria-expanded="true"/);
 });
 
@@ -261,11 +261,33 @@ test("an effect shows how long it lasts, beside its counter", () => {
   assert.doesNotMatch(html({}), /docker-cond-left/);
 });
 
-test("conditions and effects are a row across the dock, above the character and the bar", () => {
-  const html = dockHtml({ ...data(), effects: [] }, {});
-  assert.ok(html.indexOf("docker-state") < html.indexOf("docker-main"), "outside the character's column");
+test("effects and the target are on the turn line; folded, only the target", () => {
+  const d = { ...data(), effects: [], target: { name: "Ogre" } };
+  const html = dockHtml(d, {});
+  const line = html.slice(html.indexOf('class="docker-status"'), html.indexOf('class="docker-main"'));
+  assert.match(line, /docker-conds"[^>]*aria-label="EffectsRow"[\s\S]*data-action="addCondition"[\s\S]*docker-aim/);
+  assert.match(dockHtml({ ...d, endTurn: true }, {}), /<div class="docker-end"><div class="docker-aim">[\s\S]*?<\/div><button[^>]*data-action="endTurn"/, "End turn never wraps away from the target");
+  assert.equal(html.split("docker-aim").length, 2, "once");
   assert.match(html, /docker-corner"[\s\S]*docker-hero-points/);
-  assert.doesNotMatch(dockHtml(data(), { folded: true }), /docker-state/);
+  const folded = dockHtml(d, { folded: true });
+  assert.doesNotMatch(folded, /docker-conds/);
+  assert.match(folded.slice(folded.indexOf('class="docker-status"')), /docker-aim/);
+});
+
+test("the tabs are words on the dock's top edge, with Find, the fold button and the handle; folded, only the handle", () => {
+  const edge = (ui) => { const html = dockHtml({ ...data(), macros: [], spells: [], caster: true }, ui); return html.slice(html.indexOf('class="docker-heads"'), html.indexOf('class="docker-dock"')); };
+  assert.match(edge({ tab: "strikes" }), /data-tab="strikes"[^>]*>Tabs\.strikes<[\s\S]*data-action="search"[\s\S]*data-action="collapse"[\s\S]*docker-grip/);
+  assert.doesNotMatch(edge({ tab: "strikes" }), /data-tab="\w+"[^>]*><i/, "no pictures to learn");
+  assert.doesNotMatch(edge({ folded: true }), /docker-tabs|data-action="collapse"/);
+  assert.match(edge({ folded: true }), /docker-grip/);
+});
+
+test("an open drawer is a panel of its own above the dock, so the bar stays put", () => {
+  const html = dockHtml(data(), { tab: "strikes" });
+  assert.ok(html.indexOf("docker-drawer") < html.indexOf("docker-heads"));
+  const main = (x) => x.slice(x.indexOf('class="docker-main"'));
+  assert.equal(main(html), main(dockHtml(data(), { tab: null })));
+  assert.doesNotMatch(dockHtml(data(), { tab: "strikes", folded: true }), /docker-drawer/);
 });
 
 test("a lone list of rituals still has its name, and mythic points theirs", () => {

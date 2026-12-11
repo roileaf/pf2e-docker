@@ -156,3 +156,19 @@ test("points are set where the character has them; a ritual is cast without a sl
   await castSpell(actor, "rituals", "r", "6", "0");
   assert.deepEqual([casts, readRecord(actor).spent, entry.slots], [["Commune"], 0, 1]);
 });
+
+test("a use says when it was called off, so the drawer it came from stays open", async () => {
+  const { actor, entry, items } = setup();
+  items.set("feat", { uuid: "u", name: "Feat", system: { actionType: { value: "action" }, actions: { value: 1 }, traits: { value: [] } } });
+  game.pf2e.rollItemMacro = async () => null;
+  assert.equal(await useItemAction(actor, "feat"), null);
+  actor.system.actions[0].variants[0].roll = async () => null;
+  assert.equal(await rollStrike(actor, 0, 0), null);
+  game.pf2e.actions = new Map([["trip", { name: "Trip", cost: 1, traits: ["attack"], use: async () => [] }]]);
+  assert.equal(await useBasicAction(actor, "trip"), null);
+  entry.slots = 0;
+  items.set("ray", { name: "Ray", rank: 1, atWill: false, system: { time: { value: "2" }, traits: { value: [] } } });
+  assert.equal(await castSpell(actor, "e", "ray", "1", "0"), null);
+  items.set("scroll", { name: "Scroll", quantity: 1, uses: { value: 1, max: 1 }, consume: async () => undefined });
+  assert.equal(await useConsumable(actor, "scroll"), null);
+});

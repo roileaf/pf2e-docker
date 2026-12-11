@@ -13,8 +13,9 @@
 - Pointing at a creature in the tracker or the party frames lights its token on the map.
 - The tracker and the party frames take the same clicks, and their tooltips say which: click shows, Shift+click targets, double-click opens a sheet you own.
 - "You're next" on the dock while the creature before you acts.
-- The dock is smaller, with text of the same size: its slots show a picture with the cost and the roll needed, and the name on hover. A slot whose picture doesn't tell it apart keeps its name. "Dock: names on the bar" in the settings brings the larger slots back.
-- Conditions and effects have a row of their own, and effects show the time they have left: rounds in a fight, with the last one in amber. Hero points moved up beside the hit points.
+- The dock is much smaller, with text of the same size: its slots are square pictures with the cost and the roll needed on them, and the name on hover. A slot whose picture doesn't tell it apart has its name over it. "Dock: names on the bar" in the settings brings the larger slots back.
+- The tabs stand on the dock's top edge. They open in a panel above them, only as tall as they need, and close once you use something from them. A roll you call off leaves the tab open. "Dock: close a tab after using something" in the settings turns that off.
+- Conditions and effects are on the turn line, and effects show the time they have left: rounds in a fight, with the last one in amber. Hero points moved up beside the hit points.
 - A condition added for a set time shows once, with its time, instead of as two icons.
 - Quickened gives its extra action.
 - Stunned or slowed at the start of a turn, the dock says how many actions that takes.

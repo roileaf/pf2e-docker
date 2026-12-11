@@ -185,6 +185,15 @@ test("the bar shows pictures; names on every slot and pictures alone are setting
   assert.match(bar({ slotNames: true, iconsOnly: true }), /class="docker-slots docker-icons /);
 });
 
+test("a slot too small for its reason says it on hover", () => {
+  const hotbar = [{ action: "basicAction", dataset: { slug: "stride" }, now: { slug: "stride" }, label: "Stride", glyph: "1" }, { action: "skill", dataset: { slug: "gone" }, label: "Lore" }];
+  const html = drawSlots({ hotbar, moment: "turn", economy: { budget: 3, spent: 3 }, basicActions: [{ slug: "stride", name: "Stride", glyph: "1" }], skills: [] }, (k) => k);
+  const [, stride, lore] = html.split("<a ");
+  assert.match(stride, /docker-spent-out[\s\S]*data-hint="Slot\.NoActions\nHotbarHint"/, "on every slot alike, so the picture just greys");
+  assert.match(lore, /title="Lore\nSlot\.Gone\nHotbarHint"/);
+  assert.doesNotMatch(lore, /docker-spent-out/);
+});
+
 test("a slot keeps its name when its picture doesn't tell it apart", () => {
   const hotbar = [macro("Own", "own.webp"), macro("Sword", "sword.webp"), macro("Sword damage", "sword.webp"), macro("No picture", null), macro("Stock", "systems/pf2e/icons/default-icons/feat.svg"), null];
   assert.deepEqual(namedSlots(drawSlots({ hotbar, moment: "turn" }, (k) => k)), ["Sword", "Sword damage", "No picture", "Stock"]);

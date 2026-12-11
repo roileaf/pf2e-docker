@@ -65,7 +65,7 @@ export async function rollStrike(actor, index, variant, event, alt) {
   if (!strike?.variants?.[variant]) return;
   // Some NPC attacks stand outside the multiple attack penalty.
   const attack = strike.item?.system?.subjectToMAP !== false;
-  await pay(actor, { type: "action", value: 1 }, { attack, label: strike.label }, () => strike.variants[variant].roll({ event }));
+  return pay(actor, { type: "action", value: 1 }, { attack, label: strike.label }, () => strike.variants[variant].roll({ event }));
 }
 
 export async function rollDamage(actor, index, critical, event, alt) {
@@ -189,7 +189,7 @@ export async function rollPerception(actor, event) {
 }
 
 export async function rollSkill(actor, slug, event) {
-  await actor.skills?.[slug]?.roll({ event });
+  return actor.skills?.[slug]?.roll({ event });
 }
 
 export async function useItemAction(actor, itemId, event) {
@@ -198,7 +198,7 @@ export async function useItemAction(actor, itemId, event) {
   const cost = itemCost(item);
   const attack = (item.system?.traits?.value ?? []).includes("attack");
   // The system's own "use", as from the sheet or a macro: counts down the frequency, crafts, applies effects.
-  await pay(actor, cost, { attack, label: item.name }, () => game.pf2e.rollItemMacro(item.uuid, event));
+  return pay(actor, cost, { attack, label: item.name }, () => game.pf2e.rollItemMacro(item.uuid, event));
 }
 
 /**
@@ -321,7 +321,7 @@ export async function useBasicAction(actor, slug, event, statistic, mapOverride,
   // An override comes from the right-click menu; a negative number is the penalty itself.
   const map = Number.isFinite(mapOverride) ? mapOverride : attack && isTracking(actor) ? mapIndex(readRecord(actor)) : 0;
   const options = { actors: [actor], event, ...(statistic ? { statistic } : {}), ...(variant ? { variant } : {}), ...(map ? { multipleAttackPenalty: map } : {}) };
-  await pay(actor, cost, { attack, label: game.i18n.localize(action.name) }, async () => {
+  return pay(actor, cost, { attack, label: game.i18n.localize(action.name) }, async () => {
     const cover = slug === "take-cover" ? await takeCoverInVisioner(actor) : "unavailable";
     if (cover === "unavailable") {
       const results = await action.use(options);
@@ -380,7 +380,7 @@ export async function castSpell(actor, entryId, spellId, rank, slot, event) {
   const castRank = Number(rank) || spell.rank;
   const slotId = Number(slot);
   const attack = Boolean(spell.isAttack);
-  await pay(actor, spellCost(spell), { attack, label: spell.name }, async () => {
+  return pay(actor, spellCost(spell), { attack, label: spell.name }, async () => {
     // cast() doesn't say whether a slot or focus point was left, so take it here, the way cast() does.
     const consumes = typeof entry.consume === "function";
     if (consumes && !spell.atWill && !(await entry.consume(spell, castRank, slotId))) return null;
@@ -393,7 +393,7 @@ export async function useConsumable(actor, itemId) {
   if (!item) return;
   // consume() doesn't say whether it worked (a scroll this creature can't cast); the item's count does.
   const count = () => (actor.items.has(itemId) ? `${item.quantity}|${item.uses?.value}` : "gone");
-  await pay(actor, consumableCost(item), { attack: Boolean(item.embeddedSpell?.isAttack), label: item.name }, async () => {
+  return pay(actor, consumableCost(item), { attack: Boolean(item.embeddedSpell?.isAttack), label: item.name }, async () => {
     const before = count();
     await item.consume();
     return count() === before ? null : true;

@@ -81,9 +81,10 @@ export function face(src, { ratio = 0, tone = "good", temp = 0 } = {}, extra = "
 
 /* ---------- the creatures one click away, and the handle ---------- */
 
-function headsRow(data, t) {
-  const tabs = (data.heads ?? []).map((h) => `<button type="button" class="docker-head ${h.on ? "docker-on" : ""}" data-action="lookAt" data-uuid="${esc(h.uuid)}" aria-pressed="${h.on}" title="${esc(h.name)}">${face(h.img, h)}<span>${esc(h.name)}</span><b class="docker-tone-text-${h.tone}">${h.hp}</b>${h.now ? `<em>${esc(t("Now"))}</em>` : ""}</button>`).join("");
-  return `<div class="docker-heads">${tabs}<span class="docker-grip" title="${esc(t("MoveHint"))}"><i class="fa-solid fa-grip-lines"></i></span></div>`;
+/** On the dock's top edge: creatures to switch to, the tabs, the handle. Only the handle is always there. */
+function headsRow(data, tabs, t) {
+  const heads = (data.heads ?? []).map((h) => `<button type="button" class="docker-head ${h.on ? "docker-on" : ""}" data-action="lookAt" data-uuid="${esc(h.uuid)}" aria-pressed="${h.on}" title="${esc(h.name)}">${face(h.img, h)}<span>${esc(h.name)}</span><b class="docker-tone-text-${h.tone}">${h.hp}</b>${h.now ? `<em>${esc(t("Now"))}</em>` : ""}</button>`).join("");
+  return `<div class="docker-heads">${heads}${tabs}<span class="docker-grip" title="${esc(t("MoveHint"))}"><i class="fa-solid fa-grip-lines"></i></span></div>`;
 }
 
 /* ---------- the turn: actions, plan, target ---------- */
@@ -184,7 +185,7 @@ function planRow(data, t) {
     steps && tools?.clear ? button("clearPlan", "xmark", "Clear") : "",
     tools?.undoClear ? button("undoClear", "rotate-left", "UndoClear") : "",
   ].join("");
-  return html && `<div class="docker-plan-row">${html}</div>`;
+  return html && `<div class="docker-plan-row${steps ? " docker-planned" : ""}">${html}</div>`;
 }
 
 /** End turn, with Combater's Delay and Ready behind a small arrow. */
@@ -204,14 +205,14 @@ const hitPoints = (data, t) => `<div class="docker-hp">${data.quickHp ? `<button
 const woundsNote = (life, t) => [["wounded", "WoundedShort"], ["doomed", "DoomedShort"]].filter(([slug]) => life?.[slug] > 0)
   .map(([slug, key]) => `<span class="docker-wounds" data-detail="condition:${slug}">${esc(t(key))} <b>${life[slug]}</b></span>`).join("");
 
-/** The top row. Folded, it is the whole dock, so it also carries hit points, reactions, recovery and End turn. */
+/** The top row: the turn, what is on the creature, the target, End turn. Folded, it is the whole dock, so it also carries hit points, reactions and recovery. */
 export function statusRow(data, ui, t) {
   const text = momentText(data, t);
   // Off your turn the reactions wait for a trigger: in reach, but not asking to be used.
   const quiet = data.moment === "wait";
   const rail = ui.folded && ["wait", "dying", "init"].includes(data.moment) ? railOf(data, t).entries.slice(0, 4).map((e, i) => (e.dim ? "" : railButton(e, i, t, quiet))).join("") : "";
   const me = ui.folded ? `<div class="docker-fold-me">${portrait(data, t, `${data.name}: ${t("OpenSheet")}`)}${hitPoints(data, t)}${woundsNote(data.life, t)}</div>` : "";
-  return `<div class="docker-status">${me}${text ? `<b class="docker-moment">${esc(text)}</b>` : ""}${nextNote(data, t)}${dyingPips(data.life, t)}${bondNote(data, t)}${pips(data, t)}${lostNote(data, t)}${attackNote(data, t)}${planRow(data, t)}${targetNote(data.target, t)}${ui.folded ? `<div class="docker-foldend${quiet ? " docker-fold-quiet" : ""}">${rail}${endTurnButton(data, t)}${foldButton(true, t)}</div>` : ""}</div>`;
+  return `<div class="docker-status">${me}${text ? `<b class="docker-moment">${esc(text)}</b>` : ""}${nextNote(data, t)}${dyingPips(data.life, t)}${bondNote(data, t)}${pips(data, t)}${lostNote(data, t)}${attackNote(data, t)}${planRow(data, t)}${ui.folded ? `${targetNote(data.target, t)}<div class="docker-foldend${quiet ? " docker-fold-quiet" : ""}">${rail}${endTurnButton(data, t)}${foldButton(true, t)}</div>` : `${stateChips(data, t)}<div class="docker-end">${targetNote(data.target, t)}${endTurnButton(data, t)}</div>`}</div>`;
 }
 
 /* ---------- the creature ---------- */
@@ -297,8 +298,8 @@ function heroPoints(data, t) {
   return data.heroPoints ? `<span class="docker-hero-points" title="${esc(t(mythic ? "MythicPointsHint" : "HeroPointsHint"))}">${esc(t(mythic ? "Mythic" : "Hero"))} ${Array.from({ length: data.heroPoints.max }, (_, i) => `<a class="docker-hero-pip ${i < data.heroPoints.value ? "" : "docker-empty"}" data-action="heroPoint" data-index="${i}"></a>`).join("")}</span>` : "";
 }
 
-/** A row of its own for everything on the creature: conditions, then effects with the time they have left. */
-function stateRow(data, t) {
+/** Everything on the creature: conditions, then effects with the time they have left. */
+function stateChips(data, t) {
   const fighting = (data.moment ?? "explore") !== "explore";
   const left = (x) => timeLeft(x.remaining ?? NaN, fighting);
   const words = (key, time) => t(`${key}.${time.unit}`).replace("{n}", time.n);
@@ -307,7 +308,7 @@ function stateRow(data, t) {
   const chip = (kind, action, x, key, hint) => `<a class="docker-cond ${kind}" data-action="${action}" ${key} data-hint="${esc(hintOf(x, hint))}"><img src="${esc(x.img)}" alt="${esc(x.label)}">${x.value ? `<b class="docker-cond-val">${x.value}</b>` : ""}${leftBadge(left(x))}</a>`;
   const conditions = data.conditions.map((c) => chip("", "condition", c, `data-slug="${esc(c.slug)}" data-detail="condition:${esc(c.slug)}"`, "ConditionHint")).join("");
   const effects = (data.effects ?? []).map((e) => chip("docker-effect", "effect", e, `data-id="${esc(e.id)}" data-detail="item:${esc(e.id)}"`, "EffectHint")).join("");
-  return `<div class="docker-state"><span>${esc(t("EffectsRow"))}</span><div class="docker-conds">${conditions}${effects}<a class="docker-cond docker-cond-add" data-action="addCondition" title="${esc(t("AddCondition"))}"><i class="fa-solid fa-plus"></i></a></div></div>`;
+  return `<div class="docker-conds" role="group" aria-label="${esc(t("EffectsRow"))}">${conditions}${effects}<a class="docker-cond docker-cond-add" data-action="addCondition" title="${esc(t("AddCondition"))}"><i class="fa-solid fa-plus"></i></a></div>`;
 }
 
 /** What to hit a monster with, and what not to. */
@@ -392,8 +393,10 @@ export function slotsHtml(data, t) {
     const f = faces[i];
     const next = !f.dim && data.moment !== "wait" && isNextStep(f.label, data.plan);
     const detail = detailOf(s.action, s.now);
-    const hint = t(["strikeAny", "blastAny"].includes(s.action) && !f.dim ? "StrikeSlotHint" : "HotbarHint");
-    const state = [f.dim ? "docker-dim" : "", next ? "docker-next" : "", f.active ? "docker-active" : "", named(i) ? "docker-hb-named" : ""].filter(Boolean).join(" ");
+    // The reason also goes into the hover: a small slot has little room for it, and "no actions left" is on all of them.
+    const why = f.dim ? f.text : "";
+    const hint = [why, t(["strikeAny", "blastAny"].includes(s.action) && !f.dim ? "StrikeSlotHint" : "HotbarHint")].filter(Boolean).join("\n");
+    const state = [f.dim ? "docker-dim" : "", why && why === t("Slot.NoActions") ? "docker-spent-out" : "", next ? "docker-next" : "", f.active ? "docker-active" : "", named(i) ? "docker-hb-named" : ""].filter(Boolean).join(" ");
     const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(hint)}"` : `title="${esc(`${f.label}\n${hint}`)}"`;
     return `<a class="docker-hb ${state}" data-hotbar="${i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(f.label)}">${key}${barPicture(s.action, s.now ?? s.dataset, s.macro && !f.img ? { ...f, icon: "code" } : f)}<span class="docker-hb-name">${breakable(f.label)}</span>${line(f, t)}</a>`;
   };
@@ -671,15 +674,18 @@ const tabsOf = (data) => TABS.filter((key) => !USABLE[key] || USABLE[key](data))
 
 /* ---------- the whole dock ---------- */
 
-function foot(data, tab, empty, t) {
-  const name = (key) => esc(t(hasAbilities(data) && key === "actions" ? "Tabs.abilities" : `Tabs.${key}`));
-  const tabs = tabsOf(data).map((key) => (empty.has(key)
-    ? `<button type="button" class="docker-tab-empty" disabled title="${esc(t(`Empty.${key[0].toUpperCase()}${key.slice(1)}`))}">${name(key)}</button>`
-    : `<button type="button" class="${key === tab ? "docker-on" : ""}" data-action="dockTab" data-tab="${key}" aria-expanded="${key === tab}">${name(key)}</button>`)).join("");
+/** The tabs on the dock's top edge, in words; their panel opens right above them. Then Find, undo and folding. */
+function tabsRow(data, tab, empty, t) {
+  const tabs = tabsOf(data).map((key) => {
+    const name = esc(t(hasAbilities(data) && key === "actions" ? "Tabs.abilities" : `Tabs.${key}`));
+    return empty.has(key)
+      ? `<button type="button" class="docker-tab-empty" disabled title="${esc(t(`Empty.${key[0].toUpperCase()}${key.slice(1)}`))}">${name}</button>`
+      : `<button type="button" class="${key === tab ? "docker-on" : ""}" data-action="dockTab" data-tab="${key}" aria-expanded="${key === tab}">${name}</button>`;
+  }).join("");
   return `<nav class="docker-tabs">${tabs}
-      <button type="button" class="docker-search-open" data-action="search" title="${esc(t("SearchHint"))}"><i class="fa-solid fa-magnifying-glass"></i> ${esc(t("Find"))}</button>
-      ${data.barUndo ? `<button type="button" class="docker-bar-undo" data-action="undoBar"><i class="fa-solid fa-rotate-left"></i> ${esc(t("UndoBar"))}</button>` : ""}
-      <span class="docker-gap"></span>${foldButton(false, t)}${endTurnButton(data, t)}
+      <button type="button" class="docker-search-open" data-action="search" title="${esc(t("SearchHint"))}" aria-label="${esc(t("Find"))}"><i class="fa-solid fa-magnifying-glass"></i></button>
+      ${data.barUndo ? `<button type="button" class="docker-bar-undo" data-action="undoBar" title="${esc(t("UndoBar"))}" aria-label="${esc(t("UndoBar"))}"><i class="fa-solid fa-rotate-left"></i></button>` : ""}
+      ${foldButton(false, t)}
     </nav>`;
 }
 
@@ -692,13 +698,11 @@ export function dockHtml(data, ui, t = (key) => key) {
   const empty = new Set([...(data.spells?.length ? [] : ["spells"]), ...(data.exploration?.length ? [] : ["exploration"])]);
   const tab = !ui.tab ? null : tabsOf(data).includes(ui.tab) && !empty.has(ui.tab) ? ui.tab : data.isFamiliar ? "actions" : "strikes";
   const classes = [ui.folded ? "docker-folded" : "", data.isNpc ? "docker-npc" : "", data.hotbar ? "" : "docker-no-bar"].filter(Boolean).join(" ");
+  const drawer = tab && !ui.folded ? `<div class="docker-drawer"><div class="docker-resize" title="${esc(t("ResizeHint"))}"></div><div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : "";
   const body = ui.folded ? "" : `
-    ${tab ? `<div class="docker-drawer"><div class="docker-resize" title="${esc(t("ResizeHint"))}"></div><div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : ""}
-    ${stateRow(data, t)}
-    <div class="docker-main">${hero(data, t)}${data.hotbar ? slotsHtml(data, t) : ""}${railHtml(data, t)}</div>
-    ${foot(data, tab, empty, t)}`;
+    <div class="docker-main">${hero(data, t)}${data.hotbar ? slotsHtml(data, t) : ""}${railHtml(data, t)}</div>`;
   return `<div class="docker-wrap ${classes}" style="--docker-scale:${Number(ui.scale) || 1}">
-    ${headsRow(data, t)}
+    ${drawer}${headsRow(data, ui.folded ? "" : tabsRow(data, tab, empty, t), t)}
     <div class="docker-dock">${statusRow(data, ui, t)}${body}</div>
   </div>`;
 }

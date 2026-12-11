@@ -80,8 +80,9 @@ export function attachPlace(root, onChange = () => {}) {
   const size = () => {
     const pane = root.querySelector(".docker-pane");
     if (!pane) return;
-    if (height) pane.style.height = `${Math.max(MIN_DRAWER, Math.min(window.innerHeight - MIN_ABOVE, height))}px`;
-    else pane.style.removeProperty("height");
+    // Only as tall as what is in it; the height you drag it to is the most it takes.
+    if (height) pane.style.maxHeight = `${Math.max(MIN_DRAWER, Math.min(window.innerHeight - MIN_ABOVE, height))}px`;
+    else pane.style.removeProperty("max-height");
   };
   const apply = () => {
     size();

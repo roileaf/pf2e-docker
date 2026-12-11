@@ -27,6 +27,7 @@ import { attachPlanAdd } from "./plan-add.js";
 import { openSearch } from "./search.js";
 import { decorateVerdicts, verdictIndex } from "./verdicts.js";
 import { openHpPopover } from "./hp-popover.js";
+import { CLOSES, closeAfter, closing, drawerOf } from "./drawer.js";
 import { layoutChanged, seenTargets, tokenFor } from "./overlay.js";
 import { targetView } from "./target-card.js";
 import { halfTyped, refocus, typedField } from "./typing.js";
@@ -185,14 +186,16 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         const actor = Dock.instance?.actor;
         const { slug, statistic, variant } = target.dataset;
         if (slug === "recall-knowledge") return recallKnowledge(actor);
+        // A menu first: the drawer closes once something is picked from it.
+        const tab = drawerOf(Dock.instance, target);
         const kinds = variant ? null : variantChoices(slug);
         if (kinds) {
           openMenu(target, {
             title: game.i18n.localize(game.pf2e.actions.get(slug).name),
             items: kinds,
-            onPick: (value, pickEvent) => void useBasicAction(actor, slug, pickEvent, statistic, undefined, value),
+            onPick: (value, pickEvent) => void closeAfter(Dock.instance, useBasicAction(actor, slug, pickEvent, statistic, undefined, value), tab),
           });
-          return undefined;
+          return null;
         }
         // Actions that roll one of several skills (Aid, Escape…) ask which one first.
         let choices = statistic ? null : statisticChoices(actor, slug);
@@ -206,9 +209,9 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
           title: game.i18n.localize(game.pf2e.actions.get(slug)?.name ?? slug),
           items: choices.map(({ value, label, cls }) => ({ value, label, cls })),
           cls: "docker-menu-grid",
-          onPick: (value, pickEvent) => void (value.startsWith("strike:") ? aidWithStrike(actor, Number(value.slice(7)), pickEvent) : useBasicAction(actor, slug, pickEvent, value)),
+          onPick: (value, pickEvent) => void closeAfter(Dock.instance, value.startsWith("strike:") ? aidWithStrike(actor, Number(value.slice(7)), pickEvent) : useBasicAction(actor, slug, pickEvent, value), tab),
         });
-        return undefined;
+        return null;
       },
       spell: (event, target) => castSpell(Dock.instance?.actor, target.dataset.entry, target.dataset.id, target.dataset.rank, target.dataset.slot, event),
       consumable: (_event, target) => useConsumable(Dock.instance?.actor, target.dataset.id),
@@ -232,6 +235,11 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       },
     },
   };
+
+  static {
+    const { actions } = Dock.DEFAULT_OPTIONS;
+    for (const name of CLOSES) actions[name] = closing(actions[name]);
+  }
 
   static instance = null;
 
@@ -511,10 +519,11 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   /** Right-click an attack action: pick the multiple attack penalty to roll it with. */
   #mapMenu(target) {
     const { slug, statistic } = target.dataset;
+    const tab = drawerOf(this, target);
     openMenu(target, {
       title: t("MapMenu"),
       items: MAP_OPTIONS.map(([key, map]) => ({ value: String(map), label: t(key) })),
-      onPick: (value, event) => void useBasicAction(this.actor, slug, event, statistic, Number(value)),
+      onPick: (value, event) => void closeAfter(this, useBasicAction(this.actor, slug, event, statistic, Number(value)), tab),
     });
   }
 

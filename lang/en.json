@@ -161,6 +161,10 @@
         "Name": "Dock: fold while others act",
         "Hint": "In a fight, the dock shrinks to one line with hit points and reactions when it is not this creature's turn, and opens again on its turn. The arrow opens it in between."
       },
+      "dockCloseDrawer": {
+        "Name": "Dock: close a tab after using something",
+        "Hint": "Strikes, Actions, Spells and the other tabs close once you use something from them. A roll you call off leaves the tab open. Turn this off to close tabs yourself."
+      },
       "dockSlotNames": {
         "Name": "Dock: names on the bar",
         "Hint": "Every slot shows its name, on a wider and taller dock. Off, slots show a picture with the cost and the roll needed, and the name on hover; a slot whose picture doesn't tell it apart keeps its name."
