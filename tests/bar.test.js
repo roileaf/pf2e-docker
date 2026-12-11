@@ -66,10 +66,11 @@ test("the odds of the roll needed: half or better, a long shot, or nearly hopele
 test("using it offers each attack with its bonus, the roll needed when the AC is known, and marks the next one", () => {
   const variants = [{ label: "+16" }, { label: "+11 (MAP -5)" }, { label: "+6 (MAP -10)" }];
   const plain = attackChoices(variants, {}, tr);
-  assert.deepEqual(plain.map((c) => [c.value, c.label]), [["0", "Attack1 +16"], ["1", "Attack2 +11"], ["2", "Attack3 +6"]]);
+  assert.deepEqual(plain.map((c) => [c.value, c.label]), [["0", "MapNone: +16"], ["1", "Map −5: +11"], ["2", "Map −10: +6"]]);
+  assert.deepEqual(attackChoices([{ label: "+14" }, { label: "+10" }, { label: "+6" }], {}, tr).map((c) => c.label), ["MapNone: +14", "Map −4: +10", "Map −8: +6"], "an agile weapon's own penalty");
   assert.ok(plain.every((c) => !c.cls), "nothing to mark when nobody counts attacks");
   const second = attackChoices(variants, { ac: 24, attacks: 1 }, tr);
-  assert.deepEqual(second.map((c) => c.label), ["Attack1 +16 · 8+", "Attack2 +11 · 13+", "Attack3 +6 · 18+"]);
+  assert.deepEqual(second.map((c) => c.label), ["MapNone: +16 · 8+", "Map −5: +11 · 13+", "Map −10: +6 · 18+"]);
   assert.deepEqual(second.map((c) => Boolean(c.cls)), [false, true, false]);
   assert.equal(attackChoices(variants, { attacks: 5 }, tr).findIndex((c) => c.cls), 2, "the fourth attack is like the third");
   assert.equal(needed(50, 10), "2+");
@@ -88,7 +89,7 @@ test("skill actions roll against the right DC, with the attack penalty where it 
   assert.deepEqual([demoralize.mod, demoralize.need], ["+12", "13+"]);
   const trip = face({ action: "basicAction", dataset: { slug: "trip", statistic: "athletics" }, label: "Trip", glyph: "1" }, d);
   assert.deepEqual([trip.mod, trip.need], ["+9", "13+"]);
-  assert.equal(face({ action: "basicAction", dataset: { slug: "stride" }, label: "Stride", glyph: "1" }, d).text, "25 ft");
+  assert.equal(face({ action: "basicAction", dataset: { slug: "stride" }, label: "Stride", glyph: "1" }, d).text, "25 Range.Unit");
 });
 
 test("spells say the save and DC, green when it's the target's weakest; spent ones say so", () => {
@@ -123,6 +124,12 @@ test("gold goes to the next planned step's slot only", () => {
   assert.equal(isNextStep("Demoralize", plan), false);
   assert.equal(isNextStep("Sword", []), false);
   assert.equal(isNextStep("Sword", [{ label: "Swordmaster's Flourish", status: "pending" }]), false, "whole words");
+});
+
+test("a reaction beside the bar says how often it can still be used", () => {
+  const entry = (value) => railOf(data({ actions: [{ id: "x", slug: "ferocity", name: "Ferocity", glyph: "R", frequency: { value, max: 1 } }] }), tr).entries[0];
+  assert.deepEqual([entry(1).text, entry(1).dim], ["Slot.Left", false]);
+  assert.deepEqual([entry(0).text, entry(0).dim], ["Slot.Used", true]);
 });
 
 test("the side panel follows the moment", () => {

@@ -2,6 +2,33 @@
 import { esc, glyph, tip } from "./dock-view.js";
 import { focusKey, usingKeyboard } from "./keys.js";
 
+// The menu that the press under way just closed, when that press was on the menu's own button. The click that
+// follows would open it again.
+let closed = null;
+
+/** A press outside closed the menu `what`, opened from `anchor`. */
+export function closedByPress(event, anchor, what) {
+  closed = null;
+  // The button may have been drawn again since the menu opened.
+  const key = focusKey(anchor);
+  if (!anchor.contains?.(event.target) && !(key && event.target.closest?.(key))) return;
+  const controller = new AbortController();
+  closed = { anchor, key, what, controller };
+  const forget = () => {
+    closed = null;
+    controller.abort();
+  };
+  for (const type of ["pointerdown", "keydown"]) document.addEventListener(type, forget, { capture: true, signal: controller.signal });
+}
+
+/** Whether this click is the second one on the button of `what`, which closed it: then it stays closed. */
+export function pressedAgain(anchor, what) {
+  const was = closed;
+  closed = null;
+  was?.controller.abort();
+  return Boolean(was && was.what === what && (was.anchor === anchor || (was.key && was.key === focusKey(anchor))));
+}
+
 /**
  * @param {HTMLElement} anchor   element the menu opens above
  * @param {object} options
@@ -15,6 +42,7 @@ import { focusKey, usingKeyboard } from "./keys.js";
  * @param {(value: string) => boolean} [options.stays]  whether the menu stays open after this pick
  */
 export function openMenu(anchor, { title, note = "", items = [], onPick, onContext = null, cls = "", body = null, stays = () => false }) {
+  if (pressedAgain(anchor, title)) return () => {};
   document.querySelector(".docker-menu")?.remove();
   const menu = document.createElement("div");
   menu.className = `docker-menu ${cls}`;
@@ -71,7 +99,9 @@ export function openMenu(anchor, { title, note = "", items = [], onPick, onConte
     }, { signal: controller.signal });
   }
   document.addEventListener("pointerdown", (event) => {
-    if (!menu.contains(event.target)) close();
+    if (menu.contains(event.target)) return;
+    closedByPress(event, anchor, title);
+    close();
   }, { capture: true, signal: controller.signal });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") close();

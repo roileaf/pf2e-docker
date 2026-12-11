@@ -4,6 +4,7 @@
 import { I18N } from "../constants.js";
 import { applyHp, setHp } from "../foundry/gm.js";
 import { esc } from "./dock-view.js";
+import { closedByPress, pressedAgain } from "./menu.js";
 
 const t = (key) => game.i18n.localize(`${I18N}.Hp.${key}`);
 const COMMON_TYPES = ["bludgeoning", "piercing", "slashing", "fire", "cold", "electricity", "acid", "sonic", "poison", "mental", "spirit", "vitality", "void", "force", "bleed"];
@@ -28,6 +29,7 @@ export function hpTargets(actor) {
 let open = null;
 
 export function openHpPopover(anchor, actor) {
+  if (pressedAgain(anchor, "hp")) return;
   open?.();
   const targets = hpTargets(actor);
   if (!targets.length) return;
@@ -79,7 +81,9 @@ export function openHpPopover(anchor, actor) {
     else if (event.key === "Enter" && event.target.tagName !== "BUTTON") void apply(event.shiftKey ? "heal" : null);
   }, { signal: controller.signal });
   document.addEventListener("pointerdown", (event) => {
-    if (!box.contains(event.target)) close();
+    if (box.contains(event.target)) return;
+    closedByPress(event, anchor, "hp");
+    close();
   }, { capture: true, signal: controller.signal });
   open = close;
   input.focus();

@@ -247,3 +247,18 @@ test("who only knows the state gets the word, not a bar that looks like an amoun
   assert.doesNotMatch(html(false), /docker-tc-bar/);
   assert.match(html(true), /40\/50[\s\S]*docker-tc-bar[^>]*--ratio:80%/);
 });
+
+test("the card says when its name is hidden from the players", () => {
+  const card = (nameShown) => cardHtml({ name: "Ogre", conditions: [], tools: { hidden: false, defeated: false, nameShown } }, (key) => key);
+  assert.match(card(false), /<header>[\s\S]*fa-signature-slash[\s\S]*<\/header>/);
+  for (const shown of [true, null]) assert.doesNotMatch(card(shown), /signature-slash/);
+});
+
+test("opened from the dock, the card sits above its button", async () => {
+  const { cardAbove } = await import("../scripts/ui/creature-card.js");
+  const card = { width: 272, height: 200 };
+  const view = { width: 1000, height: 800 };
+  assert.deepEqual(cardAbove({ left: 600, right: 800, top: 700, bottom: 730 }, card, view), { left: 528, top: 492 });
+  assert.deepEqual(cardAbove({ left: 10, right: 100, top: 700, bottom: 730 }, card, view).left, 8, "never off the left edge");
+  assert.equal(cardAbove({ left: 600, right: 800, top: 40, bottom: 70 }, card, view).top, 78, "under it when the dock is at the top");
+});

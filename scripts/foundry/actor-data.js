@@ -433,6 +433,12 @@ export async function spellEntries(actor) {
   return out.filter((entry) => entry.groups.length);
 }
 
+/** Whether the system rolls healing for it. Void heals only the undead; what an unidentified item does stays a secret. */
+export function healsWhenUsed(item) {
+  const { kind, type } = item.system?.damage ?? {};
+  return kind === "healing" && type !== "void" && item.isIdentified !== false;
+}
+
 /** The consumables on their own, for the bar and the search; the tab shows everything (gear.js). */
 function inventoryList(actor) {
   return values(actor.itemTypes?.consumable).map((item) => ({
@@ -442,6 +448,7 @@ function inventoryList(actor) {
     quantity: num(item.quantity ?? item.system?.quantity, 1),
     uses: item.uses?.max > 1 ? { value: num(item.uses.value), max: num(item.uses.max) } : null,
     glyph: consumableGlyph(item),
+    heals: healsWhenUsed(item),
   }));
 }
 

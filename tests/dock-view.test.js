@@ -23,6 +23,7 @@ const data = () => ({
   skills: [{ slug: "athletics", label: "Athletics", mod: 16, rank: 2 }],
   spells: [],
   inventory: [],
+  gear: { coins: [{ unit: "gp", value: 5 }], bulk: null, invested: null, groups: [] },
   economy: { budget: 3, spent: 1, reactionUsed: false, attacks: 1 },
 });
 
@@ -54,6 +55,11 @@ test("actions spent past the budget show as an excess", () => {
   assert.ok(!dockHtml(d, { tab: "strikes" }).includes("docker-over"));
   d.economy = { ...d.economy, budget: 3, spent: 5 };
   assert.match(dockHtml(d, { tab: "strikes" }), /docker-over[^>]*>[+]2</);
+});
+
+test("the next attack is named by its penalty", () => {
+  const note = (attacks) => dockHtml({ ...data(), economy: { ...data().economy, attacks } }, { tab: null }).match(/class="docker-map"[^>]*>([^<]*)</)[1];
+  assert.deepEqual([0, 1, 2, 3].map(note), ["MapNone", "MapSecond", "MapThird", "MapThird"]);
 });
 
 test("hides the economy row when the tracker is off", () => {
@@ -117,6 +123,16 @@ test("no Spells tab without spellcasting; a caster with nothing prepared keeps i
   assert.doesNotMatch(html, /Tabs\.spells/);
   assert.match(html, /class="docker-k-strikes docker-on" data-action="dockTab" data-tab="strikes"/);
   assert.match(dockHtml({ ...d, caster: true }, { tab: null }), /class="docker-tab-empty" disabled[^>]*>Tabs\.spells</);
+});
+
+test("no Inventory tab on a creature that carries nothing", () => {
+  const nothing = { coins: [], bulk: null, invested: null, groups: [] };
+  for (const gear of [nothing, undefined]) {
+    const html = dockHtml({ ...data(), gear }, { tab: "inventory" });
+    assert.doesNotMatch(html, /Tabs\.inventory|Empty\.Inventory/);
+    assert.match(html, /class="docker-k-strikes docker-on"/, "open on the creature before, it falls back");
+  }
+  assert.match(dockHtml(data(), { tab: null }), /data-tab="inventory"/, "a purse is something");
 });
 
 test("monsters have no Exploration tab, characters without activities keep it, closed", () => {
@@ -186,7 +202,7 @@ test("slots show no number while Foundry's macro bar has the keys", () => {
 test("the stock feat picture gives way to the dock's own icon", () => {
   const d = data();
   d.actions = [{ id: "x", slug: "stand-still", name: "Stand Still", glyph: "R", img: "icons/sundries/books/book-red-exclamation.webp" }];
-  assert.doesNotMatch(dockHtml(d, { tab: "actions" }), /book-red-exclamation/);
+  assert.doesNotMatch(dockHtml(d, {}), /book-red-exclamation/);
 });
 
 test("strikes don't say they are attacks", () => {
@@ -282,6 +298,27 @@ test("effects and the target are on the turn line; folded, only the target", () 
   const folded = dockHtml(d, { folded: true });
   assert.doesNotMatch(folded, /docker-conds/);
   assert.match(folded.slice(folded.indexOf('class="docker-status"')), /docker-aim/);
+});
+
+test("the target opens its card, which has the distance and the AC", () => {
+  const target = { name: "Ogre", distance: "5 ft", ac: 15, offGuard: true, more: 1 };
+  const html = dockHtml({ ...data(), target: { ...target, card: true } }, {});
+  const note = html.match(/<button[^>]*class="docker-aim[\s\S]*?<\/button>/)[0];
+  assert.match(note, /data-action="targetCard"[\s\S]*Ogre[\s\S]*OffGuard[\s\S]*\+1/);
+  assert.doesNotMatch(note, /5 ft|15/);
+  // With the creature card switched off there is nothing to open, so the line says it.
+  const plain = dockHtml({ ...data(), target }, {});
+  assert.doesNotMatch(plain, /targetCard/);
+  assert.match(plain, /docker-aim[\s\S]*5 ft[\s\S]*15/);
+});
+
+test("reactions are beside the bar, not in the tab as well", () => {
+  const d = { ...data(), actions: [{ id: "bw", slug: "breath-weapon", name: "Breath Weapon", glyph: "2", img: "" }, { id: "wd", slug: "wing-deflection", name: "Wing Deflection", glyph: "R", img: "" }] };
+  const drawer = (extra) => { const html = dockHtml({ ...d, ...extra }, { tab: "actions" }); return html.slice(html.indexOf("docker-drawer"), html.indexOf('class="docker-heads"')); };
+  assert.match(drawer({ moment: "turn" }), /Breath Weapon/);
+  assert.doesNotMatch(drawer({ moment: "turn" }), /Wing Deflection/);
+  // While exploring the panel beside the bar shows activities instead.
+  assert.match(drawer({ moment: "explore", exploration: [{ id: "s", name: "Scout" }] }), /Wing Deflection/);
 });
 
 test("the tabs are words on the dock's top edge, with Find, the fold button and the handle; folded, only the handle", () => {

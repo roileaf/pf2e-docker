@@ -4,6 +4,7 @@
 import { readyingIndex } from "./weapon.js";
 
 const SIZE = 10;
+// Only for items the system doesn't mark as healing, such as Healer's Gel.
 const HEALING = /heal|elixir of life/i;
 const REACTIVE = /^(reactive-strike|attack-of-opportunity)$/;
 const MAP = [0, -5, -10];
@@ -62,7 +63,8 @@ export function defaultBar(data) {
   const seek = (data.perceptionActions ?? []).filter((a) => a.slug === "seek").map((a) => ({ action: "basicAction", dataset: { slug: "seek", statistic: "perception" }, label: a.name, img: a.img ?? null, icon: null, glyph: a.glyph }));
   const blasts = (data.blasts ?? []).slice(0, 2);
   const own = ownActions(data).filter((a) => a.glyph && !["R", "F"].includes(a.glyph));
-  const healing = (data.inventory ?? []).filter((i) => HEALING.test(i.name)).slice(0, 1);
+  const carried = data.inventory ?? [];
+  const healing = [carried.find((i) => i.heals) ?? carried.find((i) => HEALING.test(i.name))].filter(Boolean);
   const filled = [
     ...blasts.map((b) => ({ action: "blastAny", dataset: { element: b.element, melee: "" }, label: b.label, img: b.img, icon: null, glyph: b.glyph })),
     ...strikes.slice(0, data.isNpc ? 3 : Math.max(1, 2 - blasts.length)).map((s) => ({ action: "strikeAny", dataset: { index: String(s.index) }, label: s.label, img: s.img, icon: null, glyph: "1" })),
@@ -116,16 +118,19 @@ function blastFace({ element, melee }, data, tr) {
 }
 
 /**
- * All attacks of a strike, for its slot's menu: each with its bonus, the roll that hits when the AC is known, and
+ * All attacks of a strike, for its slot's menu: each with its multiple attack penalty, its bonus, the roll that hits when the AC is known, and
  * the next one marked when attacks are counted (`attacks`).
  */
 export function attackChoices(variants, { ac = null, attacks: made = null } = {}, tr = (key) => key) {
   const next = made === null ? -1 : nextAttack(variants, made);
+  const first = number(variants[0]?.label);
   return variants.map((v, i) => {
     const mod = number(v.label);
-    const bonus = Number.isFinite(mod) ? ` ${signed(mod)}` : "";
+    const bonus = Number.isFinite(mod) ? `: ${signed(mod)}` : "";
+    // What this weapon really loses, so an agile one says 4 and 8.
+    const lost = Number.isFinite(first - mod) ? first - mod : -MAP[Math.min(i, 2)];
     const need = bonus && Number.isFinite(ac) ? ` · ${needed(mod, ac)}` : "";
-    return { value: String(i), label: `${tr(`Attack${i + 1}`)}${bonus}${need}`, cls: i === next ? "docker-menu-next" : "" };
+    return { value: String(i), label: `${lost > 0 ? `${tr("Map")} −${lost}` : tr("MapNone")}${bonus}${need}`, cls: i === next ? "docker-menu-next" : "" };
   });
 }
 
@@ -137,12 +142,12 @@ function attackFace(strike, data, variant) {
   return { mod: label, value: mod, need: Number.isFinite(mod) && Number.isFinite(ac) ? needed(mod, ac) : "" };
 }
 
-function actionFace({ slug, statistic }, data) {
+function actionFace({ slug, statistic }, data, tr) {
   const skill = statistic === "perception" ? { mod: data.perception, actions: data.perceptionActions } : (data.skills ?? []).find((s) => s.slug === statistic);
   const entry = skill?.actions?.find((a) => a.slug === slug) ?? (data.basicActions ?? []).find((a) => a.slug === slug) ?? {};
   const face = { label: entry.name, img: entry.img };
-  if (slug === "stride") return { ...face, text: `${data.speed} ft` };
-  if (slug === "step") return { ...face, text: "5 ft" };
+  if (slug === "stride") return { ...face, text: `${data.speed} ${tr("Range.Unit")}` };
+  if (slug === "step") return { ...face, text: `5 ${tr("Range.Unit")}` };
   if (!Number.isFinite(skill?.mod)) return face;
   const mod = skill.mod + (entry.attack ? MAP[attacks(data)] : 0);
   const dc = data.target?.dcs?.[entry.dc];
@@ -173,7 +178,7 @@ function liveFace(slot, data, tr) {
       if (a.frequency?.max) return a.frequency.value > 0 ? { ...face, text: fill(tr("Slot.Left"), { n: a.frequency.value }) } : { ...face, dim: true, text: tr("Slot.Used") };
       return face;
     }
-    case "basicAction": return actionFace(now, data);
+    case "basicAction": return actionFace(now, data, tr);
     case "spell": {
       const inEntry = spellsOf(data).filter(({ entry, spell }) => entry.id === now.entry && spell.id === now.id);
       const found = inEntry.find(({ group, spell }) => String(group.id) === String(now.group) && spell.slot === Number(now.slot)) ?? inEntry[0];
@@ -222,6 +227,7 @@ function reactions(data, tr) {
     const entry = { action: "itemAction", dataset: { id: a.id }, label: a.name, img: a.img, icon: null, glyph: "R", mod: "", need: "", text: "", good: false, dim: false, active: false };
     if (used) return { ...entry, dim: true, text: tr(data.economy.reactionBlocked ? "Slot.ReactionBlocked" : "Slot.ReactionUsed") };
     if (a.slug === "shield-block" && !data.shieldRaised) return { ...entry, dim: true, text: tr("Slot.NotRaised") };
+    if (a.frequency?.max) return a.frequency.value > 0 ? { ...entry, text: fill(tr("Slot.Left"), { n: a.frequency.value }) } : { ...entry, dim: true, text: tr("Slot.Used") };
     if (!REACTIVE.test(a.slug ?? "") || !weapon) return entry;
     // Off your turn there is no multiple attack penalty.
     return weapon.ready === false ? entry : { ...entry, ...attackFace(weapon, data, 0) };

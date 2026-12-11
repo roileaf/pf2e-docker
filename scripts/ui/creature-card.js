@@ -96,7 +96,7 @@ function defenseLine(v, tr) {
   const d = v.defenses;
   if (!d) return "";
   const cell = (label, value, low = false) => `<span${low ? ` class="docker-tc-low" ${tip(tr("LowestSave"))}` : value === null ? ` ${tip(tr("NotLearned"))}` : ""}>${esc(label)}<b>${value === null ? "?" : value}</b></span>`;
-  return `<div class="docker-tc-defs">${cell("AC", d.ac)}${d.saves.map((s) => cell(tr(`Save.${s.slug}`), s.mod === null ? null : signed(s.mod), s.low)).join("")}${d.perception === null ? "" : cell(tr("Perception"), signed(d.perception))}</div>`;
+  return `<div class="docker-tc-defs">${cell(tr("AC"), d.ac)}${d.saves.map((s) => cell(tr(`Save.${s.slug}`), s.mod === null ? null : signed(s.mod), s.low)).join("")}${d.perception === null ? "" : cell(tr("Perception"), signed(d.perception))}</div>`;
 }
 
 function intelLine(facts) {
@@ -126,7 +126,15 @@ export function cardHtml(v, tr = t) {
   // Only for who may know the numbers: a state drawn as a bar looks like an amount. Nothing is left of a dying creature's.
   const ring = v.health?.reveal && !v.dying ? ringOf(v.health) : null;
   const level = Number.isFinite(v.level) ? ` <small>${esc(tr("Level", { level: v.level }))}</small>` : "";
-  return `<header><span><b>${esc(v.number ? `${v.name} ${v.number}` : v.name)}</b>${level}</span>${healthText(v.health, tr)}${ring ? `<i class="docker-tc-bar docker-tone-${ring.tone}" style="--ratio:${(ring.ratio * 100).toFixed(0)}%"></i>` : ""}</header>${dyingLine(v.dying, tr)}${youLine(v, tr)}${defenseLine(v, tr)}${intelLine(v.intel)}${buttons(v, tr)}`;
+  const hidden = v.tools?.nameShown === false ? `<i class="fa-solid fa-signature-slash" ${tip(tr("NameHidden"))}></i> ` : "";
+  return `<header><span>${hidden}<b>${esc(v.number ? `${v.name} ${v.number}` : v.name)}</b>${level}</span>${healthText(v.health, tr)}${ring ? `<i class="docker-tc-bar docker-tone-${ring.tone}" style="--ratio:${(ring.ratio * 100).toFixed(0)}%"></i>` : ""}</header>${dyingLine(v.dying, tr)}${youLine(v, tr)}${defenseLine(v, tr)}${intelLine(v.intel)}${buttons(v, tr)}`;
+}
+
+/** Where the card goes when a button opened it: above the button, its right edges level, or under it at the top of the screen. */
+export function cardAbove(button, card, view) {
+  const gap = 8;
+  const above = button.top - card.height - gap;
+  return { left: Math.max(gap, Math.min(view.width - card.width - gap, button.right - card.width)), top: above >= gap ? above : button.bottom + gap };
 }
 
 /** The token a click on the map opens the card for, or null: a drag, another tool, or a creature the dock shows. */
@@ -140,6 +148,12 @@ let current = null;
 
 /** Opens the card, if it is on. `creature`: { token, actor, combatant }; `anchor`: where it goes without a token. */
 export const openCard = (creature, anchor = null) => current?.open(creature, anchor) ?? false;
+
+/** The dock's target: opens its card above `button`, or closes it. */
+export function toggleCard(token, button) {
+  if (current?.shows(token)) current.close();
+  else current?.open({ token }, button, { above: true });
+}
 
 /** Says so, as Foundry's own tracker does, when this user can't see the token. */
 function unseen(token) {
@@ -191,7 +205,7 @@ class CreatureCard {
     return Boolean(this.element) && this.creature?.token === token;
   }
 
-  open(creature, anchor = null) {
+  open(creature, anchor = null, { above = false } = {}) {
     if (!setting("creatureCardEnabled") || !setting("creatureCardShow")) return false;
     const actor = creature.token?.actor ?? creature.actor;
     if (!actor) return false;
@@ -201,6 +215,7 @@ class CreatureCard {
     if (again) return true;
     this.creature = { ...creature, actor };
     this.anchor = anchor?.getBoundingClientRect?.() ?? null;
+    this.above = above;
     // Opened by keyboard, the card takes the focus, and gives it back to the row when it closes.
     this.back = anchor && usingKeyboard() ? { list: anchor.closest(".docker-overlay"), key: focusKey(anchor) } : null;
     this.onOpen();
@@ -289,6 +304,12 @@ class CreatureCard {
   place() {
     if (!this.element) return;
     const { token } = this;
+    if (this.above && this.anchor) {
+      const { left, top } = cardAbove(this.anchor, this.element.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight });
+      this.element.style.left = `${left}px`;
+      this.element.style.top = `${top}px`;
+      return;
+    }
     const at = token.offScene ? this.anchor && { left: this.anchor.left, right: this.anchor.right, top: this.anchor.bottom + 8 } : tokenRect(token);
     const dockElement = this.getDock()?.element;
     const dock = dockElement && dockArea(dockElement);

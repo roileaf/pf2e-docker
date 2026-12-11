@@ -1,12 +1,31 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { preparedWithExpended, drawIndex } from "../scripts/foundry/use.js";
+import { preparedWithExpended, drawIndex, statisticChoices } from "../scripts/foundry/use.js";
 
 test("toggling a prepared slot keeps every slot's spell id", () => {
   const prepared = [{ id: "a", expended: false }, { id: "b", expended: false }, { id: null, expended: false }];
   const next = preparedWithExpended(prepared, 0, true);
   assert.deepEqual(next, [{ id: "a", expended: true }, { id: "b", expended: false }, { id: null, expended: false }]);
   assert.equal(prepared[0].expended, false, "the original array is not changed");
+});
+
+test("an action under a skill that a save can roll too asks which", () => {
+  const before = globalThis.game;
+  const action = (statistic) => ({ statistic, use() {} });
+  globalThis.game = { i18n: { localize: (key) => key }, pf2e: { actions: new Map([
+    ["grab-an-edge", action(["reflex", "acrobatics"])],
+    ["escape", action(["unarmed", "acrobatics", "athletics"])],
+    ["balance", action("acrobatics")],
+  ]) } };
+  const actor = { skills: { acrobatics: { label: "Acrobatics", mod: 10 }, athletics: { label: "Athletics", mod: 4 } }, saves: { reflex: { label: "Reflex", mod: 12 } } };
+  try {
+    assert.deepEqual(statisticChoices(actor, "grab-an-edge", "acrobatics").map((c) => [c.value, c.label]), [["reflex", "Reflex +12"], ["acrobatics", "Acrobatics +10"]]);
+    assert.equal(statisticChoices(actor, "escape", "acrobatics"), null, "the skill it is listed under is the choice");
+    assert.equal(statisticChoices(actor, "balance", "acrobatics"), null);
+    assert.equal(statisticChoices(actor, "escape").length, 3, "without a skill it still asks");
+  } finally {
+    globalThis.game = before;
+  }
 });
 
 test("a weapon that isn't in hand is drawn instead of swung", () => {

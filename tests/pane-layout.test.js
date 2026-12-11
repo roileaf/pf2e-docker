@@ -9,12 +9,15 @@ import { slotFromElement } from "../scripts/ui/hotbar.js";
 const data = (extra = {}) => ({ name: "Kael", hp: { value: 5, max: 10, ratio: 0.5 }, saves: [], conditions: [], strikes: [], actions: [], basicActions: [], skills: [], spells: [], inventory: [], ...extra });
 const groups = (html) => html.split('class="docker-group"').slice(1);
 
-test("your own actions are one group: by cost, then reactions, free actions and the rest", () => {
+test("your own actions are one group: by cost, then free actions and the rest; reactions too while they have no panel", () => {
   const own = [["Shield Block", "R"], ["Sudden Charge", "2"], ["Passive", ""], ["Quick Draw", "F"], ["Feint", "1"]].map(([name, glyph], i) => ({ id: `a${i}`, name, glyph, img: "a.webp" }));
-  const html = groups(dockHtml(data({ actions: own, basicActions: [{ slug: "stride", name: "Stride", glyph: "1" }] }), { tab: "actions" }));
+  const tab = (extra = {}) => groups(dockHtml(data({ actions: own, basicActions: [{ slug: "stride", name: "Stride", glyph: "1" }], ...extra }), { tab: "actions" }));
+  const names = (group) => [...group.matchAll(/<b>([^<]+)<\/b>/g)].map((m) => m[1]);
+  const html = tab();
   assert.equal(html.length, 2);
   assert.match(html[0], /<h4>YourActions<\/h4>/);
-  assert.deepEqual([...html[0].matchAll(/<b>([^<]+)<\/b>/g)].map((m) => m[1]), ["Feint", "Sudden Charge", "Shield Block", "Quick Draw", "Passive"]);
+  assert.deepEqual(names(html[0]), ["Feint", "Sudden Charge", "Quick Draw", "Passive"]);
+  assert.deepEqual(names(tab({ moment: "dying" })[0]), ["Feint", "Sudden Charge", "Shield Block", "Quick Draw", "Passive"]);
   assert.match(html[1], /Groups\.Movement/);
   assert.match(groups(dockHtml(data({ isNpc: true, actions: own }), { tab: "actions" }))[0], /<h4>Tabs\.abilities<\/h4>/);
 });

@@ -46,6 +46,7 @@ export function ribbonView(combat, user, { rating = null, tools = false, tokenNa
       id: c.id,
       name: nameVisible ? c.name : null,
       number: numbers.get(c.id) ?? null,
+      nameHidden: isGM && tokenNames && c.playersCanSeeName === false,
       img: c.token?.texture?.src ?? c.img ?? actor?.img ?? "icons/svg/mystery-man.svg",
       initiative: rolled ? c.initiative : null,
       needsRoll: !rolled && Boolean(reveal),
@@ -120,6 +121,7 @@ export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElse
     const cls = [e.current && "docker-rb-current", e.hidden && "docker-rb-hidden", e.defeated && "docker-rb-defeated", docked && e.id === docked && "docker-rb-docked", !view.isGM && e.owner && "docker-rb-own", e.name === null && e.number && "docker-rb-unnamed", `docker-rb-${e.alliance}`].filter(Boolean).join(" ");
     const title = [
       [e.name ?? tr("Unknown"), e.number].filter(Boolean).join(" "),
+      e.nameHidden && tr("NameHidden"),
       e.health && !e.defeated && (e.health.reveal ? `${e.health.value}/${e.health.max}` : stateLabel(e.health.state, tr)),
       e.initiative !== null && tr("InitiativeOf", { n: e.initiative }),
       e.conditions.map((c) => c.label).join(", "),
@@ -128,13 +130,14 @@ export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElse
     const roll = e.needsRoll ? `<button type="button" class="docker-rb-roll" data-action="rollInitiative" data-combatant="${esc(e.id)}" data-tooltip="${esc(tr("RollInitiativeHint"))}"><i class="fa-solid fa-dice-d20"></i></button>` : "";
     const reaction = e.reactionUsed === null ? "" : `<span class="action-glyph docker-rb-re docker-${e.reactionUsed ? "spent" : "ready"}" data-tooltip="${esc(tr(e.reactionUsed ? "ReactionUsed" : "ReactionReady"))}">R</span>`;
     const aim = e.targeted && !roll ? `<i class="docker-rb-aim fa-solid fa-crosshairs"></i>` : "";
+    const veil = e.nameHidden ? `<i class="docker-rb-veil fa-solid fa-signature-slash"></i>` : "";
     const divider = e.newRound ? `<li class="docker-rb-wrap">${esc(tr("RoundStart", { n: view.round + 1 }))}</li>` : "";
     const hint = rowHint({ own: !view.isGM && e.sheet, sheet: e.sheet, menu: view.isGM }, tr);
     // Foundry's tooltip, as the badges inside use: it shows one at a time.
     // data-combatant-id and .combatant-controls match Foundry's tracker rows: PF2e Combater and
     // PF2e Guarder add their action, reaction and intel badges there.
     return `${divider}<li class="docker-rb ${cls}" data-combatant="${esc(e.id)}" data-combatant-id="${esc(e.id)}" ${rowTitle(title, hint)}>
-      ${face(e.img, ringOf(e.health))}${e.defeated ? `<i class="docker-rb-skull fa-solid fa-skull"></i>` : ""}${conditionIcons(e.conditions)}${roll}${aim}${reaction}<b class="docker-rb-name"><span>${esc(e.name === null ? tr("UnknownShort") : e.npc ? e.name : shortName(e.name))}</span>${e.number ? ` <em>${e.number}</em>` : ""}</b>${entryNote(e, view.started, tr)}<span class="combatant-controls docker-rb-ext"></span></li>`;
+      ${face(e.img, ringOf(e.health))}${e.defeated ? `<i class="docker-rb-skull fa-solid fa-skull"></i>` : ""}${conditionIcons(e.conditions)}${roll}${aim}${veil}${reaction}<b class="docker-rb-name"><span>${esc(e.name === null ? tr("UnknownShort") : e.npc ? e.name : shortName(e.name))}</span>${e.number ? ` <em>${e.number}</em>` : ""}</b>${entryNote(e, view.started, tr)}<span class="combatant-controls docker-rb-ext"></span></li>`;
   };
   // The GM runs the encounter from here; a player gets End turn on their own turn.
   let controls = "";

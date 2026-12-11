@@ -67,6 +67,14 @@ None of these are needed.
 
 Every part can be turned off. World settings apply to everyone, and client settings let each player change their own screen.
 
+## Translating
+
+1. Copy `lang/en.json` to a file named after your language, such as `lang/fr.json`, and translate the texts on the right of each colon. Leave the names on the left and anything in braces, such as `{name}`, as they are.
+2. Add the file to `languages` in `module.json`: `{ "lang": "fr", "name": "Français", "path": "lang/fr.json" }`.
+3. Open a pull request.
+
+`FeetWords` and `TouchWords` aren't shown: they list the words translated spells use for their range, separated by commas. Anything left out stays in English. Skills, conditions and other rules terms come from the PF2e system in your language.
+
 ## Feedback
 
 Report bugs and ideas in [Issues](https://github.com/roileaf/pf2e-docker/issues). Changes are in the [changelog](CHANGELOG.md).

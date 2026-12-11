@@ -128,6 +128,8 @@ body.docker-hide-hotbar #hotbar { display: none; }
 .docker-aim { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin-left: auto; color: var(--docker-muted); }
 .docker-aim b { color: var(--docker-fg); }
 .docker-aim .docker-good { color: var(--docker-good); }
+.docker-wrap .docker-aim-card { gap: 0 8px; padding: 3px 10px; border: 1px solid var(--docker-line); border-radius: 6px; background: var(--docker-panel-2); cursor: pointer; }
+.docker-wrap .docker-aim-card:hover { border-color: var(--docker-line-hi); }
 .docker-fold-me { display: flex; align-items: center; gap: 7px; }
 .docker-fold-me .docker-face { width: 30px; height: 30px; }
 .docker-fold-me .docker-hp { font-size: 16px; }
@@ -627,6 +629,8 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb-opposition .docker-face img { box-shadow: 0 0 0 2px var(--docker-bad); }
 .docker-rb-name > span, .docker-rb-note { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .docker-rb-name { display: flex; justify-content: center; gap: 3px; max-width: 100%; }
+/* a name the players don't see: on the portrait's lower edge, so the name and hit points keep their width */
+.docker-rb-veil { position: absolute; z-index: 2; top: 30px; left: 50%; translate: -50% 0; width: 18px; height: 14px; display: grid; place-items: center; border-radius: 7px; background: var(--docker-ink); color: var(--docker-pale); font-size: 9px; }
 .docker-rb-name em { flex: none; font-style: normal; color: var(--docker-pale); }
 .docker-rb-name { font-size: 13px; font-weight: 600; }
 .docker-rb-opposition .docker-rb-name { color: #f5b3aa; }
@@ -664,6 +668,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb-many .docker-rb-conds b { font-size: 11px; line-height: 11px; }
 .docker-rb-many .docker-rb-re { right: 1px; }
 .docker-rb-many .docker-rb-aim { top: 21px; right: 4px; }
+.docker-rb-many .docker-rb-veil { top: 20px; }
 .docker-rb-many .docker-rb-note .docker-temp { display: none; }
 .docker-ribbon button.docker-rb-rest { flex: none; min-width: 34px; padding: 6px 5px; font-weight: 600; }
 .docker-ribbon button[hidden] { display: none; }
@@ -882,7 +887,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 
 /* Aid menu: strikes after the skills, with a sword mark */
 .docker-menu .docker-aid-strike { border: 1px solid #8a3b33; }
-.docker-menu .docker-aid-strike::before { content: "\f71c"; font-family: "Font Awesome 6 Pro"; font-weight: 900; margin-right: 5px; color: #f0a59b; }
+.docker-menu .docker-aid-strike i { color: #f0a59b; }
 
 /* custom duration: number + unit + Add */
 .docker-duration-row { display: flex; gap: 4px; padding: 4px; }

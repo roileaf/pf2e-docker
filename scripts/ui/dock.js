@@ -20,6 +20,7 @@ import { dockHtml } from "./dock-view.js";
 import { conditionMenuHtml, conditionRows } from "./condition-menu.js";
 import { attachDetails } from "./details.js";
 import { attachKeyboard } from "./keys.js";
+import { toggleCard } from "./creature-card.js";
 import { attachMacros, macroPages, newMacro } from "./macros.js";
 import { DRAGGABLE, attachHotbar, canUndoBar, runSlot, slotKeysShown, slotsShown, undoBar } from "./hotbar.js";
 import { openDurationInput, openMenu } from "./menu.js";
@@ -56,7 +57,7 @@ function targetOf(actor) {
   const view = targets.length ? targetView(targets[0], { user: game.user, from }) : null;
   if (!view) return null;
   const known = Boolean(game.user.isGM) || setting("rollNeededShared");
-  return { name: view.name ?? game.i18n.localize(`${I18N}.Target.Unknown`), distance: view.distance, more: targets.length - 1, ...targetFacts(from, targets[0], { known }) };
+  return { name: view.name ?? game.i18n.localize(`${I18N}.Target.Unknown`), distance: view.distance, more: targets.length - 1, card: setting("creatureCardEnabled") && setting("creatureCardShow"), ...targetFacts(from, targets[0], { known }) };
 }
 
 export class Dock extends foundry.applications.api.ApplicationV2 {
@@ -148,6 +149,10 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         const next = game.user?.isGM ? game.combat?.combatant : null;
         if (next?.actor && !next.actor.hasPlayerOwner && next.actor !== this.actor) await this.lookAt(next.actor.uuid);
       },
+      targetCard: (_event, target) => {
+        const [token] = seenTargets(tokenFor(Dock.instance?.actor));
+        if (token) toggleCard(token, target);
+      },
       planStep: (event, target) => runCombaterStep(combatantFor(Dock.instance?.actor), target.dataset.step, event),
       autoFill: (event) => autoFillCombater(combatantFor(Dock.instance?.actor), { full: event.shiftKey }),
       nextPlan: () => autoFillCombater(combatantFor(Dock.instance?.actor), { cycle: 1 }),
@@ -201,16 +206,16 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
           return null;
         }
         // Actions that roll one of several skills (Aid, Escape…) ask which one first.
-        let choices = statistic ? null : statisticChoices(actor, slug);
+        let choices = statisticChoices(actor, slug, statistic);
         if (!choices) return useBasicAction(actor, slug, event, statistic, undefined, variant);
         // Aid can also be a Strike (the attack roll against the Aid DC).
         if (slug === "aid") {
           const strikes = (actor.system?.actions ?? []).map((s, i) => ({ s, i })).filter(({ s }) => s?.variants?.length && s.ready !== false);
-          choices = [...choices, ...strikes.map(({ s, i }) => ({ value: `strike:${i}`, label: `${s.label} ${s.totalModifier >= 0 ? "+" : ""}${s.totalModifier}`, cls: "docker-aid-strike" }))];
+          choices = [...choices, ...strikes.map(({ s, i }) => ({ value: `strike:${i}`, label: `${s.label} ${s.totalModifier >= 0 ? "+" : ""}${s.totalModifier}`, icon: "fa-solid fa-sword", cls: "docker-aid-strike" }))];
         }
         openMenu(target, {
           title: game.i18n.localize(game.pf2e.actions.get(slug)?.name ?? slug),
-          items: choices.map(({ value, label, cls }) => ({ value, label, cls })),
+          items: choices.map(({ value, label, icon, cls }) => ({ value, label, icon, cls })),
           cls: "docker-menu-grid",
           onPick: (value, pickEvent) => void closeAfter(Dock.instance, value.startsWith("strike:") ? aidWithStrike(actor, Number(value.slice(7)), pickEvent) : useBasicAction(actor, slug, pickEvent, value), tab),
         });

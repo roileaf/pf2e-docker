@@ -14,7 +14,7 @@ test("a strike is one result; its attacks, damage and handling come after pickin
   const [command, ...others] = found("kris");
   assert.equal(others.length, 0);
   assert.equal(command.label, "+1 Striking Kris");
-  assert.deepEqual(command.choices.map((c) => c.label), ["Attack1 +14", "Attack2 +10", "Attack3 +6", "Damage", "Critical", "Drop", "Sheathe"]);
+  assert.deepEqual(command.choices.map((c) => c.label), ["MapNone: +14", "Map −4: +10", "Map −8: +6", "Damage", "Critical", "Drop", "Sheathe"]);
   assert.deepEqual(command.choices.map((c) => c.action), ["strike", "strike", "strike", "damage", "damage", "auxiliary", "auxiliary"]);
   assert.deepEqual(command.choices[1].dataset, { index: 4, variant: 1, alt: "" });
   assert.equal(command.choices[4].dataset.critical, "1");
@@ -24,7 +24,7 @@ test("the turn's next attack leads, with the roll that hits the target", () => {
   const extra = { economy: { attacks: 1 }, target: { ac: 24 } };
   const [command] = found("kris", extra);
   assert.equal(firstChoice(command, "kris"), 1);
-  assert.equal(command.choices[1].label, "Attack2 +10 · 14+");
+  assert.equal(command.choices[1].label, "Map −4: +10 · 14+");
   assert.equal(firstChoice(found("kris")[0], "kris"), 0);
 });
 
@@ -47,7 +47,7 @@ test("a blast is one result too, with its ways", () => {
   const list = searchCommands(buildCommands({ blasts }, tr), "fire");
   assert.equal(list.length, 1);
   assert.equal(list[0].choices.length, 10);
-  assert.equal(list[0].choices[0].label, "60 ft: Attack1 +14");
+  assert.equal(list[0].choices[0].label, "60 ft · MapNone: +14");
   assert.deepEqual(list[0].choices[5].dataset, { element: "fire", melee: "1", variant: 0 });
 });
 

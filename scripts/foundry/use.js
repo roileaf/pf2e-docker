@@ -204,12 +204,14 @@ export async function useItemAction(actor, itemId, event) {
 /**
  * Skills to pick from when a system action rolls more than one statistic and none was given:
  * Aid takes any skill (its statistic is ""), Recall Knowledge, Escape, Arrest a Fall… list theirs.
- * Null when the action needs no choice. Best modifier first.
+ * Null when the action needs no choice. Best modifier first. With `picked`, the skill it was clicked under, it only
+ * asks when a save can roll it too (Grab an Edge): saves have no list of their own to click it in.
  */
-export function statisticChoices(actor, slug) {
+export function statisticChoices(actor, slug, picked = null) {
   const action = game.pf2e?.actions?.get?.(slug);
   if (!action || typeof action.use !== "function") return null;
   const st = action.statistic;
+  if (picked && ![st].flat().some((s) => actor?.saves?.[s])) return null;
   let slugs;
   if (st === "") slugs = ["perception", ...Object.keys(actor?.skills ?? {})];
   else if (Array.isArray(st) && st.length > 1) slugs = st;

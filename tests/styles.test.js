@@ -50,6 +50,13 @@ test("the plan stays on one line: long names give way, the next step's never", (
   assert.match(css, /\.docker-planned \.docker-plan-step\.docker-next \{[^}]*flex-shrink: 0;/);
 });
 
+test("icons come from Foundry's classes: its icon font changes name with each version", () => {
+  assert.doesNotMatch(css, /Font ?Awesome/i);
+  const dock = readFileSync(new URL("../scripts/ui/dock.js", import.meta.url), "utf8");
+  assert.match(dock, /icon: "fa-solid fa-sword", cls: "docker-aid-strike"/);
+  assert.match(dock, /items: choices\.map\(\(\{ value, label, icon, cls \}\) => \(\{ value, label, icon, cls \}\)\)/);
+});
+
 test("no coloured line above the tabs", () => {
   for (const [rule] of css.matchAll(/\.docker-wrap \.docker-tabs > button[^{]*\{[^}]*\}/g)) assert.doesNotMatch(rule, /border-top(?:-color)?:/);
 });

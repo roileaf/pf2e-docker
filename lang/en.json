@@ -336,7 +336,10 @@
         "Out": "Out of range ({distance} {units} away)",
         "Needs": "Only with {name}",
         "ThrowOnly": "Throw only",
-        "TooFar": "Too far"
+        "TooFar": "Too far",
+        "Unit": "ft",
+        "FeetWords": "feet, foot, ft",
+        "TouchWords": "touch"
       },
       "Slot": {
         "DrawFirst": "Draw first",
@@ -399,10 +402,7 @@
         "Damage": "Average damage",
         "Range": "Range penalty"
       },
-      "MapHint": "Which attack comes next this turn. The matching strike bonus is highlighted.",
-      "Attack1": "1st attack",
-      "Attack2": "2nd attack",
-      "Attack3": "3rd attack",
+      "MapHint": "Multiple attack penalty on your next attack this turn (−4 or −8 with an agile weapon). The matching strike bonus is highlighted and already includes it.",
       "ConditionHint": "Click to raise, Shift-click or right-click to lower",
       "Damage": "Damage",
       "Critical": "Crit",
@@ -441,11 +441,12 @@
       "LoadedHint": "Loaded ammunition. Right-click to unload.",
       "SelectAmmoHint": "Ammunition to shoot. Click to choose.",
       "MapMenu": "Roll with",
+      "Map": "MAP",
       "MapNone": "No penalty",
-      "MapSecond": "2nd attack −5",
-      "MapThird": "3rd attack −10",
-      "MapAgileSecond": "Agile 2nd −4",
-      "MapAgileThird": "Agile 3rd −8",
+      "MapSecond": "MAP −5",
+      "MapThird": "MAP −10",
+      "MapAgileSecond": "MAP −4 (agile)",
+      "MapAgileThird": "MAP −8 (agile)",
       "AttackChipHint": "Right-click to choose the multiple attack penalty.",
       "Details": {
         "Range": "Range",
@@ -539,6 +540,7 @@
       "HotbarHint": "Click or press its number to use. Drag to move, or right-click to remove.",
       "StrikeSlotHint": "Click or press its number to roll this attack. Right-click to pick another, or to remove.",
       "EndTurn": "End turn",
+      "TargetCard": "Distance, defenses and what to do with it",
       "SearchHint": "Search everything you can do (Ctrl+K)",
       "SearchPlaceholder": "Search {name}'s strikes, spells, actions, items…",
       "SearchNone": "Nothing matches.",
@@ -692,6 +694,7 @@
       "InitiativeOf": "initiative {n}",
       "ReactionUsed": "Reaction spent",
       "ReactionReady": "Reaction ready",
+      "NameHidden": "Name hidden from players",
       "Hint": {
         "Show": "Click: show",
         "Select": "Click: select",
@@ -730,6 +733,7 @@
       }
     },
     "Target": {
+      "AC": "AC",
       "Unknown": "Unknown creature",
       "Level": "Level {level}",
       "Perception": "Perc",
@@ -774,6 +778,7 @@
       "Reveal": "Show to players in the tracker",
       "Defeated": "Mark defeated",
       "Undefeated": "Not defeated",
+      "NameHidden": "Name hidden from players",
       "HideName": "Hide name from players",
       "RevealName": "Reveal name"
     },

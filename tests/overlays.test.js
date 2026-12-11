@@ -203,6 +203,16 @@ test("a hidden creature's turn: players see who comes next, nobody as acting", (
   assert.deepEqual(ribbonView(combat, { isGM: false }).entries.map((e) => [e.id, e.current]), [["C", false], ["A", false]]);
 });
 
+test("the GM sees which names the players don't", () => {
+  const combat = encounter(["A", "B"], "A", { B: { playersCanSeeName: false } });
+  const rows = (user, options) => rowsOf(ribbonHtml(ribbonView(combat, user, options), tr));
+  const [shown, hidden] = rows({ isGM: true });
+  assert.doesNotMatch(shown, /signature-slash|NameHidden/);
+  assert.match(hidden, /data-tooltip="[^"]*NameHidden[\s\S]*<i class="docker-rb-veil fa-solid fa-signature-slash"><\/i>[\s\S]*docker-rb-name/);
+  assert.doesNotMatch(rows({ isGM: true }, { tokenNames: false })[1], /signature-slash/, "every name is shown when tokens don't decide");
+  assert.doesNotMatch(rows({ isGM: false })[1], /signature-slash/, "players see only that it is unknown");
+});
+
 test("the defeated say so instead of their health", () => {
   const combat = encounter(["A", "B", "C"], "A", { B: { isDefeated: true } });
   const view = ribbonView(combat, { isGM: true });

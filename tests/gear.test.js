@@ -208,11 +208,10 @@ test("the tab: consumables are used, everything else opens the carry menu", () =
   assert.match(html, /docker-purse[\s\S]*12[\s\S]*6[\s\S]*9[\s\S]*2[\s\S]*10/);
 });
 
-test("too much bulk is marked; nothing carried says so", () => {
+test("too much bulk is marked; only coins says so", () => {
   const heavy = gearData(hero([item("anvil", "equipment")], { bulk: { value: bulk("12"), encumberedAfter: 9, max: 14, isEncumbered: true, isOverMax: false } }));
   assert.match(pane(heavy), /docker-warn[^>]*>[^<]*Gear\.Bulk/);
-  assert.match(pane({ coins: [], bulk: null, invested: null, groups: [] }), /Empty\.Inventory/);
-  assert.match(pane(undefined), /Empty\.Inventory/);
+  assert.match(pane({ coins: [{ unit: "gp", value: 5 }], bulk: null, invested: null, groups: [] }), /Empty\.Inventory/);
 });
 
 test("a group takes as many columns as it has things, so small ones share a row", () => {

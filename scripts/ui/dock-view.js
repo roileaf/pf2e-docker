@@ -117,11 +117,10 @@ function bondNote(data, t) {
   return `<span class="docker-bond" ${tip(hint)}><i class="fa-solid fa-link"></i> ${esc(data.bond.owner)}</span>`;
 }
 
-/** Which attack comes next. The strikes' bonuses already include its penalty. */
+/** The multiple attack penalty on the next attack. The strikes' bonuses already include it. */
 function attackNote(data, t) {
   if (!data.economy || ["wait", "dying"].includes(data.moment)) return "";
-  const n = Math.min(2, data.economy.attacks ?? 0);
-  return `<span class="docker-map" ${tip(t("MapHint"))}>${esc(t(`Attack${n + 1}`))}</span>`;
+  return `<span class="docker-map" ${tip(t("MapHint"))}>${esc(t(["MapNone", "MapSecond", "MapThird"][Math.min(2, data.economy.attacks ?? 0)]))}</span>`;
 }
 
 function momentText(data, t) {
@@ -156,7 +155,12 @@ function dyingPips(life, t) {
 
 function targetNote(target, t) {
   if (!target) return "";
-  return `<div class="docker-aim"><i class="fa-solid fa-crosshairs"></i><b>${esc(target.name)}</b>${target.distance ? `<span>${esc(target.distance)}</span>` : ""}${target.offGuard ? `<span class="docker-good">${esc(t("OffGuard"))}</span>` : ""}${Number.isFinite(target.ac) ? `<span>${esc(t("AC"))} ${target.ac}</span>` : ""}${target.more ? `<span>+${target.more}</span>` : ""}</div>`;
+  const name = `<i class="fa-solid fa-crosshairs"></i><b>${esc(target.name)}</b>`;
+  const offGuard = target.offGuard ? `<span class="docker-good">${esc(t("OffGuard"))}</span>` : "";
+  const more = target.more ? `<span>+${target.more}</span>` : "";
+  // The creature card has the rest. Without it, the line says what it can.
+  if (target.card) return `<button type="button" class="docker-aim docker-aim-card" data-action="targetCard" ${tip(`${target.name}\n${t("TargetCard")}`)}>${name}${offGuard}${more}<i class="fa-solid fa-circle-info"></i></button>`;
+  return `<div class="docker-aim">${name}${target.distance ? `<span>${esc(target.distance)}</span>` : ""}${offGuard}${Number.isFinite(target.ac) ? `<span>${esc(t("AC"))} ${target.ac}</span>` : ""}${more}</div>`;
 }
 
 /**
@@ -547,7 +551,9 @@ function actions(data, t, ui = {}) {
   // Your own actions in one group, the cheapest first: every tile shows its cost.
   const order = ["1", "1 or 2", "1 to 3", "2", "2 or 3", "3", "R", "F"];
   const place = (x) => (x.glyph ? order.indexOf(x.glyph) + 1 || order.length : order.length + 1);
-  const own = section(t(hasAbilities(data) ? "Tabs.abilities" : "YourActions"), ownActions(data).sort((x, y) => place(x) - place(y)).map(ownCard));
+  // Reactions are beside the bar, except while that panel shows something else.
+  const elsewhere = railOf(data, t).kind === "reactions";
+  const own = section(t(hasAbilities(data) ? "Tabs.abilities" : "YourActions"), ownActions(data).filter((a) => !elsewhere || a.glyph !== "R").sort((x, y) => place(x) - place(y)).map(ownCard));
 
   // System actions by what they are for.
   // Delay and Ready are in the menu beside End turn when Combater offers it.
@@ -637,7 +643,7 @@ function purse({ coins, bulk, invested }, t) {
   const part = (cls, hint, html) => `<span class="${cls}" ${tip(hint)}>${html}</span>`;
   const of = (key, value, max) => `${esc(t(`Gear.${key}`))} <b>${esc(value)}</b> / ${max}`;
   const html = [
-    coins.length ? part("docker-coins", t("Gear.Coins"), `<i class="fa-solid fa-coins"></i>${coins.map((c) => `<b>${c.value.toLocaleString("en")}</b> ${esc(t(`Gear.Unit.${c.unit}`))}`).join(" ")}`) : "",
+    coins.length ? part("docker-coins", t("Gear.Coins"), `<i class="fa-solid fa-coins"></i>${coins.map((c) => `<b>${amount(c.value)}</b> ${esc(t(`Gear.Unit.${c.unit}`))}`).join(" ")}`) : "",
     bulk ? part(bulk.over ? "docker-bad" : bulk.encumbered ? "docker-warn" : "", t(bulk.over ? "Gear.OverHint" : bulk.encumbered ? "Gear.EncumberedHint" : "Gear.BulkHint").replace("{limit}", bulk.limit).replace("{max}", bulk.max), of("Bulk", bulk.value, bulk.limit)) : "",
     invested ? part(invested.over ? "docker-bad" : "", t("Gear.InvestedHint"), of("Invested", invested.value, invested.max)) : "",
   ].join("");
@@ -659,11 +665,20 @@ function gearItem(i, group, t) {
   return `<div class="docker-item">${main}${invest}${quantity}${move}</div>`;
 }
 
+/** A number the way the language writes it. Some language modules use codes the browser doesn't accept. */
+function amount(value) {
+  try {
+    return value.toLocaleString(globalThis.game?.i18n?.lang ?? "en");
+  } catch {
+    return value.toLocaleString("en");
+  }
+}
+
 /** Everything carried, by where it is. */
 function inventory(data, t) {
   const gear = data.gear;
-  const top = gear ? purse(gear, t) : "";
-  if (!gear?.groups.length) return `${top}<p class="docker-empty-note">${esc(t("Empty.Inventory"))}</p>`;
+  const top = purse(gear, t);
+  if (!gear.groups.length) return `${top}<p class="docker-empty-note">${esc(t("Empty.Inventory"))}</p>`;
   // A group is as many columns wide as it has things, so small ones share a row.
   const groups = gear.groups.map((g) => `<section class="docker-gear-group" style="--n: ${Math.max(1, g.items.length)}"><header><h4>${esc(g.name ?? t(`Gear.Place.${g.kind}`))}</h4>${g.capacity ? `<small>${esc(g.capacity)}</small>` : ""}</header>${g.items.map((i) => gearItem(i, g, t)).join("")}</section>`);
   return `${top}<div class="docker-gear">${groups.join("")}</div>`;
@@ -683,14 +698,14 @@ function macros(data, t) {
 }
 
 const PANES = { strikes, actions, spells, skills, exploration, inventory, macros };
-// A tab that can never hold anything for this creature is left out; one that is only empty now stays, closed.
+// A tab this creature has no use for is left out; a caster's or an explorer's that is only empty now stays, closed.
 const USABLE = {
   macros: (data) => data.macros,
   spells: (data) => data.caster || data.spells?.length,
   exploration: (data) => !inFight(data) && (!hasAbilities(data) || data.exploration?.length),
   // Familiars neither strike nor carry gear.
   strikes: (data) => !data.isFamiliar,
-  inventory: (data) => !data.isFamiliar,
+  inventory: (data) => !data.isFamiliar && Boolean(data.gear?.groups.length || data.gear?.coins.length),
 };
 const tabsOf = (data) => TABS.filter((key) => !USABLE[key] || USABLE[key](data));
 

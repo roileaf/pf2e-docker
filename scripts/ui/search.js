@@ -45,7 +45,7 @@ function blastChoices(b, data, tr) {
       ...attacks(way.variants, way.ranged, data, tr, "blast", at, { img: b.img, glyph: b.glyph }),
       { label: tr("Damage"), action: "blastDamage", dataset: at, img: b.img },
       { label: tr("Critical"), action: "blastDamage", dataset: { ...at, critical: "1" }, img: b.img },
-    ].map((choice) => ({ ...choice, label: `${way.label}: ${choice.label}` }));
+    ].map((choice) => ({ ...choice, label: `${way.label} · ${choice.label}` }));
   });
 }
 
