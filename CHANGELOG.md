@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.16
 
 - Right-click a planned step: **Best placement** and **Other destination** have arrows. The menu stays open while you step through the spots, the map shows each one, and the menu says how many enemies and allies an area catches. Needs PF2e Combater 3.7.0.
 - The creature's tactic (Boss, Brute, Healer…) is beside Auto-fill. Click it to change how Auto-fill plans. Needs PF2e Combater 3.7.0.
