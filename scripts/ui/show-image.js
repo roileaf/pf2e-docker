@@ -16,10 +16,10 @@ export function imagesOf(actor, token = null) {
     .map(([value, img]) => ({ value, img }));
 }
 
-/** Opens the picture for every player. Its title is the creature's name, left out when they don't know it. */
-export function showImage(actor, token, src) {
+/** Opens one of `imagesOf` for every player, with the creature's name unless they don't know it. */
+export function showImage(actor, token, { value, img }) {
   const known = actor.hasPlayerOwner || !tokensSetNames() || Boolean(token?.document?.playersCanSeeName);
-  new foundry.applications.apps.ImagePopout({ src, uuid: actor.uuid, showTitle: known, window: { title: known ? token?.name ?? actor.name : "" } }).shareImage();
+  new foundry.applications.apps.ImagePopout({ src: img, uuid: actor.uuid, showTitle: known, window: { title: known ? token?.name ?? actor.name : t(value) } }).shareImage();
 }
 
 /** The menu on the portrait. Only a GM shows pictures to the table, as in Foundry itself. */
@@ -32,7 +32,7 @@ export function imageMenu(anchor, actor) {
     title: t("Title"),
     cls: "docker-image-menu",
     items: images.map(({ value, img }) => ({ value, img, label: t(value) })),
-    onPick: (value) => showImage(actor, token, images.find((image) => image.value === value).img),
+    onPick: (value) => showImage(actor, token, images.find((image) => image.value === value)),
   });
   return true;
 }

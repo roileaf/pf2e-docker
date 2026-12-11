@@ -10,7 +10,7 @@ const NAME_DELAY = 250; // a button without a visible name says it sooner
 const LEAVE_DELAY = 250;
 const EDGE = 8;
 const WIDTH = 340;
-const MIN_WIDTH = 280;
+const MIN_WIDTH = 240;
 // How far beside the card the pointer may aim, and how much of its path says where it is going.
 const AIM = 30;
 const PATH = 100;

@@ -29,6 +29,7 @@ test("a side can be chosen; without room there the card takes the other one", ()
 
 test("a tight side makes the card narrower before giving up on it", () => {
   assert.deepEqual(spot("right", dock(700, 1280)), { left: 1288, top: 590, width: 304 });
+  assert.equal(spot("right", dock(633, 1361), { within: { right: 1646, height: 1056 } }).width, 269, "a full HD window with the sidebar open");
 });
 
 test("above the button, when chosen or when neither side has room; below when it must", () => {
