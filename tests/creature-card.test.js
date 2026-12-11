@@ -248,6 +248,18 @@ test("who only knows the state gets the word, not a bar that looks like an amoun
   assert.match(html(true), /40\/50[\s\S]*docker-tc-bar[^>]*--ratio:80%/);
 });
 
+test("the dock has its target's distance only while there is no card to open", async () => {
+  const { dockHasDistance } = await import("../scripts/ui/target-card.js");
+  const settings = { creatureCardEnabled: true, creatureCardShow: true };
+  setup();
+  game.settings = { get: (_module, key) => settings[key] };
+  assert.equal(dockHasDistance({ dock: true, aimed: true }), false, "the hover tag says it");
+  settings.creatureCardShow = false;
+  assert.equal(dockHasDistance({ dock: true, aimed: true }), true);
+  assert.equal(dockHasDistance({ dock: true, aimed: false }), false);
+  assert.equal(dockHasDistance({ dock: false, aimed: true }), false);
+});
+
 test("the card says when its name is hidden from the players", () => {
   const card = (nameShown) => cardHtml({ name: "Ogre", conditions: [], tools: { hidden: false, defeated: false, nameShown } }, (key) => key);
   assert.match(card(false), /<header>[\s\S]*fa-signature-slash[\s\S]*<\/header>/);

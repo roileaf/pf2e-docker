@@ -8,7 +8,7 @@ import { blastDamage, readBlasts, rollBlast, setBlastType } from "../foundry/bla
 import { bondOf } from "../foundry/bond.js";
 import { carryOptions, setCarry, setQuantity, toggleInvested } from "../foundry/gear.js";
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
-import { autoFillCombater, clearCombaterPlan, mayChangeReaction, reactionBlock, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, spendInCombater, undoCombaterClear, useCombaterStepTool } from "../foundry/combater.js";
+import { autoFillCombater, clearCombaterPlan, mayChangeReaction, reactionBlock, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterRecallOffer, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, spendInCombater, undoCombaterClear, useCombaterStepTool } from "../foundry/combater.js";
 import { acAgainst, attackChoices, inFight, nextAttack } from "../domain/bar.js";
 import { budgetFor, changeReaction, combatantFor, isTracking, readRecord, turnFor, writeRecord } from "../foundry/economy-store.js";
 import {
@@ -31,7 +31,7 @@ import { openHpPopover } from "./hp-popover.js";
 import { CLOSES, closeAfter, closing, drawerOf } from "./drawer.js";
 import { layoutChanged, seenTargets, tokenFor } from "./overlay.js";
 import { imageMenu } from "./show-image.js";
-import { targetView } from "./target-card.js";
+import { cardOn, targetView } from "./target-card.js";
 import { halfTyped, refocus, typedField } from "./typing.js";
 
 const REFRESH_DELAY = 60;
@@ -57,7 +57,9 @@ function targetOf(actor) {
   const view = targets.length ? targetView(targets[0], { user: game.user, from }) : null;
   if (!view) return null;
   const known = Boolean(game.user.isGM) || setting("rollNeededShared");
-  return { name: view.name ?? game.i18n.localize(`${I18N}.Target.Unknown`), distance: view.distance, more: targets.length - 1, card: setting("creatureCardEnabled") && setting("creatureCardShow"), ...targetFacts(from, targets[0], { known }) };
+  // As on the creature card: only for players, and not about the party.
+  const offer = view.player ? combaterRecallOffer(actor, targets[0]) : null;
+  return { name: view.name ?? game.i18n.localize(`${I18N}.Target.Unknown`), distance: view.distance, more: targets.length - 1, card: cardOn(), recall: view.player ? { blocked: offer?.blocked ? offer.hint : "" } : null, ...targetFacts(from, targets[0], { known }) };
 }
 
 export class Dock extends foundry.applications.api.ApplicationV2 {
@@ -152,6 +154,14 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       targetCard: (_event, target) => {
         const [token] = seenTargets(tokenFor(Dock.instance?.actor));
         if (token) toggleCard(token, target);
+      },
+      targetRecall: async (event, target) => {
+        const dock = Dock.instance;
+        const [token] = seenTargets(tokenFor(dock?.actor));
+        if (!token) return;
+        // Only this one stays targeted, so the roll and the GM know who it is about.
+        token.setTarget(true, { releaseOthers: true });
+        await dock.runAction("basicAction", { slug: "recall-knowledge" }, event, target);
       },
       planStep: (event, target) => runCombaterStep(combatantFor(Dock.instance?.actor), target.dataset.step, event),
       autoFill: (event) => autoFillCombater(combatantFor(Dock.instance?.actor), { full: event.shiftKey }),

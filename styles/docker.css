@@ -130,6 +130,10 @@ body.docker-hide-hotbar #hotbar { display: none; }
 .docker-aim .docker-good { color: var(--docker-good); }
 .docker-wrap .docker-aim-card { gap: 0 8px; padding: 3px 10px; border: 1px solid var(--docker-line); border-radius: 6px; background: var(--docker-panel-2); cursor: pointer; }
 .docker-wrap .docker-aim-card:hover { border-color: var(--docker-line-hi); }
+.docker-aim-group { display: flex; align-items: center; gap: 4px; min-width: 0; margin-left: auto; }
+.docker-wrap .docker-aim-recall { align-self: stretch; display: grid; place-items: center; min-width: 30px; padding: 3px 7px; border: 1px solid var(--docker-line); border-radius: 6px; background: var(--docker-panel-2); color: var(--docker-fg); cursor: pointer; }
+.docker-wrap .docker-aim-recall:hover { border-color: var(--docker-line-hi); }
+.docker-wrap .docker-aim-recall:disabled { opacity: 0.45; cursor: default; }
 .docker-fold-me { display: flex; align-items: center; gap: 7px; }
 .docker-fold-me .docker-face { width: 30px; height: 30px; }
 .docker-fold-me .docker-hp { font-size: 16px; }

@@ -541,6 +541,7 @@
       "StrikeSlotHint": "Click or press its number to roll this attack. Right-click to pick another, or to remove.",
       "EndTurn": "End turn",
       "TargetCard": "Distance, defenses and what to do with it",
+      "TargetRecall": "Recall Knowledge",
       "SearchHint": "Search everything you can do (Ctrl+K)",
       "SearchPlaceholder": "Search {name}'s strikes, spells, actions, items…",
       "SearchNone": "Nothing matches.",

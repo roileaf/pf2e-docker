@@ -51,6 +51,12 @@ export function hitOn(from, token, { user = game.user } = {}) {
   return nextHit(from, token, { ac, rangedAc, attacks: isActing(from.actor) ? readRecord(from.actor)?.attacks ?? 0 : 0 });
 }
 
+/** Whether a click on a creature opens its card. */
+export const cardOn = () => Boolean(setting("creatureCardEnabled") && setting("creatureCardShow"));
+
+/** Whether the dock already says this creature's distance: for its target, when there is no card to open instead. */
+export const dockHasDistance = ({ dock, aimed }) => Boolean(dock && aimed && !cardOn());
+
 /** { distance, health, fact } or null when there is nothing to say. `distanceShown`: the dock has it already. */
 export function tagView(token, { user, from = null, hit = null, distanceShown = false } = {}) {
   const v = targetView(token, { user, from });
@@ -138,11 +144,11 @@ export function registerTargetCard(getDockActor, { isOpen = () => false, dockSho
     const view = { width: window.innerWidth, height: window.innerHeight };
     if (!onScreen(tokenRect(token), view)) return;
     const actor = getDockActor();
-    // The dock has all of its own creature, and the distance of its target.
+    // The dock has all of its own creature.
     if (dockShows() && token.actor === actor) return;
     const from = tokenFor(actor);
     const aimed = [...game.user.targets].find((target) => target !== from && target.actor);
-    const html = tagHtml(tagView(token, { user: game.user, from, hit: hitOn(from, token), distanceShown: dockShows() && aimed === token }));
+    const html = tagHtml(tagView(token, { user: game.user, from, hit: hitOn(from, token), distanceShown: dockHasDistance({ dock: dockShows(), aimed: aimed === token }) }));
     tag?.remove();
     tag = null;
     if (!html) return;

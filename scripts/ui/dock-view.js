@@ -155,6 +155,13 @@ function dyingPips(life, t) {
 
 function targetNote(target, t) {
   if (!target) return "";
+  const note = targetName(target, t);
+  if (!target.recall) return note;
+  const { blocked } = target.recall;
+  return `<div class="docker-aim-group">${note}<button type="button" class="docker-aim-recall" data-action="targetRecall"${blocked ? " disabled" : ""} ${tip(blocked || t("TargetRecall"))} aria-label="${esc(t("TargetRecall"))}: ${esc(target.name)}"><i class="fa-solid fa-brain"></i></button></div>`;
+}
+
+function targetName(target, t) {
   const name = `<i class="fa-solid fa-crosshairs"></i><b>${esc(target.name)}</b>`;
   const offGuard = target.offGuard ? `<span class="docker-good">${esc(t("OffGuard"))}</span>` : "";
   const more = target.more ? `<span>+${target.more}</span>` : "";

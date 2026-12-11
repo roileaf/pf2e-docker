@@ -13,7 +13,7 @@ import { dockArea } from "./dock-place.js";
 import { esc, tip } from "./dock-view.js";
 import { attachKeyboard, focusKey, usingKeyboard } from "./keys.js";
 import { focusToken, panTo, tokenFor } from "./overlay.js";
-import { badgeRects, cardPosition, healthText, hitOn, t, targetView, tokenRect } from "./target-card.js";
+import { badgeRects, cardOn, cardPosition, healthText, hitOn, t, targetView, tokenRect } from "./target-card.js";
 
 const SAVES = ["fortitude", "reflex", "will"];
 const INTEL_SHOWN = ["weaknesses", "resistances", "immunities", "saves", "perception", "senses"];
@@ -206,7 +206,7 @@ class CreatureCard {
   }
 
   open(creature, anchor = null, { above = false } = {}) {
-    if (!setting("creatureCardEnabled") || !setting("creatureCardShow")) return false;
+    if (!cardOn()) return false;
     const actor = creature.token?.actor ?? creature.actor;
     if (!actor) return false;
     const again = this.closed === actor;

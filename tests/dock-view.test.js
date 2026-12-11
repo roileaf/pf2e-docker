@@ -312,6 +312,17 @@ test("the target opens its card, which has the distance and the AC", () => {
   assert.match(plain, /docker-aim[\s\S]*5 ft[\s\S]*15/);
 });
 
+test("a brain beside the target recalls knowledge about it, where the card offers it too", () => {
+  const html = (recall, extra = {}) => dockHtml({ ...data(), target: { name: "Ogre", card: true, recall, ...extra } }, {});
+  const brain = (text) => text.match(/<button[^>]*data-action="targetRecall"[^>]*>[\s\S]*?<\/button>/)?.[0];
+  assert.match(brain(html({ blocked: "" })), /aria-label="TargetRecall: Ogre"[^>]*><i class="[^"]*fa-brain/);
+  assert.doesNotMatch(brain(html({ blocked: "" })), /disabled/);
+  assert.match(brain(html({ blocked: "Already failed" })), /disabled[^>]*Already failed/);
+  assert.equal(brain(html(null)), undefined, "GMs and party members");
+  assert.ok(brain(html({ blocked: "" }, { card: false })), "also without the creature card");
+  assert.match(html({ blocked: "" }), /data-action="targetCard"[\s\S]*data-action="targetRecall"/);
+});
+
 test("reactions are beside the bar, not in the tab as well", () => {
   const d = { ...data(), actions: [{ id: "bw", slug: "breath-weapon", name: "Breath Weapon", glyph: "2", img: "" }, { id: "wd", slug: "wing-deflection", name: "Wing Deflection", glyph: "R", img: "" }] };
   const drawer = (extra) => { const html = dockHtml({ ...d, ...extra }, { tab: "actions" }); return html.slice(html.indexOf("docker-drawer"), html.indexOf('class="docker-heads"')); };
