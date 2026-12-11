@@ -324,6 +324,7 @@ function actionEntry(action) {
     // Exploration and downtime activities have no action cost; the dock names their kind instead.
     kind: action.cost ? "" : traits.includes("downtime") ? "downtime" : traits.includes("exploration") ? "exploration" : "",
     attack: traits.includes("attack"),
+    secret: traits.includes("secret"),
     // What it rolls against: "will", "reflex"... A fixed DC or a function says nothing about the target.
     dc: typeof action.difficultyClass === "string" ? action.difficultyClass : null,
   };

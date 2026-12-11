@@ -5,6 +5,7 @@ import { mapIndex, spend, turnCharge } from "../domain/economy.js";
 import { readyingIndex } from "../domain/weapon.js";
 import { setting } from "../settings.js";
 import { storyPoints } from "./actor-data.js";
+import { recallIsSecret, rollFor } from "./secret-rolls.js";
 import { combaterRecallOffer, ownAttacks, recallWithCombater, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
 import { takeCoverInVisioner } from "./visioner.js";
 import { budgetFor, isActing, isTracking, liveTurn, ownRecord, readRecord, turnFor, writeRecord } from "./economy-store.js";
@@ -181,15 +182,16 @@ export async function setVersatile(actor, index, value) {
 }
 
 export async function rollSave(actor, slug, event) {
-  await actor.saves?.[slug]?.roll({ event });
+  await rollFor({ statistic: slug }, event, (event) => actor.saves?.[slug]?.roll({ event }));
 }
 
 export async function rollPerception(actor, event) {
-  await actor.perception?.roll({ event });
+  await rollFor({ statistic: "perception" }, event, (event) => actor.perception?.roll({ event }));
 }
 
 export async function rollSkill(actor, slug, event) {
-  return actor.skills?.[slug]?.roll({ event });
+  const skill = actor.skills?.[slug];
+  return rollFor({ statistic: slug, lore: Boolean(skill?.lore) }, event, (event) => skill?.roll({ event }));
 }
 
 export async function useItemAction(actor, itemId, event) {
@@ -322,11 +324,13 @@ export async function useBasicAction(actor, slug, event, statistic, mapOverride,
   // Attack actions (Trip, Grapple, Shove…) take the turn's multiple attack penalty like a Strike does.
   // An override comes from the right-click menu; a negative number is the penalty itself.
   const map = Number.isFinite(mapOverride) ? mapOverride : attack && isTracking(actor) ? mapIndex(readRecord(actor)) : 0;
-  const options = { actors: [actor], event, ...(statistic ? { statistic } : {}), ...(variant ? { variant } : {}), ...(map ? { multipleAttackPenalty: map } : {}) };
+  const options = { actors: [actor], ...(statistic ? { statistic } : {}), ...(variant ? { variant } : {}), ...(map ? { multipleAttackPenalty: map } : {}) };
   return pay(actor, cost, { attack, label: game.i18n.localize(action.name) }, async () => {
     const cover = slug === "take-cover" ? await takeCoverInVisioner(actor) : "unavailable";
     if (cover === "unavailable") {
-      const results = await action.use(options);
+      const rolledWith = statistic ?? action.variants?.get?.(variant)?.statistic ?? [action.statistic].flat()[0];
+      const what = { statistic: rolledWith, action: slug, lore: Boolean(actor.skills?.[rolledWith]?.lore) };
+      const results = await rollFor(what, event, (event) => action.use({ ...options, event }));
       // No result for anyone: the roll window was closed.
       return Array.isArray(results) && !results.length ? null : results;
     }
@@ -336,33 +340,37 @@ export async function useBasicAction(actor, slug, event, statistic, mapOverride,
 
 const recallLabel = () => game.i18n.localize(game.pf2e?.actions?.get?.("recall-knowledge")?.name ?? "PF2E.Actions.RecallKnowledge.Title");
 
-/** Recall Knowledge: through Combater about the creature targeted, otherwise one secret roll for the GM to judge. */
+/** Recall Knowledge: through Combater about the creature targeted, otherwise one roll for the GM to judge. */
 export async function recallKnowledge(actor) {
   if (!actor || (await recallInCombater(actor))) return;
   await pay(actor, { type: "action", value: 1 }, { label: recallLabel() }, () => rollEverySkill(actor));
 }
 
-/** Recall Knowledge about no creature, such as a symbol or a place: always the one secret roll. */
+/** Recall Knowledge about no creature, such as a symbol or a place: always the one roll. */
 export async function recallSomethingElse(actor) {
   if (actor) await pay(actor, { type: "action", value: 1 }, { label: recallLabel() }, () => rollEverySkill(actor, []));
 }
 
-/** One secret d20 with its result for each knowledge skill and lore, the best first. Only the GM sees it. */
+/** One d20 with its result for each knowledge skill and lore, the best first. Only the GM sees it, unless the world shows secret checks. */
 async function rollEverySkill(actor, targets = [...(game.user?.targets ?? [])]) {
   const known = [game.pf2e?.actions?.get?.("recall-knowledge")?.statistic ?? []].flat();
   const extraRollOptions = ["action:recall-knowledge", "skill-check"];
   const skills = Object.entries(actor.skills ?? {}).filter(([slug, s]) => s && (s.lore || known.includes(slug)))
     .map(([, s]) => ({ label: s.label, rank: s.rank, mod: Number((s.withRollOptions?.({ extraRollOptions }) ?? s).check?.mod ?? s.mod) || 0 }))
     .sort((a, b) => b.mod - a.mod);
-  const roll = await new Roll("1d20").evaluate();
+  const secret = recallIsSecret();
+  // A secret die is never thrown by hand or typed in: the player would see it.
+  const roll = await new Roll("1d20").evaluate({ allowInteractive: !secret });
   const escape = foundry.utils.escapeHTML;
-  const about = targets.length === 1 && targets[0].name ? `: ${escape(targets[0].name)}` : "";
+  // A card everyone reads doesn't give away a name the players may not see.
+  const named = targets.length === 1 && targets[0].name && (secret || targets[0].document?.playersCanSeeName !== false);
+  const about = named ? `: ${escape(targets[0].name)}` : "";
   const rows = skills.map((s) => `<tr><td>${escape(s.label)}${Number.isInteger(s.rank) ? ` <small>${escape(game.i18n.localize(`PF2E.ProficiencyLevel${s.rank}`))}</small>` : ""}</td><td>${s.mod >= 0 ? "+" : ""}${s.mod}</td><td><strong>${roll.total + s.mod}</strong></td></tr>`).join("");
   const Message = ChatMessage.implementation;
   return Message.create({
     speaker: Message.getSpeaker({ actor }),
     flavor: `<h4>${escape(recallLabel())}${about}</h4><table>${rows}</table>`,
-    rolls: [roll], blind: true, whisper: Message.getWhisperRecipients("GM").map((user) => user.id),
+    rolls: [roll], ...(secret ? { blind: true, whisper: Message.getWhisperRecipients("GM").map((user) => user.id) } : {}),
   });
 }
 

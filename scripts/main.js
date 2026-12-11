@@ -15,6 +15,8 @@ import { registerCombaterWindow } from "./ui/combater-window.js";
 import { registerTurnStartFill } from "./foundry/turn-start.js";
 import { trackLayout } from "./ui/overlay.js";
 import { registerHealthStates } from "./ui/health-states.js";
+import { registerSecretRolls } from "./ui/secret-rolls.js";
+import { registerSecretMode } from "./foundry/secret-rolls.js";
 import { watchPictures } from "./ui/pictures.js";
 import { applyTheme } from "./ui/theme.js";
 
@@ -24,6 +26,8 @@ let card = null;
 
 Hooks.once("init", () => {
   registerHealthStates();
+  registerSecretRolls();
+  registerSecretMode();
   registerSettings((key) => {
     if (key === "dockTheme") {
       applyTheme();

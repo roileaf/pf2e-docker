@@ -271,6 +271,19 @@
       "Save": "Save",
       "Twice": "Another state starts at this percentage."
     },
+    "SecretRolls": {
+      "Name": "Secret rolls",
+      "Hint": "Checks players roll from PF2e Docker that only the GM sees the result of.",
+      "Edit": "Choose secret rolls",
+      "Title": "Secret rolls",
+      "Note": "Ticked checks are always secret when rolled from PF2e Docker: only the GM sees the result. A skill covers its actions. Checks the rules call secret are ticked already; PF2e's own setting Show Secret Checks opens those.",
+      "ByRule": "Secret by the rules. PF2e's setting Show Secret Checks opens it.",
+      "BySkill": "Covered by the skill.",
+      "General": "General",
+      "Skills": "Skills and their actions",
+      "Lore": "Every Lore",
+      "Save": "Save"
+    },
     "Warn": {
       "OverActions": "{name}: that makes {spent} actions this turn, out of {budget}. Right-click an action glyph to give one back.",
       "OverReaction": "{name}: your reaction was already used this round.",

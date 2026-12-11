@@ -67,10 +67,12 @@ test("without Combater's offer: one secret d20 for every knowledge skill and lor
   actor.skills = { arcana: skill("Arcana", 3), nature: skill("Nature <b>", 9), athletics: skill("Athletics", 14), "ale-lore": skill("Ale Lore", 5, { lore: true }) };
   game.pf2e = { actions: new Map([["recall-knowledge", { name: "Recall Knowledge", statistic: ["arcana", "nature"] }]]) };
   foundry.utils = { escapeHTML: (s) => String(s).replaceAll("<", "&lt;") };
-  globalThis.Roll = class { constructor(formula) { this.formula = formula; } async evaluate() { this.total = 12; return this; } };
+  const thrown = [];
+  globalThis.Roll = class { constructor(formula) { this.formula = formula; } async evaluate({ allowInteractive = true } = {}) { thrown.push(allowInteractive); this.total = 12; return this; } };
   globalThis.ChatMessage = { implementation: { getSpeaker: () => ({}), getWhisperRecipients: () => [{ id: "gm" }], create: async (data) => { posted.push(data); return data; } } };
   await recallKnowledge(actor);
   assert.equal(posted.length, 1);
+  assert.deepEqual(thrown, [false], "a player who throws real dice, or types them in, would see the secret result");
   const [card] = posted;
   assert.deepEqual([card.blind, card.whisper, card.rolls.map((r) => r.formula)], [true, ["gm"], ["1d20"]]);
   assert.match(card.flavor, /Nature &lt;b>[\s\S]*21[\s\S]*Ale Lore[\s\S]*17[\s\S]*Arcana[\s\S]*15/, "the best first");
@@ -82,6 +84,14 @@ test("without Combater's offer: one secret d20 for every knowledge skill and lor
   assert.match(posted[1].flavor, /: Ogre<\/h4>/);
   await recallSomethingElse(actor);
   assert.doesNotMatch(posted[2].flavor, /Ogre/, "something else isn't about the creature targeted");
+  // PF2e's "Show Secret Checks".
+  game.pf2e.settings = { metagame: { secretChecks: true } };
+  await recallKnowledge(actor);
+  assert.deepEqual([posted[3].blind, posted[3].whisper, thrown[3]], [undefined, undefined, true], "everyone's to see, so thrown like any other roll");
+  assert.match(posted[3].flavor, /: Ogre</);
+  game.user.targets = new Set([{ ...token, name: "Ogre", document: { ...token.document, playersCanSeeName: false } }]);
+  await recallKnowledge(actor);
+  assert.doesNotMatch(posted[4].flavor, /Ogre/, "a name the players may not see");
 });
 
 test("otherwise Docker rolls it itself", async () => {

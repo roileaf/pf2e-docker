@@ -1012,3 +1012,13 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-state-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--docker-good); }
 .docker-state-dot.docker-tone-warn { background: var(--docker-warn); }
 .docker-state-dot.docker-tone-bad { background: var(--docker-bad); }
+
+/* The GM's window for secret rolls */
+.docker-secrets .window-content { overflow: hidden; }
+.docker-secret-groups { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px; }
+.docker-secret-groups ul { display: grid; gap: 2px; margin: 0 0 12px; padding: 0; list-style: none; }
+.docker-secret-groups li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px; margin: 0; padding: 4px 0; border-top: 1px solid rgb(128 128 128 / 0.25); }
+.docker-secret-actions { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.docker-secret { display: inline-flex; align-items: center; gap: 4px; }
+.docker-secret-actions .docker-secret { font-size: 0.92em; }
+.docker-secret:has([data-rule]), .docker-secret.docker-covered { opacity: 0.6; }

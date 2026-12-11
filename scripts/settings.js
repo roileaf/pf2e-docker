@@ -22,6 +22,8 @@ const SETTINGS = {
   dockIconsOnly: { scope: "client", type: Boolean, default: false },
   // Edited in a window of its own: see ui/health-states.js.
   healthStates: { scope: "world", config: false, type: Array, default: [] },
+  // Edited in a window of its own: see ui/secret-rolls.js.
+  secretRolls: { scope: "world", config: false, type: Array, default: [] },
   rollNeededShared: { scope: "world", type: Boolean, default: false },
   statScaleEnabled: { scope: "world", type: Boolean, default: true },
   quickHpEnabled: { scope: "world", type: Boolean, default: true },

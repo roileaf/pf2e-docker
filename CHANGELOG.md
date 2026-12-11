@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Secret rolls**, a new window in the module's settings for the GM: tick a save, Perception, a skill or a single action, and players' rolls of it from the dock always go to the GM alone. Their roll window can't make it public, and dice thrown by hand or typed in aren't offered. A skill covers its actions.
+- Recall Knowledge rolled by Docker follows PF2e's **Show Secret Checks**: everyone sees the roll when that is on, unless the GM ticked it as secret. With Combater's Recall Knowledge it stays secret.
+- Fixed: a player who throws dice by hand or types in real ones saw the secret Recall Knowledge die. It now always rolls by itself, unseen.
+
 ## 0.2.16
 
 - Right-click a planned step: **Best placement** and **Other destination** have arrows. The menu stays open while you step through the spots, the map shows each one, and the menu says how many enemies and allies an area catches. Needs PF2e Combater 3.7.0.
