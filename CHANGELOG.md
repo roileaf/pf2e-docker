@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.5
 
 - "Health states" in the settings lets the GM change the words players see instead of hit points, such as Bloodied, and the percentage each one starts at. States can be added and removed, and the colour and ring follow the percentage.
 
