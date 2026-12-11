@@ -30,6 +30,7 @@
 - The dock's info card opens beside the dock instead of over the map, so the ranges it shows there stay in view. "Dock: where the info card opens" in the settings picks the left, the right or above the button as before. The card stays open while the pointer is on its way to it, to scroll it or use its links.
 - In a fight the Exploration tab is gone, and Find leaves out its activities.
 - AC is level with the saves beside it.
+- The GM can show a creature's portrait or token image to the players: right-click the portrait on the dock. Its name goes with it only if the players may know it.
 - Conditions and effects are on the turn line, and effects show the time they have left: rounds in a fight, with the last one in amber. Hero points moved up beside the hit points.
 - A condition added for a set time shows once, with its time, instead of as two icons.
 - Quickened gives its extra action.

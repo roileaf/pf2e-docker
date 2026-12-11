@@ -29,6 +29,7 @@ import { decorateVerdicts, verdictIndex } from "./verdicts.js";
 import { openHpPopover } from "./hp-popover.js";
 import { CLOSES, closeAfter, closing, drawerOf } from "./drawer.js";
 import { layoutChanged, seenTargets, tokenFor } from "./overlay.js";
+import { imageMenu } from "./show-image.js";
 import { targetView } from "./target-card.js";
 import { halfTyped, refocus, typedField } from "./typing.js";
 
@@ -268,6 +269,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     if (this.ui.tab === "exploration" && inFight(data)) this.ui.tab = null;
     data.acting = data.moment === "wait" ? this.#actingName() : null;
     data.upNext = data.moment === "wait" && upNext(actor);
+    data.showsImages = Boolean(game.user?.isGM);
     data.trackerShown = setting("ribbonEnabled") && setting("ribbonShow");
     data.target = targetOf(actor);
     data.heads = headsFor(actor);
@@ -432,6 +434,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       else if (kind === "effect") void changeEffect(this.actor, target.dataset.id, -1);
       else if (kind === "basicAction" && target.dataset.attack) this.#mapMenu(target);
       else if (kind === "consumable" || kind === "carry") this.carryMenu(target);
+      else if (kind === "openSheet" && imageMenu(target, this.actor)) this.hideDetails?.();
       else if (kind === "ammoLoaded") void unloadWeapon(this.actor, Number(target.dataset.index));
       else if (kind === "nextPlan") void autoFillCombater(combatantFor(this.actor), { cycle: -1 });
       else if (kind === "planStep") void this.stepMenu(target);

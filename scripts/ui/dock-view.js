@@ -205,7 +205,7 @@ export function endTurnButton(data, t) {
 
 const foldButton = (folded, t) => `<button type="button" class="docker-collapse" data-action="collapse" ${tip(t(folded ? "Expand" : "Collapse"))} aria-label="${esc(t(folded ? "Expand" : "Collapse"))}"><i class="fa-solid fa-chevron-${folded ? "up" : "down"}"></i></button>`;
 
-const portrait = (data, t, title = t("OpenSheet")) => face(data.img, { ratio: data.hp.ratio, tone: data.hp.tone, temp: data.hp.temp ? data.hp.temp / Math.max(1, data.hp.max) : 0 }, `class="docker-sheet-link" data-action="openSheet" ${tip(title)}`);
+const portrait = (data, t, title = t("OpenSheet")) => face(data.img, { ratio: data.hp.ratio, tone: data.hp.tone, temp: data.hp.temp ? data.hp.temp / Math.max(1, data.hp.max) : 0 }, `class="docker-sheet-link" data-action="openSheet" ${tip(data.showsImages ? `${title}\n${t("ShowImageHint")}` : title)}`);
 
 const hitPoints = (data, t) => `<div class="docker-hp">${data.quickHp ? `<button type="button" class="docker-hp-btn" data-action="quickHp" ${tip(t("QuickHpHint"))}>${data.hp.value}</button>` : `<b>${data.hp.value}</b>`}<small> / <span${mark(data.statScale?.hp, t)}>${data.hp.max}</span></small>${data.hp.temp ? ` <span class="docker-temp">+${data.hp.temp}</span>` : ""}</div>`;
 

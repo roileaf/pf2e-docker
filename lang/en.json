@@ -389,6 +389,12 @@
       "Collapse": "Fold the dock to one line",
       "Expand": "Unfold the dock",
       "OpenSheet": "Open the character sheet",
+      "ShowImageHint": "Right-click to show its image to the players",
+      "ShowImage": {
+        "Title": "Show to players",
+        "portrait": "Portrait",
+        "token": "Token image"
+      },
       "MovementHint": "Click to switch movement type.",
       "Shield": {
         "Raise": "Raise",
