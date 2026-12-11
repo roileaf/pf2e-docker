@@ -6,7 +6,7 @@ import { oddsOf } from "../domain/bar.js";
 import { endRangePreview, previewRange, rangeCheck, rangeOf } from "../foundry/range-finder.js";
 import { setting } from "../settings.js";
 import { readSlots, resolveSlot } from "./hotbar.js";
-import { tokenFor } from "./overlay.js";
+import { seenTargets, tokenFor } from "./overlay.js";
 
 const PREVIEW_DELAY = 250;
 // Lets a target change or the end of a move settle first.
@@ -24,7 +24,9 @@ export function rangeSource(actor, action, dataset = {}) {
   if (action !== "spell" && action !== "itemAction") return null;
   const item = (action === "spell" ? actor?.spellcasting?.collections?.get(dataset.entry)?.get(dataset.id) : null) ?? actor?.items?.get(dataset.id);
   if (!item) return null;
-  return { key: action === "spell" ? `spell:${dataset.entry}:${dataset.id}` : `item:${dataset.id}`, item };
+  const source = { key: action === "spell" ? `spell:${dataset.entry}:${dataset.id}` : `item:${dataset.id}`, item };
+  // An aura stands around its user: nobody has to be in it when it goes up.
+  return item.system?.traits?.value?.includes?.("aura") ? { ...source, around: true } : source;
 }
 
 /** Label, penalty and one line of explanation, from the range and a check per target. */
@@ -87,13 +89,13 @@ export function hoverPreview(root, sourceOf, { show, end }) {
 
 function decorate(root, actor, t) {
   const token = tokenFor(actor);
-  const targets = token ? [...(game.user?.targets ?? [])].filter((target) => target !== token) : [];
+  const targets = token ? seenTargets(token) : [];
   const known = new Map();
   const statusOf = (source) => {
     if (!source) return null;
     if (!known.has(source.key)) {
       const range = rangeOf(actor, source);
-      known.set(source.key, range ? rangeStatus(range, targets.map((target) => rangeCheck(token, source, target)).filter(Boolean), t) : null);
+      known.set(source.key, range ? rangeStatus(range, (source.around ? [] : targets).map((target) => rangeCheck(token, source, target)).filter(Boolean), t) : null);
     }
     return known.get(source.key);
   };

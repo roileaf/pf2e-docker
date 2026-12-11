@@ -118,3 +118,10 @@ test("hover preview: waits, survives a redraw, ends on leaving", (t) => {
   stop();
   assert.deepEqual(log.slice(4), ["show a", "end"]);
 });
+
+test("an aura stands around its user, so no target is too far for it", () => {
+  const channel = { id: "ce", type: "action", system: { traits: { value: ["aura", "kineticist"] } } };
+  const source = rangeSource({ items: new Map([["ce", channel]]) }, "itemAction", { id: "ce" });
+  assert.equal(source.around, true);
+  assert.equal(rangeSource(actor, "spell", { entry: "x", id: "fb" }).around, undefined);
+});

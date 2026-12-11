@@ -18,6 +18,21 @@ export function macroPages(user) {
   })).filter((page) => page.macros.length);
 }
 
+const warn = (key) => void ui.notifications.warn(t(key));
+
+/** The macro in a drop's text; null, saying why, when there is none to use. */
+export async function droppedMacro(text) {
+  let data = null;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    // not something from Foundry
+  }
+  const macro = data?.type === "Macro" && data.uuid ? await fromUuid(data.uuid) : undefined;
+  if (!macro) warn(macro === undefined ? "OnlyMacros" : "MacroGone");
+  return macro ?? null;
+}
+
 /**
  * A macro dropped on the tab. `from`: its slot, when it came from the tab; `to`: the slot it landed on, if any.
  * Two macros of the bar swap places; one from elsewhere takes the first free slot, so it never pushes one out.
@@ -25,13 +40,13 @@ export function macroPages(user) {
 export async function dropMacro(user, macro, { from = null, to = null } = {}) {
   if (from !== null) return to === null || to === from ? undefined : user.assignHotbarMacro(macro, to, { fromSlot: from });
   const slot = freeSlot(user);
-  return slot === null ? undefined : user.assignHotbarMacro(macro, slot);
+  return slot === null ? warn("BarFull") : user.assignHotbarMacro(macro, slot);
 }
 
 /** Opens a new macro to fill in; saving it puts it on the bar, as clicking an empty slot of Foundry's bar does. */
 export function newMacro() {
   const hotbarSlot = freeSlot(game.user);
-  if (hotbarSlot === null) return undefined;
+  if (hotbarSlot === null) return warn("BarFull");
   const Macro = CONFIG.Macro.documentClass;
   return new Macro({ name: Macro.defaultName({ type: "chat" }), type: "chat", scope: "global" }).sheet.render({ force: true, hotbarSlot });
 }
@@ -75,14 +90,8 @@ export function attachMacros(dock) {
     if (!inTab(event)) return;
     event.preventDefault();
     const places = { from, to: Number(tileOf(event)?.dataset.slot) || null };
-    let data;
-    try {
-      data = JSON.parse(event.dataTransfer.getData("text/plain"));
-    } catch {
-      return;
-    }
-    if (data.type !== "Macro" || !data.uuid || locked()) return;
-    let macro = await fromUuid(data.uuid);
+    if (locked()) return void warn("BarLocked");
+    let macro = await droppedMacro(event.dataTransfer.getData("text/plain"));
     // Only macros of this world fit on the bar.
     if (macro?.pack) macro = await macro.constructor.create(macro.toObject());
     if (macro) await dropMacro(game.user, macro, places);

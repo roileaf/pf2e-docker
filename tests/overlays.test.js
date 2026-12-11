@@ -258,14 +258,22 @@ test("before the start: what everyone rolled, in order", () => {
   assert.doesNotMatch(html, /5\/10<|docker-rb-wrap/);
 });
 
-test("the tracker marks a spent reaction of creatures this user runs, and says nothing about a ready one", () => {
+test("the tracker always shows the reaction of creatures this user runs, ready or spent", () => {
   const combat = encounter(["A", "B", "C"], "A", { B: { isOwner: false } });
   const reactionOf = (c) => ({ A: false, B: false, C: true })[c.id];
   const rows = ribbonHtml(ribbonView(combat, { isGM: false }, { reactionOf }), tr).split("<li ").slice(1);
-  assert.doesNotMatch(rows[0], /docker-rb-re/);
-  assert.doesNotMatch(rows[1], /docker-rb-re/);
-  assert.match(rows[2], /docker-rb-re"[^>]*ReactionUsed/);
-  assert.doesNotMatch(ribbonHtml(ribbonView(combat, { isGM: false }, { reactionOf }), tr, { docked: "C" }).split("<li ")[3], /docker-rb-re"/, "the dock shows it");
+  assert.match(rows[0], /docker-rb-re docker-ready"[^>]*ReactionReady/);
+  assert.doesNotMatch(rows[1], /docker-rb-re/, "not this player's to know");
+  assert.match(rows[2], /docker-rb-re docker-spent"[^>]*ReactionUsed/);
+  assert.match(ribbonHtml(ribbonView(combat, { isGM: false }, { reactionOf }), tr, { docked: "C" }).split("<li ")[3], /docker-rb-re docker-spent"/, "also while the dock shows it");
+});
+
+test("other modules' reaction badges aren't hidden until hover either", () => {
+  const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
+  const rules = css.split("}").filter((rule) => /combater-tracker-reaction|pf2e-guarder-reactions/.test(rule.split("{")[0]));
+  assert.ok(rules.length);
+  for (const rule of rules) assert.doesNotMatch(rule.split("{")[1], /opacity: 0\b(?!\.)/);
+  assert.doesNotMatch(css, /docker-rb-docked \.pf2e-combater-tracker-actions \{ display: none/);
 });
 
 test("creatures of the same name are numbered, whoever acts first", () => {
@@ -313,7 +321,7 @@ test("ring and words agree on how bad it is", () => {
 test("a party frame's tooltip says in words what the ring shows", () => {
   const ezren = creature("Ezren", { id: "e", isOwner: false });
   globalThis.canvas = { scene: { grid: { units: "ft" } }, tokens: { controlled: [], placeables: [{ actor: ezren, visible: true }] } };
-  assert.match(partyHtml(partyView([ezren], { user: { isGM: false } }), tr), /data-tooltip="Ezren · Band\.hurt"/);
+  assert.match(partyHtml(partyView([ezren], { user: { isGM: false } }), tr), /data-tooltip="Ezren · Band\.hurt&lt;br&gt;/);
 });
 
 test("party frames: distance in a fight, the activity outside it, your own character left out", () => {
@@ -347,4 +355,55 @@ test("dying: no actions to count or plan, and the bar is greyed", () => {
 test("rolling initiative: a long skill name never hides its bonus", () => {
   const html = bareDock({ moment: "init", initiative: [{ value: "intimidation", name: "Intimidation", mod: 12, label: "Intimidation +12" }] });
   assert.match(html, /docker-hb-name">Intimidation<\/span><b>\+12<\/b>/);
+});
+
+test("the tracker and the party frames say what a click does, the same way", () => {
+  const combat = encounter(["A", "B"], "A", { A: { actor: creature("A", { isOwner: true }) }, B: { isOwner: false } });
+  const tips = (html) => [...html.matchAll(/data-tooltip="([^"]*)"/g)].map((m) => m[1].split("&lt;br&gt;").at(-1)).filter((tip) => tip.includes("Hint."));
+  const [own, other] = tips(ribbonHtml(ribbonView(combat, { isGM: false }), tr));
+  assert.match(own, /Hint\.Select · Hint\.Target · Hint\.Sheet/);
+  assert.match(other, /Hint\.Show · Hint\.Target(?! · )/, "nobody opens a stranger's sheet");
+  assert.match(tips(ribbonHtml(ribbonView(combat, { isGM: true }), tr))[0], /Hint\.Show · Hint\.Target · Hint\.Sheet · Hint\.Menu/);
+  const member = { id: "a", name: "Kael", img: "k.webp", onScene: true, conditions: [], health: null, stats: null };
+  assert.match(tips(partyHtml([{ ...member, own: true, owner: true }], tr))[0], /Hint\.Select · Hint\.Target · Hint\.Sheet/);
+  assert.match(tips(partyHtml([member], tr))[0], /Hint\.Show · Hint\.Target(?! · )/);
+});
+
+test("a row says who it is to a screen reader, without the instructions", () => {
+  assert.match(ribbonHtml(ribbonView(encounter(["A"], "A"), { isGM: true }), tr), /data-combatant-id="A"[^>]*aria-label="A · 5\/10 · InitiativeOf"/);
+});
+
+test("a party member out of sight isn't called away, unless the GM hid the token", () => {
+  const ezren = creature("Ezren", { id: "e" });
+  const label = (placeables, isGM = false) => {
+    globalThis.canvas = { scene: {}, tokens: { controlled: [], placeables } };
+    return /\((\w+)\)/.exec(partyHtml(partyView([ezren], { user: { isGM } }), tr))?.[1] ?? "";
+  };
+  assert.equal(label([{ actor: ezren, visible: true, document: {} }]), "");
+  assert.equal(label([{ actor: ezren, visible: false, document: {} }]), "OutOfSight");
+  assert.equal(label([]), "NotOnScene");
+  assert.equal(label([{ actor: ezren, visible: false, document: { hidden: true } }]), "NotOnScene", "that it is here is the GM's secret");
+});
+
+test("hiding a creature from the card says what it hides", () => {
+  const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8")).PF2E_DOCKER;
+  const words = Object.values(lang).find((part) => part?.Reveal && part?.Undefeated);
+  assert.match(words.Hide, /tracker/i);
+  assert.match(words.Reveal, /tracker/i);
+});
+
+test("a second press while the search box is opening doesn't open another", async () => {
+  const { once } = await import("../scripts/ui/search.js");
+  let runs = 0;
+  let done;
+  const open = once(() => { runs++; return new Promise((resolve) => { done = resolve; }); });
+  const first = open();
+  open();
+  assert.equal(runs, 1);
+  done();
+  await first;
+  open();
+  assert.equal(runs, 2, "later it opens again");
+  done();
+  await assert.rejects(once(async () => { throw new Error("x"); })());
 });

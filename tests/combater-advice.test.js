@@ -89,3 +89,15 @@ test("each part has its own switch, and an older Combater is fine", () => {
   module.api.turn = {};
   assert.deepEqual(all(), [false, false, false, false, false]);
 });
+
+test("rituals take no verdict: Combater judges spells of a spellcasting entry", async () => {
+  const { decorateVerdicts, verdictIndex } = await import("../scripts/ui/verdicts.js");
+  const button = (entry) => ({ dataset: { detail: "item:r", entry }, classList: { add: (c) => classes.push(c), remove: () => {} } });
+  const classes = [];
+  const [ritual, spell] = [button("rituals"), button("e1")];
+  const root = { querySelectorAll: (q) => (q.includes("docker-card") ? [ritual, spell] : []) };
+  decorateVerdicts(root, {}, verdictIndex([{ kind: "item", itemId: "r", state: "no", reasons: ["No entry"] }]), (k) => k);
+  assert.equal(ritual.dataset.verdict, undefined);
+  assert.equal(spell.dataset.verdict, "No entry");
+  assert.deepEqual(classes, ["docker-v-no"]);
+});

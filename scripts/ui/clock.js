@@ -186,7 +186,7 @@ export function diceHtml({ pool = [], last = null } = {}, tr = t) {
     <div class="docker-dice-row">${dice.map((d) => `<button type="button" data-action="die" data-die="${d}" class="${d === "d20" ? "docker-d20" : ""}" title="${esc(tr("Dice.Hint"))}">${d === "d100" ? "d%" : d}</button>`).join("")}</div>
     <div class="docker-dice-foot">${formula
       ? `<span class="docker-dice-pool">${esc(formula)}</span><button type="button" data-action="rollPool">${esc(tr("Dice.Roll"))}</button><button type="button" data-action="clearPool" title="${esc(tr("Dice.Clear"))}"><i class="fa-solid fa-xmark"></i></button>`
-      : `<span class="docker-dice-last">${last ? `${esc(last.formula)} = <b>${last.total}</b>` : esc(tr("Dice.Empty"))}</span>`}</div>
+      : `<span class="docker-dice-last">${!last ? esc(tr("Dice.Empty")) : last.total === null ? `${esc(last.formula)}: ${esc(tr("Dice.Blind"))}` : `${esc(last.formula)} = <b>${last.total}</b>`}</span>`}</div>
   </div>`;
 }
 
@@ -231,8 +231,9 @@ export class DiceTray extends Overlay {
 
   async roll(formula) {
     const roll = await new Roll(formula).evaluate();
-    await roll.toMessage({ speaker: ChatMessage.getSpeaker(), flavor: t("Dice.Flavor") }, { rollMode: game.settings.get("core", "rollMode") });
-    this.last = { formula, total: roll.total };
+    // Sent the way the chat box is set; a blind roll is the GM's to read.
+    const message = await roll.toMessage({ speaker: ChatMessage.getSpeaker(), flavor: t("Dice.Flavor") });
+    this.last = { formula, total: message?.blind && !game.user.isGM ? null : roll.total };
     this.scheduleRefresh();
   }
 

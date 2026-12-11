@@ -3,7 +3,7 @@
 import { I18N, MODULE_ID } from "../constants.js";
 import { combaterIntel } from "../foundry/combater.js";
 import { creatureConditions, creatureHealth, mayRead, tokensSetNames } from "../foundry/creature.js";
-import { combatantFor, isActing, readRecord } from "../foundry/economy-store.js";
+import { isActing, readRecord, turnFor } from "../foundry/economy-store.js";
 import { nextHit } from "../foundry/hits.js";
 import { targetFacts } from "../foundry/moment.js";
 import { healthHidden, onVisionerChange } from "../foundry/visioner.js";
@@ -44,10 +44,10 @@ export function targetView(token, { user, from = null } = {}) {
 
 /** What the dock's creature needs to hit this one, when this user may know its AC; null outside a fight. */
 export function hitOn(from, token, { user = game.user } = {}) {
-  if (!from?.actor || !combatantFor(from.actor)) return null;
+  if (!from?.actor || !turnFor(from.actor)) return null;
   const known = Boolean(user.isGM) || setting("rollNeededShared");
-  const { ac } = known ? targetFacts(from, token, { known }) ?? {} : {};
-  return nextHit(from, token, { ac, attacks: isActing(from.actor) ? readRecord(from.actor)?.attacks ?? 0 : 0 });
+  const { ac, rangedAc } = known ? targetFacts(from, token, { known }) ?? {} : {};
+  return nextHit(from, token, { ac, rangedAc, attacks: isActing(from.actor) ? readRecord(from.actor)?.attacks ?? 0 : 0 });
 }
 
 /** { distance, health, fact } or null when there is nothing to say. `distanceShown`: the dock has it already. */
@@ -114,6 +114,9 @@ export function tokenRect(token) {
   return { left: start.x, right: end.x, top: start.y - label, bottom: end.y };
 }
 
+/** Whether any of it is in view: a creature pointed at in a list may be elsewhere on the map. */
+export const onScreen = (rect, view) => rect.right > 0 && rect.bottom > 0 && rect.left < view.width && rect.top < view.height;
+
 export const badgeRects = () => [...document.querySelectorAll(VISIONER_BADGES)].map((badge) => badge.getBoundingClientRect());
 
 /**
@@ -131,6 +134,8 @@ export function registerTargetCard(getDockActor, { isOpen = () => false, dockSho
   };
   const show = (token) => {
     if (hovered !== token || !token.visible || isOpen(token)) return;
+    const view = { width: window.innerWidth, height: window.innerHeight };
+    if (!onScreen(tokenRect(token), view)) return;
     const actor = getDockActor();
     // The dock has all of its own creature, and the distance of its target.
     if (dockShows() && token.actor === actor) return;
@@ -144,7 +149,7 @@ export function registerTargetCard(getDockActor, { isOpen = () => false, dockSho
     tag.className = `${MODULE_ID} docker-tag`;
     tag.innerHTML = html;
     document.body.append(tag);
-    const { left, top } = tagPosition(tokenRect(token), tag.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight }, badgeRects());
+    const { left, top } = tagPosition(tokenRect(token), tag.getBoundingClientRect(), view, badgeRects());
     tag.style.left = `${left}px`;
     tag.style.top = `${top}px`;
   };

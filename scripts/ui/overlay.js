@@ -31,10 +31,23 @@ export class Overlay extends foundry.applications.api.ApplicationV2 {
     return this.build();
   }
 
+  /** Set by the overlays that list creatures: their keyboard (keys.js) and their rows (rows.js). */
+  keys = null;
+  rows = null;
+
   _replaceHTML(result, content) {
+    const held = this.keys?.held();
     content.innerHTML = result;
     content.hidden = !result;
     if (result && this.constructor.RESIZABLE) content.append(resizeGrip());
+    this.keys?.mark();
+    this.keys?.restore(held);
+    this.rows?.redrawn();
+  }
+
+  /** Bring the keyboard in; false when there is nothing to reach. */
+  focusKeys() {
+    return Boolean(this.rendered && !this.element.hidden && this.keys?.enter());
   }
 
   scheduleRefresh() {
@@ -131,7 +144,10 @@ const storeKey = (id) => `${MODULE_ID}.position.${id}`;
  */
 export function makeDraggable(element) {
   const key = storeKey(element.id);
+  // The spot it was put at; a small window only shows it nearer.
+  let spot = null;
   const apply = (pos) => {
+    spot = pos;
     if (!pos) {
       element.style.removeProperty("left");
       element.style.removeProperty("top");
@@ -140,8 +156,10 @@ export function makeDraggable(element) {
       element.style.removeProperty("transform");
       return;
     }
-    const x = Math.max(0, Math.min(window.innerWidth - 40, pos.x));
-    const y = Math.max(0, Math.min(window.innerHeight - 30, pos.y));
+    // All of it on screen; while it has nothing to show, at least a corner.
+    const { width = 0, height = 0 } = element.getBoundingClientRect();
+    const x = Math.max(0, Math.min(window.innerWidth - Math.max(40, width), pos.x));
+    const y = Math.max(0, Math.min(window.innerHeight - Math.max(30, height), pos.y));
     // The element's own zoom multiplies its left and top too.
     const at = (length) => `calc(${length}px / var(--docker-zoom, 1))`;
     Object.assign(element.style, { left: at(x), top: at(y), right: "auto", bottom: "auto", transform: "none" });
@@ -151,6 +169,7 @@ export function makeDraggable(element) {
   } catch {
     // no stored spot
   }
+  window.addEventListener("resize", () => spot && apply(spot));
 
   let drag = null;
   let moved = false;
@@ -173,8 +192,9 @@ export function makeDraggable(element) {
     element.classList.remove("docker-moving");
     if (!moved) return;
     const rect = element.getBoundingClientRect();
+    spot = { x: Math.round(rect.left), y: Math.round(rect.top) };
     try {
-      localStorage.setItem(key, JSON.stringify({ x: Math.round(rect.left), y: Math.round(rect.top) }));
+      localStorage.setItem(key, JSON.stringify(spot));
     } catch {
       // storage unavailable; the spot lasts until reload
     }
@@ -204,6 +224,9 @@ export function tokenFor(actor) {
     ?? canvas.tokens.placeables.find((token) => token.actor === actor && token.visible)
     ?? null;
 }
+
+/** What this user targets and still sees, apart from `from`: the creature that is acting. */
+export const seenTargets = (from) => [...(game.user?.targets ?? [])].filter((token) => token !== from && token.actor && token.visible !== false);
 
 /** Pan to a token, and select it when this user owns it. */
 export async function focusToken(token) {

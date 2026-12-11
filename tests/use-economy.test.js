@@ -1,7 +1,7 @@
 // The dock's uses against a fake encounter: what gets charged, and what doesn't.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { castSpell, rollStrike, useConsumable, useItemAction } from "../scripts/foundry/use.js";
+import { castSpell, rollStrike, useBasicAction, useConsumable, useItemAction } from "../scripts/foundry/use.js";
 import { isTracking, readRecord } from "../scripts/foundry/economy-store.js";
 
 function setup({ started = true, round = 1, turn = 0, others = 1 } = {}) {
@@ -108,4 +108,51 @@ test("abilities go through the system's own use, which counts their frequency", 
   game.pf2e.rollItemMacro = async () => null;
   await useItemAction(actor, "feat");
   assert.equal(readRecord(actor).spent, 1);
+});
+
+test("a scroll costs what its spell does, and its spell attack is an attack", async () => {
+  const { actor, items } = setup();
+  const scroll = (embeddedSpell) => ({ name: "Scroll", quantity: 2, embeddedSpell, async consume() { this.quantity--; } });
+  items.set("ray", scroll({ isAttack: true, system: { time: { value: "2" } } }));
+  await useConsumable(actor, "ray");
+  assert.deepEqual([readRecord(actor).spent, readRecord(actor).attacks], [2, 1]);
+  items.set("shield", scroll({ isAttack: false, system: { time: { value: "1" } } }));
+  await useConsumable(actor, "shield");
+  assert.deepEqual([readRecord(actor).spent, readRecord(actor).attacks], [3, 1]);
+});
+
+test("closing the roll window of Trip costs nothing and raises no penalty", async () => {
+  const { actor } = setup();
+  let results = [];
+  game.pf2e.actions = new Map([["trip", { name: "Trip", cost: 1, traits: ["attack"], use: async () => results }]]);
+  await useBasicAction(actor, "trip");
+  assert.deepEqual([readRecord(actor).spent, readRecord(actor).attacks], [0, 0], "the system gives back no roll");
+  results = [{ actor, outcome: "success" }];
+  await useBasicAction(actor, "trip");
+  assert.deepEqual([readRecord(actor).spent, readRecord(actor).attacks], [1, 1]);
+});
+
+test("an NPC attack outside the multiple attack penalty takes its action without raising it", async () => {
+  const { actor } = setup();
+  actor.system.actions[0].item = { system: { subjectToMAP: false } };
+  await rollStrike(actor, 0, 0);
+  assert.deepEqual([readRecord(actor).spent, readRecord(actor).attacks], [1, 0]);
+  actor.system.actions[0].item.system.subjectToMAP = true;
+  await rollStrike(actor, 0, 0);
+  assert.deepEqual([readRecord(actor).spent, readRecord(actor).attacks], [2, 1]);
+});
+
+test("points are set where the character has them; a ritual is cast without a slot", async () => {
+  const { setHeroPoints } = await import("../scripts/foundry/use.js");
+  const { actor, entry, items } = setup();
+  const changes = [];
+  actor.update = async (change) => changes.push(change);
+  actor.system.resources = { heroPoints: { value: 0, max: 0 }, mythicPoints: { value: 1, max: 3 } };
+  await setHeroPoints(actor, 5);
+  assert.deepEqual(changes, [{ "system.resources.mythicPoints.value": 3 }]);
+  const casts = [];
+  actor.spellcasting = { get: () => undefined, ritual: { cast: async (spell) => casts.push(spell.name) } };
+  items.set("r", { name: "Commune", rank: 6, atWill: true, system: { time: { value: "1 day" }, ritual: {} } });
+  await castSpell(actor, "rituals", "r", "6", "0");
+  assert.deepEqual([casts, readRecord(actor).spent, entry.slots], [["Commune"], 0, 1]);
 });

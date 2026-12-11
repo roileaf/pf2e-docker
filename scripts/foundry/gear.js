@@ -1,5 +1,5 @@
 // What a creature carries: where each thing is, and moving, investing and counting it through the PF2e system.
-import { actionGlyph } from "../domain/glyphs.js";
+import { consumableGlyph } from "../domain/glyphs.js";
 import { isActing } from "./economy-store.js";
 import { pay } from "./use.js";
 
@@ -34,7 +34,7 @@ function itemView(item, actor) {
     name: item.name,
     img: item.img,
     usable: item.type === "consumable",
-    glyph: item.type === "consumable" ? actionGlyph(1) : "",
+    glyph: item.type === "consumable" ? consumableGlyph(item) : "",
     quantity,
     // A number to change where it makes sense: one sword needs none.
     countable: !filled && !isCredstick(item) && (COUNTED.includes(item.type) || quantity !== 1),

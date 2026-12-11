@@ -230,3 +230,46 @@ test("a picture that failed to load gives way to the icon it would have without 
   assert.doesNotMatch(html, /worlds\/gone/, "drawing the dock again doesn't ask for it again");
   assert.match(html, /<i class="docker-art[^>]*fa-khanda"[^>]*data-detail="strike:0"/);
 });
+
+test("you're next: said on the dock, folded or open, with or without the tracker", () => {
+  const d = { ...data(), moment: "wait", acting: "Agobard", trackerShown: true, upNext: true };
+  for (const folded of [true, false]) assert.match(dockHtml(d, { folded }), /docker-upnext"[^>]*>.*Moment\.Next</);
+  assert.match(dockHtml({ ...d, isNpc: true }, {}), /Moment\.NextNpc</, "the GM isn't the one who acts");
+  assert.doesNotMatch(dockHtml({ ...d, acting: null }, {}), /Moment\.Wait/, "one line about waiting is enough");
+  assert.doesNotMatch(dockHtml({ ...d, upNext: false }, {}), /docker-upnext/);
+});
+
+test("a turn that starts stunned says how many actions that takes", () => {
+  const words = { LostOne: "{name}: 1 action lost", LostSome: "{name}: {n} actions lost", LostAll: "{name}: no actions this turn" };
+  const t = (key) => words[key] ?? key;
+  const at = (value, budget, moment = "turn", slug = "stunned") => dockHtml({ ...data(), moment, economy: { budget, spent: 0, reactionUsed: false, attacks: 0 }, conditions: [{ slug, label: "Stunned", value, img: "s.webp" }] }, {}, t);
+  assert.match(at(1, 2), /docker-lost-note"[^>]*title="LostStunned"[^>]*>Stunned 1: 1 action lost</);
+  assert.match(at(2, 1), /Stunned 2: 2 actions lost</);
+  assert.match(at(3, 0), /Stunned 3: no actions this turn</);
+  assert.match(at(1, 2, "turn", "slowed"), /title="LostSlowed"/);
+  assert.doesNotMatch(at(2, 1, "wait"), /docker-lost-note/);
+});
+
+test("an effect shows how long it lasts, beside its counter", () => {
+  const t = (key) => ({ "Left.Round": "{n}r", "Left.Hour": "{n}h", "LeftLong.Round": "Rounds left: {n}" })[key] ?? key;
+  const effect = (extra) => ({ id: "e", label: "Bless", img: "b.webp", value: null, remaining: null, ...extra });
+  const html = (extra, moment = "turn") => dockHtml({ ...data(), moment, effects: [effect(extra)] }, {}, t);
+  assert.match(html({ remaining: 18 }), /data-hint="Rounds left: 3\nEffectHint"[\s\S]*docker-cond-left ">3r</);
+  assert.match(html({ remaining: 6 }), /docker-cond-left docker-last">1r</);
+  assert.match(html({ remaining: 7200 }, "explore"), /docker-cond-left ">2h</);
+  assert.match(html({ remaining: 18, value: 2 }), /docker-cond-val">2<[\s\S]*docker-cond-left ">3r</);
+  assert.doesNotMatch(html({}), /docker-cond-left/);
+});
+
+test("conditions and effects are a row across the dock, above the character and the bar", () => {
+  const html = dockHtml({ ...data(), effects: [] }, {});
+  assert.ok(html.indexOf("docker-state") < html.indexOf("docker-main"), "outside the character's column");
+  assert.match(html, /docker-corner"[\s\S]*docker-hero-points/);
+  assert.doesNotMatch(dockHtml(data(), { folded: true }), /docker-state/);
+});
+
+test("a lone list of rituals still has its name, and mythic points theirs", () => {
+  const html = dockHtml({ ...data(), heroPoints: { key: "mythicPoints", value: 2, max: 3 }, spells: [{ id: "rituals", ritual: true, name: "Rituals", groups: [{ id: "6", label: "6th", spells: [{ id: "r", name: "Commune", glyph: "1 day" }] }] }] }, { tab: "spells" });
+  assert.match(html, /<h4>Rituals<\/h4>[\s\S]*Commune[\s\S]*1 day/);
+  assert.match(html, /docker-hero-points" title="MythicPointsHint">Mythic /);
+});

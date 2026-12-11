@@ -1,5 +1,6 @@
 // Ctrl+K: type to find anything the dock can do (a strike, a spell, a skill action, an item) and press Enter.
 import { I18N } from "../constants.js";
+import { ownActions } from "../domain/bar.js";
 import { dockData } from "../foundry/actor-data.js";
 import { budgetFor, readRecord } from "../foundry/economy-store.js";
 import { esc } from "./dock-view.js";
@@ -25,7 +26,15 @@ export function buildCommands(data, tr = (key) => key) {
     }
     for (const a of s.auxiliary ?? []) add(`${s.label}: ${a.label}`, tr("Tabs.strikes"), "auxiliary", { index: s.index, aux: a.index, selection: "" }, { img: s.img, glyph: a.glyph });
   }
-  for (const a of data.actions ?? []) add(a.name, tr("YourActions"), "itemAction", { id: a.id }, { img: a.img, glyph: a.glyph, detail: `item:${a.id}` });
+  for (const b of (data.blasts ?? []).filter((x) => x.ready)) {
+    for (const way of b.ways) {
+      const at = { element: b.element, melee: way.ranged ? "" : "1" };
+      for (const v of way.variants) add(`${b.label} (${way.label}) ${v.label}`, tr("Tabs.strikes"), "blast", { ...at, variant: v.index }, { img: b.img, glyph: b.glyph });
+      add(`${b.label} (${way.label}) ${tr("Damage")}`, tr("Tabs.strikes"), "blastDamage", at, { img: b.img });
+      add(`${b.label} (${way.label}) ${tr("Critical")}`, tr("Tabs.strikes"), "blastDamage", { ...at, critical: "1" }, { img: b.img });
+    }
+  }
+  for (const a of ownActions(data)) add(a.name, tr("YourActions"), "itemAction", { id: a.id }, { img: a.img, glyph: a.glyph, detail: `item:${a.id}` });
   for (const a of data.basicActions ?? []) add(a.name, tr("BasicActions"), "basicAction", { slug: a.slug }, { glyph: a.glyph, detail: `action:${a.slug}` });
   add(tr("Perception"), tr("Tabs.skills"), "perception");
   for (const a of data.perceptionActions ?? []) add(a.name, tr("Perception"), "basicAction", { slug: a.slug, statistic: "perception" }, { glyph: a.glyph, detail: `action:${a.slug}` });
@@ -76,7 +85,22 @@ export function searchCommands(commands, query, limit = MAX_RESULTS) {
 
 let open = null;
 
-export async function openSearch(dock) {
+/** The function, deaf to further calls until the one under way is done. */
+export function once(fn) {
+  let busy = false;
+  return async (...args) => {
+    if (busy) return;
+    busy = true;
+    try {
+      await fn(...args);
+    } finally {
+      busy = false;
+    }
+  };
+}
+
+// Collecting the commands takes a moment; a second press in it must not open a second box.
+export const openSearch = once(async (dock) => {
   if (!dock?.actor) return;
   if (open) {
     open.input.focus();
@@ -126,6 +150,11 @@ export async function openSearch(dock) {
       || (input.value.trim() ? `<li class="docker-search-none">${esc(t("SearchNone"))}</li>` : "");
     void showDetail();
   };
+  const step = (to) => {
+    active = Math.max(0, Math.min(results.length - 1, to));
+    draw();
+    list.querySelector(".docker-on")?.scrollIntoView({ block: "nearest" });
+  };
   const close = () => {
     root.remove();
     open = null;
@@ -144,11 +173,13 @@ export async function openSearch(dock) {
   input.addEventListener("keydown", (event) => {
     event.stopPropagation();
     if (event.key === "Escape") close();
-    else if (event.key === "ArrowDown") { active = Math.min(results.length - 1, active + 1); draw(); event.preventDefault(); }
-    else if (event.key === "ArrowUp") { active = Math.max(0, active - 1); draw(); event.preventDefault(); }
+    else if (event.key === "ArrowDown") { step(active + 1); event.preventDefault(); }
+    else if (event.key === "ArrowUp") { step(active - 1); event.preventDefault(); }
     else if (event.key === "Enter") run(active, event);
   });
   list.addEventListener("pointermove", (event) => {
+    // The list scrolling under a resting pointer isn't a choice.
+    if (!event.movementX && !event.movementY) return;
     const index = Number(event.target.closest("[data-index]")?.dataset.index);
     if (Number.isInteger(index) && index !== active) {
       active = index;
@@ -164,4 +195,4 @@ export async function openSearch(dock) {
   });
   open = { root, input };
   input.focus();
-}
+});

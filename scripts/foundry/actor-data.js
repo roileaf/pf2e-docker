@@ -1,10 +1,12 @@
 // Reads a PF2e actor into the plain view data the dock draws. No writes happen here.
 import { VALUED_CONDITIONS } from "../constants.js";
-import { actionGlyph, itemCost, spellCost } from "../domain/glyphs.js";
+import { actionGlyph, consumableGlyph, itemCost, spellCost } from "../domain/glyphs.js";
 import { healthTone, hpRatio } from "../domain/health.js";
 import { barFor } from "../ui/hotbar.js";
+import { blastList } from "./blasts.js";
 import { ownConditions } from "./creature.js";
 import { gearData } from "./gear.js";
+import { turnEntry } from "./moment.js";
 
 const SAVES = ["fortitude", "reflex", "will"];
 const loc = (key) => globalThis.game?.i18n?.localize?.(key) ?? key;
@@ -16,11 +18,22 @@ export function signed(value) {
   return n >= 0 ? `+${n}` : `${n}`;
 }
 
-function conditionList(actor) {
-  return ownConditions(values(actor.conditions?.active ?? actor.itemTypes?.condition))
+/** Seconds an effect still lasts; null when it has no end of its own. */
+const remainingTime = (effect) => (effect.remainingDuration?.expired === false && effect.system?.duration?.unit !== "unlimited" ? effect.remainingDuration?.remaining ?? null : null);
+
+/** An effect that only gives a condition its time, as addTimedCondition (use.js) makes them. */
+const isTimer = (effect) => effect.system?.tokenIcon?.show === false && effect.system?.rules?.length === 1 && effect.system.rules[0].key === "GrantItem";
+
+const ownConditionItems = (actor) => ownConditions(values(actor.conditions?.active ?? actor.itemTypes?.condition));
+const granterId = (item) => item.flags?.pf2e?.grantedBy?.id;
+
+export function conditionList(actor) {
+  const timers = new Map(values(actor.itemTypes?.effect).filter(isTimer).map((effect) => [effect.id, effect]));
+  return ownConditionItems(actor)
     .map((condition) => {
       const slug = condition.slug ?? condition.system?.slug;
       const value = condition.value ?? condition.system?.value?.value ?? null;
+      const timer = timers.get(granterId(condition));
       return {
         id: condition.id,
         slug,
@@ -29,14 +42,17 @@ function conditionList(actor) {
         value: value ?? null,
         valued: VALUED_CONDITIONS.includes(slug),
         img: condition.img,
+        remaining: timer ? remainingTime(timer) : null,
       };
     });
 }
 
 // Effects on the creature (spell effects, stances, auras…). Counter badges carry a value; the rest a duration.
-function effectList(actor) {
+// One that only times a condition shows on that condition instead.
+export function effectList(actor) {
+  const granters = new Set(ownConditionItems(actor).map(granterId));
   return values(actor.itemTypes?.effect)
-    .filter((effect) => !effect.isExpired && (effect.system?.unidentified !== true || globalThis.game?.user?.isGM))
+    .filter((effect) => !effect.isExpired && !(isTimer(effect) && granters.has(effect.id)) && (effect.system?.unidentified !== true || globalThis.game?.user?.isGM))
     .map((effect) => {
       const badge = effect.badge ?? effect.system?.badge;
       return {
@@ -45,7 +61,7 @@ function effectList(actor) {
         img: effect.img,
         value: badge?.type === "counter" ? num(badge.value, null) : null,
         counter: badge?.type === "counter",
-        remaining: effect.remainingDuration?.expired === false && effect.system?.duration?.unit !== "unlimited" ? effect.remainingDuration?.remaining ?? null : null,
+        remaining: remainingTime(effect),
       };
     });
 }
@@ -131,15 +147,17 @@ function lifeData(actor) {
 }
 
 export function conditionValue(actor, slug) {
-  return Math.max(0, ...conditionList(actor).filter((c) => c.slug === slug).map((c) => num(c.value, 1)));
+  return Math.max(0, ...conditionList(actor).filter((c) => c.slug === slug).map((c) => num(c.value ?? 1, 1)));
 }
+
+/** The bonus in an attack's label: "+6" from "+6 (MAP -4)", or from an NPC's "Strike +6". */
+export const bonusOf = (label) => String(label ?? "").replace(/\s*\(.*\)\s*$/, "").replace(/^[^+\-−\d]+(?=[+\-−]\d)/, "");
 
 // The system labels variants "+10 (MAP -4)"; the dock shows the bonus and puts the penalty in the tooltip.
 function variantList(strike) {
   return values(strike?.variants).map((variant, v) => ({
     index: v,
-    // NPC variants read "Strike +6"; keep the number only.
-    label: String(variant.label ?? "").replace(/\s*\(.*\)\s*$/, "").replace(/^[^+\-−\d]+(?=[+\-−]\d)/, ""),
+    label: bonusOf(variant.label),
     title: variant.label,
   }));
 }
@@ -150,6 +168,7 @@ function auxiliaryList(strike) {
     index,
     label: aux.label,
     annotation: aux.annotation ?? null,
+    hands: num(aux.hands),
     glyph: aux.glyph ?? actionGlyph(aux.actions),
     cost: aux.actions ? { type: "action", value: Number(aux.actions) } : null,
     options: values(aux.options).map((option) => ({ value: option.value, label: loc(option.label) })),
@@ -162,11 +181,14 @@ function versatileList(strike) {
   return options.map((option) => ({ value: option.value, label: loc(option.label), glyph: option.glyph, selected: Boolean(option.selected) }));
 }
 
+export const altUsageLabel = ({ item }) => loc(item?.isThrown ? "PF2E.TraitThrown" : item?.isRanged ? "PF2E.NPCAttackRanged" : "PF2E.NPCAttackMelee");
+
 /** Another way to use the same weapon (a thrown dagger, a melee-usable ranged weapon). */
 function altUsageList(strike) {
   return values(strike.altUsages).map((alt, index) => ({
     index,
-    label: alt.item?.isThrown ? loc("PF2E.TraitThrown") : alt.item?.isRanged ? loc("PF2E.Item.Weapon.Ranged") : loc("PF2E.Item.Weapon.Melee"),
+    label: altUsageLabel(alt),
+    ranged: Boolean(alt.item?.isRanged),
     variants: variantList(alt),
     hasDamage: typeof alt.damage === "function",
   }));
@@ -217,10 +239,19 @@ function movementInfo(actor) {
   return current ? { ...current, options, canChange: Boolean(token?.isOwner) && options.length > 1 } : null;
 }
 
-/** It is this creature's turn in a running encounter. */
+/** It is this creature's turn in a running encounter, or the turn it acts in, and this user may end it. */
 function isOwnTurn(actor) {
   const combat = globalThis.game?.combat;
-  return Boolean(combat?.started && combat.combatant?.actor === actor && combat.combatant.isOwner);
+  if (!combat?.started || !combat.combatant?.isOwner) return false;
+  return combat.combatant.actor === actor || turnEntry(actor, combat)?.id === combat.combatant.id;
+}
+
+/** Hero points, or the mythic points a mythic character has instead: { key, value, max }. */
+export function storyPoints(actor) {
+  const { heroPoints, mythicPoints } = actor?.system?.resources ?? {};
+  const [key, points] = num(mythicPoints?.max) > 0 ? ["mythicPoints", mythicPoints] : ["heroPoints", heroPoints];
+  const max = num(points?.max ?? 3);
+  return points && max > 0 ? { key, value: num(points.value), max } : null;
 }
 
 function strikeList(actor) {
@@ -234,6 +265,8 @@ function strikeList(actor) {
       mod: num(strike.totalModifier),
       img: strike.item?.img ?? strike.imageUrl ?? "icons/svg/sword.svg",
       ready: strike.ready !== false,
+      hands: num(strike.item?.system?.usage?.hands, 1),
+      ranged: Boolean(strike.item?.isRanged),
       agile: values(strike.traits).some((trait) => (trait.name ?? trait) === "agile"),
       traits: values(strike.traits).map((trait) => ({ slug: trait.name ?? String(trait), label: trait.label ?? trait.name ?? String(trait), description: loc(trait.description ?? "") })),
       variants: variantList(strike),
@@ -255,11 +288,12 @@ function explorationList(actor) {
     .map((item) => ({ id: item.id, name: item.name, img: item.img, active: active.has(item.id) }));
 }
 
+/** What it can do. A familiar's abilities are all here, also those that are always on. */
 function actionList(actor) {
   return values(actor.itemTypes?.action)
     .concat(values(actor.itemTypes?.feat).filter((feat) => itemCost(feat)))
     .map((item) => ({ item, cost: itemCost(item) }))
-    .filter(({ cost }) => cost)
+    .filter(({ cost }) => cost || actor.type === "familiar")
     .sort((a, b) => a.item.name.localeCompare(b.item.name))
     .map(({ item, cost }) => ({
       id: item.id,
@@ -348,12 +382,14 @@ function spellRoll(spell, entry) {
     saveLabel: save ? loc(globalThis.CONFIG?.PF2E?.saves?.[save] ?? save) : "",
     dc: num(statistic?.dc?.value, null),
     attack: Boolean(spell.isAttack),
+    ranged: !spell.isMelee,
     mod: num(statistic?.check?.mod ?? statistic?.mod, null),
   };
 }
 
-async function spellEntries(actor) {
-  const entries = values(actor.spellcasting?.regular);
+export async function spellEntries(actor) {
+  const { regular, ritual } = actor.spellcasting ?? {};
+  const entries = [...values(regular), ...(ritual ? [ritual] : [])];
   const out = [];
   for (const entry of entries) {
     const data = await entry.getSheetData?.().catch(() => null);
@@ -361,6 +397,7 @@ async function spellEntries(actor) {
     out.push({
       id: entry.id,
       name: entry.name,
+      ritual: entry === ritual,
       groups: data.groups.map((group) => ({
         id: String(group.id),
         label: loc(group.label),
@@ -381,7 +418,9 @@ async function spellEntries(actor) {
             img: active.spell.img,
             slot,
             rank: active.castRank ?? group.number ?? null,
-            expended: Boolean(active.expended),
+            // The system calls an innate spell without a count expended, also one that never runs out.
+            expended: Boolean(active.expended) && !active.spell.atWill,
+            uses: active.uses?.max ? { value: num(active.uses.value), max: num(active.uses.max) } : null,
             prepared: Boolean(entry.isPrepared) && group.id !== "cantrips",
             glyph: actionGlyph(cost) || (active.spell.system?.time?.value ?? ""),
             cost,
@@ -402,7 +441,7 @@ function inventoryList(actor) {
     img: item.img,
     quantity: num(item.quantity ?? item.system?.quantity, 1),
     uses: item.uses?.max > 1 ? { value: num(item.uses.value), max: num(item.uses.max) } : null,
-    glyph: actionGlyph(1),
+    glyph: consumableGlyph(item),
   }));
 }
 
@@ -411,7 +450,6 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
   const hpData = actor.system?.attributes?.hp ?? {};
   const hp = { value: num(hpData.value), max: num(hpData.max), temp: num(hpData.temp) };
   const shield = actor.attributes?.shield ?? actor.system?.attributes?.shield;
-  const heroPoints = actor.system?.resources?.heroPoints;
   // PF2e 8.x keeps speeds under system.movement.speeds; older data used attributes.speed.
   const speed = actor.system?.movement?.speeds?.land ?? actor.system?.attributes?.speed;
   const data = {
@@ -421,6 +459,7 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
       ? `${actor.class?.name ?? ""} ${actor.level ?? ""}`.trim()
       : globalThis.game?.i18n?.format?.("PF2E.LevelN", { level: actor.level ?? "" }) ?? `Level ${actor.level ?? ""}`,
     isNpc: actor.type === "npc",
+    isFamiliar: actor.type === "familiar",
     hp: { ...hp, ratio: hpRatio(hp), tone: healthTone(hp) },
     ac: num(actor.armorClass?.value ?? actor.system?.attributes?.ac?.value),
     shieldRaised: Boolean(shield?.raised),
@@ -433,13 +472,14 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
     speed: num(speed?.total ?? speed?.value),
     movement: movementInfo(actor),
     saves: SAVES.map((slug) => ({ slug, label: actor.saves?.[slug]?.label ?? slug, short: loc(`PF2E.Saves${slug[0].toUpperCase()}${slug.slice(1)}Short`), mod: num(actor.saves?.[slug]?.mod) })),
-    heroPoints: heroPoints ? { value: num(heroPoints.value), max: num(heroPoints.max, 3) } : null,
+    heroPoints: storyPoints(actor),
     conditions: conditionList(actor),
     effects: effectList(actor),
     extras: heroExtras(actor),
     life: lifeData(actor),
     toggles: toggleList(actor),
     strikes: await addDamageFormulas(actor, strikeList(actor)),
+    blasts: await blastList(actor),
     actions: actionList(actor),
     basicActions: movesWith(basicActionList(), actor),
     exploration: explorationList(actor),

@@ -67,3 +67,33 @@ test("an overlay that was made bigger follows the pointer, and stays put when it
   delete globalThis.localStorage;
   delete globalThis.window;
 });
+
+test("a moved panel comes back on screen when the window shrinks, and goes home when it grows again", () => {
+  const stored = { "pf2e-docker.position.p": JSON.stringify({ x: 1500, y: 900 }) };
+  globalThis.localStorage = { getItem: (k) => stored[k] ?? null, setItem: (k, v) => { stored[k] = v; }, removeItem: (k) => { delete stored[k]; } };
+  const heard = {};
+  globalThis.window = { innerWidth: 1920, innerHeight: 1080, addEventListener: (type, fn) => { heard[type] = fn; } };
+  const style = { removeProperty(key) { delete this[key]; } };
+  const at = () => [style.left, style.top].map((value) => Number(/-?\d+/.exec(value)[0]));
+  makeDraggable({ id: "p", style, addEventListener: () => {}, classList: { add() {}, remove() {} }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 300, height: 100 }) });
+  assert.deepEqual(at(), [1500, 900]);
+  Object.assign(window, { innerWidth: 1280, innerHeight: 720 });
+  heard.resize();
+  assert.deepEqual(at(), [980, 620], "all of it, not a corner");
+  Object.assign(window, { innerWidth: 200, innerHeight: 80 });
+  heard.resize();
+  assert.deepEqual(at(), [0, 0], "its start, when it doesn't fit");
+  Object.assign(window, { innerWidth: 1920, innerHeight: 1080 });
+  heard.resize();
+  assert.deepEqual(at(), [1500, 900]);
+});
+
+test("a panel nobody moved stays where the styles put it", () => {
+  globalThis.localStorage = { getItem: () => null };
+  const heard = {};
+  globalThis.window = { innerWidth: 1920, innerHeight: 1080, addEventListener: (type, fn) => { heard[type] = fn; } };
+  const style = { removeProperty(key) { delete this[key]; } };
+  makeDraggable({ id: "q", style, addEventListener: () => {}, getBoundingClientRect: () => ({ width: 300, height: 100 }) });
+  heard.resize();
+  assert.equal(style.left, undefined);
+});

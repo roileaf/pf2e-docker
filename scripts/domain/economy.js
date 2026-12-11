@@ -2,9 +2,17 @@
 // A turn record: { round, spent, attacks, reactionUsed }. `round` is the round of the creature's own turn it belongs to.
 
 /** Actions available at the start of a turn. Stunned and slowed do not stack; the larger one applies. */
-export function turnBudget({ slowed = 0, stunned = 0, quickened = false } = {}) {
+export function turnBudget({ base = 3, slowed = 0, stunned = 0, quickened = false } = {}) {
   const lost = Math.max(Number(slowed) || 0, Number(stunned) || 0);
-  return Math.max(0, 3 + (quickened ? 1 : 0) - lost);
+  return Math.max(0, base + (quickened ? 1 : 0) - lost);
+}
+
+/** The condition that takes actions from a turn, from a list of { slug, value }; null when none does. */
+export function lostActions(conditions = []) {
+  const value = (slug) => conditions.find((c) => c.slug === slug && c.value > 0) ?? null;
+  const [stunned, slowed] = [value("stunned"), value("slowed")];
+  const most = stunned && stunned.value >= (slowed?.value ?? 0) ? stunned : slowed;
+  return most && { slug: most.slug, label: most.label, value: most.value };
 }
 
 export function freshRecord({ round = null } = {}) {

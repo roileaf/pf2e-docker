@@ -15,3 +15,19 @@ test("a weapon that isn't in hand is drawn instead of swung", () => {
   assert.equal(drawIndex({ ...strike, ready: true }), -1);
   assert.equal(drawIndex({ ready: false }), -1);
 });
+
+test("a two-handed weapon is drawn, picked up or gripped in both hands", () => {
+  const item = { system: { usage: { hands: 2 } } };
+  const aux = (annotation, hands) => ({ annotation, hands });
+  assert.equal(drawIndex({ item, ready: false, auxiliaryActions: [aux("draw", 1), aux("draw", 2)] }), 1);
+  assert.equal(drawIndex({ item, ready: false, auxiliaryActions: [aux("pick-up", 1), aux("pick-up", 2)] }), 1, "lying on the ground");
+  assert.equal(drawIndex({ item, ready: false, auxiliaryActions: [aux("retrieve", 1)] }), 0, "a container only hands it over in one hand");
+  assert.equal(drawIndex({ item, ready: false, auxiliaryActions: [aux("sheathe", 0), aux("grip", 2), aux("drop", 0)] }), 1, "held in one hand");
+});
+
+test("a one-handed weapon is taken in one hand, and letting go is never drawing", () => {
+  const item = { system: { usage: { hands: 1 } } };
+  const aux = (annotation, hands) => ({ annotation, hands });
+  assert.equal(drawIndex({ item, ready: false, auxiliaryActions: [aux("draw", 1), aux("draw", 2)] }), 0);
+  assert.equal(drawIndex({ item, ready: false, auxiliaryActions: [aux("sheathe", 0), aux("drop", 0)] }), -1);
+});

@@ -1,11 +1,13 @@
 // Runs what a dock button asks for through the PF2e system's own rolls and actions.
 import { I18N } from "../constants.js";
-import { costSpend, spellCost, itemCost } from "../domain/glyphs.js";
+import { consumableCost, costSpend, spellCost, itemCost } from "../domain/glyphs.js";
 import { mapIndex, spend, turnCharge } from "../domain/economy.js";
+import { readyingIndex } from "../domain/weapon.js";
 import { setting } from "../settings.js";
-import { combaterRecallOffer, combaterState, ownAttacks, recallWithCombater, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
+import { storyPoints } from "./actor-data.js";
+import { combaterRecallOffer, ownAttacks, recallWithCombater, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
 import { takeCoverInVisioner } from "./visioner.js";
-import { budgetFor, combatantFor, isActing, isTracking, ownRecord, readRecord, writeRecord } from "./economy-store.js";
+import { budgetFor, isActing, isTracking, liveTurn, ownRecord, readRecord, turnFor, writeRecord } from "./economy-store.js";
 
 const say = (key, data) => globalThis.game?.i18n?.format?.(`${I18N}.${key}`, data) ?? key;
 
@@ -17,31 +19,34 @@ const say = (key, data) => globalThis.game?.i18n?.format?.(`${I18N}.${key}`, dat
  */
 export async function pay(actor, cost, { attack = false, label = "" } = {}, run = async () => undefined) {
   if (!isTracking(actor) || !setting("actionAutoSpend")) return run();
-  const ownTurn = isActing(actor);
-  const combatant = combatantFor(actor);
-  const before = combaterState(combatant);
+  const turn = turnFor(actor);
+  const ownTurn = isActing(actor, turn);
+  const before = liveTurn(actor, turn);
   const result = await run();
   if (result === null) return result;
   if (before) {
-    await reportToCombater(actor, combatant, before, turnCharge({ ...costSpend(cost), attack }, { ownTurn, record: readRecord(actor) }), label);
+    await reportToCombater(actor, turn, before, turnCharge({ ...costSpend(cost), attack }, { ownTurn, record: readRecord(actor, turn) }), label);
     return result;
   }
-  const record = readRecord(actor);
-  const budget = budgetFor(actor);
-  const after = spend(record, turnCharge({ ...costSpend(cost), attack }, { ownTurn, record }), budget);
-  await writeRecord(actor, after.record);
+  const record = readRecord(actor, turn);
+  const budget = budgetFor(actor, turn);
+  const charge = turnCharge({ ...costSpend(cost), attack }, { ownTurn, record });
+  // A minion has no reactions.
+  const after = spend(record, turn.kind === "minion" ? { ...charge, reaction: false } : charge, budget);
+  await writeRecord(actor, after.record, turn);
   if (after.over === "reaction") ui.notifications.warn(say("Warn.OverReaction", { name: label }));
   else if (after.over) ui.notifications.warn(say("Warn.OverActions", { name: label, spent: after.record.spent, budget }));
   return result;
 }
 
 /** PF2e Combater keeps the count: add only what it didn't see for itself, and warn past the budget. */
-async function reportToCombater(actor, combatant, before, charge, label) {
-  const missing = unreported(charge, before, combaterState(combatant));
+async function reportToCombater(actor, turn, before, charge, label) {
+  const { combatant } = turn;
+  const missing = unreported(charge, before, liveTurn(actor, turn));
   if (missing.actions) await spendInCombater(combatant, missing.actions);
   if (missing.attack) {
-    const own = ownRecord(actor);
-    await writeRecord(actor, { ...own, turnKey: before.turnKey, attacks: ownAttacks(own, before.turnKey) + 1 });
+    const own = ownRecord(actor, turn);
+    await writeRecord(actor, { ...own, turnKey: before.turnKey, attacks: ownAttacks(own, before.turnKey) + 1 }, turn);
   }
   if (missing.reaction) await setCombaterReaction(combatant, true);
   const spent = before.spent + charge.actions;
@@ -58,7 +63,9 @@ function strikeAt(actor, index, alt) {
 export async function rollStrike(actor, index, variant, event, alt) {
   const strike = strikeAt(actor, index, alt);
   if (!strike?.variants?.[variant]) return;
-  await pay(actor, { type: "action", value: 1 }, { attack: true, label: strike.label }, () => strike.variants[variant].roll({ event }));
+  // Some NPC attacks stand outside the multiple attack penalty.
+  const attack = strike.item?.system?.subjectToMAP !== false;
+  await pay(actor, { type: "action", value: 1 }, { attack, label: strike.label }, () => strike.variants[variant].roll({ event }));
 }
 
 export async function rollDamage(actor, index, critical, event, alt) {
@@ -75,9 +82,9 @@ export async function useAuxiliary(actor, index, auxIndex, selection = null) {
   await pay(actor, cost, { label: aux.label }, () => aux.execute({ selection }));
 }
 
-/** Which of a strike's buttons draws the weapon, when it isn't in hand; -1 when there is nothing to draw. */
+/** Which of a strike's buttons gets the weapon in hand, when it isn't ready; -1 when it is, or nothing does. */
 export function drawIndex(strike) {
-  return strike?.ready === false ? [...(strike.auxiliaryActions ?? [])].findIndex((aux) => aux.annotation === "draw") : -1;
+  return strike?.ready === false ? readyingIndex([...(strike.auxiliaryActions ?? [])], Number(strike.item?.system?.usage?.hands) || 1) : -1;
 }
 
 /** Load one piece of ammunition, the way the sheet's reloader does, paying the weapon's reload cost. */
@@ -316,7 +323,11 @@ export async function useBasicAction(actor, slug, event, statistic, mapOverride,
   const options = { actors: [actor], event, ...(statistic ? { statistic } : {}), ...(variant ? { variant } : {}), ...(map ? { multipleAttackPenalty: map } : {}) };
   await pay(actor, cost, { attack, label: game.i18n.localize(action.name) }, async () => {
     const cover = slug === "take-cover" ? await takeCoverInVisioner(actor) : "unavailable";
-    if (cover === "unavailable") return action.use(options);
+    if (cover === "unavailable") {
+      const results = await action.use(options);
+      // No result for anyone: the roll window was closed.
+      return Array.isArray(results) && !results.length ? null : results;
+    }
     return cover === "active" ? null : true;
   });
 }
@@ -363,7 +374,7 @@ export async function recallInCombater(actor) {
 }
 
 export async function castSpell(actor, entryId, spellId, rank, slot, event) {
-  const entry = actor.spellcasting?.get?.(entryId);
+  const entry = actor.spellcasting?.get?.(entryId) ?? (entryId === "rituals" ? actor.spellcasting?.ritual : null);
   const spell = actor.items.get(spellId);
   if (!entry || !spell) return;
   const castRank = Number(rank) || spell.rank;
@@ -382,18 +393,19 @@ export async function useConsumable(actor, itemId) {
   if (!item) return;
   // consume() doesn't say whether it worked (a scroll this creature can't cast); the item's count does.
   const count = () => (actor.items.has(itemId) ? `${item.quantity}|${item.uses?.value}` : "gone");
-  await pay(actor, { type: "action", value: 1 }, { label: item.name }, async () => {
+  await pay(actor, consumableCost(item), { attack: Boolean(item.embeddedSpell?.isAttack), label: item.name }, async () => {
     const before = count();
     await item.consume();
     return count() === before ? null : true;
   });
 }
 
+/** Set the hero points, or the mythic points of a character who has those. */
 export async function setHeroPoints(actor, value) {
-  const points = actor.system?.resources?.heroPoints;
+  const points = storyPoints(actor);
   if (!points) return;
-  const next = Math.max(0, Math.min(Number(points.max) || 3, value));
-  if (next !== points.value) await actor.update({ "system.resources.heroPoints.value": next });
+  const next = Math.max(0, Math.min(points.max, value));
+  if (next !== points.value) await actor.update({ [`system.resources.${points.key}.value`]: next });
 }
 
 /** Set the slots left at a spell rank, or the focus pool. Clamped to what the rank or pool holds. */

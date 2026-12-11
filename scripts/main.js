@@ -4,6 +4,7 @@ import { Dock, dockActor, registerDock } from "./ui/dock.js";
 import { registerHotbarKeys } from "./ui/hotbar.js";
 import { registerRanges } from "./ui/ranges.js";
 import { openSearch } from "./ui/search.js";
+import { nextPanel } from "./ui/keys.js";
 import { registerRibbon } from "./ui/ribbon.js";
 import { registerParty } from "./ui/party.js";
 import { isCardOpen, registerCreatureCard } from "./ui/creature-card.js";
@@ -33,6 +34,13 @@ Hooks.once("init", () => {
     else dock.scheduleRefresh();
   });
   registerHotbarKeys(() => Dock.instance);
+  game.keybindings.register(MODULE_ID, "focusDock", {
+    name: "PF2E_DOCKER.Keys.FocusDock",
+    hint: "PF2E_DOCKER.Keys.FocusDockHint",
+    editable: [{ key: "KeyD", modifiers: ["Alt"] }],
+    precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY,
+    onDown: () => nextPanel([Dock.instance, overlays.ribbon, overlays.party]),
+  });
   game.keybindings.register(MODULE_ID, "search", {
     name: "PF2E_DOCKER.Keys.Search",
     editable: [{ key: "KeyK", modifiers: ["Control"] }],

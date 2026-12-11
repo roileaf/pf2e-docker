@@ -10,6 +10,7 @@ const SETTINGS = {
   dockMacros: { scope: "client", type: Boolean, default: true },
   dockHotbarYield: { scope: "client", type: Boolean, default: true },
   dockAutoFold: { scope: "client", type: Boolean, default: true },
+  dockSlotNames: { scope: "client", type: Boolean, default: false },
   dockIconsOnly: { scope: "client", type: Boolean, default: false },
   rollNeededShared: { scope: "world", type: Boolean, default: false },
   statScaleEnabled: { scope: "world", type: Boolean, default: true },

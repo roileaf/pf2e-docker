@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { freshRecord, lastTurnRound, mapIndex, resolveRecord, setSpent, spend, turnBudget, turnCharge } from "../scripts/domain/economy.js";
+import { freshRecord, lastTurnRound, mapIndex, resolveRecord, setSpent, spend, turnBudget, turnCharge, lostActions } from "../scripts/domain/economy.js";
 
 test("turn budget follows slowed, stunned and quickened", () => {
   assert.equal(turnBudget(), 3);
@@ -97,4 +97,10 @@ test("giving an action back works from past the budget, and clicking there never
   const over = { ...freshRecord(), spent: 5 };
   assert.equal(setSpent(over, 4, 3).spent, 4);
   assert.equal(setSpent(over, 6, 3).spent, 5);
+});
+
+test("what takes actions from a turn: the larger of stunned and slowed", () => {
+  assert.equal(lostActions([{ slug: "prone", value: null }]), null);
+  assert.deepEqual(lostActions([{ slug: "slowed", label: "Slowed", value: 1 }, { slug: "stunned", label: "Stunned", value: 2 }]), { slug: "stunned", label: "Stunned", value: 2 });
+  assert.deepEqual(lostActions([{ slug: "slowed", label: "Slowed", value: 2 }, { slug: "stunned", label: "Stunned", value: 1 }]), { slug: "slowed", label: "Slowed", value: 2 });
 });

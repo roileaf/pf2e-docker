@@ -4,7 +4,9 @@
 import { I18N, MODULE_ID } from "../constants.js";
 import { defaultBar } from "../domain/bar.js";
 import { setting } from "../settings.js";
+import { rollBlast } from "../foundry/blasts.js";
 import { rollStrike } from "../foundry/use.js";
+import { droppedMacro } from "./macros.js";
 import { openMenu } from "./menu.js";
 
 export const SLOT_COUNT = 10;
@@ -15,8 +17,8 @@ const DRAG_TYPE = `${MODULE_ID}.slot`;
 // Dock controls that make sense on a hotbar.
 export const DRAGGABLE = [
   "strike", "damage", "itemAction", "basicAction", "spell", "consumable", "skill", "perception", "save",
-  "exploration", "auxiliary", "reload", "shieldRaise",
-].map((action) => `[data-action="${action}"]`).concat("[data-strike-drag]").join(",");
+  "exploration", "auxiliary", "reload", "shieldRaise", "blast",
+].map((action) => `[data-action="${action}"]`).concat("[data-strike-drag]", "[data-blast-drag]").join(",");
 
 const SKIP_KEYS = new Set(["action", "detail", "hint", "tooltip", "tooltipDirection", "rail", "label", "rangeNote", "verdict"]);
 
@@ -111,12 +113,23 @@ export function slotFromElement(element) {
     const usage = alt ? element.closest(".docker-strike-tools > div")?.querySelector("span")?.textContent?.trim() : "";
     return wholeStrike({ action: "strike", dataset: { index: element.dataset.index, alt }, label: usage ? `${name} (${usage})` : name, img: row?.querySelector("img")?.getAttribute("src") ?? null, icon: null, glyph: "1" });
   }
+  if (element.dataset.action === "blast" || element.dataset.blastDrag) {
+    const row = element.closest(".docker-strike");
+    return {
+      action: "blastAny",
+      dataset: { element: element.dataset.blastDrag ?? element.dataset.element, melee: element.dataset.melee ?? "" },
+      label: row?.querySelector(".docker-strike-name b")?.textContent?.trim() ?? "",
+      img: row?.querySelector("img")?.getAttribute("src") ?? null,
+      icon: null,
+      glyph: "1",
+    };
+  }
   const dataset = {};
   for (const [key, value] of Object.entries(element.dataset)) if (!SKIP_KEYS.has(key)) dataset[key] = value;
   const row = element.closest(".docker-strike, .docker-skill-row");
   const own = element.dataset.label ?? element.querySelector(".docker-card-name b, .docker-hb-name")?.textContent ?? element.firstChild?.textContent ?? element.textContent;
   const rowName = row?.querySelector(".docker-strike-name b, .docker-skill span")?.textContent;
-  const label = (row && rowName && rowName.trim() !== own?.trim() ? `${rowName.trim()} ${own.trim()}` : own ?? "").replace(/\s+/g, " ").trim();
+  const label = (row && rowName && rowName.trim() !== own?.trim() ? `${rowName.trim()} ${own.trim()}` : own ?? "").replace(/\u00ad/g, "").replace(/\s+/g, " ").trim();
   const img = element.querySelector("img")?.getAttribute("src") ?? row?.querySelector("img")?.getAttribute("src") ?? null;
   const icon = element.querySelector(".docker-card-icon")?.className.match(/fa-([\w-]+)$/)?.[1] ?? null;
   const glyph = element.querySelector(".action-glyph")?.textContent ?? "";
@@ -178,7 +191,10 @@ export async function runSlot(dock, slot, event, anchor = null) {
   if (!slot) return false;
   if (slot.macro) {
     const macro = await fromUuid(slot.macro);
-    if (!macro) return false;
+    if (!macro) {
+      ui.notifications.warn(game.i18n.format(`${I18N}.Warn.SlotGone`, { name: slot.label }));
+      return false;
+    }
     await macro.execute({ actor: dock.actor, token: dock.actor?.getActiveTokens?.()[0] ?? null }, { promptApproval: true });
     return true;
   }
@@ -190,17 +206,18 @@ export async function runSlot(dock, slot, event, anchor = null) {
   return dock.runAction(slot.action, dataset, event, anchor);
 }
 
-/** What right-click on a slot offers: a strike's attacks, then taking the slot off the bar. `pick` rolls an attack. */
+/** What right-click on a slot offers: a strike's or a blast's attacks, then taking the slot off the bar. `pick` rolls an attack. */
 export function slotMenu(dock, slot) {
   const { actor } = dock;
   const now = slot.action === "strikeAny" ? resolveSlot(actor, slot) : null;
   const alt = now?.alt === undefined ? undefined : Number(now.alt);
+  const blast = slot.action === "blastAny" ? slot.dataset : null;
   return {
     // For this creature, even if the dock shows another one by then.
-    pick: (variant, event) => rollStrike(actor, Number(now.index), Number(variant), event, alt),
+    pick: (variant, event) => (blast ? rollBlast(actor, blast, Number(variant), event) : rollStrike(actor, Number(now.index), Number(variant), event, alt)),
     title: slot.label,
     items: [
-      ...(now ? dock.attackItems(now.index, alt) : []),
+      ...(now ? dock.attackItems(now.index, alt) : blast ? dock.blastItems(blast) : []),
       { value: "remove", label: game.i18n.localize(`${I18N}.Dock.Slot.Remove`), icon: "fa-solid fa-xmark", cls: "docker-menu-danger" },
     ],
   };
@@ -240,22 +257,24 @@ export function attachHotbar(dock) {
     event.preventDefault();
     root.classList.remove("docker-dragging");
     moving = null;
-    let data;
+    const text = event.dataTransfer.getData("text/plain");
+    let data = {};
     try {
-      data = JSON.parse(event.dataTransfer.getData("text/plain"));
+      data = JSON.parse(text) ?? {};
     } catch {
-      return;
+      // not something from Foundry: droppedMacro says so
     }
+    const { actor } = dock;
     const index = Number(target.dataset.hotbar);
-    const slots = readSlots(dock.actor);
+    const slots = readSlots(actor);
     if (data.type === DRAG_TYPE && Number.isInteger(data.from)) {
       if (data.from === index) return;
-      await writeSlots(dock.actor, { [index]: slots[data.from], [data.from]: slots[index] });
+      await writeSlots(actor, { [index]: slots[data.from], [data.from]: slots[index] });
     } else if (data.type === DRAG_TYPE && data.slot) {
-      await writeSlots(dock.actor, { [index]: data.slot });
-    } else if (data.type === "Macro" && data.uuid) {
-      const macro = await fromUuid(data.uuid);
-      if (macro) await writeSlots(dock.actor, { [index]: { macro: data.uuid, label: macro.name, img: macro.img } });
+      await writeSlots(actor, { [index]: data.slot });
+    } else {
+      const macro = await droppedMacro(text);
+      if (macro) await writeSlots(actor, { [index]: { macro: macro.uuid, label: macro.name, img: macro.img } });
     }
   });
   root.addEventListener("click", (event) => {

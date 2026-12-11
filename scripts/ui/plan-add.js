@@ -40,7 +40,7 @@ export function planKey(element, actor) {
   if (kind === "strike" && element.dataset.does === "strikeAny") {
     const strike = strikes[Number(id)];
     if (!strike?.item?.id) return null;
-    return drawIndex(strike) >= 0 ? { kind: "weapon", itemId: strike.item.id, slug: "draw" } : { kind: "strike", itemId: strike.item.id, slug: strike.slug, altUsage: altUsage(strike, element.dataset.alt) };
+    return strike.auxiliaryActions?.[drawIndex(strike)]?.annotation === "draw" ? { kind: "weapon", itemId: strike.item.id, slug: "draw" } : { kind: "strike", itemId: strike.item.id, slug: strike.slug, altUsage: altUsage(strike, element.dataset.alt) };
   }
   return kind === "action" && id ? { kind, slug: id } : null;
 }

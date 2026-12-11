@@ -9,7 +9,7 @@ const spell = (id, name, extra = {}) => ({ id, name, img: "s.webp", slot: 0, ran
 
 const data = (extra = {}) => ({
   isNpc: false, moment: "turn", speed: 25, perception: 10, shieldRaised: false, shield: null,
-  strikes: [strike(0, "Fist", { slug: "fist" }), strike(1, "Sword"), strike(2, "Javelin", { ready: false })],
+  strikes: [strike(0, "Fist", { slug: "fist" }), strike(1, "Sword"), strike(2, "Javelin", { ready: false, auxiliary: [{ index: 0, annotation: "draw", hands: 1, glyph: "1" }] })],
   actions: [{ id: "sc", slug: "sudden-charge", name: "Sudden Charge", img: "a.webp", glyph: "2" }, { id: "rs", slug: "reactive-strike", name: "Reactive Strike", img: "r.webp", glyph: "R" }, { id: "sb", slug: "shield-block", name: "Shield Block", img: "b.webp", glyph: "R" }],
   basicActions: [{ slug: "stride", name: "Stride", glyph: "1" }, { slug: "step", name: "Step", glyph: "1" }],
   skills: [{ slug: "intimidation", label: "Intimidation", mod: 12, rank: 2, trained: true, actions: [{ slug: "demoralize", name: "Demoralize", glyph: "1", dc: "will" }] }, { slug: "athletics", label: "Athletics", mod: 14, rank: 1, trained: true, actions: [{ slug: "trip", name: "Trip", glyph: "1", attack: true, dc: "reflex" }] }],
@@ -139,4 +139,76 @@ test("the side panel follows the moment", () => {
   const init = railOf(data({ moment: "init", initiative: [{ value: "perception", label: "Perception +10" }, { value: "stealth", label: "Stealth +8" }, { value: "nature", label: "Nature +3" }, { value: "arcana", label: "Arcana +1" }] }), tr);
   assert.deepEqual(init.entries.map((e) => [e.action, e.dataset.slug]), [["rollInit", "perception"], ["rollInit", "stealth"], ["rollInit", "nature"], ["rollInit", ""]]);
   assert.equal(railOf(data({ moment: "dying" }), tr).entries[0].action, "recovery");
+});
+
+test("the roll needed counts flanking for melee, not for bows, throws and ranged spells", () => {
+  const target = { name: "Ogre", ac: 24, rangedAc: 26 };
+  const d = data({ target });
+  d.strikes[0] = strike(0, "Bow", { ranged: true });
+  d.strikes[1].altUsages = [{ index: 0, label: "Thrown", ranged: true, variants: [{ index: 0, label: "+16" }] }];
+  const need = (dataset) => face({ action: "strikeAny", dataset, label: "x", glyph: "1" }, d).need;
+  assert.deepEqual([need({ index: "0" }), need({ index: "1" }), need({ index: "1", alt: "0" })], ["10+", "8+", "10+"]);
+  d.spells = [{ id: "e", name: "Arcane", groups: [{ id: "cantrips", spells: [spell("ig", "Ignition", { attack: true, mod: 16, ranged: true }), spell("sg", "Grasp", { attack: true, mod: 16, ranged: false, slot: 1 })] }] }];
+  const cast = (id, slot) => face({ action: "spell", dataset: { entry: "e", id, group: "cantrips", slot }, label: id }, d).need;
+  assert.deepEqual([cast("ig", "0"), cast("sg", "1")], ["10+", "8+"]);
+});
+
+test("a weapon that isn't ready says what the click does first", () => {
+  const text = (auxiliary, hands = 1) => {
+    const d = data();
+    d.strikes[1] = strike(1, "Sword", { ready: false, hands, auxiliary });
+    const f = face({ action: "strikeAny", dataset: { index: "1" }, label: "Sword", glyph: "1" }, d);
+    assert.equal(f.dim, true);
+    return f.text;
+  };
+  const aux = (annotation, hands) => ({ index: 0, annotation, hands });
+  assert.equal(text([aux("draw", 1)]), "Slot.DrawFirst");
+  assert.equal(text([aux("pick-up", 1)]), "Slot.PickUpFirst");
+  assert.equal(text([aux("retrieve", 1)]), "Slot.TakeOutFirst");
+  assert.equal(text([aux("sheathe", 0), aux("grip", 2)], 2), "Slot.BothHandsFirst");
+  assert.equal(text([]), "Slot.Gone", "nothing a click could do");
+});
+
+test("a scroll's slot shows what casting it costs, also one placed before", () => {
+  const d = data({ inventory: [{ id: "sc", name: "Scroll", img: "s.webp", glyph: "2", quantity: 1, uses: null }] });
+  assert.equal(face({ action: "consumable", dataset: { id: "sc" }, label: "Scroll", glyph: "1" }, d).glyph, "2");
+});
+
+const { slotsHtml: drawSlots } = await import("../scripts/ui/dock-view.js");
+const macro = (label, img) => ({ action: "macro", macro: true, dataset: {}, label, img });
+const namedSlots = (html) => html.split("<a ").slice(1).filter((a) => a.includes("docker-hb-named")).map((a) => /aria-label="([^"]*)"/.exec(a)[1]);
+
+test("the bar shows pictures; names on every slot and pictures alone are settings", () => {
+  const bar = (extra) => drawSlots({ hotbar: [macro("A", "a.webp")], moment: "turn", ...extra }, (k) => k);
+  assert.match(bar({}), /class="docker-slots docker-compact /);
+  assert.match(bar({ slotNames: true }), /class="docker-slots docker-names /);
+  assert.match(bar({ slotNames: true, iconsOnly: true }), /class="docker-slots docker-icons /);
+});
+
+test("a slot keeps its name when its picture doesn't tell it apart", () => {
+  const hotbar = [macro("Own", "own.webp"), macro("Sword", "sword.webp"), macro("Sword damage", "sword.webp"), macro("No picture", null), macro("Stock", "systems/pf2e/icons/default-icons/feat.svg"), null];
+  assert.deepEqual(namedSlots(drawSlots({ hotbar, moment: "turn" }, (k) => k)), ["Sword", "Sword damage", "No picture", "Stock"]);
+});
+
+test("an action with an icon of its own needs no name, a roll does", () => {
+  const data = {
+    moment: "explore", strikes: [], actions: [], saves: [{ slug: "will", label: "Will", mod: 3 }], skills: [{ slug: "stealth", label: "Stealth", mod: 5, actions: [] }],
+    basicActions: [{ slug: "stride", name: "Stride", glyph: "1" }],
+    hotbar: [{ action: "basicAction", dataset: { slug: "stride" }, label: "Stride" }, { action: "skill", dataset: { slug: "stealth" }, label: "Stealth" }, { action: "save", dataset: { slug: "will" }, label: "Will" }],
+  };
+  assert.deepEqual(namedSlots(drawSlots(data, (k) => k)), ["Stealth", "Will"]);
+});
+
+test("a spell with uses says how many are left: on the bar where there is room, in the Spells tab always", async () => {
+  const { dockHtml } = await import("../scripts/ui/dock-view.js");
+  const spells = (extra) => [{ id: "e", name: "Innate", groups: [{ id: "1", label: "1st", uses: null, spells: [{ id: "f", name: "Fear", slot: 0, rank: 1, uses: { value: 1, max: 3 }, ...extra }] }] }];
+  const slot = { action: "spell", dataset: { entry: "e", id: "f", group: "1", slot: "0" }, now: { entry: "e", id: "f", group: "1", slot: "0" }, label: "Fear" };
+  const words = (key) => (key === "Slot.Left" ? "{n} left" : key);
+  const on = (extra) => slotFace(slot, { spells: spells(extra), moment: "explore" }, words).text;
+  assert.equal(on({}), "1 left");
+  assert.equal(on({ save: "will", saveLabel: "Will", dc: 20 }), "Will 20");
+  const tab = (extra) => dockHtml({ name: "A", hp: {}, saves: [], conditions: [], strikes: [], actions: [], skills: [], inventory: [], spells: spells(extra) }, { tab: "spells" }, words).split("docker-drawer")[1];
+  assert.match(tab({ save: "will", saveLabel: "Will", dc: 20 }), /Will 20[\s\S]*docker-uses[^>]*>1\/3</);
+  assert.match(tab({}), /docker-uses[^>]*>1\/3</);
+  assert.doesNotMatch(tab({}), /1 left/, "once is enough");
 });

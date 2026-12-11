@@ -44,9 +44,18 @@ export async function rollPartyCheck(members, slug, { dc = null } = {}) {
   return results;
 }
 
+/** Hit points after damage (amount > 0, temporary ones first) or healing (amount < 0). */
+export function hpAfter({ value, max, temp = 0 }, amount) {
+  const soaked = Math.min(temp, Math.max(0, amount));
+  return { value: Math.max(0, Math.min(max, value - (amount - soaked))), temp: temp - soaked };
+}
+
+const HP = "system.attributes.hp";
+
 /**
  * Damage (amount > 0) or healing (amount < 0) for each token's actor. A damage type makes the system
- * apply immunities, weaknesses and resistances.
+ * apply immunities, weaknesses and resistances. The system needs a token for that; a target without one
+ * (`{ actor }` alone) just gets its hit points changed.
  */
 export async function applyHp(tokens, amount, type = "") {
   if (!amount) return;
@@ -54,6 +63,11 @@ export async function applyHp(tokens, amount, type = "") {
   for (const token of tokens) {
     const actor = token?.actor;
     if (!actor?.isOwner) continue;
+    if (!token.document) {
+      const next = hpAfter(actor.system.attributes.hp, amount);
+      await actor.update({ [`${HP}.value`]: next.value, [`${HP}.temp`]: next.temp });
+      continue;
+    }
     let damage = amount;
     if (amount > 0 && type && DamageRoll) {
       damage = new DamageRoll(`{${amount}[${type}]}`);
@@ -63,18 +77,25 @@ export async function applyHp(tokens, amount, type = "") {
   }
 }
 
+/** Hit points to an exact number, as typed on the sheet. */
+export async function setHp(tokens, value) {
+  for (const { actor } of tokens) {
+    if (actor?.isOwner) await actor.update({ [`${HP}.value`]: Math.min(value, actor.system.attributes.hp.max) });
+  }
+}
+
 /** Encounter difficulty from the system's XP rules; null outside an encounter with both sides. */
 export function encounterRating(combat) {
   const calc = game.pf2e?.gm?.calculateXP;
   if (!calc || !combat?.combatants?.size) return null;
   const actors = combat.combatants.contents.map((c) => c.actor).filter(Boolean);
   const party = actors.filter((a) => a.type === "character" && a.hasPlayerOwner);
-  const foes = actors.filter((a) => !a.hasPlayerOwner && a.alliance !== "party");
+  // As the system counts them: whoever opposes the party, and every hazard.
+  const foes = actors.filter((a) => !a.hasPlayerOwner && (a.type === "hazard" || a.alliance === "opposition"));
   if (!party.length || !foes.length) return null;
   const partyLevel = Math.round(party.reduce((sum, a) => sum + (a.level ?? 0), 0) / party.length);
-  const levels = (type) => foes.filter((a) => (type === "hazard") === (a.type === "hazard")).map((a) => a.level ?? 0);
-  const result = calc(partyLevel, party.length, levels("npc"), levels("hazard"), {
-    proficiencyWithoutLevel: game.pf2e?.settings?.variants?.pwol?.enabled ?? false,
-  });
+  const hazards = foes.filter((a) => a.type === "hazard");
+  const levels = foes.filter((a) => a.type !== "hazard").map((a) => a.level ?? 0);
+  const result = calc(partyLevel, party.length, levels, hazards, { pwol: game.pf2e?.settings?.variants?.pwol?.enabled ?? false });
   return result ? { rating: result.rating, xp: result.totalXP, partyLevel } : null;
 }

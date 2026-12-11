@@ -84,3 +84,18 @@ test("nothing is charged to another turn, and a guardian's reactions are left to
   assert.equal(unreported(react, off, { ...off, reaction: { used: false, guardian: true } }).reaction, false);
   assert.equal(withCombater({ attacks: 2 }, off).attacks, 0, "no penalty off its own turn");
 });
+
+test("an attack is counted in its own encounter, even if another one comes to the front meanwhile", async () => {
+  const { actor, module } = setup({ seesChat: false });
+  const mine = game.combat;
+  actor.system.actions[0].variants[0].roll = async () => ({});
+  const { spend } = module.api.turn;
+  module.api.turn.spend = async (...args) => {
+    await spend(...args);
+    game.combat = { started: true, round: 4, turn: 0, turns: [], combatants: [], combatant: null };
+  };
+  mine.combatant.combat = mine;
+  await rollStrike(actor, 0, 0);
+  game.combat = mine;
+  assert.deepEqual([readRecord(actor).spent, readRecord(actor).attacks], [1, 1]);
+});

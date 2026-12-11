@@ -161,6 +161,10 @@
         "Name": "Dock: fold while others act",
         "Hint": "In a fight, the dock shrinks to one line with hit points and reactions when it is not this creature's turn, and opens again on its turn. The arrow opens it in between."
       },
+      "dockSlotNames": {
+        "Name": "Dock: names on the bar",
+        "Hint": "Every slot shows its name, on a wider and taller dock. Off, slots show a picture with the cost and the roll needed, and the name on hover; a slot whose picture doesn't tell it apart keeps its name."
+      },
       "dockIconsOnly": {
         "Name": "Dock: pictures only",
         "Hint": "The bar shows its ten slots in one row, as pictures without names. Names and details show on hover."
@@ -229,10 +233,17 @@
       "Perception": "Perception",
       "Speed": "Speed",
       "Hero": "Hero",
+      "Mythic": "Mythic",
+      "MythicPointsHint": "Mythic points. Click a point to set how many you have; right-click to remove one.",
+      "Bond": {
+        "Eidolon": "Shares {name}'s turn: the same actions, reaction and multiple attack penalty",
+        "Minion": "Acts in {name}'s turn, with two actions once commanded. Its attack penalty is its own, and it has no reaction."
+      },
       "HeroPoints": "Hero points",
       "VersatileHint": "Damage type for this weapon",
       "MapApplies": "Multiple attack penalty applies to this attack action",
       "PreparedHint": "Click to cast. Right-click to mark this prepared slot expended or ready again.",
+      "UsesHint": "Uses left",
       "SlotsHint": "Slots left. Click a slot to set how many remain; right-click to spend one.",
       "HeroPointsHint": "Hero points. Click a point to set how many you have; right-click to remove one.",
       "Reaction": "Reaction. Click to use it, right-click to get it back.",
@@ -295,6 +306,9 @@
       },
       "Slot": {
         "DrawFirst": "Draw first",
+        "PickUpFirst": "Pick up first",
+        "TakeOutFirst": "Take out first",
+        "BothHandsFirst": "Both hands first",
         "Spent": "Spent",
         "NoSlots": "No slots left",
         "NoFocus": "No focus points",
@@ -305,6 +319,7 @@
         "Gone": "Not available",
         "ReactionUsed": "Reaction used",
         "NotRaised": "Shield not raised",
+        "ChannelFirst": "Channel first",
         "Remove": "Remove from the bar"
       },
       "Rail": {
@@ -317,6 +332,8 @@
       "Moment": {
         "Turn": "{name}'s turn",
         "Wait": "Not your turn",
+        "Next": "You're next",
+        "NextNpc": "Acts next",
         "Init": "Roll initiative",
         "Explore": "Exploring",
         "Yours": "Your turn"
@@ -325,6 +342,7 @@
         "Hint": "Grip, damage type, ammunition and throws",
         "Ammo": "Ammunition",
         "Type": "Damage type",
+        "Actions": "Actions",
         "Hands": "Hands"
       },
       "Now": "Now",
@@ -416,6 +434,10 @@
       },
       "Macros": {
         "Hint": "Click to run, right-click to edit or remove. Drag to reorder, or onto one of the dock's slots.",
+        "OnlyMacros": "Only macros and the dock's own buttons can be dropped here.",
+        "MacroGone": "That macro no longer exists, or you can't use it.",
+        "BarFull": "Your macro bar is full. Remove a macro first.",
+        "BarLocked": "Your macro bar is locked. Unlock it to change it.",
         "New": "New macro",
         "NewHint": "Click to write a new macro, or drop one here from the Macros sidebar",
         "Page": "Page {n}",
@@ -481,6 +503,24 @@
       "Save": "Saving throw",
       "ScaleTitle": "{grade} for level {level} (table: {ref})",
       "EffectHint": "Click: raise a counter · Right-click: lower or remove",
+      "EffectsRow": "Effects",
+      "Left": {
+        "Round": "{n}r",
+        "Minute": "{n}m",
+        "Hour": "{n}h",
+        "Day": "{n}d"
+      },
+      "LeftLong": {
+        "Round": "Rounds left: {n}",
+        "Minute": "Minutes left: {n}",
+        "Hour": "Hours left: {n}",
+        "Day": "Days left: {n}"
+      },
+      "LostOne": "{name}: 1 action lost",
+      "LostSome": "{name}: {n} actions lost",
+      "LostAll": "{name}: no actions this turn",
+      "LostStunned": "Stunned ends once it has taken its actions. Lower it when your turn is over: lowered now, the actions come back.",
+      "LostSlowed": "Slowed takes its actions at the start of every turn while it lasts.",
       "Scale": {
         "Terrible": "Terrible",
         "Low": "Low",
@@ -498,8 +538,10 @@
       "Toggles": "Toggles",
       "ResizeHint": "Drag to resize · Double-click to fit",
       "PerceptionShort": "Perc",
-      "QuickHpHint": "Damage or heal",
-      "AddConditionHint": "Add a condition · right-click: for a set time",
+      "QuickHpHint": "Damage, heal or set hit points",
+      "AddConditionHint": "Conditions · right-click: for a set time",
+      "ConditionRaise": "Raise",
+      "ConditionLower": "Lower or remove",
       "ForHowLong": "for how long?",
       "Duration": {
         "Round1": "1 round",
@@ -541,6 +583,8 @@
       "LifeHint": "Click: +1 · Right-click: −1"
     },
     "Keys": {
+      "FocusDock": "PF2e Docker: use the panels with the keyboard",
+      "FocusDockHint": "Goes to the dock; press it again for the initiative tracker, then the party frames. Tab moves, Enter or Space clicks, and Escape gives the keys back. In the lists, the arrow keys move and Shift+Enter targets.",
       "Search": "PF2e Docker: search actions",
       "Rail1": "PF2e Docker: side panel 1 (reactions)",
       "Rail2": "PF2e Docker: side panel 2",
@@ -601,7 +645,15 @@
       "Rolled": "Rolled {n}",
       "ToRoll": "To roll",
       "InitiativeOf": "initiative {n}",
-      "ReactionUsed": "Reaction spent"
+      "ReactionUsed": "Reaction spent",
+      "ReactionReady": "Reaction ready",
+      "Hint": {
+        "Show": "Click: show",
+        "Select": "Click: select",
+        "Target": "Shift+click: target",
+        "Sheet": "Double-click: sheet",
+        "Menu": "Right-click: menu"
+      }
     },
     "Party": {
       "Band": {
@@ -613,6 +665,7 @@
         "down": "Down"
       },
       "NotOnScene": "not on this scene",
+      "OutOfSight": "out of sight",
       "AC": "AC",
       "Perc": "Perc",
       "Stealth": "Stealth",
@@ -620,7 +673,13 @@
       "DC": "DC",
       "DcHint": "Optional DC: the results show degrees of success",
       "SecretHint": "Roll a secret check for the whole party; only GMs see the results",
-      "OtherCheck": "Another check"
+      "OtherCheck": "Another check",
+      "Hint": {
+        "Show": "Click: show",
+        "Select": "Click: select",
+        "Target": "Shift+click: target",
+        "Sheet": "Double-click: sheet"
+      }
     },
     "Target": {
       "Unknown": "Unknown creature",
@@ -663,8 +722,8 @@
       "Amount": "Amount",
       "Damage": "Damage",
       "Heal": "Heal",
-      "Hide": "Hide from players",
-      "Reveal": "Show to players",
+      "Hide": "Hide from players in the tracker (the token stays as it is)",
+      "Reveal": "Show to players in the tracker",
       "Defeated": "Mark defeated",
       "Undefeated": "Not defeated",
       "HideName": "Hide name from players",
@@ -684,6 +743,7 @@
       "Hint": "Click to roll. Shift-click to add it to a pool.",
       "Roll": "Roll",
       "Clear": "Clear the pool",
+      "Blind": "only the GM sees it",
       "Empty": "Click a die to roll",
       "Flavor": "Dice tray"
     },
@@ -693,7 +753,8 @@
       "Damage": "Damage",
       "Heal": "Heal",
       "Many": "{count} selected tokens",
-      "Hint": "Enter: damage · Shift+Enter: heal"
+      "Type": "Damage type",
+      "Hint": "Enter: damage · +12 heals · =40 sets"
     },
     "Gm": {
       "Title": "PF2e Docker",

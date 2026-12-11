@@ -39,6 +39,12 @@ export function spellCost(spell) {
   return null;
 }
 
+/** What using a consumable costs: casting the spell in a scroll or wand, one action for anything else. */
+export const consumableCost = (item) => (item?.embeddedSpell ? spellCost(item.embeddedSpell) : { type: "action", value: 1 });
+
+/** The glyph for using a consumable. One that isn't identified doesn't show what spell is in it. */
+export const consumableGlyph = (item) => actionGlyph(item?.isIdentified === false ? 1 : consumableCost(item));
+
 /**
  * What a cost takes from the turn: { actions, reaction }.
  * Variable costs ("1 to 3") spend their lowest number; the player can adjust by hand.

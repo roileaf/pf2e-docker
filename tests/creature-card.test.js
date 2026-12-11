@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } }, data: { operators: {} } };
 const { tagHtml, tagPosition, tagView } = await import("../scripts/ui/target-card.js");
-const { cardHtml, cardView, clickedToken } = await import("../scripts/ui/creature-card.js");
+const { aimAt, cardHtml, cardView, clickedToken, pickCreature } = await import("../scripts/ui/creature-card.js");
 const { nextHit } = await import("../scripts/foundry/hits.js");
 const { creatureConditions, ringOf } = await import("../scripts/foundry/creature.js");
 
@@ -213,4 +213,28 @@ test("a click opens the card only where it selects nothing the dock would show",
   assert.equal(clickedToken(chest, click, { dock: true }), chest);
   for (const change of [{ button: 2 }, { moved: 40 }, { tool: "target" }, { shift: true }]) assert.equal(clickedToken(token, { ...click, ...change }, { dock: true }), null);
   assert.equal(clickedToken(null, click, { dock: true }), null);
+});
+
+test("the roll that hits with a bow doesn't count flanking", () => {
+  setup();
+  const strike = (label, isRanged) => ({ type: "strike", label, ready: true, item: { slug: label.toLowerCase(), isRanged }, variants: [{ label: "+12" }] });
+  const at = (isRanged) => ({ actor: { system: { actions: [strike("Weapon", isRanged)] }, getReach: () => 60 }, distanceTo: () => 5 });
+  assert.equal(nextHit(at(true), ogre(), { ac: 19, rangedAc: 21 }).need, "9+");
+  assert.equal(nextHit(at(false), ogre(), { ac: 19, rangedAc: 21 }).need, "7+");
+});
+
+test("a creature this user can't see is neither shown on the map nor targeted", () => {
+  setup();
+  const warnings = [];
+  const moves = [];
+  globalThis.ui = { notifications: { warn: (key) => warnings.push(key) } };
+  canvas.animatePan = (to) => moves.push(to);
+  const calls = [];
+  const token = (visible) => ({ ...ogre({}, { visible }), center: { x: 1, y: 2 }, isTargeted: false, setTarget: (...args) => calls.push(args) });
+  pickCreature({ token: token(false) });
+  aimAt(token(false));
+  assert.deepEqual([moves.length, calls.length, warnings.length], [0, 0, 2]);
+  pickCreature({ token: token(true) });
+  aimAt(token(true), { shiftKey: true });
+  assert.deepEqual([moves.length, calls], [1, [[true, { releaseOthers: false }]]]);
 });

@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { dockHtml } from "../scripts/ui/dock-view.js";
-import { dropMacro, macroPages } from "../scripts/ui/macros.js";
+import { dropMacro, droppedMacro, macroPages } from "../scripts/ui/macros.js";
 
 const macro = (id, name = id) => ({ id, uuid: `Macro.${id}`, name, img: `${id}.webp` });
 /** A user whose macro bar holds { slot: macro }, as Foundry's User document answers. */
@@ -49,4 +49,27 @@ test("dropping: one from the tab swaps places, one from the sidebar takes the fi
   await dropMacro(user, a, { from: 1 });
   await dropMacro(user, a, { from: 1, to: 1 });
   assert.deepEqual(calls.map(([m, slot, options]) => [m.id, slot, options?.fromSlot]), [["a", 3, 1], ["n", 2, undefined], ["n", 2, undefined]]);
+});
+
+test("a drop that can't be used says why", async () => {
+  const warnings = [];
+  globalThis.ui = { notifications: { warn: (message) => warnings.push(message) } };
+  globalThis.game = { i18n: { localize: (key) => key.split(".").pop() } };
+  globalThis.fromUuid = async (uuid) => (uuid === "Macro.a" ? macro("a") : null);
+  const drop = (text) => droppedMacro(text);
+  assert.equal((await drop(JSON.stringify({ type: "Macro", uuid: "Macro.a" }))).id, "a");
+  assert.deepEqual(warnings, []);
+  assert.equal(await drop(JSON.stringify({ type: "Macro", uuid: "Macro.gone" })), null);
+  assert.equal(await drop(JSON.stringify({ type: "Item", uuid: "Item.x" })), null);
+  assert.equal(await drop("just text"), null);
+  assert.deepEqual(warnings, ["MacroGone", "OnlyMacros", "OnlyMacros"]);
+});
+
+test("a full macro bar says so", async () => {
+  const warnings = [];
+  globalThis.ui = { notifications: { warn: (message) => warnings.push(message) } };
+  globalThis.game = { i18n: { localize: (key) => key.split(".").pop() } };
+  const full = { getHotbarMacros: (page) => [{ slot: page, macro: macro("x") }], assignHotbarMacro: () => assert.fail("pushes one out") };
+  await dropMacro(full, macro("n"), {});
+  assert.deepEqual(warnings, ["BarFull"]);
 });
