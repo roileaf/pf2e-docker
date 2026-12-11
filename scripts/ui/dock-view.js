@@ -91,14 +91,14 @@ function headsRow(data, tabs, t) {
 
 function pips(data, t) {
   const e = data.economy;
-  // `readOnly`: only the GM may correct PF2e Combater's count. A minion starts with two actions (`base`) and has no reaction.
+  // `readOnly`: only the GM may correct PF2e Combater's count, the actions on the creature's turn and the reaction at any time. A minion starts with two actions (`base`) and has no reaction.
   if (!e || data.moment === "dying") return "";
   const actions = data.moment === "wait" ? "" : `${Array.from({ length: Math.max(e.budget, e.base ?? 3) }, (_, i) => {
     const state = i >= e.budget ? "docker-lost" : i < e.spent ? "docker-spent" : "";
     return `<a class="docker-act ${state}" data-action="glyph" data-index="${i}">${glyph("1")}</a>`;
   }).join("")}${e.spent > e.budget ? `<a class="docker-over" data-action="glyph" title="${esc(t("OverHint"))}">+${e.spent - e.budget}</a>` : ""}`;
   return `<div class="docker-actions ${e.readOnly ? "docker-readonly" : ""}" title="${esc(t(e.readOnly ? "ActionsCombater" : "ActionsHint"))}">${actions}
-      ${e.noReaction ? "" : `<a class="docker-react ${e.reactionUsed ? "docker-spent" : ""}" data-action="reaction" title="${esc(t("Reaction"))}">${glyph("R")}</a>`}
+      ${e.noReaction ? "" : `<a class="docker-react${e.reactionUsed ? " docker-spent" : ""}${e.reactionReadOnly ? " docker-readonly" : ""}" data-action="reaction" title="${esc(t(e.reactionReadOnly ? "ReactionCombater" : "Reaction"))}">${glyph("R")}</a>`}
     </div>`;
 }
 
@@ -390,7 +390,7 @@ export function slotsHtml(data, t) {
   const faces = data.hotbar.map((s) => s && slotFace({ now: s.dataset ?? {}, ...s }, data, t));
   const keys = data.hotbar.map((s, i) => s && pictureKey(s.action, s.now ?? s.dataset, faces[i]));
   const named = (i) => !keys[i] || keys.indexOf(keys[i]) !== keys.lastIndexOf(keys[i]);
-  const layout = data.iconsOnly ? "docker-icons" : data.slotNames ? "docker-names" : "docker-compact";
+  const layout = data.iconsOnly ? "docker-compact docker-icons" : data.slotNames ? "docker-names" : "docker-compact";
   const slot = (s, i) => {
     const key = data.slotKeys === false ? "" : `<kbd>${(i + 1) % 10}</kbd>`;
     if (!s) return `<a class="docker-hb docker-hb-empty" data-hotbar="${i}" title="${esc(t("HotbarEmpty"))}">${key}<span>${esc(t("DragHere"))}</span></a>`;
@@ -400,7 +400,7 @@ export function slotsHtml(data, t) {
     // The reason also goes into the hover: a small slot has little room for it, and "no actions left" is on all of them.
     const why = f.dim ? f.text : "";
     const hint = [why, t(["strikeAny", "blastAny"].includes(s.action) && !f.dim ? "StrikeSlotHint" : "HotbarHint")].filter(Boolean).join("\n");
-    const state = [f.dim ? "docker-dim" : "", why && why === t("Slot.NoActions") ? "docker-spent-out" : "", next ? "docker-next" : "", f.active ? "docker-active" : "", named(i) ? "docker-hb-named" : ""].filter(Boolean).join(" ");
+    const state = [f.dim ? "docker-dim" : "", why && why === t("Slot.NoActions") ? "docker-spent-out" : "", next ? "docker-next" : "", f.active ? "docker-active" : "", !data.iconsOnly && named(i) ? "docker-hb-named" : ""].filter(Boolean).join(" ");
     const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(hint)}"` : `title="${esc(`${f.label}\n${hint}`)}"`;
     return `<a class="docker-hb docker-k-${kindOf(s)} ${state}" data-hotbar="${i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(f.label)}">${key}${barPicture(s.action, s.now ?? s.dataset, s.macro && !f.img ? { ...f, icon: "code" } : f)}<span class="docker-hb-name">${breakable(f.label)}</span>${line(f, t)}</a>`;
   };

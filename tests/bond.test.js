@@ -100,10 +100,10 @@ const view = (extra) => dockHtml({ name: "Wolf", hp: {}, saves: [], conditions: 
 test("the dock says whose turn it is part of, and draws only the actions it has", () => {
   const minion = view({ bond: { kind: "minion", owner: "Ezren" }, economy: { budget: 2, spent: 0, attacks: 0, base: 2, noReaction: true } });
   assert.equal(minion.match(/class="docker-act /g).length, 2);
-  assert.doesNotMatch(minion, /class="docker-react /);
+  assert.doesNotMatch(minion, /class="docker-react[ "]/);
   assert.match(minion, /docker-bond" title="Bond\.Minion"[\s\S]*Ezren/);
   const eidolon = view({ bond: { kind: "eidolon", owner: "Ezren" }, economy: { budget: 3, spent: 0, attacks: 0 }, conditions: [{ slug: "slowed", label: "Slowed", value: 1, img: "" }] });
-  assert.match(eidolon, /class="docker-react /);
+  assert.match(eidolon, /class="docker-react[ "]/);
   assert.match(eidolon, /Bond\.Eidolon/);
   assert.doesNotMatch(eidolon, /docker-lost-note/, "the summoner's conditions count");
 });

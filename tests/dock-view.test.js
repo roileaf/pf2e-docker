@@ -299,6 +299,13 @@ test("the dock shows the moment and how hurt the creature is", () => {
   assert.match(html({ hp: { value: 5, max: 50, temp: 0, ratio: 0.1, tone: "bad" } }), /class="docker-hero docker-h-bad"/);
 });
 
+test("off the creature's turn the GM can change its reaction, not its actions", () => {
+  const html = (reactionReadOnly) => dockHtml({ ...data(), moment: "wait", economy: { budget: 3, spent: 0, attacks: 0, reactionUsed: true, readOnly: true, reactionReadOnly } }, {});
+  assert.match(html(false), /docker-actions docker-readonly/);
+  assert.match(html(false), /class="docker-react docker-spent" data-action="reaction" title="Reaction"/);
+  assert.match(html(true), /class="docker-react docker-spent docker-readonly" data-action="reaction" title="ReactionCombater"/);
+});
+
 test("an open drawer is a panel of its own above the dock, so the bar stays put", () => {
   const html = dockHtml(data(), { tab: "strikes" });
   assert.ok(html.indexOf("docker-drawer") < html.indexOf("docker-heads"));

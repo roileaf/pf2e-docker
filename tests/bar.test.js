@@ -182,7 +182,8 @@ test("the bar shows pictures; names on every slot and pictures alone are setting
   const bar = (extra) => drawSlots({ hotbar: [macro("A", "a.webp")], moment: "turn", ...extra }, (k) => k);
   assert.match(bar({}), /class="docker-slots docker-compact /);
   assert.match(bar({ slotNames: true }), /class="docker-slots docker-names /);
-  assert.match(bar({ slotNames: true, iconsOnly: true }), /class="docker-slots docker-icons /);
+  assert.match(bar({ slotNames: true, iconsOnly: true }), /class="docker-slots docker-compact docker-icons /, "the same small dock");
+  assert.doesNotMatch(bar({ iconsOnly: true }), /docker-hb-named/, "no names over the pictures");
 });
 
 test("a slot too small for its reason says it on hover", () => {

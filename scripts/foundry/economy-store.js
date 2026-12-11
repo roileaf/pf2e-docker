@@ -6,7 +6,7 @@ import { lastTurnRound, resolveRecord, turnBudget } from "../domain/economy.js";
 import { setting } from "../settings.js";
 import { bondOf } from "./bond.js";
 import { conditionValue } from "./actor-data.js";
-import { combaterState, withCombater } from "./combater.js";
+import { combaterState, mayChangeReaction, setCombaterReaction, withCombater } from "./combater.js";
 
 const FLAG = "turn";
 const MINION_ACTIONS = 2;
@@ -80,6 +80,20 @@ export function ownRecord(actor, turn = turnFor(actor)) {
     ownTurn: isActing(actor, turn),
     lastTurn: lastTurnRound({ round: combat.round, turn: combat.turn, index: combat.turns.findIndex((entry) => entry.id === combatant.id) }),
   });
+}
+
+/** Use the reaction or give it back by hand, in PF2e Combater's count when it keeps one. */
+export async function changeReaction(actor, used) {
+  const turn = turnFor(actor);
+  const record = readRecord(actor, turn);
+  if (!record.live) {
+    if (record.reactionUsed !== used) await writeRecord(actor, { ...record, reactionUsed: used }, turn);
+    return;
+  }
+  if (!mayChangeReaction(record.live)) return;
+  // A condition can block the reaction while it is unspent. A guardian has several, so "used" only says none are left.
+  const { used: spent, blocked, guardian } = record.live.reaction ?? {};
+  if (used ? !spent && !blocked : spent || guardian) await setCombaterReaction(turn.combatant, used);
 }
 
 export async function writeRecord(actor, record, turn = turnFor(actor)) {

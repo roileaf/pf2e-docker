@@ -8,9 +8,9 @@ import { blastDamage, readBlasts, rollBlast, setBlastType } from "../foundry/bla
 import { bondOf } from "../foundry/bond.js";
 import { carryOptions, setCarry, setQuantity, toggleInvested } from "../foundry/gear.js";
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
-import { autoFillCombater, clearCombaterPlan, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, setCombaterReaction, spendInCombater, undoCombaterClear, useCombaterStepTool } from "../foundry/combater.js";
+import { autoFillCombater, clearCombaterPlan, mayChangeReaction, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, spendInCombater, undoCombaterClear, useCombaterStepTool } from "../foundry/combater.js";
 import { acAgainst, attackChoices, nextAttack } from "../domain/bar.js";
-import { budgetFor, combatantFor, isTracking, readRecord, turnFor, writeRecord } from "../foundry/economy-store.js";
+import { budgetFor, changeReaction, combatantFor, isTracking, readRecord, turnFor, writeRecord } from "../foundry/economy-store.js";
 import {
   changeEffect, setRollToggle,
   castSpell, changeCondition, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, recallKnowledge, variantChoices, statisticChoices, initiativeChoices, rollInitiativeWith, rollRecoveryAndApply, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction,
@@ -288,7 +288,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const controls = combaterControls(combatant);
     data.turnMenu = Boolean(controls);
     data.turnMenuHas = hasTurnMenu(data.moment, controls);
-    if (data.economy) data.economy.readOnly = Boolean(record.live && !record.live.canAdjust);
+    if (data.economy) Object.assign(data.economy, { readOnly: Boolean(record.live && !record.live.canAdjust), reactionReadOnly: !mayChangeReaction(record.live) });
     data.quickHp = setting("quickHpEnabled") && setting("quickHpShow") && this.actor.isOwner;
     if (setting("statScaleEnabled") && setting("statScaleShow") && (await loadScaleTables())) {
       data.statScale = npcScale(this.actor, data);
@@ -435,7 +435,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       else if (kind === "planStep") void this.stepMenu(target);
       else if (kind === "autoFill") void this.planMenu(target);
       else if (kind === "glyph") void this.#adjustSpent(-1);
-      else if (kind === "reaction") void this.#setReaction(false);
+      else if (kind === "reaction") void changeReaction(this.actor, false);
       else if (kind === "spell" && target.dataset.prepared) {
         void setPreparedExpended(this.actor, {
           entryId: target.dataset.entry, rank: Number(target.dataset.group), slot: Number(target.dataset.slot), expended: !target.dataset.expended,
@@ -717,7 +717,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   }
 
   static async #reaction() {
-    await this.#setReaction(true);
+    if (this.actor) await changeReaction(this.actor, true);
   }
 
   async #adjustSpent(delta) {
@@ -731,15 +731,6 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     await writeRecord(this.actor, next);
   }
 
-  async #setReaction(used) {
-    if (!this.actor) return;
-    const record = readRecord(this.actor);
-    if (record.live) {
-      if (record.live.canAdjust && record.reactionUsed !== used) await setCombaterReaction(turnFor(this.actor).combatant, used);
-      return;
-    }
-    if (record.reactionUsed !== used) await writeRecord(this.actor, { ...record, reactionUsed: used });
-  }
 }
 
 export function registerDock() {

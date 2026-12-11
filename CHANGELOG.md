@@ -16,6 +16,8 @@
 - The dock is much smaller, with text of the same size: its slots are square pictures with the cost and the roll needed on them, and the name on hover. A slot whose picture doesn't tell it apart has its name over it. "Dock: names on the bar" in the settings brings the larger slots back.
 - The tabs stand on the dock's top edge. They open in a panel above them, only as tall as they need, and close once you use something from them. A roll you call off leaves the tab open. "Dock: close a tab after using something" in the settings turns that off.
 - Each kind of thing has its colour, the same on its tab, its panel and its slots. The turn line is gold on your turn and red while dying, and the light behind the portrait follows the hit points.
+- "Dock: pictures only" keeps the dock small, with two rows of slots instead of one long one.
+- With PF2e Combater counting, the GM can use a creature's reaction or give it back on anyone's turn. Right-click the reaction to give it back.
 - Conditions and effects are on the turn line, and effects show the time they have left: rounds in a fight, with the last one in amber. Hero points moved up beside the hit points.
 - A condition added for a set time shows once, with its time, instead of as two icons.
 - Quickened gives its extra action.

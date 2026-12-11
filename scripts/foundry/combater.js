@@ -71,6 +71,12 @@ export function unreported(charge, before, after) {
 
 export const spendInCombater = (combatant, amount) => turnApi()?.spend(combatant.id, amount);
 
+/**
+ * Whether this user may change the reaction. Combater's `canAdjust` is about the actions, so it is false off the
+ * creature's own turn, which is when a reaction gets used; the GM may correct that one at any time.
+ */
+export const mayChangeReaction = (live) => !live || live.canAdjust || Boolean(live.reaction && globalThis.game?.user?.isGM);
+
 export async function setCombaterReaction(combatant, used) {
   try {
     await turnApi()?.setReaction(combatant.id, used);

@@ -50,6 +50,10 @@ test("the plan stays on one line: long names give way, the next step's never", (
   assert.match(css, /\.docker-planned \.docker-plan-step\.docker-next \{[^}]*flex-shrink: 0;/);
 });
 
+test("no coloured line above the tabs", () => {
+  for (const [rule] of css.matchAll(/\.docker-wrap \.docker-tabs > button[^{]*\{[^}]*\}/g)) assert.doesNotMatch(rule, /border-top(?:-color)?:/);
+});
+
 test("a drawer is as tall as what is in it, up to the height you drag it to", () => {
   const place = readFileSync(new URL("../scripts/ui/dock-place.js", import.meta.url), "utf8");
   assert.match(place, /pane\.style\.maxHeight = /);

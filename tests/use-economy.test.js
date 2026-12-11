@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { castSpell, rollStrike, useBasicAction, useConsumable, useItemAction } from "../scripts/foundry/use.js";
-import { isTracking, readRecord } from "../scripts/foundry/economy-store.js";
+import { changeReaction, isTracking, readRecord } from "../scripts/foundry/economy-store.js";
 
 function setup({ started = true, round = 1, turn = 0, others = 1 } = {}) {
   const warnings = [];
@@ -171,4 +171,24 @@ test("a use says when it was called off, so the drawer it came from stays open",
   assert.equal(await castSpell(actor, "e", "ray", "1", "0"), null);
   items.set("scroll", { name: "Scroll", quantity: 1, uses: { value: 1, max: 1 }, consume: async () => undefined });
   assert.equal(await useConsumable(actor, "scroll"), null);
+});
+
+test("with Combater counting, the GM can give a reaction back or take it off the creature's turn; a player can't", async () => {
+  const run = async (used, { isGM = true, ownTurn = false, reaction = {} } = {}) => {
+    const { actor } = setup();
+    const calls = [];
+    const state = { ownTurn, turnKey: "t1", total: 3, spent: 0, attacks: 0, canAdjust: isGM && ownTurn, reaction: { used: !used, blocked: false, guardian: false, ...reaction } };
+    const module = { active: true, api: { turn: { state: () => state, setReaction: async (...args) => { calls.push(args); } } } };
+    Object.assign(globalThis.game, { modules: new Map([["pf2e-combater", module]]), user: { isGM }, settings: { get: () => true } });
+    await changeReaction(actor, used);
+    return calls;
+  };
+  assert.deepEqual(await run(false), [["c-hero", false]]);
+  assert.deepEqual(await run(true), [["c-hero", true]]);
+  assert.deepEqual(await run(false, { ownTurn: true }), [["c-hero", false]]);
+  assert.deepEqual(await run(false, { isGM: false }), []);
+  assert.deepEqual(await run(false, { reaction: { used: false } }), [], "nothing to give back");
+  assert.deepEqual(await run(false, { reaction: { blocked: true } }), [["c-hero", false]], "a condition stops using it, not giving it back");
+  assert.deepEqual(await run(true, { reaction: { blocked: true } }), []);
+  assert.deepEqual(await run(false, { reaction: { used: false, guardian: true } }), [["c-hero", false]], "a guardian has several");
 });

@@ -171,7 +171,7 @@
       },
       "dockIconsOnly": {
         "Name": "Dock: pictures only",
-        "Hint": "The bar shows its ten slots in one row, as pictures without names. Names and details show on hover."
+        "Hint": "The slots are pictures with nothing written on them: no names, costs or rolls. Those show on hover, and an amber dot marks a slot you can't use now."
       },
       "rollNeededShared": {
         "Name": "Dock: share the roll needed with players",
@@ -251,6 +251,7 @@
       "SlotsHint": "Slots left. Click a slot to set how many remain; right-click to spend one.",
       "HeroPointsHint": "Hero points. Click a point to set how many you have; right-click to remove one.",
       "Reaction": "Reaction. Click to use it, right-click to get it back.",
+      "ReactionCombater": "Reaction, counted by PF2e Combater. The GM can correct it.",
       "ActionsCombater": "Actions left, counted by PF2e Combater. The GM can correct the count.",
       "ActionsHint": "Actions this turn. Click to spend one, right-click to get one back.",
       "OverHint": "More actions spent than this turn has. Right-click to give one back.",
