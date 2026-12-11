@@ -115,10 +115,17 @@ body.docker-hide-hotbar #hotbar { display: none; }
 
 /* the planned turn (PF2e Combater) */
 .docker-plan-row, .docker-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+/* always one line: the names give way, the longest most and the next step's never; the whole name is in the hover hint */
+.docker-planned, .docker-planned > .docker-plan { flex-wrap: nowrap; }
+.docker-planned > .docker-plan-tool { flex: none; }
 .docker-folded .docker-aim { flex-wrap: nowrap; }
 .docker-plan-sep { flex: none; font-size: 10px; color: var(--docker-dim); }
 .docker-wrap .docker-plan-step { display: inline-flex; align-items: center; gap: 6px; max-width: 170px; padding: 3px 10px; border: 1px solid var(--docker-line); border-radius: 999px; background: var(--docker-panel-2); font-weight: 600; }
-.docker-plan-step span:not(.action-glyph) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.docker-wrap .docker-planned .docker-plan-step { flex: 0 1 auto; min-width: 0; max-width: none; }
+.docker-wrap .docker-planned .docker-plan-step.docker-next { flex-shrink: 0; }
+.docker-planned .docker-plan-step span:not(.action-glyph) { max-width: 125px; }
+.docker-plan-step > :is(i, small, .action-glyph) { flex: none; }
+.docker-plan-step span:not(.action-glyph) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .docker-wrap .docker-plan-step:hover { border-color: var(--docker-line-hi); }
 .docker-wrap .docker-plan-step.docker-next { border-color: var(--docker-brass); background: var(--docker-brass-lo); color: var(--docker-brass); }
 .docker-plan-step.docker-next .docker-cost { color: var(--docker-brass); }

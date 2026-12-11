@@ -44,6 +44,12 @@ test("every kind of thing has a colour of its own", () => {
   assert.equal(new Set(colours.map((m) => m[2])).size, colours.length);
 });
 
+test("the plan stays on one line: long names give way, the next step's never", () => {
+  assert.match(css, /\.docker-planned, \.docker-planned > \.docker-plan \{[^}]*flex-wrap: nowrap/);
+  assert.match(css, /\.docker-wrap \.docker-planned \.docker-plan-step \{[^}]*flex: 0 1 auto[^}]*min-width: 0/);
+  assert.match(css, /\.docker-planned \.docker-plan-step\.docker-next \{[^}]*flex-shrink: 0;/);
+});
+
 test("a drawer is as tall as what is in it, up to the height you drag it to", () => {
   const place = readFileSync(new URL("../scripts/ui/dock-place.js", import.meta.url), "utf8");
   assert.match(place, /pane\.style\.maxHeight = /);
