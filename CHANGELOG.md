@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.14
 
 - The Skills tab shows every action again, each group in its colour. Click a group's name to see only that group, and again to see everything. Fights and exploring each remember it.
 - Your skills are back on top, on one line. Click a skill's name to see only what it can do, or its number to roll it. The line under it is its rank. What doesn't fit and the untrained skills are behind the button at the end, and the arrow puts the line away.
