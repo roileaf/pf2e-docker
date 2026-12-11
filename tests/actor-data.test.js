@@ -57,3 +57,21 @@ test("innate spells keep their uses, and those without a limit are never spent",
   const [{ groups: [{ spells }] }] = await spellEntries({ spellcasting: { regular: [entry] } });
   assert.deepEqual(spells.map((s) => [s.id, s.uses, s.expended]), [["fear", { value: 1, max: 3 }, false], ["light", null, false], ["fly", { value: 0, max: 1 }, true]]);
 });
+
+test("rituals come after the other spells, and stay off the bar", async () => {
+  const { defaultBar } = await import("../scripts/domain/bar.js");
+  const ritual = { id: "r", name: "Commune", atWill: true, isRitual: true, system: { time: { value: "1 day" }, ritual: {} } };
+  const entry = { id: "rituals", name: "Rituals", isRitual: true, statistic: null, getSheetData: async () => ({ groups: [{ id: 6, label: "6th", active: [{ spell: ritual, expended: false }] }] }) };
+  const [spells] = await spellEntries({ spellcasting: { regular: [], ritual: entry } });
+  assert.deepEqual([spells.ritual, spells.groups[0].spells[0].glyph, spells.groups[0].spells[0].cost], [true, "1 day", null]);
+  assert.ok(defaultBar({ spells: [spells] }).every((slot) => slot?.action !== "spell"));
+});
+
+test("a mythic character has mythic points where others have hero points", async () => {
+  const { storyPoints } = await import("../scripts/foundry/actor-data.js");
+  const resources = (hero, mythic) => ({ system: { resources: { heroPoints: hero, mythicPoints: mythic } } });
+  assert.deepEqual(storyPoints(resources({ value: 1, max: 3 }, { value: 0, max: 0 })), { key: "heroPoints", value: 1, max: 3 });
+  assert.deepEqual(storyPoints(resources({ value: 0, max: 0 }, { value: 2, max: 3 })), { key: "mythicPoints", value: 2, max: 3 });
+  assert.equal(storyPoints(resources({ value: 0, max: 0 })), null);
+  assert.equal(storyPoints({ system: {} }), null);
+});

@@ -1,7 +1,7 @@
 // The creature card: should I target this? Distance, what helps, its defenses, and the few things to do with it.
 // Tokens, the initiative tracker and the party frames all open this one card. It follows its token, keeps itself
 // up to date, and closes with Escape, a click elsewhere or a second click on the same creature.
-import { MODULE_ID } from "../constants.js";
+import { DOCK_TYPES, MODULE_ID } from "../constants.js";
 import { combaterRecallOffer, onCombaterChange } from "../foundry/combater.js";
 import { namesakeNumbers, ringOf, tokensSetNames } from "../foundry/creature.js";
 import { applyHp } from "../foundry/gm.js";
@@ -16,8 +16,6 @@ import { badgeRects, cardPosition, healthText, hitOn, t, targetView, tokenRect }
 
 const SAVES = ["fortitude", "reflex", "will"];
 const INTEL_SHOWN = ["weaknesses", "resistances", "immunities", "saves", "perception", "senses"];
-// Creatures a click selects for the dock, which then shows more than the card would.
-const DOCKED = ["character", "npc"];
 const CLICK_SLOP = 5;
 const REFRESH_DELAY = 60;
 const signed = (n) => (Number(n) >= 0 ? `+${n}` : String(n));
@@ -133,7 +131,8 @@ export function cardHtml(v, tr = t) {
 /** The token a click on the map opens the card for, or null: a drag, another tool, or a creature the dock shows. */
 export function clickedToken(token, { button = 0, moved = 0, tool = "select", shift = false } = {}, { dock = false } = {}) {
   if (!token?.actor || button !== 0 || moved > CLICK_SLOP || tool !== "select" || shift) return null;
-  return dock && token.actor.isOwner && DOCKED.includes(token.actor.type) ? null : token;
+  // A click selects these for the dock, which then shows more than the card would.
+  return dock && token.actor.isOwner && DOCK_TYPES.includes(token.actor.type) ? null : token;
 }
 
 let current = null;

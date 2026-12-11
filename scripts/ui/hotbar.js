@@ -4,6 +4,7 @@
 import { I18N, MODULE_ID } from "../constants.js";
 import { defaultBar } from "../domain/bar.js";
 import { setting } from "../settings.js";
+import { rollBlast } from "../foundry/blasts.js";
 import { rollStrike } from "../foundry/use.js";
 import { droppedMacro } from "./macros.js";
 import { openMenu } from "./menu.js";
@@ -16,8 +17,8 @@ const DRAG_TYPE = `${MODULE_ID}.slot`;
 // Dock controls that make sense on a hotbar.
 export const DRAGGABLE = [
   "strike", "damage", "itemAction", "basicAction", "spell", "consumable", "skill", "perception", "save",
-  "exploration", "auxiliary", "reload", "shieldRaise",
-].map((action) => `[data-action="${action}"]`).concat("[data-strike-drag]").join(",");
+  "exploration", "auxiliary", "reload", "shieldRaise", "blast",
+].map((action) => `[data-action="${action}"]`).concat("[data-strike-drag]", "[data-blast-drag]").join(",");
 
 const SKIP_KEYS = new Set(["action", "detail", "hint", "tooltip", "tooltipDirection", "rail", "label", "rangeNote", "verdict"]);
 
@@ -112,6 +113,17 @@ export function slotFromElement(element) {
     const usage = alt ? element.closest(".docker-strike-tools > div")?.querySelector("span")?.textContent?.trim() : "";
     return wholeStrike({ action: "strike", dataset: { index: element.dataset.index, alt }, label: usage ? `${name} (${usage})` : name, img: row?.querySelector("img")?.getAttribute("src") ?? null, icon: null, glyph: "1" });
   }
+  if (element.dataset.action === "blast" || element.dataset.blastDrag) {
+    const row = element.closest(".docker-strike");
+    return {
+      action: "blastAny",
+      dataset: { element: element.dataset.blastDrag ?? element.dataset.element, melee: element.dataset.melee ?? "" },
+      label: row?.querySelector(".docker-strike-name b")?.textContent?.trim() ?? "",
+      img: row?.querySelector("img")?.getAttribute("src") ?? null,
+      icon: null,
+      glyph: "1",
+    };
+  }
   const dataset = {};
   for (const [key, value] of Object.entries(element.dataset)) if (!SKIP_KEYS.has(key)) dataset[key] = value;
   const row = element.closest(".docker-strike, .docker-skill-row");
@@ -194,17 +206,18 @@ export async function runSlot(dock, slot, event, anchor = null) {
   return dock.runAction(slot.action, dataset, event, anchor);
 }
 
-/** What right-click on a slot offers: a strike's attacks, then taking the slot off the bar. `pick` rolls an attack. */
+/** What right-click on a slot offers: a strike's or a blast's attacks, then taking the slot off the bar. `pick` rolls an attack. */
 export function slotMenu(dock, slot) {
   const { actor } = dock;
   const now = slot.action === "strikeAny" ? resolveSlot(actor, slot) : null;
   const alt = now?.alt === undefined ? undefined : Number(now.alt);
+  const blast = slot.action === "blastAny" ? slot.dataset : null;
   return {
     // For this creature, even if the dock shows another one by then.
-    pick: (variant, event) => rollStrike(actor, Number(now.index), Number(variant), event, alt),
+    pick: (variant, event) => (blast ? rollBlast(actor, blast, Number(variant), event) : rollStrike(actor, Number(now.index), Number(variant), event, alt)),
     title: slot.label,
     items: [
-      ...(now ? dock.attackItems(now.index, alt) : []),
+      ...(now ? dock.attackItems(now.index, alt) : blast ? dock.blastItems(blast) : []),
       { value: "remove", label: game.i18n.localize(`${I18N}.Dock.Slot.Remove`), icon: "fa-solid fa-xmark", cls: "docker-menu-danger" },
     ],
   };

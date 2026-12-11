@@ -258,14 +258,22 @@ test("before the start: what everyone rolled, in order", () => {
   assert.doesNotMatch(html, /5\/10<|docker-rb-wrap/);
 });
 
-test("the tracker marks a spent reaction of creatures this user runs, and says nothing about a ready one", () => {
+test("the tracker always shows the reaction of creatures this user runs, ready or spent", () => {
   const combat = encounter(["A", "B", "C"], "A", { B: { isOwner: false } });
   const reactionOf = (c) => ({ A: false, B: false, C: true })[c.id];
   const rows = ribbonHtml(ribbonView(combat, { isGM: false }, { reactionOf }), tr).split("<li ").slice(1);
-  assert.doesNotMatch(rows[0], /docker-rb-re/);
-  assert.doesNotMatch(rows[1], /docker-rb-re/);
-  assert.match(rows[2], /docker-rb-re"[^>]*ReactionUsed/);
-  assert.doesNotMatch(ribbonHtml(ribbonView(combat, { isGM: false }, { reactionOf }), tr, { docked: "C" }).split("<li ")[3], /docker-rb-re"/, "the dock shows it");
+  assert.match(rows[0], /docker-rb-re docker-ready"[^>]*ReactionReady/);
+  assert.doesNotMatch(rows[1], /docker-rb-re/, "not this player's to know");
+  assert.match(rows[2], /docker-rb-re docker-spent"[^>]*ReactionUsed/);
+  assert.match(ribbonHtml(ribbonView(combat, { isGM: false }, { reactionOf }), tr, { docked: "C" }).split("<li ")[3], /docker-rb-re docker-spent"/, "also while the dock shows it");
+});
+
+test("other modules' reaction badges aren't hidden until hover either", () => {
+  const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
+  const rules = css.split("}").filter((rule) => /combater-tracker-reaction|pf2e-guarder-reactions/.test(rule.split("{")[0]));
+  assert.ok(rules.length);
+  for (const rule of rules) assert.doesNotMatch(rule.split("{")[1], /opacity: 0\b(?!\.)/);
+  assert.doesNotMatch(css, /docker-rb-docked \.pf2e-combater-tracker-actions \{ display: none/);
 });
 
 test("creatures of the same name are numbered, whoever acts first", () => {

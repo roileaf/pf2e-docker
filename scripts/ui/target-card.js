@@ -3,7 +3,7 @@
 import { I18N, MODULE_ID } from "../constants.js";
 import { combaterIntel } from "../foundry/combater.js";
 import { creatureConditions, creatureHealth, mayRead, tokensSetNames } from "../foundry/creature.js";
-import { combatantFor, isActing, readRecord } from "../foundry/economy-store.js";
+import { isActing, readRecord, turnFor } from "../foundry/economy-store.js";
 import { nextHit } from "../foundry/hits.js";
 import { targetFacts } from "../foundry/moment.js";
 import { healthHidden, onVisionerChange } from "../foundry/visioner.js";
@@ -44,7 +44,7 @@ export function targetView(token, { user, from = null } = {}) {
 
 /** What the dock's creature needs to hit this one, when this user may know its AC; null outside a fight. */
 export function hitOn(from, token, { user = game.user } = {}) {
-  if (!from?.actor || !combatantFor(from.actor)) return null;
+  if (!from?.actor || !turnFor(from.actor)) return null;
   const known = Boolean(user.isGM) || setting("rollNeededShared");
   const { ac, rangedAc } = known ? targetFacts(from, token, { known }) ?? {} : {};
   return nextHit(from, token, { ac, rangedAc, attacks: isActing(from.actor) ? readRecord(from.actor)?.attacks ?? 0 : 0 });

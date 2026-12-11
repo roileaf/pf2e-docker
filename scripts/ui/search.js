@@ -1,5 +1,6 @@
 // Ctrl+K: type to find anything the dock can do (a strike, a spell, a skill action, an item) and press Enter.
 import { I18N } from "../constants.js";
+import { ownActions } from "../domain/bar.js";
 import { dockData } from "../foundry/actor-data.js";
 import { budgetFor, readRecord } from "../foundry/economy-store.js";
 import { esc } from "./dock-view.js";
@@ -25,7 +26,15 @@ export function buildCommands(data, tr = (key) => key) {
     }
     for (const a of s.auxiliary ?? []) add(`${s.label}: ${a.label}`, tr("Tabs.strikes"), "auxiliary", { index: s.index, aux: a.index, selection: "" }, { img: s.img, glyph: a.glyph });
   }
-  for (const a of data.actions ?? []) add(a.name, tr("YourActions"), "itemAction", { id: a.id }, { img: a.img, glyph: a.glyph, detail: `item:${a.id}` });
+  for (const b of (data.blasts ?? []).filter((x) => x.ready)) {
+    for (const way of b.ways) {
+      const at = { element: b.element, melee: way.ranged ? "" : "1" };
+      for (const v of way.variants) add(`${b.label} (${way.label}) ${v.label}`, tr("Tabs.strikes"), "blast", { ...at, variant: v.index }, { img: b.img, glyph: b.glyph });
+      add(`${b.label} (${way.label}) ${tr("Damage")}`, tr("Tabs.strikes"), "blastDamage", at, { img: b.img });
+      add(`${b.label} (${way.label}) ${tr("Critical")}`, tr("Tabs.strikes"), "blastDamage", { ...at, critical: "1" }, { img: b.img });
+    }
+  }
+  for (const a of ownActions(data)) add(a.name, tr("YourActions"), "itemAction", { id: a.id }, { img: a.img, glyph: a.glyph, detail: `item:${a.id}` });
   for (const a of data.basicActions ?? []) add(a.name, tr("BasicActions"), "basicAction", { slug: a.slug }, { glyph: a.glyph, detail: `action:${a.slug}` });
   add(tr("Perception"), tr("Tabs.skills"), "perception");
   for (const a of data.perceptionActions ?? []) add(a.name, tr("Perception"), "basicAction", { slug: a.slug, statistic: "perception" }, { glyph: a.glyph, detail: `action:${a.slug}` });

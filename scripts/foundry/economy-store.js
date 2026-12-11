@@ -4,10 +4,12 @@
 import { FLAG_SCOPE } from "../constants.js";
 import { lastTurnRound, resolveRecord, turnBudget } from "../domain/economy.js";
 import { setting } from "../settings.js";
+import { bondOf } from "./bond.js";
 import { conditionValue } from "./actor-data.js";
 import { combaterState, withCombater } from "./combater.js";
 
 const FLAG = "turn";
+const MINION_ACTIONS = 2;
 const local = new Map();
 
 export function combatantFor(actor, combat = globalThis.game?.combat) {
@@ -16,38 +18,63 @@ export function combatantFor(actor, combat = globalThis.game?.combat) {
     ?? combat.combatants?.find?.((combatant) => combatant.actor?.uuid === actor.uuid) ?? null;
 }
 
+/**
+ * The turn a creature acts in, or null outside a fight: { combatant, kind, keeper, flag }. An eidolon ("eidolon")
+ * shares its summoner's count, so the summoner keeps it; a minion ("minion") has one of its own in its master's turn.
+ * Each is stored on the combatant whose turn it is.
+ */
+export function turnFor(actor) {
+  const own = combatantFor(actor);
+  if (own) return { combatant: own, kind: null, keeper: actor, flag: FLAG };
+  const bond = globalThis.game?.combat?.started ? bondOf(actor) : null;
+  const combatant = bond && combatantFor(bond.owner);
+  if (!combatant) return null;
+  if (bond.kind === "eidolon") return { combatant, kind: bond.kind, keeper: bond.owner, flag: FLAG };
+  return { combatant, kind: bond.kind, keeper: actor, flag: `${FLAG}-${actor.isToken ? actor.token.id : actor.id}` };
+}
+
+/** PF2e Combater's count of the turn this creature takes or shares. It keeps none for minions. */
+export function liveTurn(actor) {
+  const turn = turnFor(actor);
+  return turn && turn.kind !== "minion" ? combaterState(turn.combatant) : null;
+}
+
 export function budgetFor(actor) {
-  const live = combaterState(combatantFor(actor));
+  const live = liveTurn(actor);
   if (live) return live.total;
+  const turn = turnFor(actor);
+  const keeper = turn?.keeper ?? actor;
   return turnBudget({
-    slowed: conditionValue(actor, "slowed"),
-    stunned: conditionValue(actor, "stunned"),
-    quickened: conditionValue(actor, "quickened") > 0,
+    base: turn?.kind === "minion" ? MINION_ACTIONS : 3,
+    slowed: conditionValue(keeper, "slowed"),
+    stunned: conditionValue(keeper, "stunned"),
+    quickened: conditionValue(keeper, "quickened") > 0,
   });
 }
 
-/** Whether uses are counted for this creature: the tracker is on and it is in a running encounter. */
+/** Whether uses are counted for this creature: the tracker is on and it has a part in a running encounter. */
 export function isTracking(actor) {
-  return Boolean(setting("actionTracker") && combatantFor(actor));
+  return Boolean(setting("actionTracker") && turnFor(actor));
 }
 
-/** Whether the running encounter is on this creature's turn. */
+/** Whether the running encounter is on this creature's turn, or the one it acts in. */
 export function isActing(actor) {
-  const combatant = combatantFor(actor);
+  const combatant = turnFor(actor)?.combatant;
   return Boolean(combatant) && globalThis.game.combat.combatant?.id === combatant.id;
 }
 
 /** The turn as the dock shows it: PF2e Combater's count when it keeps one, else the dock's own. */
 export function readRecord(actor) {
-  return withCombater(ownRecord(actor), combaterState(combatantFor(actor)));
+  return withCombater(ownRecord(actor), liveTurn(actor));
 }
 
 /** The record the dock keeps itself. */
 export function ownRecord(actor) {
   const combat = globalThis.game?.combat;
-  const combatant = combatantFor(actor, combat);
-  if (!combatant) return resolveRecord(null, { inCombat: false });
-  const stored = combatant.isOwner ? combatant.getFlag?.(FLAG_SCOPE, FLAG) : local.get(actor.uuid);
+  const turn = turnFor(actor);
+  if (!turn) return resolveRecord(null, { inCombat: false });
+  const { combatant, keeper, flag } = turn;
+  const stored = combatant.isOwner ? combatant.getFlag?.(FLAG_SCOPE, flag) : local.get(keeper.uuid);
   return resolveRecord(stored ?? null, {
     inCombat: true,
     ownTurn: isActing(actor),
@@ -56,9 +83,9 @@ export function ownRecord(actor) {
 }
 
 export async function writeRecord(actor, record) {
-  const combatant = combatantFor(actor);
-  if (combatant?.isOwner) await combatant.setFlag(FLAG_SCOPE, FLAG, record);
-  else local.set(actor.uuid, record);
+  const turn = turnFor(actor);
+  if (turn?.combatant.isOwner) await turn.combatant.setFlag(FLAG_SCOPE, turn.flag, record);
+  else local.set((turn?.keeper ?? actor).uuid, record);
   // Local records change no document, so nothing else would tell the dock to redraw.
   Hooks.callAll(`${FLAG_SCOPE}.recordChanged`, actor, record);
 }

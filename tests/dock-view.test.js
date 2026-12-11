@@ -267,3 +267,9 @@ test("conditions and effects are a row across the dock, above the character and 
   assert.match(html, /docker-corner"[\s\S]*docker-hero-points/);
   assert.doesNotMatch(dockHtml(data(), { folded: true }), /docker-state/);
 });
+
+test("a lone list of rituals still has its name, and mythic points theirs", () => {
+  const html = dockHtml({ ...data(), heroPoints: { key: "mythicPoints", value: 2, max: 3 }, spells: [{ id: "rituals", ritual: true, name: "Rituals", groups: [{ id: "6", label: "6th", spells: [{ id: "r", name: "Commune", glyph: "1 day" }] }] }] }, { tab: "spells" });
+  assert.match(html, /<h4>Rituals<\/h4>[\s\S]*Commune[\s\S]*1 day/);
+  assert.match(html, /docker-hero-points" title="MythicPointsHint">Mythic /);
+});

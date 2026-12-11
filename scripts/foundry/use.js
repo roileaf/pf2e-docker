@@ -4,9 +4,10 @@ import { consumableCost, costSpend, spellCost, itemCost } from "../domain/glyphs
 import { mapIndex, spend, turnCharge } from "../domain/economy.js";
 import { readyingIndex } from "../domain/weapon.js";
 import { setting } from "../settings.js";
-import { combaterRecallOffer, combaterState, ownAttacks, recallWithCombater, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
+import { storyPoints } from "./actor-data.js";
+import { combaterRecallOffer, ownAttacks, recallWithCombater, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
 import { takeCoverInVisioner } from "./visioner.js";
-import { budgetFor, combatantFor, isActing, isTracking, ownRecord, readRecord, writeRecord } from "./economy-store.js";
+import { budgetFor, isActing, isTracking, liveTurn, ownRecord, readRecord, turnFor, writeRecord } from "./economy-store.js";
 
 const say = (key, data) => globalThis.game?.i18n?.format?.(`${I18N}.${key}`, data) ?? key;
 
@@ -19,8 +20,8 @@ const say = (key, data) => globalThis.game?.i18n?.format?.(`${I18N}.${key}`, dat
 export async function pay(actor, cost, { attack = false, label = "" } = {}, run = async () => undefined) {
   if (!isTracking(actor) || !setting("actionAutoSpend")) return run();
   const ownTurn = isActing(actor);
-  const combatant = combatantFor(actor);
-  const before = combaterState(combatant);
+  const { combatant, kind } = turnFor(actor);
+  const before = liveTurn(actor);
   const result = await run();
   if (result === null) return result;
   if (before) {
@@ -29,7 +30,9 @@ export async function pay(actor, cost, { attack = false, label = "" } = {}, run 
   }
   const record = readRecord(actor);
   const budget = budgetFor(actor);
-  const after = spend(record, turnCharge({ ...costSpend(cost), attack }, { ownTurn, record }), budget);
+  const charge = turnCharge({ ...costSpend(cost), attack }, { ownTurn, record });
+  // A minion has no reactions.
+  const after = spend(record, kind === "minion" ? { ...charge, reaction: false } : charge, budget);
   await writeRecord(actor, after.record);
   if (after.over === "reaction") ui.notifications.warn(say("Warn.OverReaction", { name: label }));
   else if (after.over) ui.notifications.warn(say("Warn.OverActions", { name: label, spent: after.record.spent, budget }));
@@ -38,7 +41,7 @@ export async function pay(actor, cost, { attack = false, label = "" } = {}, run 
 
 /** PF2e Combater keeps the count: add only what it didn't see for itself, and warn past the budget. */
 async function reportToCombater(actor, combatant, before, charge, label) {
-  const missing = unreported(charge, before, combaterState(combatant));
+  const missing = unreported(charge, before, liveTurn(actor));
   if (missing.actions) await spendInCombater(combatant, missing.actions);
   if (missing.attack) {
     const own = ownRecord(actor);
@@ -370,7 +373,7 @@ export async function recallInCombater(actor) {
 }
 
 export async function castSpell(actor, entryId, spellId, rank, slot, event) {
-  const entry = actor.spellcasting?.get?.(entryId);
+  const entry = actor.spellcasting?.get?.(entryId) ?? (entryId === "rituals" ? actor.spellcasting?.ritual : null);
   const spell = actor.items.get(spellId);
   if (!entry || !spell) return;
   const castRank = Number(rank) || spell.rank;
@@ -396,11 +399,12 @@ export async function useConsumable(actor, itemId) {
   });
 }
 
+/** Set the hero points, or the mythic points of a character who has those. */
 export async function setHeroPoints(actor, value) {
-  const points = actor.system?.resources?.heroPoints;
+  const points = storyPoints(actor);
   if (!points) return;
-  const next = Math.max(0, Math.min(Number(points.max) || 3, value));
-  if (next !== points.value) await actor.update({ "system.resources.heroPoints.value": next });
+  const next = Math.max(0, Math.min(points.max, value));
+  if (next !== points.value) await actor.update({ [`system.resources.${points.key}.value`]: next });
 }
 
 /** Set the slots left at a spell rank, or the focus pool. Clamped to what the rank or pool holds. */

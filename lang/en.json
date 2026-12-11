@@ -233,6 +233,12 @@
       "Perception": "Perception",
       "Speed": "Speed",
       "Hero": "Hero",
+      "Mythic": "Mythic",
+      "MythicPointsHint": "Mythic points. Click a point to set how many you have; right-click to remove one.",
+      "Bond": {
+        "Eidolon": "Shares {name}'s turn: the same actions, reaction and multiple attack penalty",
+        "Minion": "Acts in {name}'s turn, with two actions once commanded. Its attack penalty is its own, and it has no reaction."
+      },
       "HeroPoints": "Hero points",
       "VersatileHint": "Damage type for this weapon",
       "MapApplies": "Multiple attack penalty applies to this attack action",
@@ -313,6 +319,7 @@
         "Gone": "Not available",
         "ReactionUsed": "Reaction used",
         "NotRaised": "Shield not raised",
+        "ChannelFirst": "Channel first",
         "Remove": "Remove from the bar"
       },
       "Rail": {
@@ -335,6 +342,7 @@
         "Hint": "Grip, damage type, ammunition and throws",
         "Ammo": "Ammunition",
         "Type": "Damage type",
+        "Actions": "Actions",
         "Hands": "Hands"
       },
       "Now": "Now",
@@ -638,6 +646,7 @@
       "ToRoll": "To roll",
       "InitiativeOf": "initiative {n}",
       "ReactionUsed": "Reaction spent",
+      "ReactionReady": "Reaction ready",
       "Hint": {
         "Show": "Click: show",
         "Select": "Click: select",

@@ -25,6 +25,9 @@ export function oddsOf(need) {
   return roll <= 11 ? "good" : roll <= 16 ? "fair" : "poor";
 }
 
+/** A creature's own actions. Elemental Blast has rows of its own among the strikes. */
+export const ownActions = (data) => (data.actions ?? []).filter((a) => !(data.blasts?.length && a.slug === "elemental-blast"));
+
 const spellsOf = (data) => (data.spells ?? []).flatMap((entry) => entry.groups.flatMap((group) => group.spells.map((spell) => ({ entry, group, spell }))));
 
 const spellSlot = ({ entry, group, spell }) => ({
@@ -35,7 +38,8 @@ const spellSlot = ({ entry, group, spell }) => ({
 
 /** One attack cantrip, then the two strongest spells. Whether they are spent makes no difference: the bar must not shuffle. */
 function startingSpells(data) {
-  const all = spellsOf(data);
+  // Rituals take an hour or more.
+  const all = spellsOf(data).filter(({ entry }) => !entry.ritual);
   const seen = new Set();
   const once = (list) => list.filter(({ spell }) => !seen.has(spell.id) && seen.add(spell.id));
   const cantrips = all.filter(({ group }) => group.id === "cantrips");
@@ -44,7 +48,7 @@ function startingSpells(data) {
 }
 
 /**
- * The bar of a creature nobody has arranged yet: weapons, its own actions, spells, a skill action, moves and a
+ * The bar of a creature nobody has arranged yet: elemental blasts, weapons, its own actions, spells, a skill action, moves and a
  * healing potion. Reactions and Raise a Shield have places of their own. The last slot stays empty.
  */
 export function defaultBar(data) {
@@ -57,10 +61,12 @@ export function defaultBar(data) {
   };
   const basic = (slug) => (data.basicActions ?? []).filter((a) => a.slug === slug).map((a) => ({ action: "basicAction", dataset: { slug }, label: a.name, img: a.img ?? null, icon: null, glyph: a.glyph }));
   const seek = (data.perceptionActions ?? []).filter((a) => a.slug === "seek").map((a) => ({ action: "basicAction", dataset: { slug: "seek", statistic: "perception" }, label: a.name, img: a.img ?? null, icon: null, glyph: a.glyph }));
-  const own = (data.actions ?? []).filter((a) => a.glyph && !["R", "F"].includes(a.glyph));
+  const blasts = (data.blasts ?? []).slice(0, 2);
+  const own = ownActions(data).filter((a) => a.glyph && !["R", "F"].includes(a.glyph));
   const healing = (data.inventory ?? []).filter((i) => HEALING.test(i.name)).slice(0, 1);
   const filled = [
-    ...strikes.slice(0, data.isNpc ? 3 : 2).map((s) => ({ action: "strikeAny", dataset: { index: String(s.index) }, label: s.label, img: s.img, icon: null, glyph: "1" })),
+    ...blasts.map((b) => ({ action: "blastAny", dataset: { element: b.element, melee: "" }, label: b.label, img: b.img, icon: null, glyph: b.glyph })),
+    ...strikes.slice(0, data.isNpc ? 3 : Math.max(1, 2 - blasts.length)).map((s) => ({ action: "strikeAny", dataset: { index: String(s.index) }, label: s.label, img: s.img, icon: null, glyph: "1" })),
     ...own.slice(0, spells.length ? 2 : 3).map((a) => ({ action: "itemAction", dataset: { id: a.id }, label: a.name, img: a.img, icon: null, glyph: a.glyph })),
     ...spells,
     ...skillAction("intimidation", "demoralize"),
@@ -97,6 +103,16 @@ function strikeFace(strike, alt, data, tr) {
   }
   const way = usage ?? strike;
   return { ...face, ...attackFace(way, data, nextAttack(way.variants, data.economy?.attacks)) };
+}
+
+/** An elemental blast's slot, from near or afar. */
+function blastFace({ element, melee }, data, tr) {
+  const blast = data.blasts?.find((b) => b.element === element);
+  const way = blast?.ways.find((w) => w.ranged === !melee);
+  if (!way) return null;
+  const face = { label: melee ? `${blast.label} (${way.label})` : blast.label, img: blast.img };
+  if (!blast.ready) return { ...face, dim: true, text: tr("Slot.ChannelFirst") };
+  return { ...face, glyph: blast.glyph, ...attackFace(way, data, nextAttack(way.variants, data.economy?.attacks)) };
 }
 
 /**
@@ -149,6 +165,7 @@ function liveFace(slot, data, tr) {
   const now = slot.now;
   switch (slot.action) {
     case "strikeAny": return strikeFace(data.strikes?.find((s) => s.index === Number(now.index)), now.alt, data, tr);
+    case "blastAny": return blastFace(now, data, tr);
     case "itemAction": {
       const a = data.actions?.find((x) => x.id === now.id);
       if (!a) return null;

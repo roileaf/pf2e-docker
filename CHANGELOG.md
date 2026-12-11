@@ -28,6 +28,12 @@
 - The roll needed counts flanking for melee attacks only.
 - Hazards count towards an encounter's threat.
 - A number you are typing (shield hit points, a quantity, the party's DC) no longer disappears when something changes.
+- The tracker always shows the reaction of creatures you run, crossed out once it is used. Before, you had to point at them.
+- Elemental Blasts are with the strikes, from afar and from near, with their damage type and one or two actions. They go on the bar and into the search, and cost their actions. Without a kinetic aura the dock offers Channel Elements.
+- Rituals are in the Spells tab.
+- Mythic characters have their mythic points where others have hero points.
+- Familiars have a dock: abilities, skills, saves and hit points. Yours is one click away from your character.
+- An eidolon shares its summoner's actions, reaction and attack penalty. Animal companions, summoned creatures and familiars have two actions of their own in their master's turn. For a companion or an eidolon, that is the character in the encounter that the same player runs.
 - Innate spells show their uses left, and innate cantrips are no longer marked as spent.
 - NPC attacks that ignore the multiple attack penalty no longer raise it.
 - Panels you moved stay on screen when the window gets smaller.

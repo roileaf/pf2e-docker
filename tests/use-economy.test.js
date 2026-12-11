@@ -141,3 +141,18 @@ test("an NPC attack outside the multiple attack penalty takes its action without
   await rollStrike(actor, 0, 0);
   assert.deepEqual([readRecord(actor).spent, readRecord(actor).attacks], [2, 1]);
 });
+
+test("points are set where the character has them; a ritual is cast without a slot", async () => {
+  const { setHeroPoints } = await import("../scripts/foundry/use.js");
+  const { actor, entry, items } = setup();
+  const changes = [];
+  actor.update = async (change) => changes.push(change);
+  actor.system.resources = { heroPoints: { value: 0, max: 0 }, mythicPoints: { value: 1, max: 3 } };
+  await setHeroPoints(actor, 5);
+  assert.deepEqual(changes, [{ "system.resources.mythicPoints.value": 3 }]);
+  const casts = [];
+  actor.spellcasting = { get: () => undefined, ritual: { cast: async (spell) => casts.push(spell.name) } };
+  items.set("r", { name: "Commune", rank: 6, atWill: true, system: { time: { value: "1 day" }, ritual: {} } });
+  await castSpell(actor, "rituals", "r", "6", "0");
+  assert.deepEqual([casts, readRecord(actor).spent, entry.slots], [["Commune"], 0, 1]);
+});

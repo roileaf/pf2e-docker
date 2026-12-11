@@ -1,14 +1,16 @@
-import { I18N, MODULE_ID } from "../constants.js";
+import { DOCK_TYPES, I18N, MODULE_ID } from "../constants.js";
 import { setSpent } from "../domain/economy.js";
 import { actionGlyph } from "../domain/glyphs.js";
 import { encounterEntry, headsFor, momentOf, targetFacts, upNext } from "../foundry/moment.js";
 import { setting } from "../settings.js";
-import { conditionList, dockData, toggleList } from "../foundry/actor-data.js";
+import { conditionList, dockData, storyPoints, toggleList } from "../foundry/actor-data.js";
+import { blastDamage, readBlasts, rollBlast, setBlastType } from "../foundry/blasts.js";
+import { bondOf } from "../foundry/bond.js";
 import { carryOptions, setCarry, setQuantity, toggleInvested } from "../foundry/gear.js";
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
 import { autoFillCombater, clearCombaterPlan, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, setCombaterReaction, spendInCombater, undoCombaterClear, useCombaterStepTool } from "../foundry/combater.js";
 import { acAgainst, attackChoices, nextAttack } from "../domain/bar.js";
-import { budgetFor, combatantFor, isTracking, readRecord, writeRecord } from "../foundry/economy-store.js";
+import { budgetFor, combatantFor, isTracking, readRecord, turnFor, writeRecord } from "../foundry/economy-store.js";
 import {
   changeEffect, setRollToggle,
   castSpell, changeCondition, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, recallKnowledge, variantChoices, statisticChoices, initiativeChoices, rollInitiativeWith, rollRecoveryAndApply, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction,
@@ -39,7 +41,7 @@ const slotTarget = (target) => ({ entryId: target.dataset.entry, kind: target.da
 
 /** The actor the dock follows: the first controlled token this user owns, else their assigned character. */
 export function dockActor() {
-  const token = canvas?.tokens?.controlled?.find((entry) => entry.actor?.isOwner && ["character", "npc"].includes(entry.actor.type));
+  const token = canvas?.tokens?.controlled?.find((entry) => entry.actor?.isOwner && DOCK_TYPES.includes(entry.actor.type));
   if (token) return token.actor;
   const character = game.user?.character;
   return character?.isOwner ? character : null;
@@ -88,7 +90,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         void this.render();
       },
       strikeMore: function (_event, target) {
-        const index = Number(target.dataset.index);
+        // A strike's place, or "blast:" and its element.
+        const index = target.dataset.index.startsWith("blast:") ? target.dataset.index : Number(target.dataset.index);
         this.ui.openStrike = this.ui.openStrike === index ? null : index;
         void this.render();
       },
@@ -114,6 +117,16 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       },
       strike: (event, target) => rollStrike(Dock.instance?.actor, Number(target.dataset.index), Number(target.dataset.variant), event, altIndex(target)),
       damage: (event, target) => rollDamage(Dock.instance?.actor, Number(target.dataset.index), Boolean(target.dataset.critical), event, altIndex(target)),
+      blastAny: function (event, target) {
+        return this.blastAny(target.dataset, event);
+      },
+      blast: (event, target) => rollBlast(Dock.instance?.actor, target.dataset, Number(target.dataset.variant), event),
+      blastDamage: (event, target) => blastDamage(Dock.instance?.actor, target.dataset, Boolean(target.dataset.critical), event),
+      blastType: (_event, target) => setBlastType(Dock.instance?.actor, target.dataset.element, target.dataset.value),
+      blastCost: (_event, target) => {
+        const d = target.dataset;
+        return setRollToggle(Dock.instance?.actor, { domain: d.domain, option: d.option, itemId: d.item, value: true, suboption: d.value });
+      },
       auxiliary: (_event, target) => useAuxiliary(Dock.instance?.actor, Number(target.dataset.index), Number(target.dataset.aux), target.dataset.selection || null),
       versatile: (_event, target) => setVersatile(Dock.instance?.actor, Number(target.dataset.index), target.dataset.value),
       // Cycle the token's movement action through the movements this creature has.
@@ -209,7 +222,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       heroPoint: (_event, target) => {
         const actor = Dock.instance?.actor;
         const index = Number(target.dataset.index);
-        const current = actor?.system?.resources?.heroPoints?.value ?? 0;
+        const current = storyPoints(actor)?.value ?? 0;
         return setHeroPoints(actor, current === index + 1 ? index : index + 1);
       },
       spellSlot: (_event, target) => {
@@ -254,7 +267,11 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     data.slotKeys = slotKeysShown();
     data.macros = setting("dockMacros") ? { pages: macroPages(game.user) } : null;
     data.barUndo = Boolean(data.hotbar) && canUndoBar(actor);
-    this.watched = new Set([...data.heads.map((h) => h.uuid), ...[...(game.user?.targets ?? [])].map((token) => token.actor?.uuid)]);
+    const turn = turnFor(actor);
+    const owner = turn?.kind ? bondOf(actor)?.owner : null;
+    data.bond = owner ? { kind: turn.kind, owner: owner.name } : null;
+    if (data.economy && turn?.kind === "minion") Object.assign(data.economy, { base: 2, noReaction: true });
+    this.watched = new Set([owner?.uuid, ...data.heads.map((h) => h.uuid), ...[...(game.user?.targets ?? [])].map((token) => token.actor?.uuid)]);
     const combatant = combatantFor(this.actor);
     data.plan = combaterPlan(combatant);
     data.planTools = combaterPlanTools(combatant);
@@ -416,7 +433,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
           entryId: target.dataset.entry, rank: Number(target.dataset.group), slot: Number(target.dataset.slot), expended: !target.dataset.expended,
         });
       } else if (kind === "spellSlot") void setSpellUses(this.actor, { ...slotTarget(target), value: Number(target.dataset.value) - 1 });
-      else if (kind === "heroPoint") void setHeroPoints(this.actor, (this.actor.system?.resources?.heroPoints?.value ?? 0) - 1);
+      else if (kind === "heroPoint") void setHeroPoints(this.actor, (storyPoints(this.actor)?.value ?? 0) - 1);
       else return;
       event.preventDefault();
     });
@@ -527,6 +544,24 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     if (strike.ready === false) return void ui.notifications.warn(game.i18n.format(`${I18N}.Warn.SlotGone`, { name: strike.label }));
     const { variants } = (alt === undefined ? strike : strike.altUsages?.[alt]) ?? {};
     return rollStrike(actor, index, nextAttack(variants, isTracking(actor) ? readRecord(actor)?.attacks : 0), event, alt);
+  }
+
+  /** A blast from the bar: channel the elements first if need be, else roll the turn's next attack. */
+  blastAny({ element, melee }, event) {
+    const { actor } = this;
+    const blast = readBlasts(actor).find((b) => b.element === element);
+    if (blast && !blast.ready && blast.channel) return useItemAction(actor, blast.channel.id, event);
+    if (!blast?.ready) return void ui.notifications.warn(game.i18n.format(`${I18N}.Warn.SlotGone`, { name: blast?.label ?? element }));
+    const { variants } = blast.ways.find((way) => way.ranged === !melee);
+    return rollBlast(actor, { element, melee }, nextAttack(variants, isTracking(actor) ? readRecord(actor)?.attacks : 0), event);
+  }
+
+  /** The attacks of a blast, as menu items. */
+  blastItems({ element, melee }) {
+    const { actor } = this;
+    const blast = readBlasts(actor).find((b) => b.element === element);
+    const way = blast?.ready ? blast.ways.find((w) => w.ranged === !melee) : null;
+    return way ? attackChoices(way.variants, { ac: acAgainst(targetOf(actor), way.ranged), attacks: isTracking(actor) ? readRecord(actor)?.attacks ?? 0 : null }, t) : [];
   }
 
   /** The attacks of a strike in hand, as menu items, to roll another than the next one. */
@@ -681,7 +716,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const record = readRecord(this.actor);
     const next = setSpent(record, record.spent + delta, budgetFor(this.actor));
     if (record.live) {
-      if (record.live.canAdjust && next.spent !== record.spent) await spendInCombater(combatantFor(this.actor), next.spent - record.spent);
+      if (record.live.canAdjust && next.spent !== record.spent) await spendInCombater(turnFor(this.actor).combatant, next.spent - record.spent);
       return;
     }
     await writeRecord(this.actor, next);
@@ -691,7 +726,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     if (!this.actor) return;
     const record = readRecord(this.actor);
     if (record.live) {
-      if (record.live.canAdjust && record.reactionUsed !== used) await setCombaterReaction(combatantFor(this.actor), used);
+      if (record.live.canAdjust && record.reactionUsed !== used) await setCombaterReaction(turnFor(this.actor).combatant, used);
       return;
     }
     if (record.reactionUsed !== used) await writeRecord(this.actor, { ...record, reactionUsed: used });

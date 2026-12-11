@@ -3,8 +3,10 @@ import { VALUED_CONDITIONS } from "../constants.js";
 import { actionGlyph, consumableGlyph, itemCost, spellCost } from "../domain/glyphs.js";
 import { healthTone, hpRatio } from "../domain/health.js";
 import { barFor } from "../ui/hotbar.js";
+import { blastList } from "./blasts.js";
 import { ownConditions } from "./creature.js";
 import { gearData } from "./gear.js";
+import { turnEntry } from "./moment.js";
 
 const SAVES = ["fortitude", "reflex", "will"];
 const loc = (key) => globalThis.game?.i18n?.localize?.(key) ?? key;
@@ -148,12 +150,14 @@ export function conditionValue(actor, slug) {
   return Math.max(0, ...conditionList(actor).filter((c) => c.slug === slug).map((c) => num(c.value ?? 1, 1)));
 }
 
+/** The bonus in an attack's label: "+6" from "+6 (MAP -4)", or from an NPC's "Strike +6". */
+export const bonusOf = (label) => String(label ?? "").replace(/\s*\(.*\)\s*$/, "").replace(/^[^+\-−\d]+(?=[+\-−]\d)/, "");
+
 // The system labels variants "+10 (MAP -4)"; the dock shows the bonus and puts the penalty in the tooltip.
 function variantList(strike) {
   return values(strike?.variants).map((variant, v) => ({
     index: v,
-    // NPC variants read "Strike +6"; keep the number only.
-    label: String(variant.label ?? "").replace(/\s*\(.*\)\s*$/, "").replace(/^[^+\-−\d]+(?=[+\-−]\d)/, ""),
+    label: bonusOf(variant.label),
     title: variant.label,
   }));
 }
@@ -233,10 +237,19 @@ function movementInfo(actor) {
   return current ? { ...current, options, canChange: Boolean(token?.isOwner) && options.length > 1 } : null;
 }
 
-/** It is this creature's turn in a running encounter. */
+/** It is this creature's turn in a running encounter, or the turn it acts in, and this user may end it. */
 function isOwnTurn(actor) {
   const combat = globalThis.game?.combat;
-  return Boolean(combat?.started && combat.combatant?.actor === actor && combat.combatant.isOwner);
+  if (!combat?.started || !combat.combatant?.isOwner) return false;
+  return combat.combatant.actor === actor || turnEntry(actor, combat)?.id === combat.combatant.id;
+}
+
+/** Hero points, or the mythic points a mythic character has instead: { key, value, max }. */
+export function storyPoints(actor) {
+  const { heroPoints, mythicPoints } = actor?.system?.resources ?? {};
+  const [key, points] = num(mythicPoints?.max) > 0 ? ["mythicPoints", mythicPoints] : ["heroPoints", heroPoints];
+  const max = num(points?.max ?? 3);
+  return points && max > 0 ? { key, value: num(points.value), max } : null;
 }
 
 function strikeList(actor) {
@@ -273,11 +286,12 @@ function explorationList(actor) {
     .map((item) => ({ id: item.id, name: item.name, img: item.img, active: active.has(item.id) }));
 }
 
+/** What it can do. A familiar's abilities are all here, also those that are always on. */
 function actionList(actor) {
   return values(actor.itemTypes?.action)
     .concat(values(actor.itemTypes?.feat).filter((feat) => itemCost(feat)))
     .map((item) => ({ item, cost: itemCost(item) }))
-    .filter(({ cost }) => cost)
+    .filter(({ cost }) => cost || actor.type === "familiar")
     .sort((a, b) => a.item.name.localeCompare(b.item.name))
     .map(({ item, cost }) => ({
       id: item.id,
@@ -372,7 +386,8 @@ function spellRoll(spell, entry) {
 }
 
 export async function spellEntries(actor) {
-  const entries = values(actor.spellcasting?.regular);
+  const { regular, ritual } = actor.spellcasting ?? {};
+  const entries = [...values(regular), ...(ritual ? [ritual] : [])];
   const out = [];
   for (const entry of entries) {
     const data = await entry.getSheetData?.().catch(() => null);
@@ -380,6 +395,7 @@ export async function spellEntries(actor) {
     out.push({
       id: entry.id,
       name: entry.name,
+      ritual: entry === ritual,
       groups: data.groups.map((group) => ({
         id: String(group.id),
         label: loc(group.label),
@@ -432,7 +448,6 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
   const hpData = actor.system?.attributes?.hp ?? {};
   const hp = { value: num(hpData.value), max: num(hpData.max), temp: num(hpData.temp) };
   const shield = actor.attributes?.shield ?? actor.system?.attributes?.shield;
-  const heroPoints = actor.system?.resources?.heroPoints;
   // PF2e 8.x keeps speeds under system.movement.speeds; older data used attributes.speed.
   const speed = actor.system?.movement?.speeds?.land ?? actor.system?.attributes?.speed;
   const data = {
@@ -442,6 +457,7 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
       ? `${actor.class?.name ?? ""} ${actor.level ?? ""}`.trim()
       : globalThis.game?.i18n?.format?.("PF2E.LevelN", { level: actor.level ?? "" }) ?? `Level ${actor.level ?? ""}`,
     isNpc: actor.type === "npc",
+    isFamiliar: actor.type === "familiar",
     hp: { ...hp, ratio: hpRatio(hp), tone: healthTone(hp) },
     ac: num(actor.armorClass?.value ?? actor.system?.attributes?.ac?.value),
     shieldRaised: Boolean(shield?.raised),
@@ -454,13 +470,14 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
     speed: num(speed?.total ?? speed?.value),
     movement: movementInfo(actor),
     saves: SAVES.map((slug) => ({ slug, label: actor.saves?.[slug]?.label ?? slug, short: loc(`PF2E.Saves${slug[0].toUpperCase()}${slug.slice(1)}Short`), mod: num(actor.saves?.[slug]?.mod) })),
-    heroPoints: heroPoints ? { value: num(heroPoints.value), max: num(heroPoints.max, 3) } : null,
+    heroPoints: storyPoints(actor),
     conditions: conditionList(actor),
     effects: effectList(actor),
     extras: heroExtras(actor),
     life: lifeData(actor),
     toggles: toggleList(actor),
     strikes: await addDamageFormulas(actor, strikeList(actor)),
+    blasts: await blastList(actor),
     actions: actionList(actor),
     basicActions: movesWith(basicActionList(), actor),
     exploration: explorationList(actor),

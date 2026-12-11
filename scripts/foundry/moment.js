@@ -1,8 +1,9 @@
 // What is going on around the dock's creature: the moment it is in, the creatures its tabs switch between, and
 // what this user may know about its target.
+import { DOCK_TYPES } from "../constants.js";
 import { healthTone } from "../domain/health.js";
+import { bondOf } from "./bond.js";
 
-const KINDS = ["character", "npc"];
 const MAX_HEADS = 8;
 
 const same = (a, b) => Boolean(a && b) && (a === b || a.uuid === b.uuid);
@@ -13,12 +14,19 @@ export function encounterEntry(actor, combat = globalThis.game?.combat) {
   return [...combat.combatants].find((c) => (actor.isToken ? c.tokenId === actor.token?.id : c.actorId === actor.id || same(c.actor, actor))) ?? null;
 }
 
+/** The place whose turn this creature acts in: its own, else its summoner's or master's. */
+export function turnEntry(actor, combat = globalThis.game?.combat) {
+  if (!combat) return null;
+  return encounterEntry(actor, combat) ?? encounterEntry(bondOf(actor, combat)?.owner, combat);
+}
+
 /** "explore", "init" (hasn't rolled initiative), "turn", "wait" (someone else's turn) or "dying". */
 export function momentOf(actor, combat = globalThis.game?.combat) {
   if (Number(actor?.system?.attributes?.dying?.value) > 0) return "dying";
-  const entry = encounterEntry(actor, combat);
+  const entry = turnEntry(actor, combat);
   if (!entry) return "explore";
-  if (entry.initiative === null || entry.initiative === undefined) return "init";
+  // Someone else rolls for a creature that acts in their turn.
+  if (entry.initiative === null || entry.initiative === undefined) return encounterEntry(actor, combat) ? "init" : "wait";
   return combat.started && combat.combatant?.id === entry.id ? "turn" : "wait";
 }
 
@@ -27,7 +35,7 @@ export function momentOf(actor, combat = globalThis.game?.combat) {
  * creature for a player, who mustn't learn of it here either.
  */
 export function upNext(actor, combat = globalThis.game?.combat, user = globalThis.game?.user) {
-  const own = combat?.started ? encounterEntry(actor, combat) : null;
+  const own = combat?.started ? turnEntry(actor, combat) : null;
   if (!own) return false;
   const turns = [...combat.turns];
   const at = turns.findIndex((c) => c.id === combat.combatant?.id);
@@ -45,12 +53,12 @@ export function headsFor(actor, { user = game.user, combat = game.combat, tokens
   let list;
   if (user.isGM) {
     if (!actor || actor.hasPlayerOwner) return [];
-    list = [...(combat?.turns ?? [])].filter((c) => c.actor && KINDS.includes(c.actor.type) && !c.actor.hasPlayerOwner && !(c.isDefeated ?? c.defeated))
+    list = [...(combat?.turns ?? [])].filter((c) => c.actor && DOCK_TYPES.includes(c.actor.type) && !c.actor.hasPlayerOwner && !(c.isDefeated ?? c.defeated))
       .map((c) => ({ actor: c.actor, name: c.token?.name ?? c.name, now: c.id === acting?.id }));
     if (!list.some((h) => same(h.actor, actor))) return [];
   } else {
-    const own = tokens.filter((t) => t.actor?.isOwner && KINDS.includes(t.actor.type)).map((t) => ({ actor: t.actor, name: t.name }));
-    if (user.character && !own.some((h) => same(h.actor, user.character))) own.push({ actor: user.character, name: user.character.name });
+    const own = tokens.filter((t) => t.actor?.isOwner && DOCK_TYPES.includes(t.actor.type)).map((t) => ({ actor: t.actor, name: t.name }));
+    for (const mine of [user.character, user.character?.familiar]) if (mine?.isOwner && !own.some((h) => same(h.actor, mine))) own.push({ actor: mine, name: mine.name });
     list = own.filter((h, i) => own.findIndex((x) => same(x.actor, h.actor)) === i)
       .sort((a, b) => Number(same(b.actor, user.character)) - Number(same(a.actor, user.character)) || a.name.localeCompare(b.name))
       .map((h) => ({ ...h, now: Boolean(acting) && same(acting.actor, h.actor) }));

@@ -80,6 +80,8 @@ body.docker-hide-hotbar #hotbar { display: none; }
 .docker-over { padding: 0 4px; color: var(--docker-bad) !important; font-weight: 700; cursor: context-menu; }
 .docker-upnext { padding: 2px 10px; border: 1px solid var(--docker-brass); border-radius: 6px; background: var(--docker-brass-lo); color: var(--docker-brass); font-weight: 600; white-space: nowrap; }
 .docker-upnext i { font-size: 12px; }
+.docker-bond { font-size: 13px; white-space: nowrap; color: var(--docker-pale); }
+.docker-bond i { font-size: 11px; color: var(--docker-muted); }
 .docker-lost-note { font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--docker-warn); }
 .docker-map { color: var(--docker-muted); white-space: nowrap; }
 .docker-aim { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin-left: auto; color: var(--docker-muted); }
@@ -382,6 +384,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-versatile, .docker-alt { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .docker-ammo-empty { color: var(--docker-bad) !important; }
 .docker-aux .docker-cost { font-size: 13px; }
+.docker-strike-name small .docker-cost, .docker-versatile .docker-cost { font-size: 14px; line-height: 1; }
 .docker-wrap .docker-more { width: 24px; height: 20px; border-radius: 6px; color: var(--docker-muted); font-size: 12px; }
 .docker-wrap .docker-more:hover { color: var(--docker-fg); background: var(--docker-panel); }
 .docker-strike-tools { grid-column: 1 / -1; margin-top: 4px; display: grid; gap: 5px; padding: 6px 0 2px; border-top: 1px solid var(--docker-line); }
@@ -501,7 +504,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-target input, .docker-pc input { height: auto; min-width: 0; padding: 2px 6px; font: inherit; font-size: 13px; color: var(--docker-fg); background: var(--docker-ink); border: 1px solid var(--docker-line); border-radius: 6px; box-shadow: none; }
 
 /* initiative tracker: who acts now first, then everyone after them. A pale border is "now"; gold is the next thing to do.
-   A used reaction top right, target below it, conditions down the left side */
+   Its reaction top right (crossed out once used), target below it, conditions down the left side */
 #pf2e-docker-ribbon { top: calc(var(--docker-top, 0px) + 6px); --from: min(var(--docker-party-left, 72px) + 226px, 50vw - 220px); --to: min(var(--docker-clock-right, 378px) + 210px, 50vw - 220px); left: var(--from); right: var(--to); width: fit-content; max-width: calc(100vw - var(--from) - var(--to)); margin: 0 auto; }
 .docker-ribbon { display: flex; align-items: center; gap: 4px; padding: 5px 8px; background: var(--docker-panel); border: 1px solid var(--docker-line); border-radius: 8px; box-shadow: 0 8px 24px -10px #000c; }
 .docker-rb-round { flex: none; display: grid; justify-items: center; gap: 1px; padding: 0 8px 0 4px; white-space: nowrap; color: var(--docker-pale); }
@@ -537,7 +540,9 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb-hidden .docker-rb-name { font-style: italic; }
 .docker-rb-defeated .docker-face img { filter: grayscale(1) brightness(0.5); }
 .docker-rb-skull { position: absolute; top: 24px; left: 50%; transform: translate(-50%, -50%); font-size: 16px; color: var(--docker-bad); }
-.docker-rb-re { position: absolute; top: 3px; right: 5px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--docker-ink); font-size: 13px; line-height: 1; color: var(--docker-muted); }
+.docker-rb-re { position: absolute; top: 3px; right: 5px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--docker-ink); font-size: 13px; line-height: 1; color: var(--docker-arcane); }
+.docker-rb-re.docker-spent { color: var(--docker-dim); }
+.docker-rb-re.docker-spent::after, .docker-rb-ext .combater-tracker-reaction.is-used::after { content: ""; position: absolute; top: 50%; left: 50%; width: 17px; height: 2px; transform: translate(-50%, -50%) rotate(-45deg); background: var(--docker-bad); }
 .docker-ribbon button.docker-rb-roll { position: absolute; top: 26px; left: calc(50% + 6px); width: 22px; height: 22px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: var(--docker-brass-lo); border-color: var(--docker-brass); color: var(--docker-brass); }
 .docker-ribbon button.docker-rb-roll:hover { background: var(--docker-brass); color: var(--docker-ink); }
 .docker-rb-wrap { flex: none; display: grid; place-items: center; margin: 4px 4px 4px 6px; padding: 0 2px 0 8px; border-left: 2px dashed var(--docker-line-hi); font-size: 12px; color: var(--docker-muted); white-space: nowrap; }
@@ -568,11 +573,13 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb-ext > * { margin: 0 !important; }
 .docker-rb-ext .action-glyph { font-size: 12px; line-height: 14px; }
 .docker-rb-ext .pf2e-combater-tracker-actions, .docker-rb-ext .combater-tracker-pips, .docker-rb-ext .combater-tracker-reactions { display: inline-flex; gap: 2px; margin: 0; padding: 0; border: 0; background: none; }
-.docker-rb:not(.docker-rb-current) .docker-rb-ext .combater-tracker-pips, .docker-rb-docked .pf2e-combater-tracker-actions { display: none; }
-/* their reactions take the same corner as ours: only once used, or while pointing at the creature (the GM clicks them) */
-.docker-rb .docker-rb-ext :is(.pf2e-combater-tracker-actions > .combater-tracker-reaction, .combater-tracker-reactions, .pf2e-guarder-reactions) { position: absolute; top: 3px; right: 5px; padding: 2px 3px; border-radius: 9px; background: var(--docker-ink); opacity: 0; }
-.docker-rb:hover .docker-rb-ext :is(.pf2e-combater-tracker-actions > .combater-tracker-reaction, .combater-tracker-reactions, .pf2e-guarder-reactions), .docker-rb .docker-rb-ext .pf2e-combater-tracker-actions > .combater-tracker-reaction.is-used, .docker-rb .docker-rb-ext .combater-tracker-reactions:has(.is-used), .docker-rb .docker-rb-ext .pf2e-guarder-reactions.spent { opacity: 1; }
-/* they show the reaction themselves */
+.docker-rb:not(.docker-rb-current) .docker-rb-ext .combater-tracker-pips, .docker-rb-docked .combater-tracker-pips { display: none; }
+/* their reactions have the same corner and look as ours, and take its place */
+.docker-rb .docker-rb-ext :is(.pf2e-combater-tracker-actions > .combater-tracker-reaction, .combater-tracker-reactions, .pf2e-guarder-reactions) { position: absolute; top: 3px; right: 5px; padding: 2px 3px; border-radius: 9px; background: var(--docker-ink); }
+.docker-rb-many .docker-rb-ext :is(.pf2e-combater-tracker-actions > .combater-tracker-reaction, .combater-tracker-reactions, .pf2e-guarder-reactions) { right: 1px; }
+.docker-rb .docker-rb-ext .combater-tracker-reaction.is-ready:not(.is-guardian) { color: var(--docker-arcane); }
+.docker-rb .docker-rb-ext .combater-tracker-reaction.is-used { position: relative; color: var(--docker-dim); }
+.docker-rb .docker-rb-ext .pf2e-combater-tracker-actions > .combater-tracker-reaction.is-used { position: absolute; }
 .docker-rb:has(.combater-tracker-reaction, .combater-tracker-reactions, .pf2e-guarder-reactions) .docker-rb-re { display: none; }
 .docker-ribbon .docker-rb .pf2e-combater-combatant-intel, .docker-ribbon .docker-rb .pf2e-combater-combatant-intel-gm, .docker-rb > .pf2e-visioner-stealth-initiative-marker { position: absolute; top: 3px; left: 4px; z-index: 4; width: 18px; height: 18px; display: grid; place-items: center; margin: 0; padding: 0; font-size: 10px; color: var(--docker-pale); background: var(--docker-ink); border: 1px solid var(--docker-line); border-radius: 50%; }
 .docker-ribbon.docker-rb-many .docker-rb :is(.pf2e-combater-combatant-intel, .pf2e-combater-combatant-intel-gm) { top: 0; left: 0; width: 15px; height: 15px; font-size: 9px; }

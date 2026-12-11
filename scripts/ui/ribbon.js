@@ -6,7 +6,7 @@ import { I18N, MODULE_ID } from "../constants.js";
 import { setting } from "../settings.js";
 import { creatureConditions, creatureHealth, mayRead, namesakeNumbers, ringOf, tokensSetNames } from "../foundry/creature.js";
 import { combaterShows, onCombaterChange } from "../foundry/combater.js";
-import { combatantFor, isTracking, readRecord } from "../foundry/economy-store.js";
+import { isTracking, readRecord, turnFor } from "../foundry/economy-store.js";
 import { healthHidden, onVisionerChange } from "../foundry/visioner.js";
 import { encounterRating } from "../foundry/gm.js";
 import { initiativeChoices, rollInitiativeWith } from "../foundry/use.js";
@@ -125,8 +125,7 @@ export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElse
       e.targeted && tr("Targeted"),
     ].filter(Boolean).join(" · ");
     const roll = e.needsRoll ? `<button type="button" class="docker-rb-roll" data-action="rollInitiative" data-combatant="${esc(e.id)}" data-tooltip="${esc(tr("RollInitiativeHint"))}"><i class="fa-solid fa-dice-d20"></i></button>` : "";
-    // Nearly everyone has a reaction ready; the one that is gone is worth knowing.
-    const reaction = e.reactionUsed && !(docked && e.id === docked) ? `<span class="action-glyph docker-rb-re" data-tooltip="${esc(tr("ReactionUsed"))}">R</span>` : "";
+    const reaction = e.reactionUsed === null ? "" : `<span class="action-glyph docker-rb-re docker-${e.reactionUsed ? "spent" : "ready"}" data-tooltip="${esc(tr(e.reactionUsed ? "ReactionUsed" : "ReactionReady"))}">R</span>`;
     const aim = e.targeted && !roll ? `<i class="docker-rb-aim fa-solid fa-crosshairs"></i>` : "";
     const divider = e.newRound ? `<li class="docker-rb-wrap">${esc(tr("RoundStart", { n: view.round + 1 }))}</li>` : "";
     const hint = rowHint({ own: !view.isGM && e.sheet, sheet: e.sheet, menu: view.isGM }, tr);
@@ -265,7 +264,7 @@ export class Ribbon extends Overlay {
   #shownElsewhere() {
     if (!setting("hideDuplicates")) return {};
     const combatant = game.combat?.started ? game.combat.combatant : null;
-    const docked = setting("dockShow") && Dock.instance?.actor ? combatantFor(Dock.instance.actor) : null;
+    const docked = setting("dockShow") && Dock.instance?.actor ? turnFor(Dock.instance.actor)?.combatant : null;
     const shown = combaterShows(combatant);
     return {
       docked: docked?.id ?? (shown.actions ? combatant?.id : null),
