@@ -77,6 +77,9 @@ export const spendInCombater = (combatant, amount) => turnApi()?.spend(combatant
  */
 export const mayChangeReaction = (live) => !live || live.canAdjust || Boolean(live.reaction && globalThis.game?.user?.isGM);
 
+/** Combater's words for what keeps an unspent reaction from being used (a condition, no first turn yet); null when nothing does. */
+export const reactionBlock = (live) => (live?.reaction?.blocked && !live.reaction.used ? live.reaction.label : null);
+
 export async function setCombaterReaction(combatant, used) {
   try {
     await turnApi()?.setReaction(combatant.id, used);

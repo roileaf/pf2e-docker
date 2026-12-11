@@ -220,7 +220,7 @@ function reactions(data, tr) {
   const weapon = data.strikes?.find((s) => s.ready !== false && s.slug !== "fist") ?? data.strikes?.[0];
   return (data.actions ?? []).filter((a) => a.glyph === "R").map((a) => {
     const entry = { action: "itemAction", dataset: { id: a.id }, label: a.name, img: a.img, icon: null, glyph: "R", mod: "", need: "", text: "", good: false, dim: false, active: false };
-    if (used) return { ...entry, dim: true, text: tr("Slot.ReactionUsed") };
+    if (used) return { ...entry, dim: true, text: tr(data.economy.reactionBlocked ? "Slot.ReactionBlocked" : "Slot.ReactionUsed") };
     if (a.slug === "shield-block" && !data.shieldRaised) return { ...entry, dim: true, text: tr("Slot.NotRaised") };
     if (!REACTIVE.test(a.slug ?? "") || !weapon) return entry;
     // Off your turn there is no multiple attack penalty.

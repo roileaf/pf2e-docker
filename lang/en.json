@@ -323,6 +323,7 @@
         "Used": "Used up",
         "Gone": "Not available",
         "ReactionUsed": "Reaction used",
+        "ReactionBlocked": "Can't react now",
         "NotRaised": "Shield not raised",
         "ChannelFirst": "Channel first",
         "Remove": "Remove from the bar"

@@ -8,7 +8,7 @@ import { blastDamage, readBlasts, rollBlast, setBlastType } from "../foundry/bla
 import { bondOf } from "../foundry/bond.js";
 import { carryOptions, setCarry, setQuantity, toggleInvested } from "../foundry/gear.js";
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
-import { autoFillCombater, clearCombaterPlan, mayChangeReaction, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, spendInCombater, undoCombaterClear, useCombaterStepTool } from "../foundry/combater.js";
+import { autoFillCombater, clearCombaterPlan, mayChangeReaction, reactionBlock, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, spendInCombater, undoCombaterClear, useCombaterStepTool } from "../foundry/combater.js";
 import { acAgainst, attackChoices, nextAttack } from "../domain/bar.js";
 import { budgetFor, changeReaction, combatantFor, isTracking, readRecord, turnFor, writeRecord } from "../foundry/economy-store.js";
 import {
@@ -288,7 +288,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const controls = combaterControls(combatant);
     data.turnMenu = Boolean(controls);
     data.turnMenuHas = hasTurnMenu(data.moment, controls);
-    if (data.economy) Object.assign(data.economy, { readOnly: Boolean(record.live && !record.live.canAdjust), reactionReadOnly: !mayChangeReaction(record.live) });
+    if (data.economy) Object.assign(data.economy, { readOnly: Boolean(record.live && !record.live.canAdjust), reactionReadOnly: !mayChangeReaction(record.live), reactionBlocked: reactionBlock(record.live) });
     data.quickHp = setting("quickHpEnabled") && setting("quickHpShow") && this.actor.isOwner;
     if (setting("statScaleEnabled") && setting("statScaleShow") && (await loadScaleTables())) {
       data.statScale = npcScale(this.actor, data);

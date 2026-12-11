@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { castSpell, rollStrike, useBasicAction, useConsumable, useItemAction } from "../scripts/foundry/use.js";
 import { changeReaction, isTracking, readRecord } from "../scripts/foundry/economy-store.js";
+import { reactionBlock } from "../scripts/foundry/combater.js";
 
 function setup({ started = true, round = 1, turn = 0, others = 1 } = {}) {
   const warnings = [];
@@ -191,4 +192,12 @@ test("with Combater counting, the GM can give a reaction back or take it off the
   assert.deepEqual(await run(false, { reaction: { blocked: true } }), [["c-hero", false]], "a condition stops using it, not giving it back");
   assert.deepEqual(await run(true, { reaction: { blocked: true } }), []);
   assert.deepEqual(await run(false, { reaction: { used: false, guardian: true } }), [["c-hero", false]], "a guardian has several");
+});
+
+test("what blocks a reaction counts only while it is unspent", () => {
+  const live = (used, blocked) => ({ reaction: { used, blocked, label: "Can't use reactions (Stunned)" } });
+  assert.equal(reactionBlock(live(false, true)), "Can't use reactions (Stunned)");
+  assert.equal(reactionBlock(live(true, true)), null);
+  assert.equal(reactionBlock(live(false, false)), null);
+  assert.equal(reactionBlock(null), null);
 });

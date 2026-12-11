@@ -299,6 +299,14 @@ test("the dock shows the moment and how hurt the creature is", () => {
   assert.match(html({ hp: { value: 5, max: 50, temp: 0, ratio: 0.1, tone: "bad" } }), /class="docker-hero docker-h-bad"/);
 });
 
+test("a reaction that is blocked, not used, says so", () => {
+  const actions = [{ id: "r", name: "Shield Block", slug: "shield-block", glyph: "R" }];
+  const html = (economy) => dockHtml({ ...data(), actions, moment: "wait", economy: { budget: 3, spent: 0, attacks: 0, reactionUsed: true, ...economy } }, {});
+  assert.match(html({ reactionBlocked: "No reaction until its first turn" }), /Slot\.ReactionBlocked/);
+  assert.match(html({ reactionBlocked: "No reaction until its first turn" }), /data-action="reaction" title="No reaction until its first turn"/);
+  assert.match(html({}), /Slot\.ReactionUsed/);
+});
+
 test("off the creature's turn the GM can change its reaction, not its actions", () => {
   const html = (reactionReadOnly) => dockHtml({ ...data(), moment: "wait", economy: { budget: 3, spent: 0, attacks: 0, reactionUsed: true, readOnly: true, reactionReadOnly } }, {});
   assert.match(html(false), /docker-actions docker-readonly/);

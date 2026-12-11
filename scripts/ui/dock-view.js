@@ -98,7 +98,7 @@ function pips(data, t) {
     return `<a class="docker-act ${state}" data-action="glyph" data-index="${i}">${glyph("1")}</a>`;
   }).join("")}${e.spent > e.budget ? `<a class="docker-over" data-action="glyph" title="${esc(t("OverHint"))}">+${e.spent - e.budget}</a>` : ""}`;
   return `<div class="docker-actions ${e.readOnly ? "docker-readonly" : ""}" title="${esc(t(e.readOnly ? "ActionsCombater" : "ActionsHint"))}">${actions}
-      ${e.noReaction ? "" : `<a class="docker-react${e.reactionUsed ? " docker-spent" : ""}${e.reactionReadOnly ? " docker-readonly" : ""}" data-action="reaction" title="${esc(t(e.reactionReadOnly ? "ReactionCombater" : "Reaction"))}">${glyph("R")}</a>`}
+      ${e.noReaction ? "" : `<a class="docker-react${e.reactionUsed ? " docker-spent" : ""}${e.reactionReadOnly ? " docker-readonly" : ""}" data-action="reaction" title="${esc(e.reactionBlocked || t(e.reactionReadOnly ? "ReactionCombater" : "Reaction"))}">${glyph("R")}</a>`}
     </div>`;
 }
 
