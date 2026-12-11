@@ -20,7 +20,7 @@ The dock follows the first token you control and own. Players with no token sele
 - **Action tracker:** during encounters, your actions and reaction in the PF2e glyphs. Using something from the dock spends its cost; on someone else's turn it takes your reaction. Slowed, stunned and quickened are counted. Going past what you have only warns. Click a glyph to spend an action, right-click to give one back.
 - **Multiple attack penalty:** the bonus for your next attack is highlighted and moves after each attack, spell attacks included.
 - **Bar:** ten slots for anything in the dock or a macro. Number keys 1–0 use them. A weapon shows its next attack, and a click rolls it; right-click to pick another attack or to take something off the bar. With a target whose AC you may know, the roll needed is green, amber or red by its odds.
-- **Tabs:** strikes, actions, spells, skills, inventory, exploration and your macros. The Macros tab takes the place of Foundry's macro bar.
+- **Tabs:** strikes, actions, spells, skills, inventory, exploration and your macros. Inventory has all your gear by where it is, to hold, wear, stow, drop or invest, with coins and Bulk. The Macros tab takes the place of Foundry's macro bar.
 - **Conditions and effects:** click a condition to raise it, right-click to lower it. New ones can have a duration.
 - **Search:** Ctrl+K finds any strike, action, spell, skill or item.
 

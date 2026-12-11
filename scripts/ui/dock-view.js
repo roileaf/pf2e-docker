@@ -423,8 +423,8 @@ const BASIC_GROUPS = [
   ["Hands", ["interact", "release", "sustain", "dismiss"]],
 ];
 
-const card = ({ action, attrs, img, slug = "", name, sub = "", cost = "", cls = "", detail = "" }) => `<button type="button" class="docker-card ${cls}" data-action="${action}" data-detail="${esc(detail)}" ${attrs}>
-  ${art({ img, slug })}<span class="docker-card-name"><b>${esc(name)}</b>${sub ? `<small>${sub}</small>` : ""}</span>${cost}</button>`;
+const card = ({ action, attrs, img, icon = null, slug = "", name, sub = "", cost = "", cls = "", detail = "" }) => `<button type="button" class="docker-card ${cls}" data-action="${action}" data-detail="${esc(detail)}" ${attrs}>
+  ${art({ img, icon, slug })}<span class="docker-card-name"><b>${esc(name)}</b>${sub ? `<small>${sub}</small>` : ""}</span>${cost}</button>`;
 
 /** A group of tiles with its name on the left, so the name costs no line of its own. */
 const group = (name, cards, cls = "") => `<div class="docker-group"><div class="docker-group-name">${name}</div><div class="docker-grid ${cls}">${cards.join("")}</div></div>`;
@@ -517,12 +517,39 @@ function skills(data, t, ui = {}) {
   return `<div class="docker-skills">${rows.join("")}${slow ? more("allSkills", t(ui.allSkills ? "FewerSkillActions" : "AllSkillActions")) : ""}${fold}</div>`;
 }
 
+/** Coins, bulk against the limit and invested items, above the gear. */
+function purse({ coins, bulk, invested }, t) {
+  const part = (cls, hint, html) => `<span class="${cls}" title="${esc(hint)}">${html}</span>`;
+  const of = (key, value, max) => `${esc(t(`Gear.${key}`))} <b>${esc(value)}</b> / ${max}`;
+  const html = [
+    coins.length ? part("docker-coins", t("Gear.Coins"), `<i class="fa-solid fa-coins"></i>${coins.map((c) => `<b>${c.value.toLocaleString("en")}</b> ${esc(t(`Gear.Unit.${c.unit}`))}`).join(" ")}`) : "",
+    bulk ? part(bulk.over ? "docker-bad" : bulk.encumbered ? "docker-warn" : "", t(bulk.over ? "Gear.OverHint" : bulk.encumbered ? "Gear.EncumberedHint" : "Gear.BulkHint").replace("{limit}", bulk.limit).replace("{max}", bulk.max), of("Bulk", bulk.value, bulk.limit)) : "",
+    invested ? part(invested.over ? "docker-bad" : "", t("Gear.InvestedHint"), of("Invested", invested.value, invested.max)) : "",
+  ].join("");
+  return html && `<div class="docker-purse">${html}</div>`;
+}
+
+const CARRY_ICONS = { worn: "shirt", stowed: "box", dropped: "grip-lines", implanted: "plug" };
+const carryIcon = (i) => (i.carry === "held" ? "hand-back-fist" : CARRY_ICONS[i.carry] ?? "shirt");
+
+/** One thing carried: a click uses a consumable and moves anything else; the small buttons stand beside it. */
+function gearItem(i, group, t) {
+  const sub = [i.broken ? `<span class="docker-bad">${esc(t("Gear.Broken"))}</span>` : "", i.carry === "held" && i.hands === 2 ? esc(t("Gear.TwoHands")) : "", i.uses ? `${i.uses.value}/${i.uses.max}` : "", i.bulk ? `${esc(t("Gear.Bulk"))} ${esc(i.bulk)}` : ""].filter(Boolean).join(" · ");
+  const id = `data-id="${esc(i.id)}"`;
+  const main = card({ action: i.usable ? "consumable" : "carry", attrs: `${id} data-hint="${esc(t(i.usable ? "Gear.UseHint" : "Gear.MoveHint"))}"`, detail: `item:${i.id}`, img: i.img, icon: i.usable ? KIND_ICONS.consumable : "suitcase", name: i.name, sub, cls: i.usable && !i.quantity ? "docker-expended" : "", cost: glyph(i.glyph) });
+  const invest = i.invested === null ? "" : `<button type="button" class="docker-gear-btn ${i.invested ? "docker-on" : ""}" data-action="invest" ${id} aria-pressed="${i.invested}" title="${esc(t(i.invested ? "Gear.Uninvest" : "Gear.Invest"))}" aria-label="${esc(t(i.invested ? "Gear.Uninvest" : "Gear.Invest"))}: ${esc(i.name)}"><i class="fa-${i.invested ? "solid" : "regular"} fa-gem"></i></button>`;
+  const quantity = i.countable ? `<input type="number" class="docker-qty-input" min="0" step="1" value="${i.quantity}" ${id} title="${esc(t("Gear.QuantityHint"))}" aria-label="${esc(t("Details.Quantity"))}: ${esc(i.name)}">` : "";
+  // Everything else opens the same menu with a click on its name; for a consumable this is the way there.
+  const move = i.usable ? `<button type="button" class="docker-gear-btn" data-action="carry" ${id} title="${esc(t("Gear.Move"))}" aria-label="${esc(t("Gear.Move"))}: ${esc(i.name)}"><i class="fa-solid fa-${group.kind === "container" ? "box" : carryIcon(i)}"></i></button>` : "";
+  return `<div class="docker-item">${main}${invest}${quantity}${move}</div>`;
+}
+
+/** Everything carried, by where it is. */
 function inventory(data, t) {
-  if (!data.inventory.length) return `<p class="docker-empty-note">${esc(t("Empty.Inventory"))}</p>`;
-  return `<div class="docker-grid docker-grid-wide">${data.inventory.map((i) => card({
-    action: "consumable", attrs: `data-id="${esc(i.id)}"`, detail: `item:${i.id}`, img: i.img, name: i.name,
-    sub: i.uses ? `${i.uses.value}/${i.uses.max}` : "", cost: `${glyph(i.glyph)}<span class="docker-qty">×${i.quantity}</span>`,
-  })).join("")}</div>`;
+  const gear = data.gear;
+  const top = gear ? purse(gear, t) : "";
+  if (!gear?.groups.length) return `${top}<p class="docker-empty-note">${esc(t("Empty.Inventory"))}</p>`;
+  return top + gear.groups.map((g) => group(`<h4>${esc(g.name ?? t(`Gear.Place.${g.kind}`))}</h4>${g.capacity ? `<small>${esc(g.capacity)}</small>` : ""}`, g.items.map((i) => gearItem(i, g, t)), "docker-grid-gear")).join("");
 }
 
 /** This user's macro bar (ui/macros.js), all pages. Foundry's own is hidden while the dock has this tab. */

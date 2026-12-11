@@ -426,7 +426,49 @@
         "Strikes": "No strikes.",
         "Spells": "No spells prepared or known.",
         "Exploration": "No exploration activities.",
-        "Inventory": "No consumables."
+        "Inventory": "Nothing carried."
+      },
+      "Gear": {
+        "Coins": "Coins",
+        "Bulk": "Bulk",
+        "Invested": "Invested",
+        "BulkHint": "Encumbered above {limit} Bulk, {max} at most",
+        "EncumberedHint": "Encumbered: above {limit} Bulk. {max} at most.",
+        "OverHint": "More than the {max} Bulk this character can carry",
+        "InvestedHint": "Invested items, out of how many you can invest",
+        "Invest": "Invest",
+        "Uninvest": "Stop investing",
+        "Broken": "Broken",
+        "TwoHands": "Two hands",
+        "QuantityHint": "How many. Type a number to change it.",
+        "Move": "Move",
+        "UseHint": "Click to use. Right-click to move it. Shift-click to open its sheet.",
+        "MoveHint": "Click to move it. Shift-click to open its sheet.",
+        "Place": {
+          "held": "Held",
+          "worn": "Worn",
+          "consumables": "Consumables",
+          "carried": "Carried",
+          "dropped": "Dropped"
+        },
+        "To": {
+          "held1": "Hold in one hand",
+          "held2": "Hold in two hands",
+          "wear": "Wear",
+          "carry": "Put away",
+          "stow": "Stow in {name}",
+          "dropped": "Drop",
+          "implanted": "Implant",
+          "attached": "Attach to another item…"
+        },
+        "Unit": {
+          "pp": "pp",
+          "gp": "gp",
+          "sp": "sp",
+          "cp": "cp",
+          "credits": "credits",
+          "upb": "UPB"
+        }
       },
       "AddCondition": "Add a condition",
       "HotbarEmpty": "Drag a dock button or a macro here",

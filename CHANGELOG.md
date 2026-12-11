@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Inventory tab shows everything carried, by where it is: held, worn, consumables, carried, each container, dropped. Click an item to hold, wear, stow or drop it (right-click a consumable, as a click uses it); on your turn in a fight that takes its actions. Invest with the gem, type a quantity, and see coins, Bulk and invested items on top.
 - A weapon on the bar shows its next attack's bonus and the roll needed, and a click or its number key rolls it. Right-click lists the other attacks.
 - Right-click on any slot opens a menu with "Remove from the bar" instead of emptying it at once.
 - The roll needed is coloured by its odds: green for 11+ or lower, amber for 12+ to 16+, red for 17+ and up.

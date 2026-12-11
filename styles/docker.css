@@ -277,7 +277,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 /* as many tiles to a row as fit; a long name takes a second line instead of a wider tile */
 .docker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(142px, 100%), 1fr)); gap: 5px; min-width: 0; }
 .docker-grid-wide { grid-template-columns: repeat(auto-fill, minmax(min(178px, 100%), 1fr)); }
-.docker-group { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 6px; }
+.docker-group { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 6px; }
 .docker-group + .docker-group { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--docker-line); }
 .docker-group-name { padding-top: 9px; font-size: 12px; line-height: 1.25; color: var(--docker-muted); }
 .docker-wrap .docker-group-name h4 { margin: 0; line-height: 1.25; }
@@ -294,7 +294,26 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-expended > .docker-art { filter: grayscale(0.85) brightness(0.62); }
 .docker-wrap .docker-card.docker-active { border-color: var(--docker-good); }
 .docker-card.docker-active > i:last-child { color: var(--docker-good); }
-.docker-cost-text, .docker-qty { flex: none; font-size: 12px; color: var(--docker-muted); }
+.docker-cost-text { flex: none; font-size: 12px; color: var(--docker-muted); }
+
+/* the Inventory tab: each thing with its own small buttons beside it */
+.docker-purse { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 0 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--docker-line); font-size: 13px; color: var(--docker-muted); }
+.docker-purse b { color: var(--docker-fg); }
+.docker-purse i { margin-right: 6px; color: var(--docker-brass); }
+.docker-purse .docker-warn, .docker-purse .docker-warn b { color: var(--docker-warn); }
+.docker-purse .docker-bad, .docker-purse .docker-bad b, .docker-item .docker-bad { color: var(--docker-bad); }
+.docker-grid-gear { grid-template-columns: repeat(auto-fill, minmax(min(226px, 100%), 1fr)); }
+.docker-item { display: flex; align-items: center; gap: 2px; min-width: 0; padding-right: 4px; border-radius: 6px; background: var(--docker-panel-2); }
+.docker-item > .docker-card { flex: 1; }
+.docker-wrap .docker-gear-btn { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 5px; font-size: 13px; color: var(--docker-dim); }
+.docker-wrap .docker-gear-btn:hover { color: var(--docker-fg); background: var(--docker-panel); }
+.docker-wrap .docker-gear-btn.docker-on { color: var(--docker-good); }
+.docker-wrap .docker-qty-input { flex: none; width: 42px; height: 24px; margin: 0; padding: 0 3px; text-align: center; font-size: 13px; appearance: textfield; }
+.docker-qty-input::-webkit-inner-spin-button { display: none; }
+.docker-carry-menu button { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
+.docker-carry-menu button i { flex: none; width: 16px; text-align: center; }
+.docker-carry-menu button .docker-cost { margin-left: auto; padding-left: 10px; font-size: 14px; }
+.docker-carry-menu button:disabled { color: var(--docker-good); opacity: 1; cursor: default; background: none; }
 .docker-spell-slots { display: flex; flex-wrap: wrap; gap: 6px; padding: 5px 2px 2px; }
 .docker-slot { width: 12px; height: 12px; transform: rotate(45deg); border: 2px solid var(--docker-arcane); cursor: pointer; }
 .docker-slot.docker-full { background: var(--docker-arcane); }

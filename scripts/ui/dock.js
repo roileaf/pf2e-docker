@@ -1,8 +1,10 @@
 import { I18N, MODULE_ID } from "../constants.js";
 import { setSpent } from "../domain/economy.js";
+import { actionGlyph } from "../domain/glyphs.js";
 import { encounterEntry, headsFor, momentOf, targetFacts } from "../foundry/moment.js";
 import { setting } from "../settings.js";
 import { dockData, toggleList } from "../foundry/actor-data.js";
+import { carryOptions, setCarry, setQuantity, toggleInvested } from "../foundry/gear.js";
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
 import { autoFillCombater, clearCombaterPlan, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, setCombaterReaction, spendInCombater, undoCombaterClear, useCombaterStepTool } from "../foundry/combater.js";
 import { attackChoices, nextAttack } from "../domain/bar.js";
@@ -194,6 +196,10 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       },
       spell: (event, target) => castSpell(Dock.instance?.actor, target.dataset.entry, target.dataset.id, target.dataset.rank, target.dataset.slot, event),
       consumable: (_event, target) => useConsumable(Dock.instance?.actor, target.dataset.id),
+      carry: function (_event, target) {
+        this.carryMenu(target);
+      },
+      invest: (_event, target) => toggleInvested(Dock.instance?.actor, target.dataset.id),
       condition: (event, target) => changeCondition(Dock.instance?.actor, target.dataset.slug, !event.shiftKey),
       effect: (_event, target) => changeEffect(Dock.instance?.actor, target.dataset.id, 1),
       // Clicking the third point means "three"; clicking the last filled one takes it away.
@@ -328,6 +334,27 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     });
   }
 
+  /** Where to put an item: in hand, on, away, in one of the containers, or on the ground. */
+  carryMenu(target) {
+    const { actor } = this;
+    const item = actor?.items.get(target.dataset.id);
+    if (!item) return;
+    const icons = { held: "hand-back-fist", wear: "shirt", carry: "suitcase", stow: "box", dropped: "grip-lines", implanted: "plug", attached: "paperclip" };
+    const fighting = isTracking(actor);
+    openMenu(target, {
+      title: item.name,
+      items: carryOptions(actor, item).map(({ value, current, cost, name }) => {
+        const kind = value.split(":")[0];
+        return {
+          value, icon: `fa-solid fa-${current ? "check" : icons[kind]}`, disabled: current, glyph: fighting && !current ? actionGlyph(cost) : "",
+          label: t(`Gear.To.${kind === "held" ? `held${value.slice(5)}` : kind}`).replace("{name}", name ?? ""),
+        };
+      }),
+      cls: "docker-carry-menu",
+      onPick: (value) => void setCarry(actor, item.id, value),
+    });
+  }
+
   _onFirstRender(context, options) {
     super._onFirstRender?.(context, options);
     this.place = attachPlace(this.element, layoutChanged);
@@ -336,14 +363,15 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     attachMacros(this);
     this.element.addEventListener("change", (event) => {
       if (event.target.matches?.(".docker-shield-hp")) void setShieldHp(this.actor, event.target.value);
+      else if (event.target.matches?.(".docker-qty-input")) void setQuantity(this.actor, event.target.dataset.id, event.target.value);
       else if (event.target.matches?.(".docker-toggle-sub")) {
         const d = event.target.dataset;
         void setRollToggle(this.actor, { domain: d.domain, option: d.option, itemId: d.item, value: true, suboption: event.target.value });
       }
     });
-    // Enter commits the shield HP without the dock grabbing other keys.
+    // Enter commits a number (shield HP, a quantity) without the dock grabbing other keys.
     this.element.addEventListener("keydown", (event) => {
-      if (event.target.matches?.(".docker-shield-hp") && event.key === "Enter") event.target.blur();
+      if (event.target.matches?.(".docker-shield-hp, .docker-qty-input") && event.key === "Enter") event.target.blur();
     });
     this.attachPlan();
     this.hidePlanAdd = attachPlanAdd(this.element, { actor: () => this.actor, combatant: () => combatantFor(this.actor), t });
@@ -355,6 +383,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       if (kind === "condition") changeCondition(this.actor, target.dataset.slug, false);
       else if (kind === "effect") void changeEffect(this.actor, target.dataset.id, -1);
       else if (kind === "basicAction" && target.dataset.attack) this.#mapMenu(target);
+      else if (kind === "consumable" || kind === "carry") this.carryMenu(target);
       else if (kind === "ammoLoaded") void unloadWeapon(this.actor, Number(target.dataset.index));
       else if (kind === "nextPlan") void autoFillCombater(combatantFor(this.actor), { cycle: -1 });
       else if (kind === "planStep") void this.stepMenu(target);
