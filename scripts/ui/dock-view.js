@@ -14,6 +14,12 @@ export function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 
+/** A name for a narrow tile: words of 12 letters or more get soft hyphens between syllables, away from their ends. */
+export function breakable(name) {
+  return esc(String(name ?? "").replace(/\p{L}{12,}/gu, (word) => word.slice(0, 4)
+    + word.slice(4, -3).replace(/([aeiouy][^aeiouy]?)(?=[^aeiouy])/gi, "$1\u00ad") + word.slice(-3)));
+}
+
 // GM-only grade of an NPC statistic against its level (Terrible…Extreme), as a colour and a tooltip.
 const mark = (grade, t) => (grade
   ? ` data-scale="${grade.key}" data-tooltip="${esc(`${t(`Scale.${grade.key}`)} · ${signed(grade.ref)}`)}"`
@@ -172,13 +178,17 @@ const portrait = (data, t, title = t("OpenSheet")) => face(data.img, { ratio: da
 
 const hitPoints = (data, t) => `<div class="docker-hp">${data.quickHp ? `<button type="button" class="docker-hp-btn" data-action="quickHp" title="${esc(t("QuickHpHint"))}">${data.hp.value}</button>` : `<b>${data.hp.value}</b>`}<small> / <span${mark(data.statScale?.hp, t)}>${data.hp.max}</span></small>${data.hp.temp ? ` <span class="docker-temp">+${data.hp.temp}</span>` : ""}</div>`;
 
+/** Wounded and doomed: how much closer to death the next fall is. Open, the conditions show them. */
+const woundsNote = (life, t) => [["wounded", "WoundedShort"], ["doomed", "DoomedShort"]].filter(([slug]) => life?.[slug] > 0)
+  .map(([slug, key]) => `<span class="docker-wounds" data-detail="condition:${slug}">${esc(t(key))} <b>${life[slug]}</b></span>`).join("");
+
 /** The top row. Folded, it is the whole dock, so it also carries hit points, reactions, recovery and End turn. */
 export function statusRow(data, ui, t) {
   const text = momentText(data, t);
   // Off your turn the reactions wait for a trigger: in reach, but not asking to be used.
   const quiet = data.moment === "wait";
   const rail = ui.folded && ["wait", "dying", "init"].includes(data.moment) ? railOf(data, t).entries.slice(0, 4).map((e, i) => (e.dim ? "" : railButton(e, i, t, quiet))).join("") : "";
-  const me = ui.folded ? `<div class="docker-fold-me">${portrait(data, t, `${data.name}: ${t("OpenSheet")}`)}${hitPoints(data, t)}</div>` : "";
+  const me = ui.folded ? `<div class="docker-fold-me">${portrait(data, t, `${data.name}: ${t("OpenSheet")}`)}${hitPoints(data, t)}${woundsNote(data.life, t)}</div>` : "";
   return `<div class="docker-status">${me}${text ? `<b class="docker-moment">${esc(text)}</b>` : ""}${dyingPips(data.life, t)}${pips(data, t)}${attackNote(data, t)}${planRow(data, t)}${targetNote(data.target, t)}${ui.folded ? `<div class="docker-foldend${quiet ? " docker-fold-quiet" : ""}">${rail}${endTurnButton(data, t)}${foldButton(true, t)}</div>` : ""}</div>`;
 }
 
@@ -339,7 +349,7 @@ export function slotsHtml(data, t) {
     const hint = t(s.action === "strikeAny" && !f.dim ? "StrikeSlotHint" : "HotbarHint");
     const state = [f.dim ? "docker-dim" : "", next ? "docker-next" : "", f.active ? "docker-active" : ""].filter(Boolean).join(" ");
     const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(hint)}"` : `title="${esc(`${f.label}\n${hint}`)}"`;
-    return `<a class="docker-hb ${state}" data-hotbar="${i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(f.label)}">${key}${barPicture(s.action, s.now ?? s.dataset, s.macro && !f.img ? { ...f, icon: "code" } : f)}<span class="docker-hb-name">${esc(f.label)}</span>${line(f, t)}</a>`;
+    return `<a class="docker-hb ${state}" data-hotbar="${i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(f.label)}">${key}${barPicture(s.action, s.now ?? s.dataset, s.macro && !f.img ? { ...f, icon: "code" } : f)}<span class="docker-hb-name">${breakable(f.label)}</span>${line(f, t)}</a>`;
   };
   return `<div class="docker-slots ${data.iconsOnly ? "docker-icons" : ""} ${["wait", "dying"].includes(data.moment) ? "docker-waiting" : ""}">${data.hotbar.map(slot).join("")}</div>`;
 }
@@ -348,7 +358,7 @@ function railButton(e, index, t, quiet = false) {
   const detail = detailOf(e.action, e.dataset);
   const key = index !== null && index < 4 ? `<kbd>⇧${index + 1}</kbd>` : "";
   const row = ["exploration", "rollInit", "recovery"].includes(e.action);
-  return `<button type="button" class="${row ? "docker-rail-row" : "docker-hb"} ${e.dim ? "docker-dim" : ""} ${e.active ? "docker-active" : ""}" data-action="${e.action}"${dataset(e.dataset)} ${index === null ? "" : `data-rail="${index}"`} ${quiet ? `aria-label="${esc(e.label)}"` : ""} ${detail ? `data-detail="${esc(detail)}"` : `title="${esc(e.label)}"`} ${e.action === "exploration" ? `aria-pressed="${e.active}"` : ""}>${row ? "" : key}${barPicture(e.action, e.dataset, e)}<span class="docker-hb-name">${esc(e.label)}</span>${e.bonus ? `<b>${esc(e.bonus)}</b>` : ""}${line(e, t)}${e.active ? `<i class="docker-rail-on fa-solid fa-check"></i>` : row ? key : ""}</button>`;
+  return `<button type="button" class="${row ? "docker-rail-row" : "docker-hb"} ${e.dim ? "docker-dim" : ""} ${e.active ? "docker-active" : ""}" data-action="${e.action}"${dataset(e.dataset)} ${index === null ? "" : `data-rail="${index}"`} ${quiet ? `aria-label="${esc(e.label)}"` : ""} ${detail ? `data-detail="${esc(detail)}"` : `title="${esc(e.label)}"`} ${e.action === "exploration" ? `aria-pressed="${e.active}"` : ""}>${row ? "" : key}${barPicture(e.action, e.dataset, e)}<span class="docker-hb-name">${row ? esc(e.label) : breakable(e.label)}</span>${e.bonus ? `<b>${esc(e.bonus)}</b>` : ""}${line(e, t)}${e.active ? `<i class="docker-rail-on fa-solid fa-check"></i>` : row ? key : ""}</button>`;
 }
 
 function railHtml(data, t) {
@@ -424,7 +434,7 @@ const BASIC_GROUPS = [
 ];
 
 const card = ({ action, attrs, img, icon = null, slug = "", name, sub = "", cost = "", cls = "", detail = "" }) => `<button type="button" class="docker-card ${cls}" data-action="${action}" data-detail="${esc(detail)}" ${attrs}>
-  ${art({ img, icon, slug })}<span class="docker-card-name"><b>${esc(name)}</b>${sub ? `<small>${sub}</small>` : ""}</span>${cost}</button>`;
+  ${art({ img, icon, slug })}<span class="docker-card-name"><b>${sub ? esc(name) : breakable(name)}</b>${sub ? `<small>${sub}</small>` : ""}</span>${cost}</button>`;
 
 /** A group of tiles with its name on the left, so the name costs no line of its own. */
 const group = (name, cards, cls = "") => `<div class="docker-group"><div class="docker-group-name">${name}</div><div class="docker-grid ${cls}">${cards.join("")}</div></div>`;
@@ -555,7 +565,7 @@ function inventory(data, t) {
 /** This user's macro bar (ui/macros.js), all pages. Foundry's own is hidden while the dock has this tab. */
 function macros(data, t) {
   const { pages } = data.macros;
-  const tile = (m) => `<button type="button" class="docker-card docker-macro" draggable="true" data-action="macro" data-uuid="${esc(m.uuid)}" data-slot="${m.slot}" title="${esc(`${m.name}\n${t("Macros.Hint")}`)}"><img src="${esc(m.img)}" alt=""><span class="docker-card-name"><b>${esc(m.name)}</b></span></button>`;
+  const tile = (m) => `<button type="button" class="docker-card docker-macro" draggable="true" data-action="macro" data-uuid="${esc(m.uuid)}" data-slot="${m.slot}" title="${esc(`${m.name}\n${t("Macros.Hint")}`)}"><img src="${esc(m.img)}" alt=""><span class="docker-card-name"><b>${breakable(m.name)}</b></span></button>`;
   const add = `<button type="button" class="docker-card docker-macro docker-macro-new" data-action="newMacro" title="${esc(t("Macros.NewHint"))}"><i class="fa-solid fa-plus"></i><span class="docker-card-name">${esc(t("Macros.New"))}</span></button>`;
   const last = pages.length - 1;
   const tiles = (p, i) => [...p.macros.map(tile), ...(i >= last ? [add] : [])];

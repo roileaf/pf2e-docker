@@ -16,7 +16,7 @@ export function signed(value) {
   return n >= 0 ? `+${n}` : `${n}`;
 }
 
-function conditionList(actor) {
+export function conditionList(actor) {
   return ownConditions(values(actor.conditions?.active ?? actor.itemTypes?.condition))
     .map((condition) => {
       const slug = condition.slug ?? condition.system?.slug;

@@ -116,7 +116,7 @@ export function slotFromElement(element) {
   const row = element.closest(".docker-strike, .docker-skill-row");
   const own = element.dataset.label ?? element.querySelector(".docker-card-name b, .docker-hb-name")?.textContent ?? element.firstChild?.textContent ?? element.textContent;
   const rowName = row?.querySelector(".docker-strike-name b, .docker-skill span")?.textContent;
-  const label = (row && rowName && rowName.trim() !== own?.trim() ? `${rowName.trim()} ${own.trim()}` : own ?? "").replace(/\s+/g, " ").trim();
+  const label = (row && rowName && rowName.trim() !== own?.trim() ? `${rowName.trim()} ${own.trim()}` : own ?? "").replace(/\u00ad/g, "").replace(/\s+/g, " ").trim();
   const img = element.querySelector("img")?.getAttribute("src") ?? row?.querySelector("img")?.getAttribute("src") ?? null;
   const icon = element.querySelector(".docker-card-icon")?.className.match(/fa-([\w-]+)$/)?.[1] ?? null;
   const glyph = element.querySelector(".action-glyph")?.textContent ?? "";

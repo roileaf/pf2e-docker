@@ -166,7 +166,7 @@ test("monsters of one kind share the bar of the actor they come from", async () 
 
 test("a button in the side panel drags with its own name, not its key", () => {
   const node = (text) => ({ textContent: text });
-  const element = { dataset: { action: "itemAction", id: "x", rail: "0" }, firstChild: node("⇧1"), closest: () => null, querySelector: (q) => (q.includes(".docker-hb-name") ? node("Reactive Strike") : null) };
+  const element = { dataset: { action: "itemAction", id: "x", rail: "0" }, firstChild: node("⇧1"), closest: () => null, querySelector: (q) => (q.includes(".docker-hb-name") ? node("Reac\u00adtive Strike") : null) };
   const slot = slotFromElement(element);
   assert.equal(slot.label, "Reactive Strike");
   assert.deepEqual(slot.dataset, { id: "x" });

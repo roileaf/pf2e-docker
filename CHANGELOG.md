@@ -7,6 +7,12 @@
 - Right-click on any slot opens a menu with "Remove from the bar" instead of emptying it at once.
 - The roll needed is coloured by its odds: green for 11+ or lower, amber for 12+ to 16+, red for 17+ and up.
 - The dice tray no longer covers End turn: it stands above the dock while both are in the same corner.
+- The condition picker shows what the creature has, with − and + beside it, and stays open while you change several.
+- Type hit points as you would say them: 12 is damage, +12 heals, =40 sets. It now also works for a character with no token on the scene.
+- The dock works by keyboard: Alt+D goes to it, Tab moves, Enter or Space clicks, Escape leaves. Menus take the arrow keys.
+- Folded, the dock shows wounded and doomed.
+- Long names are split with a hyphen or end in "…" instead of breaking anywhere.
+- Menus, the hover card, search, the hit point box and the dice tray use the dock's own colours and larger text.
 - The tracker and party frames no longer jump when you drag them after making them bigger or smaller.
 
 ## 0.2.2

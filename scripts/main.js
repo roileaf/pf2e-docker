@@ -33,6 +33,13 @@ Hooks.once("init", () => {
     else dock.scheduleRefresh();
   });
   registerHotbarKeys(() => Dock.instance);
+  game.keybindings.register(MODULE_ID, "focusDock", {
+    name: "PF2E_DOCKER.Keys.FocusDock",
+    hint: "PF2E_DOCKER.Keys.FocusDockHint",
+    editable: [{ key: "KeyD", modifiers: ["Alt"] }],
+    precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY,
+    onDown: () => Dock.instance?.focusKeys() ?? false,
+  });
   game.keybindings.register(MODULE_ID, "search", {
     name: "PF2E_DOCKER.Keys.Search",
     editable: [{ key: "KeyK", modifiers: ["Control"] }],

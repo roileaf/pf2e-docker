@@ -498,8 +498,10 @@
       "Toggles": "Toggles",
       "ResizeHint": "Drag to resize · Double-click to fit",
       "PerceptionShort": "Perc",
-      "QuickHpHint": "Damage or heal",
-      "AddConditionHint": "Add a condition · right-click: for a set time",
+      "QuickHpHint": "Damage, heal or set hit points",
+      "AddConditionHint": "Conditions · right-click: for a set time",
+      "ConditionRaise": "Raise",
+      "ConditionLower": "Lower or remove",
       "ForHowLong": "for how long?",
       "Duration": {
         "Round1": "1 round",
@@ -541,6 +543,8 @@
       "LifeHint": "Click: +1 · Right-click: −1"
     },
     "Keys": {
+      "FocusDock": "PF2e Docker: use the dock with the keyboard",
+      "FocusDockHint": "Tab then moves through the dock, Enter or Space clicks, and Escape gives the keys back.",
       "Search": "PF2e Docker: search actions",
       "Rail1": "PF2e Docker: side panel 1 (reactions)",
       "Rail2": "PF2e Docker: side panel 2",
@@ -693,7 +697,8 @@
       "Damage": "Damage",
       "Heal": "Heal",
       "Many": "{count} selected tokens",
-      "Hint": "Enter: damage · Shift+Enter: heal"
+      "Type": "Damage type",
+      "Hint": "Enter: damage · +12 heals · =40 sets"
     },
     "Gm": {
       "Title": "PF2e Docker",

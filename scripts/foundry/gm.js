@@ -44,9 +44,18 @@ export async function rollPartyCheck(members, slug, { dc = null } = {}) {
   return results;
 }
 
+/** Hit points after damage (amount > 0, temporary ones first) or healing (amount < 0). */
+export function hpAfter({ value, max, temp = 0 }, amount) {
+  const soaked = Math.min(temp, Math.max(0, amount));
+  return { value: Math.max(0, Math.min(max, value - (amount - soaked))), temp: temp - soaked };
+}
+
+const HP = "system.attributes.hp";
+
 /**
  * Damage (amount > 0) or healing (amount < 0) for each token's actor. A damage type makes the system
- * apply immunities, weaknesses and resistances.
+ * apply immunities, weaknesses and resistances. The system needs a token for that; a target without one
+ * (`{ actor }` alone) just gets its hit points changed.
  */
 export async function applyHp(tokens, amount, type = "") {
   if (!amount) return;
@@ -54,12 +63,24 @@ export async function applyHp(tokens, amount, type = "") {
   for (const token of tokens) {
     const actor = token?.actor;
     if (!actor?.isOwner) continue;
+    if (!token.document) {
+      const next = hpAfter(actor.system.attributes.hp, amount);
+      await actor.update({ [`${HP}.value`]: next.value, [`${HP}.temp`]: next.temp });
+      continue;
+    }
     let damage = amount;
     if (amount > 0 && type && DamageRoll) {
       damage = new DamageRoll(`{${amount}[${type}]}`);
       await damage.evaluate();
     }
     await actor.applyDamage({ damage, token: token.document ?? token });
+  }
+}
+
+/** Hit points to an exact number, as typed on the sheet. */
+export async function setHp(tokens, value) {
+  for (const { actor } of tokens) {
+    if (actor?.isOwner) await actor.update({ [`${HP}.value`]: Math.min(value, actor.system.attributes.hp.max) });
   }
 }
 

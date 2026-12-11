@@ -3,7 +3,7 @@ import { setSpent } from "../domain/economy.js";
 import { actionGlyph } from "../domain/glyphs.js";
 import { encounterEntry, headsFor, momentOf, targetFacts } from "../foundry/moment.js";
 import { setting } from "../settings.js";
-import { dockData, toggleList } from "../foundry/actor-data.js";
+import { conditionList, dockData, toggleList } from "../foundry/actor-data.js";
 import { carryOptions, setCarry, setQuantity, toggleInvested } from "../foundry/gear.js";
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
 import { autoFillCombater, clearCombaterPlan, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, setCombaterReaction, spendInCombater, undoCombaterClear, useCombaterStepTool } from "../foundry/combater.js";
@@ -15,7 +15,9 @@ import {
 } from "../foundry/use.js";
 import { attachPlace, createFold, readFolded, saveFolded } from "./dock-place.js";
 import { dockHtml } from "./dock-view.js";
+import { conditionMenuHtml, conditionRows } from "./condition-menu.js";
 import { attachDetails } from "./details.js";
+import { attachKeyboard } from "./keys.js";
 import { attachMacros, macroPages, newMacro } from "./macros.js";
 import { DRAGGABLE, attachHotbar, canUndoBar, runSlot, slotKeysShown, slotsShown, undoBar } from "./hotbar.js";
 import { openDurationInput, openMenu } from "./menu.js";
@@ -296,6 +298,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     this.hidePlanAdd?.();
     const pane = content.querySelector(".docker-pane");
     const scroll = pane?.scrollTop ?? 0;
+    const held = this.keys?.held();
     content.innerHTML = result;
     for (const element of content.querySelectorAll(DRAGGABLE)) element.draggable = true;
     if (this.verdicts.size) decorateVerdicts(content, this.actor, this.verdicts, t);
@@ -303,6 +306,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     if (this.previewing && content.querySelector(".docker-plan-step:hover")?.dataset.step !== this.previewing) this.previewStep(null);
     const next = content.querySelector(".docker-pane");
     if (next && this.lastTab === this.ui.tab) next.scrollTop = scroll;
+    this.keys?.mark();
+    this.keys?.restore(held);
     this.lastTab = this.ui.tab;
   }
 
@@ -359,6 +364,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     super._onFirstRender?.(context, options);
     this.place = attachPlace(this.element, layoutChanged);
     this.hideDetails = attachDetails(this.element, () => this.actor);
+    this.keys = attachKeyboard(this.element);
+    this.keys.mark();
     attachHotbar(this);
     attachMacros(this);
     this.element.addEventListener("change", (event) => {
@@ -516,13 +523,17 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     return attackChoices(variants, { ac: targetOf(actor)?.ac, attacks: isTracking(actor) ? readRecord(actor)?.attacks ?? 0 : null }, t);
   }
 
-  /** The + chip: pick a condition to add (or raise by one). */
+  /** Bring the keyboard into the dock. */
+  focusKeys() {
+    return Boolean(this.rendered && this.keys?.enter());
+  }
+
+  /** The + chip: every condition with what the creature has now; it stays open while you change them. */
   static #addCondition(_event, target) {
     const actor = this.actor;
     const types = CONFIG.PF2E?.conditionTypes ?? {};
-    const items = Object.entries(types)
-      .map(([slug, label]) => ({ value: slug, label: game.i18n.localize(label), img: `systems/pf2e/icons/conditions/${slug}.webp` }))
-      .sort((x, y) => x.label.localeCompare(y.label));
+    const names = Object.fromEntries(Object.entries(types).map(([slug, label]) => [slug, game.i18n.localize(label)]));
+    const slugOf = (value) => value.slice(value.indexOf(":") + 1);
     // Right-click a condition: add it for a set time (1 round … 1 day).
     const unitLabel = (n, unit) => t(`Duration.Unit.${unit}${n === 1 ? "" : "Plural"}`);
     const forTime = (slug) => {
@@ -542,7 +553,15 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         },
       });
     };
-    openMenu(target, { title: t("AddConditionHint"), items, cls: "docker-menu-grid", onPick: (slug) => void actor?.increaseCondition(slug), onContext: forTime });
+    openMenu(target, {
+      title: t("AddConditionHint"),
+      cls: "docker-menu-grid docker-cond-menu",
+      body: () => conditionMenuHtml(conditionRows(names, actor ? conditionList(actor) : []), t),
+      // Adding persistent damage opens the system's own window.
+      stays: (value) => value !== "raise:persistent-damage",
+      onPick: (value) => actor && changeCondition(actor, slugOf(value), value.startsWith("raise:")),
+      onContext: (value) => forTime(slugOf(value)),
+    });
   }
 
   /** Without the Macros tab Foundry's macro bar stays, and the dock sits just above it instead of covering it. */
