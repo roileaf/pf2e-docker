@@ -1,7 +1,7 @@
 // The GM shows the players a button: pointing at it and pressing the key makes it glow on every player's dock. Nothing
 // opens by itself there. What leads to the button glows first, so they learn the way.
 import { I18N, MODULE_ID } from "../constants.js";
-import { pickedGroup, skillGroups } from "../domain/skills.js";
+import { filterSkill, pickedFilter, skillGroups } from "../domain/skills.js";
 import { setting } from "../settings.js";
 import { DRAGGABLE, slotFromElement } from "./hotbar.js";
 
@@ -13,6 +13,7 @@ const MARK = "docker-shown";
 const OWN = new Set(["strike", "strikeAny", "damage", "itemAction", "spell", "consumable", "exploration", "auxiliary", "reload", "blast", "blastAny", "blastDamage", "versatile", "selectAmmo", "carry", "invest", "condition", "effect"]);
 const t = (key) => game.i18n.localize(`${I18N}.Dock.Shown.${key}`);
 const same = (a, b) => Boolean(a && b) && ["tab", "action", "slug", "name"].every((key) => a[key] === b[key]);
+const isSkill = (kind) => kind === "perception" || kind === "skill";
 const action = (name, rest = "") => `[data-action="${name}"]${rest}`;
 
 /**
@@ -50,12 +51,14 @@ export function readWant(sent) {
 
 /** In the Skills tab: what has to be opened before the wanted action or skill is there. */
 function skillStep({ action: kind, slug }, data, ui) {
-  const skill = kind === "perception" || kind === "skill";
-  if (kind === "skill" && !data.skills?.some((s) => s.slug === slug)) return null;
-  const group = skill ? "skills" : skillGroups(data, { all: true }).groups.find((g) => g.actions.some((a) => a.slug === slug))?.key;
+  if (isSkill(kind)) {
+    if (kind === "skill" && !data.skills?.some((s) => s.slug === slug)) return null;
+    return action(ui.hideSkillStrip ? "skillStrip" : "untrained");
+  }
+  const group = skillGroups(data, { all: true }).groups.find((g) => g.actions.some((a) => a.slug === slug))?.key;
   if (!group) return null;
-  if (group !== pickedGroup(ui.skillPick, data)) return action("skillGroup", `[data-group="${group}"]`);
-  return action(skill ? "untrained" : "allSkills");
+  const filter = pickedFilter(ui.skillPick, data);
+  return filter && (filterSkill(filter) || filter !== group) ? action("skillGroup", `[data-group="${group}"]`) : action("allSkills");
 }
 
 /**
@@ -77,7 +80,9 @@ export function wayTo(want, find, data, ui) {
     return at ? { at, last: true } : null;
   }
   const thing = action(want.action, want.slug ? `[data-slug="${want.slug}"]` : "");
-  const there = step(want.tab ? `.docker-pane ${thing}` : `${thing}:not(.docker-pane *)`, true);
+  // One that didn't fit on the line of skills is there, but hidden.
+  const place = want.tab === "skills" && isSkill(want.action) ? ".docker-pane .docker-skill:not([hidden])" : ".docker-pane ";
+  const there = step(want.tab ? `${place}${thing}` : `${thing}:not(.docker-pane *)`, true);
   if (there) return there;
   if (want.tab === "skills") return step(skillStep(want, data, ui));
   return want.tab === "actions" && !ui.allBasics ? step(action("allBasics")) : null;

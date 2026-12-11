@@ -15,9 +15,9 @@ import {
   changeEffect, setRollToggle,
   castSpell, changeCondition, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, recallKnowledge, variantChoices, statisticChoices, initiativeChoices, rollInitiativeWith, rollRecoveryAndApply, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction,
 } from "../foundry/use.js";
-import { attachPlace, createFold, readFolded, readShowUntrained, readSkillPick, saveFolded, saveShowUntrained, saveSkillPick } from "./dock-place.js";
+import { attachPlace, createFold, readFolded, readHideSkillStrip, readShowUntrained, readSkillPick, saveFolded, saveHideSkillStrip, saveShowUntrained, saveSkillPick } from "./dock-place.js";
 import { dockHtml } from "./dock-view.js";
-import { pickTime } from "../domain/skills.js";
+import { filterSkill, pickedFilter, pickTime } from "../domain/skills.js";
 import { conditionMenuHtml, conditionRows } from "./condition-menu.js";
 import { attachDetails } from "./details.js";
 import { attachKeyboard } from "./keys.js";
@@ -30,7 +30,7 @@ import { recallMenu } from "./recall-menu.js";
 import { openSearch } from "./search.js";
 import { conditionShortcut, flipToggle, stepCondition, toggleShortcut } from "./shortcuts.js";
 import { attachShown, guide, showHint } from "./show-players.js";
-import { attachSkills, openSkillMenu, saveSkillLayout, skillLayout } from "./skill-tab.js";
+import { attachSkills, fitSkills, openSkillMenu, saveSkillLayout, skillLayout } from "./skill-tab.js";
 import { decorateVerdicts, verdictIndex } from "./verdicts.js";
 import { openHpPopover } from "./hp-popover.js";
 import { CLOSES, closeAfter, closing, drawerOf } from "./drawer.js";
@@ -95,10 +95,18 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         this.ui.allSkills = !this.ui.allSkills;
         void this.render();
       },
-      skillGroup: function (event, target) {
-        saveSkillPick(this.ui.skillPick = { ...this.ui.skillPick, [pickTime(this.data)]: target.dataset.group });
-        this.ui.allSkills = false;
-        void this.render();
+      skillGroup: function (_event, target) {
+        this.filterSkills(target.dataset.group);
+      },
+      skillBy: function (_event, target) {
+        this.filterSkills(`by:${target.dataset.skill}`);
+      },
+      skillStrip: function () {
+        saveHideSkillStrip(this.ui.hideSkillStrip = !this.ui.hideSkillStrip);
+        const filter = pickedFilter(this.ui.skillPick, this.data);
+        // With the skills away, nothing would be left to take their filter off.
+        if (this.ui.hideSkillStrip && filterSkill(filter)) this.filterSkills(filter);
+        else void this.render();
       },
       skillsReset: () => saveSkillLayout(Dock.instance?.actor, null),
       allBasics: function () {
@@ -280,7 +288,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     super(options);
     this.actor = null;
     // Drawers start closed: the bar has what most turns need.
-    this.ui = { tab: null, openStrike: null, showUntrained: readShowUntrained(), skillPick: readSkillPick() };
+    this.ui = { tab: null, openStrike: null, showUntrained: readShowUntrained(), skillPick: readSkillPick(), hideSkillStrip: readHideSkillStrip() };
     this.fold = createFold(readFolded());
     this.watched = new Set();
     this.refreshTimer = null;
@@ -364,8 +372,9 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   _onRender(context, options) {
     super._onRender?.(context, options);
     this.element.style.setProperty("--docker-scale", String(Number(setting("dockScale")) || 1));
-    guide(this);
     this.place?.apply();
+    fitSkills(this);
+    guide(this);
     layoutChanged();
   }
 
@@ -402,6 +411,14 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     this.keys?.restore(held);
     refocus(content, field);
     this.lastTab = this.ui.tab;
+  }
+
+  /** Filter the Skills tab, or show everything again when that filter is on. */
+  filterSkills(filter) {
+    const now = pickedFilter(this.ui.skillPick, this.data);
+    saveSkillPick(this.ui.skillPick = { ...this.ui.skillPick, [pickTime(this.data)]: filter === now ? null : filter });
+    this.ui.allSkills = false;
+    void this.render();
   }
 
   /** The sheet's checkboxes as a menu; it reopens after each tick so several can be set in a row. */

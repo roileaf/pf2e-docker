@@ -3,11 +3,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } } };
-const { moveAction, pickedGroup, rollChoices, skillGroups, toggleHidden } = await import("../scripts/domain/skills.js");
+const { moveAction, pickedFilter, rollChoices, skillGroups, toggleHidden } = await import("../scripts/domain/skills.js");
 const { skillActionsFor } = await import("../scripts/foundry/actor-data.js");
 const { dockHtml } = await import("../scripts/ui/dock-view.js");
 const { slotFromElement } = await import("../scripts/ui/hotbar.js");
-const { attachSkills, skillMenu } = await import("../scripts/ui/skill-tab.js");
+const { attachSkills, fitSkills, skillMenu } = await import("../scripts/ui/skill-tab.js");
 
 const act = (slug, extra = {}) => ({ slug, name: slug, glyph: "1", kind: "", attack: false, dc: null, ...extra });
 const skill = (slug, mod, rank, actions = [], extra = {}) => ({ slug, label: slug, mod, rank, trained: true, lore: false, actions, ...extra });
@@ -147,60 +147,132 @@ test("actions that need a feat are only for those who have it", () => {
   assert.deepEqual(skillActionsFor(having("encouraging-words"), list).map((a) => a.slug), ["request", "encouraging-words"]);
 });
 
-test("one group is open at a time, remembered apart for fights and the rest of the day", () => {
+test("everything shows until a group or a skill is picked, apart for fights and the rest of the day", () => {
   const calm = data({ moment: "explore" });
-  assert.deepEqual([pickedGroup(null, data()), pickedGroup(null, calm)], ["hinder", "find"]);
-  assert.deepEqual([pickedGroup({ fight: "skills" }, data()), pickedGroup({ fight: "skills" }, calm)], ["skills", "find"]);
-  assert.equal(pickedGroup({ fight: "heal" }, data()), "hinder", "one this creature has nothing in");
-  assert.equal(pickedGroup({ fight: "heal" }, data({ skills: [], basicActions: [] })), "find", "the first that it has");
+  assert.deepEqual([pickedFilter(null, data()), pickedFilter(null, calm)], [null, null]);
+  assert.deepEqual([pickedFilter({ fight: "talk" }, data()), pickedFilter({ fight: "talk" }, calm)], ["talk", null]);
+  assert.equal(pickedFilter({ fight: "by:athletics" }, data()), "by:athletics");
+  assert.equal(pickedFilter({ fight: "by:perception" }, data()), "by:perception");
+  assert.equal(pickedFilter({ fight: "heal" }, data()), null, "a group this creature has nothing in");
+  assert.equal(pickedFilter({ fight: "by:arcana" }, data()), null, "a skill it doesn't have");
+});
+
+test("a skill's filter has all it can do, also what else waits, and rolls it with that skill", () => {
+  const view = skillGroups(data(), { skill: "acrobatics" });
+  assert.deepEqual(view.groups.map((g) => [g.key, g.folded]), [["move", 0]]);
+  assert.deepEqual(slugs(view, "move"), ["tumble-through", "escape", "balance", "squeeze"]);
+  assert.deepEqual([one(view, "escape").statistic, one(view, "escape").mod], ["acrobatics", "+8"]);
+  assert.deepEqual(slugs(skillGroups(data(), { skill: "thievery" }), "hide"), ["steal"]);
+  assert.equal(one(skillGroups(data(), { skill: "nature" }), "recall-knowledge").statistic, null, "it still rolls them all at once");
+  const hidden = data({ skillLayout: { hidden: ["trip"] } });
+  assert.equal(one(skillGroups(hidden, { skill: "athletics" }), "trip").hidden, true);
 });
 
 /* ---------- how it looks ---------- */
 
-test("the groups' names are in one row, each with its colour; only the open one's actions show", () => {
+const groupsIn = (html) => [...html.matchAll(/class="docker-skill-group docker-sg-(\w+)" data-group="\1"/g)].map((m) => m[1]);
+
+test("without a filter every group's actions show, in its colour and each from a new line", () => {
   const html = pane();
-  assert.deepEqual([...html.matchAll(/data-action="skillGroup" data-group="(\w+)"/g)].map((m) => m[1]), ["hinder", "move", "hide", "find", "talk", "skills"]);
-  assert.match(html, /docker-skill-pick docker-skill-group docker-sg-hinder" data-action="skillGroup" data-group="hinder" aria-pressed="true"/);
-  assert.match(html, /docker-sg-talk" data-action="skillGroup" data-group="talk" aria-pressed="false"/);
-  assert.match(html, /docker-skill-acts docker-skill-group docker-sg-hinder" data-group="hinder"/, "its actions have the colour too");
-  assert.match(html, /data-slug="trip"/);
-  assert.doesNotMatch(html, /data-slug="(climb|command-an-animal|athletics)"/);
-  const talk = pane({}, { skillPick: { fight: "talk" } });
-  assert.match(talk, /data-slug="command-an-animal"/);
-  assert.doesNotMatch(talk, /data-slug="trip"/);
-  assert.doesNotMatch(html, /data-group="skills"[^>]*docker-skill-group|docker-skill-group[^>]*data-group="skills"/, "actions can't be dropped on the skills");
+  assert.deepEqual(groupsIn(html), ["hinder", "move", "find", "talk"], "no empty block for a group that only has more behind the button");
+  assert.match(html, /class="docker-skill-acts docker-every"/);
+  for (const slug of ["trip", "climb", "seek", "command-an-animal"]) assert.match(html, new RegExp(`data-action="basicAction" data-slug="${slug}"`));
+  const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
+  assert.match(css, /\.docker-every > \.docker-skill-group > :first-child \{ grid-column-start: 1; \}/);
 });
 
-test("which group was open is remembered", async () => {
-  const { readSkillPick, saveSkillPick } = await import("../scripts/ui/dock-place.js");
-  const kept = new Map();
+test("the groups' names are filters: one at a time, in one row", () => {
+  const html = pane();
+  assert.deepEqual([...html.matchAll(/data-action="skillGroup" data-group="(\w+)" aria-pressed="false"/g)].map((m) => m[1]), ["hinder", "move", "hide", "find", "talk"]);
+  const talk = pane({}, { skillPick: { fight: "talk" } });
+  assert.match(talk, /docker-skill-pick docker-skill-group docker-sg-talk" data-action="skillGroup" data-group="talk" aria-pressed="true"/);
+  assert.deepEqual(groupsIn(talk), ["talk"]);
+  assert.doesNotMatch(talk, /docker-every|data-slug="trip"/);
+});
+
+test("a skill's name filters, the rest of its button rolls it; the list then starts with that roll", () => {
+  const html = pane({}, { skillPick: { fight: "by:athletics" } });
+  assert.match(html, /<span class="docker-skill docker-rank-E docker-on" data-action="skill" data-slug="athletics" data-label="athletics"><button type="button" class="docker-skill-by" data-action="skillBy" data-skill="athletics" aria-pressed="true"[^>]*>athletics<\/button><b[^>]*>\+13<\/b><\/span>/);
+  assert.match(html, /data-action="skillBy" data-skill="nature" aria-pressed="false"/);
+  assert.match(html, /docker-skill-acts"><button type="button" class="docker-chip docker-skill-first" data-action="skill" data-slug="athletics"/);
+  assert.deepEqual(groupsIn(html), ["hinder", "move"]);
+  assert.doesNotMatch(html, /data-slug="(seek|feint)"|allSkills/);
+  assert.match(pane({}, { skillPick: { fight: "by:perception" } }), /docker-skill-first" data-action="perception" data-slug="perception"/);
+});
+
+test("the filter and whether the skills are put away are remembered", async () => {
+  const { readSkillPick, saveSkillPick, readHideSkillStrip, saveHideSkillStrip } = await import("../scripts/ui/dock-place.js");
+  const kept = new Map([["pf2e-docker.skillPick", JSON.stringify({ calm: "find" })]]);
   globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) };
+  assert.equal(readSkillPick(), null, "0.2.13 always had a group open; that was no choice to filter");
   saveSkillPick({ fight: "talk" });
   assert.deepEqual(readSkillPick(), { fight: "talk" });
+  saveHideSkillStrip(true);
+  assert.equal(readHideSkillStrip(), true);
+  saveHideSkillStrip(false);
+  assert.equal(readHideSkillStrip(), false);
   delete globalThis.localStorage;
 });
 
 const pane = (extra, ui = {}) => dockHtml(data(extra), { tab: "skills", ...ui }).split('class="docker-skills"')[1];
-const SKILLS = { skillPick: { fight: "skills" } };
-const strip = (html) => [...html.split('class="docker-skill-picks')[0].matchAll(/data-action="(?:skill|perception)" data-slug="([\w-]+)"/g)].map((m) => m[1]);
+const strip = (html) => [...html.split('class="docker-skill-acts')[0].matchAll(/data-action="(?:skill|perception)" data-slug="([\w-]+)"/g)].map((m) => m[1]);
 
-test("All skills has Perception, then the best skills first; untrained ones come when asked", () => {
-  const shut = pane({}, SKILLS);
-  assert.deepEqual(strip(shut), ["perception", "athletics", "acrobatics", "nature"]);
-  assert.match(shut, /data-action="untrained"[^>]*>ShowUntrainedSkills \(2\)</);
-  const open = pane({}, { ...SKILLS, showUntrained: true });
+test("the skills are on top: Perception, then the best first; untrained ones come when asked", () => {
+  assert.deepEqual(strip(pane()), ["perception", "athletics", "acrobatics", "nature"]);
+  assert.match(pane(), /data-action="untrained" data-more="2" aria-expanded="false"[^>]*>\+2</);
+  const open = pane({}, { showUntrained: true });
   assert.deepEqual(strip(open), ["perception", "athletics", "acrobatics", "nature", "deception", "thievery"]);
-  assert.match(open, /data-action="untrained"[^>]*>HideUntrainedSkills \(2\)</);
-  assert.match(open, /docker-skill docker-untrained" data-action="skill" data-slug="deception"/);
-  assert.doesNotMatch(pane({ skills: [skill("arcana", 2, 1)] }, SKILLS), /data-action="untrained"/, "nothing to hide");
-  assert.doesNotMatch(pane(), /data-action="untrained"/, "only where the skills are");
+  assert.match(open, /docker-skill-strip docker-open"/);
+  assert.match(open, /data-action="untrained" data-more="2" aria-expanded="true"[^>]*>ShowFewerSkills</);
+  assert.match(open, /docker-skill docker-rank-U docker-untrained" data-action="skill" data-slug="deception"/);
+  assert.match(pane({ skills: [skill("arcana", 2, 1)] }), /data-action="untrained" data-more="0" aria-expanded="false" hidden/, "nothing more to show");
+  assert.deepEqual(strip(pane({}, { skillPick: { fight: "by:thievery" } })), ["perception", "athletics", "acrobatics", "nature", "thievery"], "the filter can always be taken off");
+});
+
+test("the skills can be put away, and the button for it stays", () => {
+  assert.match(pane(), /data-action="skillStrip"[^>]*aria-label="HideSkillStrip"/);
+  const bare = pane({}, { hideSkillStrip: true });
+  assert.deepEqual(strip(bare), []);
+  assert.match(bare, /data-action="skillStrip"[^>]*>.*?ShowSkillStrip/);
+  assert.match(bare, /data-slug="trip"/);
 });
 
 test("a monster's other skills start hidden, whatever a character's do", () => {
   const npc = { isNpc: true, skills: [skill("arcana", 0, 0, [], { trained: false }), skill("stealth", 5, 0)] };
-  for (const showUntrained of [true, false]) assert.deepEqual(strip(pane(npc, { ...SKILLS, showUntrained })), ["perception", "stealth"]);
-  assert.deepEqual(strip(pane(npc, { ...SKILLS, untrained: true })), ["perception", "stealth", "arcana"]);
-  assert.match(pane(npc, SKILLS), />ShowUntrained \(1\)/);
+  for (const showUntrained of [true, false]) assert.deepEqual(strip(pane(npc, { showUntrained })), ["perception", "stealth"]);
+  assert.deepEqual(strip(pane(npc, { untrained: true })), ["perception", "stealth", "arcana"]);
+  assert.doesNotMatch(pane(npc), /docker-rank-/, "it has no ranks");
+});
+
+/** A line of skills `room` wide, each with its width. */
+function row(room, widths, { more = 0, open = false, on = null } = {}) {
+  const children = widths.map((width, i) => ({ width, hidden: false, classList: { contains: (c) => c === "docker-on" && i === on } }));
+  const rest = { hidden: false, textContent: "", dataset: { more: String(more) } };
+  const line = { children, get scrollWidth() { return children.reduce((sum, c) => sum + (c.hidden ? 0 : c.width), 0); }, clientWidth: room };
+  const all = { classList: { contains: (c) => c === "docker-open" && open }, querySelector: (q) => (q.includes("untrained") ? rest : line) };
+  return { element: { querySelector: () => all }, rest, hidden: () => children.map((c) => c.hidden) };
+}
+
+test("what doesn't fit on the line of skills waits behind its button, with the untrained ones", () => {
+  const tight = row(100, [40, 40, 40, 40], { more: 3 });
+  fitSkills(tight);
+  assert.deepEqual([tight.hidden(), tight.rest.textContent], [[false, false, true, true], "+5"]);
+  const filtered = row(100, [40, 40, 40, 40], { on: 3 });
+  fitSkills(filtered);
+  assert.deepEqual(filtered.hidden(), [false, true, true, false], "the one filtered by stays");
+  const roomy = row(200, [40, 40]);
+  fitSkills(roomy);
+  assert.deepEqual([roomy.hidden(), roomy.rest.hidden], [[false, false], true]);
+  fitSkills(tight);
+  assert.equal(tight.rest.textContent, "+5", "again after a redraw that changed nothing");
+  const open = row(100, [40, 40, 40, 40], { open: true });
+  fitSkills(open);
+  assert.ok(open.hidden().every((x) => !x));
+  fitSkills({ element: { querySelector: () => null } });
+  const watched = [];
+  const watch = { disconnect: () => watched.push("off"), observe: () => watched.push("on") };
+  fitSkills({ ...row(100, [40]), stripWatch: watch });
+  assert.deepEqual(watched, ["off", "on"], "each redraw makes a new line to watch");
 });
 
 test("an action shows its cost, and the roll needed instead of the bonus when that is known", () => {
@@ -220,9 +292,10 @@ test("one button for the rest, and one to put everything back once something was
   const move = { skillPick: { fight: "move" } };
   assert.match(pane({}, move), /data-action="allSkills"[^>]*>ShowMoreSkills \(2\)</);
   assert.match(pane({}, { ...move, allSkills: true }), /data-action="allSkills"[^>]*>ShowFewerSkills</);
-  assert.doesNotMatch(pane(), /allSkills/, "nothing more to this group");
+  assert.doesNotMatch(pane({}, { skillPick: { fight: "hinder" } }), /allSkills/, "nothing more to this group");
+  assert.match(pane(), /data-action="allSkills"[^>]*>ShowMoreSkills \(4\)</, "one for every group");
   assert.doesNotMatch(pane(), /skillsReset/);
-  assert.doesNotMatch(pane({ moment: "explore" }), /allSkills/);
+  assert.doesNotMatch(pane({ moment: "explore" }, { skillPick: { calm: "move" } }), /allSkills/, "what takes minutes isn't held back then");
   const changed = pane({ moment: "explore", skillLayout: { hidden: ["trip"] } }, { allSkills: true, skillPick: { calm: "hinder" } });
   assert.match(changed, /data-action="skillsReset"/);
   assert.match(changed, /docker-chip[^"]*docker-hidden-act[^"]*" data-action="basicAction" data-slug="trip"/);
@@ -236,8 +309,8 @@ test("the A to Z setting reaches the tab", () => {
 
 test("every group, button and setting has its text, and the old layout is gone", () => {
   const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8")).PF2E_DOCKER;
-  for (const key of ["hinder", "move", "hide", "find", "talk", "heal", "other", "skills"]) assert.ok(lang.Dock.SkillGroups[key], key);
-  for (const key of ["ShowMoreSkills", "ShowFewerSkills", "SkillsReset", "HideAction", "ShowAction", "SkillActHint"]) assert.ok(lang.Dock[key], key);
+  for (const key of ["hinder", "move", "hide", "find", "talk", "heal", "other"]) assert.ok(lang.Dock.SkillGroups[key], key);
+  for (const key of ["ShowMoreSkills", "ShowFewerSkills", "SkillsReset", "ShowSkillStrip", "HideSkillStrip", "ShowRestSkills", "SkillOnly", "SkillAll", "SkillRoll", "HideAction", "ShowAction", "SkillActHint"]) assert.ok(lang.Dock[key], key);
   for (const key of ["Name", "Hint", "standard", "az"]) assert.ok(lang.Settings.dockSkillOrder[key], key);
   const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
   assert.doesNotMatch(css, /docker-skill-row|\.docker-chips/);

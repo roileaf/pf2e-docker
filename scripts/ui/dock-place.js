@@ -8,7 +8,8 @@ const HEIGHT = `${MODULE_ID}.drawerHeight`;
 const WIDTH = `${MODULE_ID}.drawerWidth`;
 const FOLDED = `${MODULE_ID}.dockFolded`;
 const UNTRAINED = `${MODULE_ID}.showUntrained`;
-const SKILL_PICK = `${MODULE_ID}.skillPick`;
+const SKILL_PICK = `${MODULE_ID}.skillFilter`;
+const SKILL_STRIP = `${MODULE_ID}.hideSkillStrip`;
 const MIN_DRAWER = 90;
 const MIN_ABOVE = 120;
 const MIN_WIDE = 360;
@@ -36,6 +37,8 @@ export const readShowUntrained = () => read(UNTRAINED) === true;
 export const saveShowUntrained = (show) => save(UNTRAINED, show ? true : null);
 export const readSkillPick = () => read(SKILL_PICK);
 export const saveSkillPick = (pick) => save(SKILL_PICK, pick);
+export const readHideSkillStrip = () => read(SKILL_STRIP) === true;
+export const saveHideSkillStrip = (hide) => save(SKILL_STRIP, hide ? true : null);
 
 /**
  * Whether the dock is down to one line: folded by hand, or by itself while others act. Opening it then lasts

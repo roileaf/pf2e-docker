@@ -64,9 +64,10 @@ function arrange(found, places) {
 /**
  * The tab's groups: { groups: [{ key, actions, folded }], order }. `order` has every action's place, also of those not
  * on show; `folded` counts what waits behind the group's "Show more", which `all` opens: what a fight seldom needs, what
- * was hidden, and what only untrained skills can roll.
+ * was hidden, and what only untrained skills can roll. With a `skill`: only what that one can do, rolled with it, and
+ * nothing held back, since whoever picks a skill is looking for something.
  */
-export function skillGroups(data, { all = false, az = false } = {}) {
+export function skillGroups(data, { all = false, az = false, skill = null } = {}) {
   const found = actionsOf(data);
   const order = arrange(found, data.skillLayout?.places);
   const hidden = new Set(data.skillLayout?.hidden ?? []);
@@ -77,9 +78,11 @@ export function skillGroups(data, { all = false, az = false } = {}) {
     const actions = order[key].flatMap((slug) => {
       const entry = found.get(slug);
       if (!entry) return [];
-      const { action, by } = entry;
+      const { action } = entry;
+      const by = skill ? entry.by.filter((s) => s.slug === skill) : entry.by;
+      if (skill && !by.length) return [];
       const without = slug !== RECALL && Boolean(by[0]?.untrained);
-      const waits = hidden.has(slug) || (without && (hasAbilities(data) || !ALWAYS.has(slug))) || (fighting && (!action.glyph || RARE.has(slug)));
+      const waits = !skill && (hidden.has(slug) || (without && (hasAbilities(data) || !ALWAYS.has(slug))) || (fighting && (!action.glyph || RARE.has(slug))));
       folded += Number(waits);
       if (waits && !all) return [];
       // Recall Knowledge rolls for every skill at once.
@@ -93,14 +96,19 @@ export function skillGroups(data, { all = false, az = false } = {}) {
   return { groups, order };
 }
 
-/** When the open group was chosen: fights and the rest of the day each remember their own. */
+/** When the filter was chosen: fights and the rest of the day each remember their own. */
 export const pickTime = (data) => (inFight(data) ? "fight" : "calm");
 
-/** The group on show, or "skills" for the skills themselves. One this creature has nothing in gives way to the first it has. */
-export function pickedGroup(saved, data) {
-  const time = pickTime(data);
-  const keys = [...skillGroups(data).groups.map((group) => group.key), "skills"];
-  return [saved?.[time], { fight: "hinder", calm: "find" }[time]].find((key) => keys.includes(key)) ?? keys[0];
+/** The skill a filter is for, or null when it is a group's. */
+export const filterSkill = (filter) => (filter?.startsWith("by:") ? filter.slice(3) : null);
+
+/** What the tab is filtered to: a group's key, "by:" and a skill, or null for everything. One this creature has nothing in doesn't count. */
+export function pickedFilter(saved, data) {
+  const filter = saved?.[pickTime(data)];
+  if (typeof filter !== "string") return null;
+  const skill = filterSkill(filter);
+  const there = skill ? skill === "perception" || (data.skills ?? []).some((s) => s.slug === skill) : skillGroups(data).groups.some((g) => g.key === filter);
+  return there ? filter : null;
 }
 
 /** The layout with an action moved to a group, before another one there or at its end. Null when nothing changes. */

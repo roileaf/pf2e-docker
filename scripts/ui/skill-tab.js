@@ -45,9 +45,41 @@ export function openSkillMenu(dock, target) {
   });
 }
 
+/** Keep the skills to one line: what doesn't fit goes behind the button at its end, except the one the tab is filtered by. */
+export function fitSkills(dock) {
+  const strip = dock.element?.querySelector(".docker-skill-strip");
+  dock.stripWatch?.disconnect();
+  if (!strip) return;
+  dock.stripWatch?.observe(strip);
+  const line = strip.querySelector(".docker-skill-line");
+  const rest = strip.querySelector("[data-action=\"untrained\"]");
+  const chips = [...line.children];
+  for (const chip of chips) chip.hidden = false;
+  if (strip.classList.contains("docker-open")) return;
+  // The button takes room too, so it is there while measuring.
+  rest.hidden = false;
+  const untrained = Number(rest.dataset.more);
+  let away = 0;
+  if (!untrained) rest.hidden = line.scrollWidth <= line.clientWidth;
+  for (const chip of chips.reverse()) {
+    if (rest.hidden || line.scrollWidth <= line.clientWidth) break;
+    if (chip.classList.contains("docker-on")) continue;
+    chip.hidden = true;
+    away += 1;
+  }
+  rest.textContent = `+${untrained + away}`;
+}
+
 export function attachSkills(dock) {
   const root = dock.element;
   let dragged = null;
+  // A drawer can be made wider or narrower without a redraw. Being watched counts as a change too, hence the width.
+  let wide = 0;
+  if (globalThis.ResizeObserver) dock.stripWatch = new ResizeObserver(([{ target }]) => {
+    if (target.clientWidth === wide) return;
+    wide = target.clientWidth;
+    fitSkills(dock);
+  });
 
   const mark = (element) => {
     for (const marked of root.querySelectorAll(".docker-drop-here")) if (marked !== element) marked.classList.remove("docker-drop-here");

@@ -6,7 +6,7 @@
 import { inFight, isNextStep, oddsOf, ownActions, railOf, slotFace, spellFace } from "../domain/bar.js";
 import { timeLeft } from "../domain/duration.js";
 import { lostActions } from "../domain/economy.js";
-import { hasAbilities, isUntrained, pickedGroup, skillGroups } from "../domain/skills.js";
+import { filterSkill, hasAbilities, isUntrained, pickedFilter, skillGroups } from "../domain/skills.js";
 import { readyingIndex } from "../domain/weapon.js";
 import { signed } from "../foundry/actor-data.js";
 
@@ -622,8 +622,6 @@ const RANKS = ["U", "T", "E", "M", "L"];
 // Attack actions take the multiple attack penalty; the chip shows it once it applies.
 const MAP_STEPS = ["", "−5", "−10"];
 
-const skillButton = ({ action, slug, label, mod, badge = "", grade, untrained = false }, t) => `<button type="button" class="docker-skill${untrained ? " docker-untrained" : ""}" data-action="${action}" data-slug="${esc(slug)}" data-label="${esc(label)}">${badge}<span>${esc(label)}</span><b${mark(grade, t)}>${signed(mod)}</b></button>`;
-
 /** One thing a skill is for: its cost, then the roll needed against the target, or the bonus while that isn't known. */
 function skillAction(a, labels, t) {
   const penalty = a.map ? `<span class="docker-map-tag" ${tip(t("MapApplies"))}>${MAP_STEPS[a.map]}</span>` : "";
@@ -632,41 +630,55 @@ function skillAction(a, labels, t) {
   return `<button type="button" class="docker-chip docker-skill-act${cls}" data-action="basicAction" data-slug="${esc(a.slug)}"${a.statistic ? ` data-statistic="${esc(a.statistic)}"` : ""} data-detail="action:${esc(a.slug)}"${a.attack ? ` data-attack="1"` : ""} data-label="${esc(a.name)}" data-hint="${esc(hint)}"><span class="docker-chip-name">${esc(a.name)}</span>${glyph(a.glyph)}${penalty}${a.mod ? `<b>${needHtml(a.need) || esc(a.mod)}</b>` : ""}</button>`;
 }
 
-/** The skills themselves: Perception, then the best first. */
-function skillList(data, t, ui) {
+/**
+ * The skills on one line, the best first: a click on the name filters the list, anywhere else rolls. What doesn't fit
+ * waits behind the button at its end (fitSkills in ui/skill-tab.js), with the untrained ones.
+ */
+function skillStrip(data, t, ui, by) {
+  if (ui.hideSkillStrip) return `<button type="button" class="docker-skill-unfold" data-action="skillStrip"><i class="fa-solid fa-caret-down"></i> ${esc(t("ShowSkillStrip"))}</button>`;
   const abilities = hasAbilities(data);
   const open = Boolean(abilities ? ui.untrained : ui.showUntrained);
   const best = (list) => [...list].sort((a, b) => b.mod - a.mod);
   const other = best(data.skills.filter((s) => isUntrained(s, data)));
-  const button = (s) => skillButton({
-    action: "skill", slug: s.slug, label: s.label, mod: s.mod, grade: data.statScale?.skills?.[s.slug], untrained: isUntrained(s, data),
-    badge: abilities ? "" : `<i class="docker-prof docker-prof-${RANKS[s.rank] ?? "U"}">${RANKS[s.rank] ?? "U"}</i>`,
-  }, t);
-  return [
-    skillButton({ action: "perception", slug: "perception", label: t("Perception"), mod: data.perception, grade: data.statScale?.perception }, t),
-    ...best(data.skills.filter((s) => !isUntrained(s, data))).map(button), ...(open ? other.map(button) : []),
-    other.length ? more("untrained", `${t(`${open ? "Hide" : "Show"}Untrained${abilities ? "" : "Skills"}`)} (${other.length})`) : "",
+  const named = (key, name) => tip(t(key).replace("{name}", name));
+  const chip = ({ action = "skill", slug, label, mod, grade, rank = null, untrained = false }) => {
+    const on = by === slug;
+    const cls = `${rank === null ? "" : ` docker-rank-${RANKS[rank] ?? "U"}`}${untrained ? " docker-untrained" : ""}${on ? " docker-on" : ""}`;
+    return `<span class="docker-skill${cls}" data-action="${action}" data-slug="${esc(slug)}" data-label="${esc(label)}"><button type="button" class="docker-skill-by" data-action="skillBy" data-skill="${esc(slug)}" aria-pressed="${on}" ${on ? tip(t("SkillAll")) : named("SkillOnly", label)}>${esc(label)}</button><b${mark(grade, t) || ` ${named("SkillRoll", label)}`}>${signed(mod)}</b></span>`;
+  };
+  const ofSkill = (s) => chip({ slug: s.slug, label: s.label, mod: s.mod, rank: abilities ? null : s.rank ?? 0, untrained: isUntrained(s, data), grade: data.statScale?.skills?.[s.slug] });
+  const line = [
+    chip({ action: "perception", slug: "perception", label: t("Perception"), mod: data.perception, grade: data.statScale?.perception }),
+    ...best(data.skills.filter((s) => !isUntrained(s, data))).map(ofSkill),
+    ...other.filter((s) => open || s.slug === by).map(ofSkill),
   ].join("");
+  const rest = `<button type="button" class="docker-skill-rest" data-action="untrained" data-more="${other.length}" aria-expanded="${open}"${open || other.length ? "" : " hidden"} ${tip(t(open ? "ShowFewerSkills" : "ShowRestSkills"))}>${open ? esc(t("ShowFewerSkills")) : `+${other.length}`}</button>`;
+  return `<div class="docker-skill-strip${open ? " docker-open" : ""}"><div class="docker-skill-line">${line}</div>${rest}<button type="button" class="docker-skill-away" data-action="skillStrip" ${tipName(t("HideSkillStrip"))}><i class="fa-solid fa-caret-up"></i></button></div>`;
 }
 
 /**
- * What skills are for, one group at a time (domain/skills.js). The groups' names are in one row right over the tabs, so
- * they stay where they are while the list above them is as short as it can be. The last one is the skills themselves.
+ * The skills on top, then what they are for (domain/skills.js): every group from a new line in its own colour, or only
+ * what the tab is filtered to. The groups' names are right over the tabs, so they stay where they are.
  */
 function skills(data, t, ui = {}) {
-  const { groups } = skillGroups(data, { all: ui.allSkills, az: ui.skillsAz });
-  const picked = pickedGroup(ui.skillPick, data);
-  const group = groups.find((g) => g.key === picked);
+  const filter = pickedFilter(ui.skillPick, data);
+  const by = filterSkill(filter);
+  const { groups } = skillGroups(data, { all: ui.allSkills, az: ui.skillsAz, skill: by });
   const labels = new Map([["perception", t("Perception")], ...data.skills.map((s) => [s.slug, s.label])]);
-  const list = group ? [
-    ...group.actions.map((a) => skillAction(a, labels, t)),
-    group.folded ? more("allSkills", ui.allSkills ? t("ShowFewerSkills") : `${t("ShowMoreSkills")} (${group.folded})`) : "",
+  const on = groups.filter((g) => by || !filter || g.key === filter);
+  const waiting = on.reduce((sum, g) => sum + g.folded, 0);
+  const mod = by === "perception" ? data.perception : data.skills.find((s) => s.slug === by)?.mod;
+  const first = by ? `<button type="button" class="docker-chip docker-skill-first" data-action="${by === "perception" ? "perception" : "skill"}" data-slug="${esc(by)}" data-label="${esc(labels.get(by))}"><span class="docker-chip-name">${esc(t("SkillRoll").replace("{name}", labels.get(by)))}</span><b>${signed(mod)}</b></button>` : "";
+  const list = [
+    first,
+    ...on.filter((g) => g.actions.length).map((g) => `<div class="docker-skill-group docker-sg-${g.key}" data-group="${g.key}">${g.actions.map((a) => skillAction(a, labels, t)).join("")}</div>`),
+    waiting ? more("allSkills", ui.allSkills ? t("ShowFewerSkills") : `${t("ShowMoreSkills")} (${waiting})`) : "",
     data.skillLayout ? more("skillsReset", t("SkillsReset")) : "",
-  ].join("") : skillList(data, t, ui);
-  const pick = (key, cls) => `<button type="button" class="docker-skill-pick${cls}" data-action="skillGroup" data-group="${key}" aria-pressed="${key === picked}">${esc(t(`SkillGroups.${key}`))}</button>`;
-  // An action can be dropped on a group's name, and not on the skills.
-  const names = groups.map(({ key }) => pick(key, ` docker-skill-group docker-sg-${key}`)).concat(pick("skills", "")).join("");
-  return `<div class="docker-skills"><div class="docker-skill-acts${group ? ` docker-skill-group docker-sg-${picked}" data-group="${picked}` : ""}">${list}</div><div class="docker-skill-picks">${names}</div></div>`;
+  ].join("");
+  // An action can also be dropped on a group's name.
+  const all = by ? skillGroups(data).groups : groups;
+  const names = all.map(({ key }) => `<button type="button" class="docker-skill-pick docker-skill-group docker-sg-${key}" data-action="skillGroup" data-group="${key}" aria-pressed="${key === filter}">${esc(t(`SkillGroups.${key}`))}</button>`).join("");
+  return `<div class="docker-skills">${skillStrip(data, t, ui, by)}<div class="docker-skill-acts${filter ? "" : " docker-every"}">${list}</div><div class="docker-skill-picks">${names}</div></div>`;
 }
 
 /** Coins, bulk against the limit and invested items, above the gear. */
@@ -758,7 +770,7 @@ function tabsRow(data, tab, empty, t) {
 }
 
 /**
- * The whole dock. `ui` = { tab (the open drawer, or null), folded, scale, openStrike, untrained, showUntrained, allSkills, skillsAz, skillPick, allBasics }.
+ * The whole dock. `ui` = { tab (the open drawer, or null), folded, scale, openStrike, untrained, showUntrained, allSkills, skillsAz, skillPick, hideSkillStrip, allBasics }.
  * `t` translates a key under PF2E_DOCKER.Dock.
  */
 export function dockHtml(data, ui, t = (key) => key) {

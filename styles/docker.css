@@ -493,17 +493,39 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-strike-tools > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .docker-strike-tools > div > span:first-child { flex: 0 0 92px; font-size: 12px; color: var(--docker-muted); }
 
-/* skills: one group at a time, the groups' names in a row under it */
-.docker-wrap .docker-skill { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 27px; padding: 3px 8px 3px 5px; border: 1px solid transparent; border-radius: 6px; background: var(--docker-panel-2); font-weight: 600; text-align: left; }
-.docker-skill > b { margin-left: auto; }
-.docker-skill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.docker-skill > .docker-prof { margin-right: 0 !important; }
-.docker-wrap .docker-skill.docker-untrained { color: var(--docker-dim); }
+/* skills: on one line, then what they are for, then the groups' names to filter by */
+.docker-skill-strip { display: flex; align-items: flex-start; gap: 3px; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--docker-line); }
+/* Cut off while it is measured, but not so close that a glow would be. */
+.docker-skill-line { display: flex; flex: 1 1 0; gap: 3px; min-width: 0; overflow: clip; overflow-clip-margin: 14px; }
+.docker-open > .docker-skill-line { flex-wrap: wrap; }
+.docker-skill { display: flex; flex: none; align-items: center; min-height: 24px; border-bottom: 2px solid var(--rank, transparent); border-radius: 5px; background: var(--docker-panel-2); font-size: 12.5px; white-space: nowrap; cursor: pointer; }
+.docker-skill[hidden], .docker-wrap .docker-skill-rest[hidden] { display: none; }
+.docker-wrap .docker-skill-by { width: auto; padding: 2px 3px 1px 7px; border-radius: 4px; font-size: inherit; font-weight: 600; }
+.docker-skill > b { padding: 2px 6px 1px 3px; border-radius: 4px; font-variant-numeric: tabular-nums; }
+.docker-wrap .docker-skill-by:hover, .docker-skill > b:hover { background: color-mix(in srgb, var(--docker-line-hi) 45%, var(--docker-panel-2)); }
+.docker-skill.docker-on { background: color-mix(in srgb, var(--k, var(--docker-line-hi)) 38%, var(--docker-panel)); }
+.docker-skill.docker-untrained .docker-skill-by { color: var(--docker-dim); }
+.docker-rank-U { --rank: #596274; }
+.docker-rank-T { --rank: #5b7fe0; }
+.docker-rank-E { --rank: #a56be0; }
+.docker-rank-M { --rank: #d99a3c; }
+.docker-rank-L { --rank: #e0605a; }
+.docker-wrap :is(.docker-skill-rest, .docker-skill-away) { flex: none; width: auto; min-height: 24px; padding: 2px 7px; border-radius: 5px; font-size: 12.5px; color: var(--docker-muted); }
+.docker-wrap .docker-skill-rest { background: var(--docker-panel-2); }
+.docker-wrap :is(.docker-skill-rest, .docker-skill-away, .docker-skill-unfold):hover { color: var(--docker-fg); }
+.docker-wrap .docker-skill-unfold { display: block; width: 100%; margin-bottom: 5px; padding: 0 0 3px; border-bottom: 1px solid var(--docker-line); font-size: 12px; text-align: center; color: var(--docker-muted); }
 .docker-skill-acts { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 4px; border-radius: 6px; }
+.docker-skill-acts > .docker-skill-group { display: contents; }
+/* Everything at once: each group from a new line, so the colours make blocks. */
+.docker-every { row-gap: 3px; }
+.docker-every > .docker-skill-group > :first-child { grid-column-start: 1; }
+.docker-wrap .docker-every .docker-chip { min-height: 24px; padding-block: 2px; border-left-width: 3px; }
 .docker-skill-picks { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 7px; padding-top: 6px; border-top: 1px solid var(--docker-line); }
 .docker-wrap .docker-skill-pick { flex: 1 1 auto; padding: 3px 8px; border-radius: 6px; font-weight: 600; text-align: center; white-space: nowrap; color: color-mix(in srgb, var(--g, var(--docker-muted)) 85%, var(--docker-panel)); }
 .docker-wrap .docker-skill-pick:hover { background: var(--docker-panel-2); color: var(--g, var(--docker-fg)); }
 .docker-wrap .docker-skill-pick[aria-pressed="true"] { background: color-mix(in srgb, var(--g, var(--docker-muted)) 22%, var(--docker-panel)); color: var(--g, var(--docker-fg)); }
+.docker-wrap .docker-skill-pick[aria-pressed="true"]::after { content: "✕" / ""; margin-left: 7px; font-size: 11px; opacity: 0.75; }
+.docker-skill-first { --g: var(--docker-line-hi); }
 /* What the GM is showing: a glow on the player's dock, a thin line on the GM's. */
 .docker-wrap .docker-glow { z-index: 2; outline: 2px solid #ffd76a; outline-offset: -1px; animation: docker-glow 1.2s ease-in-out infinite alternate; }
 .docker-wrap .docker-shown { outline: 1px solid #ffd76a; outline-offset: -1px; }
@@ -522,7 +544,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-sg-heal { --g: #ea9cc6; }
 .docker-wrap .docker-chip { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 5px; min-width: 0; min-height: 27px; padding: 3px 8px; border: 1px solid transparent; border-left: 2px solid var(--g); border-radius: 6px; background: var(--docker-panel-2); font-size: 13px; font-weight: 600; line-height: 1.2; text-align: left; }
 .docker-wrap .docker-chip.docker-untrained .docker-chip-name { color: var(--docker-dim); }
-.docker-wrap .docker-chip:hover, .docker-wrap .docker-skill:hover { border-color: var(--docker-line-hi); }
+.docker-wrap .docker-chip:hover { border-color: var(--docker-line-hi); }
 .docker-wrap .docker-chip:hover { border-left-color: var(--g); }
 .docker-wrap .docker-chip.docker-hidden-act { border-style: dashed; border-color: var(--docker-line); background: none; }
 .docker-chip-name { min-width: 0; overflow-wrap: break-word; }

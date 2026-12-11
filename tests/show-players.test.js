@@ -31,22 +31,24 @@ test("what leads there glows first: a folded dock, the tab, then the thing itsel
   assert.deepEqual(wayTo(trip, page(TAB("skills"), OPEN("skills"), TRIP), data(), {}), { at: TRIP, last: true });
 });
 
-test("in the Skills tab: the right group, then Show more", () => {
+test("in the Skills tab: the right group when another filter is on, then Show more", () => {
   const at = (slug, pick, extra) => wayTo(want(slug), page(OPEN("skills"), ...["hinder", "move", "talk", "hide"].map((g) => `[data-action="skillGroup"][data-group="${g}"]`), `[data-action="allSkills"]`), data(extra), { skillPick: { fight: pick } })?.at;
   assert.equal(at("request", "hinder"), `[data-action="skillGroup"][data-group="talk"]`);
-  assert.equal(at("request", "skills"), `[data-action="skillGroup"][data-group="talk"]`);
+  assert.equal(at("request", "by:athletics"), `[data-action="skillGroup"][data-group="talk"]`);
   assert.equal(at("balance", "hinder"), `[data-action="skillGroup"][data-group="move"]`);
   assert.equal(at("balance", "move"), `[data-action="allSkills"]`);
-  assert.equal(at("steal", "hide"), `[data-action="allSkills"]`);
+  assert.equal(at("steal", null), `[data-action="allSkills"]`);
   assert.equal(at("request", "talk", { skillLayout: { hidden: ["request"] } }), `[data-action="allSkills"]`, "also one they hid themselves");
   assert.equal(at("fly-a-kite", "hinder"), undefined, "nobody has that");
 });
 
-test("a skill leads through All skills, and the untrained ones' button", () => {
+test("a skill glows on the line of skills, or the button it waits behind does", () => {
   const skill = (slug) => ({ tab: "skills", action: "skill", slug, named: false, name: slug });
-  const buttons = page(OPEN("skills"), `[data-action="skillGroup"][data-group="skills"]`, `[data-action="untrained"]`);
-  assert.equal(wayTo(skill("athletics"), buttons, data(), {}).at, `[data-action="skillGroup"][data-group="skills"]`);
-  assert.equal(wayTo(skill("thievery"), buttons, data(), { skillPick: { fight: "skills" } }).at, `[data-action="untrained"]`);
+  const shown = `.docker-pane .docker-skill:not([hidden])[data-action="skill"][data-slug="athletics"]`;
+  assert.deepEqual(wayTo(skill("athletics"), page(OPEN("skills"), shown), data(), {}), { at: shown, last: true });
+  const buttons = page(OPEN("skills"), `[data-action="skillStrip"]`, `[data-action="untrained"]`);
+  assert.equal(wayTo(skill("thievery"), buttons, data(), {}).at, `[data-action="untrained"]`, "untrained, or no room for it");
+  assert.equal(wayTo(skill("athletics"), buttons, data(), { hideSkillStrip: true }).at, `[data-action="skillStrip"]`);
   assert.equal(wayTo(skill("sailing-lore"), buttons, data(), {}), null);
 });
 
