@@ -3,7 +3,7 @@ import { VALUED_CONDITIONS } from "../constants.js";
 import { actionGlyph, consumableGlyph, itemCost, spellCost } from "../domain/glyphs.js";
 import { healthTone, hpRatio } from "../domain/health.js";
 import { barFor } from "../ui/hotbar.js";
-import { blastList } from "./blasts.js";
+import { blastList, readBlasts } from "./blasts.js";
 import { ownConditions } from "./creature.js";
 import { gearData } from "./gear.js";
 import { turnEntry } from "./moment.js";
@@ -445,8 +445,11 @@ function inventoryList(actor) {
   }));
 }
 
-/** Everything the dock shows for one actor. `record` is the resolved turn record. */
-export async function dockData(actor, { record, budget, trackActions = true, hotbar = false } = {}) {
+/**
+ * Everything the dock shows for one actor. `record` is the resolved turn record. `formulas`: also the damage of each
+ * strike and blast, which takes the system as long as all the rest.
+ */
+export async function dockData(actor, { record, budget, trackActions = true, hotbar = false, formulas = false } = {}) {
   const hpData = actor.system?.attributes?.hp ?? {};
   const hp = { value: num(hpData.value), max: num(hpData.max), temp: num(hpData.temp) };
   const shield = actor.attributes?.shield ?? actor.system?.attributes?.shield;
@@ -478,8 +481,8 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
     extras: heroExtras(actor),
     life: lifeData(actor),
     toggles: toggleList(actor),
-    strikes: await addDamageFormulas(actor, strikeList(actor)),
-    blasts: await blastList(actor),
+    strikes: formulas ? await addDamageFormulas(actor, strikeList(actor)) : strikeList(actor),
+    blasts: formulas ? await blastList(actor) : readBlasts(actor),
     actions: actionList(actor),
     basicActions: movesWith(basicActionList(), actor),
     exploration: explorationList(actor),

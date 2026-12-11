@@ -212,10 +212,10 @@ export class Ribbon extends Overlay {
   }
 
   /** A long list keeps its place while it redraws, and goes back to the start on the next turn. */
-  _replaceHTML(result, content, options) {
+  replace(result, content) {
     const before = content.querySelector("ol");
     const place = before && { left: before.scrollLeft, acting: content.querySelector(".docker-rb-current")?.dataset.combatant };
-    super._replaceHTML(result, content, options);
+    super.replace(result, content);
     const list = content.querySelector("ol");
     this.#fit();
     if (list && place?.left && place.acting === content.querySelector(".docker-rb-current")?.dataset.combatant) {

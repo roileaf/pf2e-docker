@@ -192,11 +192,11 @@ export class Party extends Overlay {
   }
 
   /** The DC typed in survives the frames redrawing (an HP change re-renders them). */
-  _replaceHTML(result, content, options) {
+  replace(result, content) {
     const old = content.querySelector?.(".docker-pc-dc");
     const dc = old?.value ?? "";
     const typing = Boolean(old) && old === document.activeElement;
-    super._replaceHTML(result, content, options);
+    super.replace(result, content);
     const box = content.querySelector?.(".docker-pc-dc");
     if (box && dc) box.value = dc;
     if (typing) box?.focus({ preventScroll: true });

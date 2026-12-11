@@ -263,7 +263,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     if (!this.actor) return "";
     const record = readRecord(this.actor);
     const { actor } = this;
-    const data = await dockData(actor, { record, budget: budgetFor(this.actor), trackActions: isTracking(this.actor), hotbar: slotsShown(this.actor) });
+    const data = await dockData(actor, { record, budget: budgetFor(this.actor), trackActions: isTracking(this.actor), hotbar: slotsShown(this.actor), formulas: this.ui.tab === "strikes" });
     data.moment = momentOf(actor);
     // Closed for good, or it would open by itself after the fight.
     if (this.ui.tab === "exploration" && inFight(data)) this.ui.tab = null;
@@ -326,12 +326,23 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     layoutChanged();
   }
 
+  /** A box shows what was typed, even when that turned out to change nothing: draw it again. */
+  entered() {
+    this.shown = null;
+  }
+
   _replaceHTML(result, content) {
+    // Most redraws change nothing: those leave the page alone.
+    if (this.drawn === this.actor && result === this.shown?.html && content === this.shown.content) {
+      this.waiting = false;
+      return;
+    }
     const field = typedField(content);
     // A number half typed isn't lost to a redraw: that waits until it is entered, unless the dock shows something else.
     this.waiting = halfTyped(field) && this.drawn === this.actor && this.lastTab === this.ui.tab;
     if (this.waiting) return;
     this.drawn = this.actor;
+    this.shown = { html: result, content };
     this.hidePlanAdd?.();
     const pane = content.querySelector(".docker-pane");
     const scroll = pane?.scrollTop ?? 0;
@@ -342,7 +353,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     // The hovered step may be gone or no longer under the pointer.
     if (this.previewing && content.querySelector(".docker-plan-step:hover")?.dataset.step !== this.previewing) this.previewStep(null);
     const next = content.querySelector(".docker-pane");
-    if (next && this.lastTab === this.ui.tab) next.scrollTop = scroll;
+    if (next && scroll && this.lastTab === this.ui.tab) next.scrollTop = scroll;
     this.keys?.mark();
     this.keys?.restore(held);
     refocus(content, field);
@@ -412,6 +423,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     this.element.addEventListener("change", (event) => {
       // Entered: the next redraw may replace it.
       if (event.target.matches?.("input")) event.target.defaultValue = event.target.value;
+      this.entered();
       if (event.target.matches?.(".docker-shield-hp")) void setShieldHp(this.actor, event.target.value);
       else if (event.target.matches?.(".docker-qty-input")) void setQuantity(this.actor, event.target.dataset.id, event.target.value);
       else if (event.target.matches?.(".docker-toggle-sub")) {

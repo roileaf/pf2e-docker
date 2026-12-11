@@ -36,14 +36,23 @@ export class Overlay extends foundry.applications.api.ApplicationV2 {
   keys = null;
   rows = null;
 
+  /** Most redraws change nothing: those leave the page alone. */
   _replaceHTML(result, content) {
+    if (result !== this.shown?.html || content !== this.shown.content) {
+      this.shown = { html: result, content };
+      this.replace(result, content);
+    }
+    this.rows?.redrawn();
+  }
+
+  /** Puts new contents in. */
+  replace(result, content) {
     const held = this.keys?.held();
     content.innerHTML = result;
     content.hidden = !result;
     if (result && this.constructor.RESIZABLE) content.append(resizeGrip());
     this.keys?.mark();
     this.keys?.restore(held);
-    this.rows?.redrawn();
   }
 
   /** Bring the keyboard in; false when there is nothing to reach. */
