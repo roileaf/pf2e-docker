@@ -198,7 +198,7 @@ export function makeDraggable(element) {
   let drag = null;
   let moved = false;
   element.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0 || (!event.altKey && event.target.closest(INTERACTIVE))) return;
+    if (event.button !== 0 || event.target.closest(".docker-in-chat") || (!event.altKey && event.target.closest(INTERACTIVE))) return;
     const rect = element.getBoundingClientRect();
     drag = { dx: event.clientX - rect.left, dy: event.clientY - rect.top, x: event.clientX, y: event.clientY };
     moved = false;

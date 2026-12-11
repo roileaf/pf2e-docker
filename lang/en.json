@@ -155,6 +155,12 @@
         "Name": "Show the clock",
         "Hint": "Hide the clock just for you."
       },
+      "clockPlace": {
+        "Name": "Clock: where it is",
+        "Hint": "At the top of the chat log it leaves the map free. While the sidebar is folded away it goes back beside it.",
+        "corner": "Beside the sidebar",
+        "chat": "Top of the chat log"
+      },
       "clockPassTime": {
         "Name": "Clock: change the time (GM)",
         "Hint": "Outside encounters, buttons on the clock pass 10 minutes, 1 hour or 8 hours (right-click one to go back), and clicking the time lets you type a new one."

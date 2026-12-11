@@ -41,6 +41,7 @@ const SETTINGS = {
   creatureCardShow: { scope: "client", type: Boolean, default: true },
   clockEnabled: { scope: "world", type: Boolean, default: true, requiresReload: true },
   clockShow: { scope: "client", type: Boolean, default: true },
+  clockPlace: { scope: "client", type: String, default: "corner", choices: ["corner", "chat"] },
   clockPassTime: { scope: "client", type: Boolean, default: true },
   clockTreat: { scope: "client", type: Boolean, default: true },
   diceEnabled: { scope: "world", type: Boolean, default: true, requiresReload: true },

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The clock can sit at the top of the chat log, with the new setting "Clock: where it is".
+
 ## 0.2.10
 
 - PF2e Combater's "Auto-fill at turn start" works with the dock. It used to need Combater's own window to open.

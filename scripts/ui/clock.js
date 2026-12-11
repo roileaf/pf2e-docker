@@ -1,4 +1,4 @@
-// Clock (top right): the date and time from the system's world clock. In a fight it is one line; outside one it
+// Clock (top right, or at the top of the chat log): the date and time from the system's world clock. In a fight it is one line; outside one it
 // also shows the daylight, when someone hurt can have their wounds treated again, and the GM's time buttons.
 // Dice tray (bottom right): click a die to roll it, shift-click to build a pool and click Roll.
 import { I18N, MODULE_ID } from "../constants.js";
@@ -111,6 +111,30 @@ export class Clock extends Overlay {
       passes: Boolean(game.user?.isGM) && setting("clockPassTime"),
       sun: game.pf2e?.settings?.worldClock,
     }));
+  }
+
+  _onRender(context, options) {
+    super._onRender?.(context, options);
+    this.place();
+  }
+
+  /** The room it takes in the chat log. */
+  chatHeight = 0;
+
+  /** In the chat log or over the map. A folded sidebar shows no chat log, so then it is over the map. */
+  place() {
+    const chat = setting("clockPlace") === "chat" && ui.sidebar?.expanded ? ui.chat?.element : null;
+    const home = chat ?? document.body;
+    if (this.element.parentElement !== home) {
+      if (chat) chat.prepend(this.element);
+      else home.append(this.element);
+    }
+    this.element.classList.toggle("docker-in-chat", Boolean(chat));
+    const height = chat ? this.element.offsetHeight : 0;
+    if (height === this.chatHeight) return;
+    this.chatHeight = height;
+    // The log got shorter or taller without a scroll: keep its newest message in view.
+    if (chat && ui.chat.isAtBottom) void ui.chat.scrollBottom();
   }
 
   /** A redraw waits until the time being typed is entered or given up. */
@@ -264,6 +288,7 @@ export function registerClock() {
   const clock = new Clock();
   // Time, a fight starting or ending, and the party's health and effects.
   for (const hook of ["updateWorldTime", "updateCombat", "deleteCombat", "combatStart", "canvasReady", "updateActor", "createItem", "updateItem", "deleteItem"]) Hooks.on(hook, () => clock.scheduleRefresh());
+  Hooks.on("collapseSidebar", () => clock.scheduleRefresh());
   void clock.render({ force: true });
   return clock;
 }

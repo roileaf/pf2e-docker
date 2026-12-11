@@ -1,8 +1,11 @@
 // The clock: one line in a fight; date, daylight, Treat Wounds waits and the GM's time buttons outside one.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } } };
-const { clockHtml, clockView, parseTime, secondsUntil, treatWaits } = await import("../scripts/ui/clock.js");
+const { Clock, clockHtml, clockView, parseTime, secondsUntil, treatWaits } = await import("../scripts/ui/clock.js");
+const { makeDraggable } = await import("../scripts/ui/overlay.js");
+const { registerSettings } = await import("../scripts/settings.js");
 
 const tr = (key) => ({ "Clock.Treat": "Treat {name} again at {time}" })[key] ?? key;
 const time = (minutes) => ({
@@ -74,6 +77,93 @@ test("setting a time goes forward to the next one, never back", () => {
   assert.equal(secondsUntil(now, { hour: 15, minute: 0 }), 1780);
   assert.equal(secondsUntil(now, { hour: 14, minute: 0 }), 86400 - 1820, "14:00 tomorrow");
   assert.equal(secondsUntil(now, { hour: 14, minute: 30 }), 0, "the time it already shows is not a day away");
+});
+
+/** A page with a chat log, and a clock that keeps its classes and its parent. */
+function page(context, { place = "chat", expanded = true, atBottom = true } = {}) {
+  const old = { game: globalThis.game, ui: globalThis.ui, document: globalThis.document };
+  context.after(() => Object.assign(globalThis, old));
+  const classes = new Set();
+  const home = (name) => ({ name, prepend(el) { el.parentElement = this; }, append(el) { el.parentElement = this; } });
+  const body = home("body");
+  const chat = home("chat");
+  const seen = { scrolled: 0, place };
+  globalThis.document = { body };
+  globalThis.game = { settings: { get: () => seen.place } };
+  globalThis.ui = { sidebar: { expanded }, chat: { element: chat, isAtBottom: atBottom, scrollBottom: async () => { seen.scrolled += 1; } } };
+  const element = { parentElement: body, offsetHeight: 60, classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)) } };
+  const clock = Object.assign(Object.create(Clock.prototype), { element });
+  return { clock, element, classes, seen, chat, body };
+}
+
+test("the clock goes to the top of the chat log when asked to, and back", (context) => {
+  const { clock, element, classes, seen, chat, body } = page(context);
+  clock.place();
+  assert.equal(element.parentElement, chat);
+  assert.ok(classes.has("docker-in-chat"));
+  seen.place = "corner";
+  clock.place();
+  assert.equal(element.parentElement, body);
+  assert.ok(!classes.has("docker-in-chat"));
+});
+
+test("with the sidebar folded away, or no chat log, the clock is in its usual place", (context) => {
+  const { clock, element, body, chat } = page(context, { expanded: false });
+  clock.place();
+  assert.equal(element.parentElement, body);
+  ui.sidebar.expanded = true;
+  clock.place();
+  assert.equal(element.parentElement, chat);
+  ui.chat.element = null;
+  clock.place();
+  assert.equal(element.parentElement, body);
+});
+
+test("the newest message stays in view when the clock takes room or gets taller, and a log scrolled up is left alone", (context) => {
+  const { clock, element, seen } = page(context);
+  clock.place();
+  assert.equal(seen.scrolled, 1);
+  clock.place();
+  assert.equal(seen.scrolled, 1, "nothing changed");
+  element.offsetHeight = 30;
+  clock.place();
+  assert.equal(seen.scrolled, 2);
+  ui.chat.isAtBottom = false;
+  element.offsetHeight = 60;
+  clock.place();
+  assert.equal(seen.scrolled, 2);
+});
+
+test("in the chat log the clock can't be dragged off", (context) => {
+  const old = globalThis.window;
+  context.after(() => { globalThis.window = old; });
+  const on = {};
+  globalThis.window = { innerWidth: 1000, innerHeight: 800, addEventListener: (name, fn) => { on[name] = fn; } };
+  const style = { removeProperty() {} };
+  const inChat = { value: true };
+  const element = { id: "x", style, classList: { add() {}, remove() {} }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 50, height: 20 }), addEventListener: (name, fn) => { on[`own-${name}`] = fn; } };
+  makeDraggable(element);
+  const drag = () => {
+    on["own-pointerdown"]({ button: 0, clientX: 0, clientY: 0, target: { closest: (selector) => (inChat.value && selector === ".docker-in-chat" ? element : null) } });
+    on.pointermove({ clientX: 100, clientY: 100 });
+  };
+  drag();
+  assert.equal(style.left, undefined);
+  inChat.value = false;
+  drag();
+  assert.match(style.left, /100px/);
+});
+
+test("where the clock goes is a setting, in its corner unless changed", (context) => {
+  const old = globalThis.game;
+  context.after(() => { globalThis.game = old; });
+  const registered = {};
+  globalThis.game = { settings: { register: (_m, key, config) => { registered[key] = config; } } };
+  registerSettings();
+  const { choices, default: first, scope, name, hint } = registered.clockPlace;
+  assert.deepEqual([Object.keys(choices), first, scope], [["corner", "chat"], "corner", "client"]);
+  const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
+  for (const key of [name, hint, ...Object.values(choices)]) assert.equal(typeof key.split(".").reduce((o, part) => o?.[part], lang), "string", key);
 });
 
 test("only the GM can click the time to set it, and not during a fight", () => {
