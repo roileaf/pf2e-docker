@@ -213,7 +213,7 @@ export function headingTo(from, to, card) {
 }
 
 /** Wires the hover card and shift-click-to-open onto the dock's root element. */
-export function attachDetails(root, getActor) {
+export function attachDetails(root, getActor, extraHint = () => "") {
   let timer = null;
   let leaveTimer = null;
   let current = null;
@@ -278,7 +278,8 @@ export function attachDetails(root, getActor) {
     let html;
     const line = hiddenLine(target);
     try {
-      const hint = target.dataset.hint ?? (resolved.item?.sheet ? loc(`${I18N}.Dock.Details.ShiftHint`) : "");
+      const own = target.dataset.hint ?? (resolved.item?.sheet ? loc(`${I18N}.Dock.Details.ShiftHint`) : "");
+      const hint = [own, extraHint(target)].filter(Boolean).join("\n");
       html = await cardHtml(resolved, hint, Number(target.dataset.group) || Number(target.dataset.rank) || null, noteOf(target), line);
     } catch (error) {
       console.error("PF2e Docker | details card failed", target.dataset.detail, error);

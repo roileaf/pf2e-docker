@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- New Skills tab. Every action is sorted by what it is for: hinder a foe, get around, stay unseen, find out, talk, heal. One group shows at a time, so the tab is small; the last one, "All skills", has the skills themselves. Fights and exploring each remember their own.
+- Each action shows the roll you need against your target when its DC is known, otherwise your bonus.
+- Drag an action to move it, also onto another group's name, or right-click it to hide it. Each character keeps their own layout, and "Put everything back" undoes it.
+- Right-click an action for the multiple attack penalties, or for the other skills that can roll it.
+- GMs: point at a button on the dock and press Alt+L, and it glows on every player's dock, after whatever leads to it. Press it there again to stop. Players can turn the glow off in the settings.
+- The new setting "Skills tab: order" sorts each group from A to Z.
+- Untrained skills start hidden and what they are for waits behind "Show more", except Feint and Create a Diversion.
+- Encouraging Words and Divine Disharmony only show for characters with the feat.
+
 ## 0.2.12
 
 - Drop the clock on the chat log to pin it to the top, and drag it off to put it back over the map.

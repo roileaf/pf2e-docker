@@ -148,14 +148,15 @@ function attackFace(strike, data, variant) {
   return { mod: label, value: mod, need: Number.isFinite(mod) && Number.isFinite(ac) ? needed(mod, ac) : "" };
 }
 
-function actionFace({ slug, statistic }, data, tr) {
+/** A system action's bonus and the roll needed. `lost`: a multiple attack penalty to use instead of the turn's next one. */
+export function actionFace({ slug, statistic, lost }, data, tr = (key) => key) {
   const skill = statistic === "perception" ? { mod: data.perception, actions: data.perceptionActions } : (data.skills ?? []).find((s) => s.slug === statistic);
   const entry = skill?.actions?.find((a) => a.slug === slug) ?? (data.basicActions ?? []).find((a) => a.slug === slug) ?? {};
   const face = { label: entry.name, img: entry.img };
   if (slug === "stride") return { ...face, text: `${data.speed} ${tr("Range.Unit")}` };
   if (slug === "step") return { ...face, text: `5 ${tr("Range.Unit")}` };
   if (!Number.isFinite(skill?.mod)) return face;
-  const mod = skill.mod + (entry.attack ? MAP[attacks(data)] : 0);
+  const mod = skill.mod + (lost ?? (entry.attack ? MAP[attacks(data)] : 0));
   const dc = data.target?.dcs?.[entry.dc];
   return { ...face, mod: signed(mod), value: mod, need: Number.isFinite(dc) ? needed(mod, dc) : "" };
 }

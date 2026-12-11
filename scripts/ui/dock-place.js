@@ -7,7 +7,8 @@ const MOVE = `${MODULE_ID}.dockMove`;
 const HEIGHT = `${MODULE_ID}.drawerHeight`;
 const WIDTH = `${MODULE_ID}.drawerWidth`;
 const FOLDED = `${MODULE_ID}.dockFolded`;
-const UNTRAINED = `${MODULE_ID}.hideUntrained`;
+const UNTRAINED = `${MODULE_ID}.showUntrained`;
+const SKILL_PICK = `${MODULE_ID}.skillPick`;
 const MIN_DRAWER = 90;
 const MIN_ABOVE = 120;
 const MIN_WIDE = 360;
@@ -31,8 +32,10 @@ function save(key, value) {
 
 export const readFolded = () => read(FOLDED) === true;
 export const saveFolded = (folded) => save(FOLDED, folded ? true : null);
-export const readHideUntrained = () => read(UNTRAINED) === true;
-export const saveHideUntrained = (hide) => save(UNTRAINED, hide ? true : null);
+export const readShowUntrained = () => read(UNTRAINED) === true;
+export const saveShowUntrained = (show) => save(UNTRAINED, show ? true : null);
+export const readSkillPick = () => read(SKILL_PICK);
+export const saveSkillPick = (pick) => save(SKILL_PICK, pick);
 
 /**
  * Whether the dock is down to one line: folded by hand, or by itself while others act. Opening it then lasts

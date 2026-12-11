@@ -147,6 +147,16 @@
         "Name": "Show the creature card",
         "Hint": "Turn the card off just for you; clicks then only show and select tokens."
       },
+      "gmGlowShow": {
+        "Name": "Glow when the GM shows you a button",
+        "Hint": "The GM can point at a button on the dock and make it glow on yours. What leads to it glows first."
+      },
+      "dockSkillOrder": {
+        "Name": "Skills tab: order",
+        "Hint": "How the actions in each group are sorted. With the standard order you can drag them where you want them, for each character.",
+        "standard": "Standard",
+        "az": "A to Z"
+      },
       "clockEnabled": {
         "Name": "Clock",
         "Hint": "The date and time in the top right, from the system's world clock. It shrinks to one line during an encounter."
@@ -408,8 +418,31 @@
       "WeakTo": "Weak to",
       "Resists": "Resists",
       "ImmuneTo": "Immune to",
-      "AllSkillActions": "Show activities that take minutes or longer",
-      "FewerSkillActions": "Hide activities that take minutes or longer",
+      "ShowMoreSkills": "Show more",
+      "ShowFewerSkills": "Show less",
+      "SkillsReset": "Put everything back",
+      "HideAction": "Hide this action",
+      "ShowAction": "Show this action again",
+      "SkillActHint": "Right-click for other ways to roll it, or to hide it. Drag it to move it, onto a group's name, or onto the bar.",
+      "Shown": {
+        "Note": "The GM is showing you {name}",
+        "Missing": "The GM is showing {name}, which isn't on your dock",
+        "Dismiss": "Dismiss",
+        "Sent": "{name} now glows for the players.",
+        "Stopped": "{name} no longer glows for the players.",
+        "Nobody": "No players are online to show this to.",
+        "Hint": "{key}: show this to the players."
+      },
+      "SkillGroups": {
+        "hinder": "Hinder a foe",
+        "move": "Get around",
+        "hide": "Stay unseen",
+        "find": "Find out",
+        "talk": "Talk",
+        "heal": "Heal and live",
+        "other": "Other",
+        "skills": "All skills"
+      },
       "ShowBasics": "Show basic actions",
       "HideBasics": "Hide basic actions",
       "Verdict": {
@@ -455,14 +488,12 @@
       "NoAmmo": "No ammunition",
       "LoadedHint": "Loaded ammunition. Right-click to unload.",
       "SelectAmmoHint": "Ammunition to shoot. Click to choose.",
-      "MapMenu": "Roll with",
       "Map": "MAP",
       "MapNone": "No penalty",
       "MapSecond": "MAP −5",
       "MapThird": "MAP −10",
       "MapAgileSecond": "MAP −4 (agile)",
       "MapAgileThird": "MAP −8 (agile)",
-      "AttackChipHint": "Right-click to choose the multiple attack penalty.",
       "Details": {
         "Range": "Range",
         "Area": "Area",
@@ -657,6 +688,8 @@
     "Keys": {
       "FocusDock": "PF2e Docker: use the panels with the keyboard",
       "FocusDockHint": "Goes to the dock; press it again for the initiative tracker, then the party frames. Tab moves, Enter or Space clicks, and Escape gives the keys back. In the lists, the arrow keys move and Shift+Enter targets.",
+      "ShowPlayers": "PF2e Docker: show the players a button",
+      "ShowPlayersHint": "Point at a button on the dock and press this: it glows on every player's dock. Press it there again to stop.",
       "Search": "PF2e Docker: search actions",
       "Rail1": "PF2e Docker: side panel 1 (reactions)",
       "Rail2": "PF2e Docker: side panel 2",

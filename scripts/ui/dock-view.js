@@ -6,6 +6,7 @@
 import { inFight, isNextStep, oddsOf, ownActions, railOf, slotFace, spellFace } from "../domain/bar.js";
 import { timeLeft } from "../domain/duration.js";
 import { lostActions } from "../domain/economy.js";
+import { hasAbilities, isUntrained, pickedGroup, skillGroups } from "../domain/skills.js";
 import { readyingIndex } from "../domain/weapon.js";
 import { signed } from "../foundry/actor-data.js";
 
@@ -566,9 +567,6 @@ const group = (name, cards, cls = "") => `<div class="docker-group"><div class="
 
 const more = (action, label) => `<button type="button" class="docker-skills-more" data-action="${action}">${esc(label)}</button>`;
 
-/** Monsters and familiars have abilities rather than actions of their own choosing. */
-const hasAbilities = (data) => data.isNpc || data.isFamiliar;
-
 function actions(data, t, ui = {}) {
   const ownCard = (a) => card({ action: "itemAction", attrs: `data-id="${esc(a.id)}"`, detail: `item:${a.id}`, img: a.img, name: a.name, sub: a.frequency?.max ? `${a.frequency.value}/${a.frequency.max}` : "", cls: a.frequency?.max && !a.frequency.value ? "docker-expended" : "", cost: glyph(a.glyph) });
   const basicCard = (a) => card({ action: "basicAction", attrs: `data-slug="${esc(a.slug)}"`, detail: `action:${a.slug}`, img: a.img, slug: a.slug, name: a.name, cost: glyph(a.glyph) });
@@ -624,44 +622,51 @@ const RANKS = ["U", "T", "E", "M", "L"];
 // Attack actions take the multiple attack penalty; the chip shows it once it applies.
 const MAP_STEPS = ["", "−5", "−10"];
 
-/** Action chips beside a skill. Exploration and downtime activities have no glyph. */
-function skillChips(list = [], statistic, t, mapStep = 0) {
-  return list.map((a) => {
-    const map = a.attack && mapStep ? `<span class="docker-map-tag" ${tip(t("MapApplies"))}>${MAP_STEPS[mapStep]}</span>` : "";
-    return `<button type="button" class="docker-chip ${a.glyph ? "" : "docker-chip-slow"}" data-action="basicAction" data-slug="${esc(a.slug)}" data-statistic="${esc(statistic)}" data-detail="action:${esc(a.slug)}" ${a.attack ? `data-attack="1" data-hint="${esc(t("AttackChipHint"))}"` : ""}>${esc(a.name)}${glyph(a.glyph)}${map}</button>`;
-  }).join("");
+const skillButton = ({ action, slug, label, mod, badge = "", grade, untrained = false }, t) => `<button type="button" class="docker-skill${untrained ? " docker-untrained" : ""}" data-action="${action}" data-slug="${esc(slug)}" data-label="${esc(label)}">${badge}<span>${esc(label)}</span><b${mark(grade, t)}>${signed(mod)}</b></button>`;
+
+/** One thing a skill is for: its cost, then the roll needed against the target, or the bonus while that isn't known. */
+function skillAction(a, labels, t) {
+  const penalty = a.map ? `<span class="docker-map-tag" ${tip(t("MapApplies"))}>${MAP_STEPS[a.map]}</span>` : "";
+  const cls = `${a.untrained ? " docker-untrained" : ""}${a.hidden ? " docker-hidden-act" : ""}`;
+  const hint = [a.statistic ? `${labels.get(a.statistic)} ${a.mod}` : "", t("SkillActHint")].filter(Boolean).join(" · ");
+  return `<button type="button" class="docker-chip docker-skill-act${cls}" data-action="basicAction" data-slug="${esc(a.slug)}"${a.statistic ? ` data-statistic="${esc(a.statistic)}"` : ""} data-detail="action:${esc(a.slug)}"${a.attack ? ` data-attack="1"` : ""} data-label="${esc(a.name)}" data-hint="${esc(hint)}"><span class="docker-chip-name">${esc(a.name)}</span>${glyph(a.glyph)}${penalty}${a.mod ? `<b>${needHtml(a.need) || esc(a.mod)}</b>` : ""}</button>`;
 }
 
-function skillRow({ action, slug = "", badge, label, mod, actions: list, grade, untrained = false }, t, mapStep) {
-  return `<div class="docker-skill-row${untrained ? " docker-untrained" : ""}">
-    <button type="button" class="docker-skill" data-action="${action}" data-slug="${esc(slug)}"><span>${badge}${esc(label)}</span><b${mark(grade, t)}>${signed(mod)}</b></button>
-    ${list?.length ? `<div class="docker-chips">${skillChips(list, slug || "perception", t, mapStep)}</div>` : ""}
-  </div>`;
-}
-
-function skills(data, t, ui = {}) {
-  const mapStep = data.economy ? Math.min(2, data.economy.attacks ?? 0) : 0;
-  // A fight shows what takes actions; one button shows the activities that take minutes or more.
-  const fighting = inFight(data);
-  const shown = (list = []) => (!fighting || ui.allSkills ? list : list.filter((a) => a.glyph));
-  const everything = [data.perceptionActions ?? [], ...data.skills.map((s) => s.actions ?? [])].flat();
-  const slow = fighting && everything.some((a) => !a.glyph);
+/** The skills themselves: Perception, then the best first. */
+function skillList(data, t, ui) {
   const abilities = hasAbilities(data);
-  // A stat block lists the skills it has; a character has them all, trained or not.
-  const untrained = (s) => (abilities ? s.trained === false : !s.rank);
-  const row = (s) => skillRow({
-    action: "skill", slug: s.slug, mod: s.mod, label: s.label, actions: shown(s.actions), grade: data.statScale?.skills?.[s.slug], untrained: untrained(s),
+  const open = Boolean(abilities ? ui.untrained : ui.showUntrained);
+  const best = (list) => [...list].sort((a, b) => b.mod - a.mod);
+  const other = best(data.skills.filter((s) => isUntrained(s, data)));
+  const button = (s) => skillButton({
+    action: "skill", slug: s.slug, label: s.label, mod: s.mod, grade: data.statScale?.skills?.[s.slug], untrained: isUntrained(s, data),
     badge: abilities ? "" : `<i class="docker-prof docker-prof-${RANKS[s.rank] ?? "U"}">${RANKS[s.rank] ?? "U"}</i>`,
-  }, t, mapStep);
-  // Trained skills come first; the others are under one line that folds them away. A monster's start folded.
-  const known = data.skills.filter((s) => !untrained(s));
-  const other = data.skills.filter(untrained);
-  const open = abilities ? ui.untrained : !ui.hideUntrained;
-  const fold = other.length ? more("untrained", `${t(`${open ? "Hide" : "Show"}Untrained${abilities ? "" : "Skills"}`)} (${other.length})`) : "";
-  const rows = [skillRow({ action: "perception", badge: "", label: t("Perception"), mod: data.perception, actions: shown(data.perceptionActions), grade: data.statScale?.perception }, t, mapStep)]
-    .concat(known.map(row));
-  const folds = (slow ? more("allSkills", t(ui.allSkills ? "FewerSkillActions" : "AllSkillActions")) : "") + fold;
-  return `<div class="docker-skills">${rows.join("")}${folds && `<div class="docker-skill-folds">${folds}</div>`}${open ? other.map(row).join("") : ""}</div>`;
+  }, t);
+  return [
+    skillButton({ action: "perception", slug: "perception", label: t("Perception"), mod: data.perception, grade: data.statScale?.perception }, t),
+    ...best(data.skills.filter((s) => !isUntrained(s, data))).map(button), ...(open ? other.map(button) : []),
+    other.length ? more("untrained", `${t(`${open ? "Hide" : "Show"}Untrained${abilities ? "" : "Skills"}`)} (${other.length})`) : "",
+  ].join("");
+}
+
+/**
+ * What skills are for, one group at a time (domain/skills.js). The groups' names are in one row right over the tabs, so
+ * they stay where they are while the list above them is as short as it can be. The last one is the skills themselves.
+ */
+function skills(data, t, ui = {}) {
+  const { groups } = skillGroups(data, { all: ui.allSkills, az: ui.skillsAz });
+  const picked = pickedGroup(ui.skillPick, data);
+  const group = groups.find((g) => g.key === picked);
+  const labels = new Map([["perception", t("Perception")], ...data.skills.map((s) => [s.slug, s.label])]);
+  const list = group ? [
+    ...group.actions.map((a) => skillAction(a, labels, t)),
+    group.folded ? more("allSkills", ui.allSkills ? t("ShowFewerSkills") : `${t("ShowMoreSkills")} (${group.folded})`) : "",
+    data.skillLayout ? more("skillsReset", t("SkillsReset")) : "",
+  ].join("") : skillList(data, t, ui);
+  const pick = (key, cls) => `<button type="button" class="docker-skill-pick${cls}" data-action="skillGroup" data-group="${key}" aria-pressed="${key === picked}">${esc(t(`SkillGroups.${key}`))}</button>`;
+  // An action can be dropped on a group's name, and not on the skills.
+  const names = groups.map(({ key }) => pick(key, ` docker-skill-group docker-sg-${key}`)).concat(pick("skills", "")).join("");
+  return `<div class="docker-skills"><div class="docker-skill-acts${group ? ` docker-skill-group docker-sg-${picked}" data-group="${picked}` : ""}">${list}</div><div class="docker-skill-picks">${names}</div></div>`;
 }
 
 /** Coins, bulk against the limit and invested items, above the gear. */
@@ -753,7 +758,7 @@ function tabsRow(data, tab, empty, t) {
 }
 
 /**
- * The whole dock. `ui` = { tab (the open drawer, or null), folded, scale, openStrike, untrained, hideUntrained, allSkills, allBasics }.
+ * The whole dock. `ui` = { tab (the open drawer, or null), folded, scale, openStrike, untrained, showUntrained, allSkills, skillsAz, skillPick, allBasics }.
  * `t` translates a key under PF2E_DOCKER.Dock.
  */
 export function dockHtml(data, ui, t = (key) => key) {

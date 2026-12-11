@@ -4,6 +4,7 @@ import { Dock, dockActor, registerDock } from "./ui/dock.js";
 import { registerHotbarKeys } from "./ui/hotbar.js";
 import { registerRanges } from "./ui/ranges.js";
 import { openSearch } from "./ui/search.js";
+import { registerShown, showPointed } from "./ui/show-players.js";
 import { nextPanel } from "./ui/keys.js";
 import { registerRibbon } from "./ui/ribbon.js";
 import { registerParty } from "./ui/party.js";
@@ -55,6 +56,15 @@ Hooks.once("init", () => {
     precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY,
     onDown: () => nextPanel([Dock.instance, overlays.ribbon, overlays.party]),
   });
+  game.keybindings.register(MODULE_ID, "showPlayers", {
+    name: "PF2E_DOCKER.Keys.ShowPlayers",
+    hint: "PF2E_DOCKER.Keys.ShowPlayersHint",
+    editable: [{ key: "KeyL", modifiers: ["Alt"] }],
+    restricted: true,
+    precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY,
+    onDown: () => showPointed(Dock.instance),
+  });
+  registerShown(() => (setting("dockShow") ? Dock.instance : null));
   game.keybindings.register(MODULE_ID, "search", {
     name: "PF2E_DOCKER.Keys.Search",
     editable: [{ key: "KeyK", modifiers: ["Control"] }],

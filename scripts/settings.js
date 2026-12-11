@@ -15,6 +15,8 @@ const SETTINGS = {
   dockHotbarYield: { scope: "client", type: Boolean, default: true },
   dockAutoFold: { scope: "client", type: Boolean, default: true },
   dockCloseDrawer: { scope: "client", type: Boolean, default: true },
+  gmGlowShow: { scope: "client", type: Boolean, default: true },
+  dockSkillOrder: { scope: "client", type: String, default: "standard", choices: ["standard", "az"] },
   dockSlotNames: { scope: "client", type: Boolean, default: false },
   dockCardPlace: { scope: "client", type: String, default: "beside", choices: ["beside", "left", "right", "above"] },
   dockIconsOnly: { scope: "client", type: Boolean, default: false },

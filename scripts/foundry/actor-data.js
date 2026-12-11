@@ -358,11 +358,19 @@ export function skillActionMap(actions = registryActions()) {
   return map;
 }
 
+// The system offers these to everyone; only a feat lets you use them.
+const NEEDS_FEAT = new Set(["encouraging-words", "divine-disharmony"]);
+
+/** A skill's actions without those this creature lacks the feat for. */
+export function skillActionsFor(actor, actions) {
+  return actions.filter(({ slug }) => !NEEDS_FEAT.has(slug) || values(actor.itemTypes?.feat).some((feat) => (feat.slug ?? feat.system?.slug) === slug));
+}
+
 function skillList(actor) {
   const actions = skillActionMap();
   return Object.entries(actor.skills ?? {})
     .map(([slug, skill]) => ({
-      slug, label: skill.label ?? slug, mod: num(skill.mod), rank: num(skill.rank, 0), lore: Boolean(skill.lore), actions: actions[slug] ?? [],
+      slug, label: skill.label ?? slug, mod: num(skill.mod), rank: num(skill.rank, 0), lore: Boolean(skill.lore), actions: skillActionsFor(actor, actions[slug] ?? []),
       // NPCs list every skill; only the ones in their stat block are "proficient".
       trained: actor.type === "npc" ? skill.proficient !== false : true,
     }))

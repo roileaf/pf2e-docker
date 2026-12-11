@@ -15,8 +15,9 @@ import {
   changeEffect, setRollToggle,
   castSpell, changeCondition, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, recallKnowledge, variantChoices, statisticChoices, initiativeChoices, rollInitiativeWith, rollRecoveryAndApply, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction,
 } from "../foundry/use.js";
-import { attachPlace, createFold, readFolded, readHideUntrained, saveFolded, saveHideUntrained } from "./dock-place.js";
+import { attachPlace, createFold, readFolded, readShowUntrained, readSkillPick, saveFolded, saveShowUntrained, saveSkillPick } from "./dock-place.js";
 import { dockHtml } from "./dock-view.js";
+import { pickTime } from "../domain/skills.js";
 import { conditionMenuHtml, conditionRows } from "./condition-menu.js";
 import { attachDetails } from "./details.js";
 import { attachKeyboard } from "./keys.js";
@@ -28,6 +29,8 @@ import { attachPlanAdd } from "./plan-add.js";
 import { recallMenu } from "./recall-menu.js";
 import { openSearch } from "./search.js";
 import { conditionShortcut, flipToggle, stepCondition, toggleShortcut } from "./shortcuts.js";
+import { attachShown, guide, showHint } from "./show-players.js";
+import { attachSkills, openSkillMenu, saveSkillLayout, skillLayout } from "./skill-tab.js";
 import { decorateVerdicts, verdictIndex } from "./verdicts.js";
 import { openHpPopover } from "./hp-popover.js";
 import { CLOSES, closeAfter, closing, drawerOf } from "./drawer.js";
@@ -38,8 +41,6 @@ import { halfTyped, refocus, typedField } from "./typing.js";
 
 const REFRESH_DELAY = 60;
 const VERDICT_DELAY = 350;
-// The system's multipleAttackPenalty: a negative number is used as the penalty itself.
-const MAP_OPTIONS = [["MapNone", 0], ["MapSecond", -5], ["MapThird", -10], ["MapAgileSecond", -4], ["MapAgileThird", -8]];
 const t = (key) => game.i18n.localize(`${I18N}.Dock.${key}`);
 const altIndex = (target) => (target.dataset.alt === "" || target.dataset.alt === undefined ? undefined : Number(target.dataset.alt));
 const slotTarget = (target) => ({ entryId: target.dataset.entry, kind: target.dataset.kind, rank: Number(target.dataset.rank) });
@@ -86,7 +87,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       },
       untrained: function () {
         // A character's choice is kept; a monster's lasts until reload.
-        if (this.actor?.type === "character") saveHideUntrained(this.ui.hideUntrained = !this.ui.hideUntrained);
+        if (this.actor?.type === "character") saveShowUntrained(this.ui.showUntrained = !this.ui.showUntrained);
         else this.ui.untrained = !this.ui.untrained;
         void this.render();
       },
@@ -94,6 +95,12 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         this.ui.allSkills = !this.ui.allSkills;
         void this.render();
       },
+      skillGroup: function (event, target) {
+        saveSkillPick(this.ui.skillPick = { ...this.ui.skillPick, [pickTime(this.data)]: target.dataset.group });
+        this.ui.allSkills = false;
+        void this.render();
+      },
+      skillsReset: () => saveSkillLayout(Dock.instance?.actor, null),
       allBasics: function () {
         this.ui.allBasics = !this.ui.allBasics;
         void this.render();
@@ -273,7 +280,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     super(options);
     this.actor = null;
     // Drawers start closed: the bar has what most turns need.
-    this.ui = { tab: null, openStrike: null, hideUntrained: readHideUntrained() };
+    this.ui = { tab: null, openStrike: null, showUntrained: readShowUntrained(), skillPick: readSkillPick() };
     this.fold = createFold(readFolded());
     this.watched = new Set();
     this.refreshTimer = null;
@@ -290,6 +297,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const { actor } = this;
     const data = await dockData(actor, { record, budget: budgetFor(this.actor), trackActions: isTracking(this.actor), hotbar: slotsShown(this.actor), formulas: this.ui.tab === "strikes" });
     data.moment = momentOf(actor);
+    data.skillLayout = skillLayout(actor);
+    this.ui.skillsAz = setting("dockSkillOrder") === "az";
     // Closed for good, or it would open by itself after the fight.
     if (this.ui.tab === "exploration" && inFight(data)) this.ui.tab = null;
     data.acting = data.moment === "wait" ? this.#actingName() : null;
@@ -326,6 +335,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     }
     const busy = Boolean(this.element?.contains(document.activeElement) && document.activeElement.matches("input"));
     const folded = this.fold.now(data.moment, { auto: setting("dockAutoFold"), busy });
+    this.data = data;
     return dockHtml(data, { ...this.ui, folded, scale: setting("dockScale") }, t);
   }
 
@@ -354,6 +364,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   _onRender(context, options) {
     super._onRender?.(context, options);
     this.element.style.setProperty("--docker-scale", String(Number(setting("dockScale")) || 1));
+    guide(this);
     this.place?.apply();
     layoutChanged();
   }
@@ -445,11 +456,13 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   _onFirstRender(context, options) {
     super._onFirstRender?.(context, options);
     this.place = attachPlace(this.element, { onChange: layoutChanged, onScale: (scale) => void game.settings.set(MODULE_ID, "dockScale", scale) });
-    this.hideDetails = attachDetails(this.element, () => this.actor);
+    this.hideDetails = attachDetails(this.element, () => this.actor, (target) => showHint(this, target));
     this.keys = attachKeyboard(this.element);
     this.keys.mark();
     attachHotbar(this);
     attachMacros(this);
+    attachSkills(this);
+    attachShown(this);
     this.element.addEventListener("focusout", () => {
       if (this.waiting) this.scheduleRefresh();
     });
@@ -477,7 +490,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       const kind = target.dataset.action;
       if (kind === "condition") changeCondition(this.actor, target.dataset.slug, false);
       else if (kind === "effect") void changeEffect(this.actor, target.dataset.id, -1);
-      else if (kind === "basicAction" && target.dataset.attack) this.#mapMenu(target);
+      else if (kind === "basicAction" && target.closest(".docker-skills")) openSkillMenu(this, target);
       else if (kind === "consumable" || kind === "carry") this.carryMenu(target);
       else if (kind === "openSheet" && imageMenu(target, this.actor)) this.hideDetails?.();
       else if (kind === "ammoLoaded") void unloadWeapon(this.actor, Number(target.dataset.index));
@@ -563,17 +576,6 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         { value: "window", icon: "fa-solid fa-up-right-and-down-left-from-center", label: t("Plan.Window") },
       ],
       onPick: (id) => void openCombaterSetup(combatant, id),
-    });
-  }
-
-  /** Right-click an attack action: pick the multiple attack penalty to roll it with. */
-  #mapMenu(target) {
-    const { slug, statistic } = target.dataset;
-    const tab = drawerOf(this, target);
-    openMenu(target, {
-      title: t("MapMenu"),
-      items: MAP_OPTIONS.map(([key, map]) => ({ value: String(map), label: t(key) })),
-      onPick: (value, event) => void closeAfter(this, useBasicAction(this.actor, slug, event, statistic, Number(value)), tab),
     });
   }
 

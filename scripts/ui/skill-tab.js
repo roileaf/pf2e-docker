@@ -1,0 +1,81 @@
+// The Skills tab at work: dragging an action moves it within its group or to another's name, right-click offers the other
+// ways to roll it and hides it. Where things are is kept on the character; monsters of one kind share it.
+import { I18N, MODULE_ID } from "../constants.js";
+import { moveAction, rollChoices, skillGroups, toggleHidden } from "../domain/skills.js";
+import { useBasicAction } from "../foundry/use.js";
+import { closeAfter, drawerOf } from "./drawer.js";
+import { barOwner } from "./hotbar.js";
+import { openMenu } from "./menu.js";
+
+const FLAG = "skills";
+const GROUP = ".docker-skill-group";
+const ACT = ".docker-skill-act";
+const t = (key) => game.i18n.localize(`${I18N}.Dock.${key}`);
+
+/** How this creature's tab was rearranged: { places, hidden }, or null. */
+export const skillLayout = (actor) => barOwner(actor)?.getFlag?.(MODULE_ID, FLAG) ?? null;
+
+/** Keep a layout, or with null go back to how everything was. */
+export async function saveSkillLayout(actor, layout) {
+  const owner = barOwner(actor);
+  if (!owner?.isOwner) return;
+  const { ForcedDeletion, ForcedReplacement } = foundry.data.operators;
+  // Replaced whole; merging would bring back what was taken out.
+  await owner.update({ flags: { [MODULE_ID]: { [FLAG]: layout ? ForcedReplacement.create(layout) : new ForcedDeletion() } } });
+}
+
+/** What right-click on an action offers: the ways to roll it, then hiding it or showing it again. */
+export function skillMenu(dock, slug) {
+  const hidden = Boolean(skillLayout(dock.actor)?.hidden?.includes(slug));
+  return [...rollChoices(slug, dock.data, t), { value: "hide", label: t(hidden ? "ShowAction" : "HideAction"), icon: `fa-solid fa-eye${hidden ? "" : "-slash"}` }];
+}
+
+export function openSkillMenu(dock, target) {
+  const { actor } = dock;
+  const { slug, label } = target.dataset;
+  const tab = drawerOf(dock, target);
+  openMenu(target, {
+    title: label,
+    items: skillMenu(dock, slug),
+    onPick: (value, event) => {
+      if (value === "hide") return void saveSkillLayout(actor, toggleHidden(skillLayout(actor), slug));
+      const [statistic, lost] = value.split("|");
+      return void closeAfter(dock, useBasicAction(actor, slug, event, statistic, lost === "" ? undefined : Number(lost)), tab);
+    },
+  });
+}
+
+export function attachSkills(dock) {
+  const root = dock.element;
+  let dragged = null;
+
+  const mark = (element) => {
+    for (const marked of root.querySelectorAll(".docker-drop-here")) if (marked !== element) marked.classList.remove("docker-drop-here");
+    element?.classList.add("docker-drop-here");
+  };
+  root.addEventListener("dragstart", (event) => {
+    dragged = event.target.closest?.(ACT)?.dataset.slug ?? null;
+  });
+  root.addEventListener("dragover", (event) => {
+    if (!dragged) return;
+    const group = event.target.closest?.(GROUP);
+    // From A to Z only the group can be chosen.
+    mark(group ? (dock.ui.skillsAz ? null : event.target.closest(ACT)) ?? group : null);
+    if (group) event.preventDefault();
+  });
+  root.addEventListener("dragend", () => {
+    dragged = null;
+    mark(null);
+  });
+  root.addEventListener("drop", async (event) => {
+    const slug = dragged;
+    const group = event.target.closest?.(GROUP);
+    dragged = null;
+    mark(null);
+    if (!slug || !group || !dock.actor) return;
+    event.preventDefault();
+    const before = dock.ui.skillsAz ? null : event.target.closest(ACT)?.dataset.slug ?? null;
+    const layout = moveAction(skillGroups(dock.data).order, skillLayout(dock.actor), slug, group.dataset.group, before);
+    if (layout) await saveSkillLayout(dock.actor, layout);
+  });
+}

@@ -92,9 +92,9 @@ test("skills tab shows each skill's actions, with glyphs for encounter actions",
     { slug: "earn-income", name: "Earn Income", glyph: "", kind: "downtime" },
   ];
   d.perceptionActions = [{ slug: "seek", name: "Seek", glyph: "1", kind: "" }];
-  const html = dockHtml(d, { tab: "skills" });
-  assert.match(html, /data-slug="climb" data-statistic="athletics"[^>]*>Climb<span class="action-glyph docker-cost ">1</);
-  assert.match(html, /docker-chip docker-chip-slow" data-action="basicAction" data-slug="earn-income"/);
+  const html = ["move", "find", "other"].map((group) => dockHtml(d, { tab: "skills", skillPick: { calm: group } })).join("");
+  assert.match(html, /data-slug="climb" data-statistic="athletics"[^>]*><span class="docker-chip-name">Climb<\/span><span class="action-glyph docker-cost ">1</);
+  assert.match(html, /data-slug="earn-income"[^>]*><span class="docker-chip-name">Earn Income<\/span><b>/);
   assert.match(html, /data-slug="seek" data-statistic="perception"/);
 });
 
@@ -107,8 +107,8 @@ test("strike shows weapon buttons and attack skill actions show the MAP", () => 
   assert.match(html, /class="docker-on" data-action="versatile"[^>]*data-value="piercing"/);
   d.skills[0].actions = [{ slug: "trip", name: "Trip", glyph: "1", kind: "", attack: true }];
   d.economy = { ...(d.economy ?? {}), attacks: 1 };
-  html = dockHtml(d, { tab: "skills" });
-  assert.match(html, /data-slug="trip"[^>]*>Trip<span[^>]*>1<\/span><span class="docker-map-tag"[^>]*>−5</);
+  html = dockHtml(d, { tab: "skills", skillPick: { calm: "hinder" } });
+  assert.match(html, /data-slug="trip"[^>]*><span[^>]*>Trip<\/span><span[^>]*>1<\/span><span class="docker-map-tag"[^>]*>−5</);
 });
 
 test("tabs run from what a turn needs most to what is for outside a fight", () => {
@@ -186,9 +186,10 @@ test("a sheathed weapon leads with Draw; its choices wait behind an arrow", () =
 test("a fight hides the skill activities that take minutes, until asked", () => {
   const d = { ...data(), moment: "turn" };
   d.skills[0].actions = [{ slug: "climb", name: "Climb", glyph: "1" }, { slug: "earn-income", name: "Earn Income", glyph: "" }];
-  assert.doesNotMatch(dockHtml(d, { tab: "skills" }), /earn-income/);
-  assert.match(dockHtml(d, { tab: "skills" }), /data-action="allSkills"/);
-  assert.match(dockHtml(d, { tab: "skills", allSkills: true }), /earn-income/);
+  const other = { tab: "skills", skillPick: { fight: "other" } };
+  assert.doesNotMatch(dockHtml(d, other), /earn-income/);
+  assert.match(dockHtml(d, other), /data-action="allSkills"/);
+  assert.match(dockHtml(d, { ...other, allSkills: true }), /earn-income/);
 });
 
 test("the target line shows the AC only when it is known", () => {

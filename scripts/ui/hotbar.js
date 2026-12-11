@@ -175,11 +175,11 @@ export function slotFromElement(element) {
   }
   const dataset = {};
   for (const [key, value] of Object.entries(element.dataset)) if (!SKIP_KEYS.has(key)) dataset[key] = value;
-  const row = element.closest(".docker-strike, .docker-skill-row");
+  const row = element.closest(".docker-strike");
   const { action } = element.dataset;
   const text = () => element.firstChild?.textContent?.trim() || element.textContent?.trim() || element.getAttribute?.("aria-label");
   const own = NAMES[action] ? game.i18n.localize(`${I18N}.Dock.${NAMES[action]}`) : element.dataset.label ?? element.querySelector(".docker-card-name b, .docker-hb-name")?.textContent ?? text();
-  const rowName = row?.querySelector(".docker-strike-name b, .docker-skill span")?.textContent;
+  const rowName = row?.querySelector(".docker-strike-name b")?.textContent;
   const label = (row && rowName && own && rowName.trim() !== own.trim() ? `${rowName.trim()} ${own.trim()}` : own ?? "").replace(/\u00ad/g, "").replace(/\s+/g, " ").trim();
   const picture = element.tagName === "IMG" ? element : element.querySelector("img") ?? (row ?? element.closest(".docker-item"))?.querySelector("img");
   const img = picture?.getAttribute("src") ?? null;
