@@ -234,8 +234,10 @@ export function attachDetails(root, getActor) {
   /** Notes where the pointer is; true while it is on its way to the card. */
   const approaching = ({ clientX: x, clientY: y }) => {
     const now = Date.now();
-    const recent = path.filter((point) => now - point.time <= PATH);
-    path = [...(recent.length ? recent : path.slice(-1)), { x, y, time: now }];
+    // One place comes twice: as the button the pointer is over, then as a move.
+    if (path.at(-1)?.x !== x || path.at(-1)?.y !== y) path.push({ x, y, time: now });
+    // The oldest is where the pointer was when the stretch began, however long it rested there.
+    while (path.length > 2 && now - path[1].time > PATH) path.shift();
     return Boolean(card) && headingTo(path[0], path.at(-1), card.getBoundingClientRect());
   };
 

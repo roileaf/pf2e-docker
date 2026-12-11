@@ -121,6 +121,18 @@ test("crossing another button on the way to the card keeps the card", async (con
   assert.equal(showing(), "a", "and it stays while the pointer is in it");
 });
 
+test("a quick start from rest, straight onto another button, keeps the card too", async (context) => {
+  const { cards, over, out, move, tick, showing } = await opened(context);
+  out("a");
+  over("b", 900); // the browser says where the pointer is twice: what it is over, then that it moved
+  await move(900);
+  await move(780);
+  assert.equal(showing(), "a");
+  cards[0].on.pointerenter();
+  await tick(2000);
+  assert.equal(showing(), "a");
+});
+
 test("stopping on another button, or turning to it, shows that one", async (context) => {
   const { over, out, move, tick, showing } = await opened(context);
   for (const x of [980, 960]) await move(x);
