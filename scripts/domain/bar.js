@@ -1,10 +1,13 @@
 // The dock's bar: what it starts with, what each slot says right now, and what the panel beside it offers.
 // Pure: everything comes from dockData().
 
+import { readyingIndex } from "./weapon.js";
+
 const SIZE = 10;
 const HEALING = /heal|elixir of life/i;
 const REACTIVE = /^(reactive-strike|attack-of-opportunity)$/;
 const MAP = [0, -5, -10];
+const READY_FIRST = { draw: "DrawFirst", "pick-up": "PickUpFirst", retrieve: "TakeOutFirst", grip: "BothHandsFirst" };
 
 const signed = (n) => (n >= 0 ? `+${n}` : `−${-n}`);
 const number = (label) => Number(String(label ?? "").replace("−", "-").match(/[+-]?\d+/)?.[0]);
@@ -12,6 +15,9 @@ const fill = (text, values) => Object.entries(values).reduce((out, [k, v]) => ou
 
 /** The d20 roll that succeeds, as "8+". A natural 20 nearly always does and a natural 1 rarely does. */
 export const needed = (mod, dc) => `${Math.min(20, Math.max(2, dc - mod))}+`;
+
+/** The target's AC for an attack: flanking lowers it in melee only. */
+export const acAgainst = (target, ranged) => (ranged ? target?.rangedAc ?? target?.ac : target?.ac);
 
 /** How good the odds are of rolling it: "good" (half the time or better), "fair", or "poor" (one in five or worse). */
 export function oddsOf(need) {
@@ -85,7 +91,10 @@ function strikeFace(strike, alt, data, tr) {
   if (!strike) return null;
   const usage = alt === undefined ? null : strike.altUsages?.[Number(alt)];
   const face = { label: usage?.label ? `${strike.label} (${usage.label})` : strike.label, img: strike.img };
-  if (strike.ready === false) return { ...face, dim: true, text: tr("Slot.DrawFirst") };
+  if (strike.ready === false) {
+    const first = strike.auxiliary?.[readyingIndex(strike.auxiliary, strike.hands)];
+    return { ...face, dim: true, glyph: first?.glyph, text: tr(`Slot.${READY_FIRST[first?.annotation] ?? "Gone"}`) };
+  }
   const way = usage ?? strike;
   return { ...face, ...attackFace(way, data, nextAttack(way.variants, data.economy?.attacks)) };
 }
@@ -108,7 +117,8 @@ export function attackChoices(variants, { ac = null, attacks: made = null } = {}
 function attackFace(strike, data, variant) {
   const label = strike.variants?.[variant]?.label ?? strike.variants?.at(-1)?.label ?? "";
   const mod = number(label);
-  return { mod: label, value: mod, need: Number.isFinite(mod) && Number.isFinite(data.target?.ac) ? needed(mod, data.target.ac) : "" };
+  const ac = acAgainst(data.target, strike.ranged);
+  return { mod: label, value: mod, need: Number.isFinite(mod) && Number.isFinite(ac) ? needed(mod, ac) : "" };
 }
 
 function actionFace({ slug, statistic }, data) {
@@ -131,7 +141,8 @@ export function spellFace(spell, group, data, tr = (key) => key) {
   if (spell.save) return { ...face, text: `${spell.saveLabel ?? spell.save} ${spell.dc ?? ""}`.trim(), good: data.target?.lowSave === spell.save };
   if (!spell.attack || !Number.isFinite(spell.mod)) return face;
   const mod = spell.mod + MAP[attacks(data)];
-  return { ...face, mod: signed(mod), value: mod, need: Number.isFinite(data.target?.ac) ? needed(mod, data.target.ac) : "" };
+  const ac = acAgainst(data.target, spell.ranged);
+  return { ...face, mod: signed(mod), value: mod, need: Number.isFinite(ac) ? needed(mod, ac) : "" };
 }
 
 function liveFace(slot, data, tr) {
@@ -153,7 +164,7 @@ function liveFace(slot, data, tr) {
     }
     case "consumable": {
       const i = data.inventory?.find((x) => x.id === now.id);
-      return i ? { label: i.name, img: i.img, text: fill(tr("Slot.Left"), { n: i.uses?.value ?? i.quantity }) } : null;
+      return i ? { label: i.name, img: i.img, glyph: i.glyph, text: fill(tr("Slot.Left"), { n: i.uses?.value ?? i.quantity }) } : null;
     }
     case "skill": { const s = data.skills?.find((x) => x.slug === now.slug); return s ? { label: s.label, mod: signed(s.mod) } : null; }
     case "save": { const s = data.saves?.find((x) => x.slug === now.slug); return s ? { label: s.label, mod: signed(s.mod) } : null; }

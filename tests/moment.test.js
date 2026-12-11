@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } }, data: { operators: {} } };
-const { headsFor, momentOf, targetFacts } = await import("../scripts/foundry/moment.js");
+const { headsFor, momentOf, targetFacts, upNext } = await import("../scripts/foundry/moment.js");
 const { clampMove, createFold } = await import("../scripts/ui/dock-place.js");
 
 const hp = (value, max = 100) => ({ attributes: { hp: { value, max } } });
@@ -101,4 +101,30 @@ test("it doesn't fold away while someone types in it", () => {
   fold.now("turn", { auto: true });
   assert.equal(fold.now("wait", { auto: true, busy: true }), false);
   assert.equal(fold.now("wait", { auto: true }), true);
+});
+
+test("flanking helps in melee only: the AC a bow or a ranged spell meets stays whole", () => {
+  const target = { actor: creature("ogre", { system: { attributes: { hp: { value: 1, max: 1 }, ac: { value: 26 } } }, saves: {} }) };
+  const facts = targetFacts({ isFlanking: () => true }, target, { known: true });
+  assert.deepEqual([facts.ac, facts.rangedAc], [24, 26]);
+});
+
+test("next to act: the first after the one acting who still takes turns", () => {
+  const [kael, ogre, boss] = [creature("kael"), creature("ogre"), creature("boss")];
+  const gm = { isGM: true };
+  const next = (who, entries, current = 0, user = gm) => upNext(who, fight(entries, { current }), user);
+  const all = [{ actor: ogre }, { actor: kael }, { actor: boss }];
+  assert.deepEqual([next(kael, all), next(boss, all), next(ogre, all)], [true, false, false], "the one acting isn't next");
+  assert.equal(next(ogre, all, 2), true, "the round begins again");
+  assert.equal(next(kael, [{ actor: ogre }, { actor: boss, isDefeated: true }, { actor: kael }]), true, "the defeated are passed over");
+  assert.equal(next(kael, [{ actor: ogre }, { actor: kael, isDefeated: true }]), false);
+  assert.equal(upNext(kael, fight(all, { started: false }), gm), false);
+  assert.equal(upNext(kael, null, gm), false);
+});
+
+test("next to act: a player isn't told that a hidden creature comes first, the GM is", () => {
+  const [kael, ogre, lurker] = [creature("kael"), creature("ogre"), creature("lurker")];
+  const entries = [{ actor: ogre }, { actor: lurker, hidden: true }, { actor: kael }];
+  assert.equal(upNext(kael, fight(entries), { isGM: false }), true, "as the tracker shows it to them");
+  assert.equal(upNext(kael, fight(entries), { isGM: true }), false);
 });

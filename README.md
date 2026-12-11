@@ -19,9 +19,9 @@ The dock follows the first token you control and own. Players with no token sele
 - **Hero column:** portrait with an HP ring, AC, Perception, speed and saves that roll. Click the hit points to deal damage or heal, with a damage type for weaknesses and resistances. While dying, it has the recovery check.
 - **Action tracker:** during encounters, your actions and reaction in the PF2e glyphs. Using something from the dock spends its cost; on someone else's turn it takes your reaction. Slowed, stunned and quickened are counted. Going past what you have only warns. Click a glyph to spend an action, right-click to give one back.
 - **Multiple attack penalty:** the bonus for your next attack is highlighted and moves after each attack, spell attacks included.
-- **Bar:** ten slots for anything in the dock or a macro. Number keys 1–0 use them. A weapon shows its next attack, and a click rolls it; right-click to pick another attack or to take something off the bar. With a target whose AC you may know, the roll needed is green, amber or red by its odds.
+- **Bar:** ten slots for anything in the dock or a macro, as pictures with their cost and their names on hover (a setting shows every name). Number keys 1–0 use them. A weapon shows its next attack, and a click rolls it; right-click to pick another attack or to take something off the bar. With a target whose AC you may know, the roll needed is green, amber or red by its odds.
 - **Tabs:** strikes, actions, spells, skills, inventory, exploration and your macros. Inventory has all your gear by where it is, to hold, wear, stow, drop or invest, with coins and Bulk. The Macros tab takes the place of Foundry's macro bar.
-- **Conditions and effects:** click a condition to raise it, right-click to lower it. New ones can have a duration.
+- **Conditions and effects:** in a row of their own, effects with the time they have left. Click a condition to raise it, right-click to lower it. New ones can have a duration.
 - **Search:** Ctrl+K finds any strike, action, spell, skill or item.
 
 In a fight the dock folds to one line while others act.
@@ -36,6 +36,8 @@ In a fight the dock folds to one line while others act.
 - **Dice tray:** quick dice and pools, above the dock while both are in the same corner.
 
 Drag the tracker, party frames, clock or dice tray to move them. Alt+double-click puts them back.
+
+In the tracker and the party frames, pointing at a creature lights its token. Click shows it (or selects your own), Shift+click targets it, double-click opens a sheet you own. Right-click targets too, except for the GM in the tracker, where it opens Foundry's menu. Alt+D brings the keyboard to the dock, then the tracker, then the party frames.
 
 ## For GMs
 

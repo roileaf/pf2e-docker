@@ -9,11 +9,26 @@
 - The dice tray no longer covers End turn: it stands above the dock while both are in the same corner.
 - The condition picker shows what the creature has, with − and + beside it, and stays open while you change several.
 - Type hit points as you would say them: 12 is damage, +12 heals, =40 sets. It now also works for a character with no token on the scene.
-- The dock works by keyboard: Alt+D goes to it, Tab moves, Enter or Space clicks, Escape leaves. Menus take the arrow keys.
+- The dock, the tracker and the party frames work by keyboard: Alt+D goes to the dock, then the tracker, then the party frames. Tab moves, Enter or Space clicks, Escape leaves. Lists and menus take the arrow keys.
+- Pointing at a creature in the tracker or the party frames lights its token on the map.
+- The tracker and the party frames take the same clicks, and their tooltips say which: click shows, Shift+click targets, double-click opens a sheet you own.
+- "You're next" on the dock while the creature before you acts.
+- The dock is smaller, with text of the same size: its slots show a picture with the cost and the roll needed, and the name on hover. A slot whose picture doesn't tell it apart keeps its name. "Dock: names on the bar" in the settings brings the larger slots back.
+- Conditions and effects have a row of their own, and effects show the time they have left: rounds in a fight, with the last one in amber. Hero points moved up beside the hit points.
+- A condition added for a set time shows once, with its time, instead of as two icons.
+- Quickened gives its extra action.
+- Stunned or slowed at the start of a turn, the dock says how many actions that takes.
 - Folded, the dock shows wounded and doomed.
 - Long names are split with a hyphen or end in "…" instead of breaking anywhere.
 - Menus, the hover card, search, the hit point box and the dice tray use the dock's own colours and larger text.
 - The tracker and party frames no longer jump when you drag them after making them bigger or smaller.
+- A two-handed weapon is drawn in both hands, and a weapon on the ground or in a container is picked up or taken out first. Until it is ready, its slot never rolls an attack.
+- Closing the roll window of an action such as Trip or Demoralize no longer spends the action or raises the attack penalty.
+- Scrolls and wands cost what their spell does, and their spell attacks count towards the attack penalty.
+- The roll needed counts flanking for melee attacks only.
+- Hazards count towards an encounter's threat.
+- A number you are typing (shield hit points, a quantity, the party's DC) no longer disappears when something changes.
+- Players can't find or target creatures out of their sight from the tracker, or read the level, rarity and hidden traits of unidentified items. The dice tray keeps blind rolls to the GM.
 
 ## 0.2.2
 

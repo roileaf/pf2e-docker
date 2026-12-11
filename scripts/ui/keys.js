@@ -1,15 +1,16 @@
-// The dock by keyboard. Foundry takes Tab (cycle tokens) and Space (pause) for itself, so the dock keeps them only
+// The panels by keyboard. Foundry takes Tab (cycle tokens) and Space (pause) for itself, so a panel keeps them only
 // while the focus came to it by keyboard. After a click with the mouse every key stays Foundry's.
 
-// Clickable things that aren't buttons: slots, pips, conditions, the portrait.
-const CONTROLS = '[data-action]:not(button, input, select, .docker-lost), [data-hotbar]';
+// Clickable things that aren't buttons: slots, pips, conditions, the portrait, the creatures in a list.
+const CONTROLS = '[data-action]:not(button, input, select, .docker-lost), [data-hotbar], [data-combatant-id], [data-actor]';
+const FIRST = "[data-hotbar], [data-combatant-id], [data-actor]";
 // What tells one control from another; the rest of its data is text and state, which a redraw may change.
-const IDENTITY = ["hotbar", "action", "tab", "id", "uuid", "slug", "statistic", "entry", "rank", "group", "slot", "kind", "index", "variant", "alt", "critical", "aux", "ammo", "step"];
+const IDENTITY = ["hotbar", "combatant", "actor", "check", "card", "action", "tab", "id", "uuid", "slug", "statistic", "entry", "rank", "group", "slot", "kind", "index", "variant", "alt", "critical", "aux", "ammo", "step"];
 
 let keyboard = false;
 let pointer = false;
 
-/** Whether the dock's focus came by keyboard. */
+/** Whether the focus in a panel came by keyboard. */
 export const usingKeyboard = () => keyboard;
 
 /** A selector that finds the same control after a redraw; null for something that isn't one. */
@@ -21,7 +22,7 @@ export function focusKey(element) {
 }
 
 /**
- * Wire the keys on the dock. `mark` makes everything clickable reachable, after each redraw; `held` and `restore`
+ * Wire the keys on the dock or another panel. `mark` makes everything clickable reachable, after each redraw; `held` and `restore`
  * carry the focus over one; `enter` brings the focus in.
  */
 export function attachKeyboard(root) {
@@ -64,9 +65,15 @@ export function attachKeyboard(root) {
     },
     enter() {
       pointer = false;
-      const first = root.querySelector("[data-hotbar]") ?? root.querySelector("button:not(:disabled)");
+      const first = root.querySelector(FIRST) ?? root.querySelector("button:not(:disabled)");
       first?.focus({ preventScroll: true });
       return Boolean(first);
     },
   };
+}
+
+/** Bring the keyboard into the panel after the one it is in, or the first. False when none has anything to reach. */
+export function nextPanel(panels, active = document.activeElement) {
+  const at = panels.findIndex((panel) => panel?.element?.contains(active));
+  return panels.some((_panel, i) => Boolean(panels[(at + 1 + i) % panels.length]?.focusKeys()));
 }

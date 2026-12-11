@@ -96,3 +96,9 @@ test("tiles fill the width, however wide the dock is", () => {
   assert.equal((css.match(/\.docker-skills \{/g) ?? []).length, 1);
   assert.match(css, /\.docker-skills \{ columns: \d+px/, "skills stack in columns, so a short one isn't stretched to its neighbour's height");
 });
+
+test("a two-handed weapon not in hand leads with taking it in both hands", () => {
+  const auxiliary = [{ index: 0, label: "Pick Up (1H)", annotation: "pick-up", hands: 1, glyph: "1", options: [] }, { index: 1, label: "Pick Up (2H)", annotation: "pick-up", hands: 2, glyph: "1", options: [] }];
+  const html = strikesTab(strike({ ready: false, hands: 2, auxiliary }));
+  assert.match(html, /docker-strike-does"><button[^>]*docker-go[^>]*data-aux="1"[^>]*>Pick Up \(2H\)/);
+});

@@ -1,7 +1,8 @@
 // Runs what a dock button asks for through the PF2e system's own rolls and actions.
 import { I18N } from "../constants.js";
-import { costSpend, spellCost, itemCost } from "../domain/glyphs.js";
+import { consumableCost, costSpend, spellCost, itemCost } from "../domain/glyphs.js";
 import { mapIndex, spend, turnCharge } from "../domain/economy.js";
+import { readyingIndex } from "../domain/weapon.js";
 import { setting } from "../settings.js";
 import { combaterRecallOffer, combaterState, ownAttacks, recallWithCombater, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
 import { takeCoverInVisioner } from "./visioner.js";
@@ -75,9 +76,9 @@ export async function useAuxiliary(actor, index, auxIndex, selection = null) {
   await pay(actor, cost, { label: aux.label }, () => aux.execute({ selection }));
 }
 
-/** Which of a strike's buttons draws the weapon, when it isn't in hand; -1 when there is nothing to draw. */
+/** Which of a strike's buttons gets the weapon in hand, when it isn't ready; -1 when it is, or nothing does. */
 export function drawIndex(strike) {
-  return strike?.ready === false ? [...(strike.auxiliaryActions ?? [])].findIndex((aux) => aux.annotation === "draw") : -1;
+  return strike?.ready === false ? readyingIndex([...(strike.auxiliaryActions ?? [])], Number(strike.item?.system?.usage?.hands) || 1) : -1;
 }
 
 /** Load one piece of ammunition, the way the sheet's reloader does, paying the weapon's reload cost. */
@@ -316,7 +317,11 @@ export async function useBasicAction(actor, slug, event, statistic, mapOverride,
   const options = { actors: [actor], event, ...(statistic ? { statistic } : {}), ...(variant ? { variant } : {}), ...(map ? { multipleAttackPenalty: map } : {}) };
   await pay(actor, cost, { attack, label: game.i18n.localize(action.name) }, async () => {
     const cover = slug === "take-cover" ? await takeCoverInVisioner(actor) : "unavailable";
-    if (cover === "unavailable") return action.use(options);
+    if (cover === "unavailable") {
+      const results = await action.use(options);
+      // No result for anyone: the roll window was closed.
+      return Array.isArray(results) && !results.length ? null : results;
+    }
     return cover === "active" ? null : true;
   });
 }
@@ -382,7 +387,7 @@ export async function useConsumable(actor, itemId) {
   if (!item) return;
   // consume() doesn't say whether it worked (a scroll this creature can't cast); the item's count does.
   const count = () => (actor.items.has(itemId) ? `${item.quantity}|${item.uses?.value}` : "gone");
-  await pay(actor, { type: "action", value: 1 }, { label: item.name }, async () => {
+  await pay(actor, consumableCost(item), { attack: Boolean(item.embeddedSpell?.isAttack), label: item.name }, async () => {
     const before = count();
     await item.consume();
     return count() === before ? null : true;

@@ -31,10 +31,23 @@ export class Overlay extends foundry.applications.api.ApplicationV2 {
     return this.build();
   }
 
+  /** Set by the overlays that list creatures: their keyboard (keys.js) and their rows (rows.js). */
+  keys = null;
+  rows = null;
+
   _replaceHTML(result, content) {
+    const held = this.keys?.held();
     content.innerHTML = result;
     content.hidden = !result;
     if (result && this.constructor.RESIZABLE) content.append(resizeGrip());
+    this.keys?.mark();
+    this.keys?.restore(held);
+    this.rows?.redrawn();
+  }
+
+  /** Bring the keyboard in; false when there is nothing to reach. */
+  focusKeys() {
+    return Boolean(this.rendered && !this.element.hidden && this.keys?.enter());
   }
 
   scheduleRefresh() {
@@ -204,6 +217,9 @@ export function tokenFor(actor) {
     ?? canvas.tokens.placeables.find((token) => token.actor === actor && token.visible)
     ?? null;
 }
+
+/** What this user targets and still sees, apart from `from`: the creature that is acting. */
+export const seenTargets = (from) => [...(game.user?.targets ?? [])].filter((token) => token !== from && token.actor && token.visible !== false);
 
 /** Pan to a token, and select it when this user owns it. */
 export async function focusToken(token) {

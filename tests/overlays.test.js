@@ -313,7 +313,7 @@ test("ring and words agree on how bad it is", () => {
 test("a party frame's tooltip says in words what the ring shows", () => {
   const ezren = creature("Ezren", { id: "e", isOwner: false });
   globalThis.canvas = { scene: { grid: { units: "ft" } }, tokens: { controlled: [], placeables: [{ actor: ezren, visible: true }] } };
-  assert.match(partyHtml(partyView([ezren], { user: { isGM: false } }), tr), /data-tooltip="Ezren · Band\.hurt"/);
+  assert.match(partyHtml(partyView([ezren], { user: { isGM: false } }), tr), /data-tooltip="Ezren · Band\.hurt&lt;br&gt;/);
 });
 
 test("party frames: distance in a fight, the activity outside it, your own character left out", () => {
@@ -347,4 +347,20 @@ test("dying: no actions to count or plan, and the bar is greyed", () => {
 test("rolling initiative: a long skill name never hides its bonus", () => {
   const html = bareDock({ moment: "init", initiative: [{ value: "intimidation", name: "Intimidation", mod: 12, label: "Intimidation +12" }] });
   assert.match(html, /docker-hb-name">Intimidation<\/span><b>\+12<\/b>/);
+});
+
+test("the tracker and the party frames say what a click does, the same way", () => {
+  const combat = encounter(["A", "B"], "A", { A: { actor: creature("A", { isOwner: true }) }, B: { isOwner: false } });
+  const tips = (html) => [...html.matchAll(/data-tooltip="([^"]*)"/g)].map((m) => m[1].split("&lt;br&gt;").at(-1)).filter((tip) => tip.includes("Hint."));
+  const [own, other] = tips(ribbonHtml(ribbonView(combat, { isGM: false }), tr));
+  assert.match(own, /Hint\.Select · Hint\.Target · Hint\.Sheet/);
+  assert.match(other, /Hint\.Show · Hint\.Target(?! · )/, "nobody opens a stranger's sheet");
+  assert.match(tips(ribbonHtml(ribbonView(combat, { isGM: true }), tr))[0], /Hint\.Show · Hint\.Target · Hint\.Sheet · Hint\.Menu/);
+  const member = { id: "a", name: "Kael", img: "k.webp", onScene: true, conditions: [], health: null, stats: null };
+  assert.match(tips(partyHtml([{ ...member, own: true, owner: true }], tr))[0], /Hint\.Select · Hint\.Target · Hint\.Sheet/);
+  assert.match(tips(partyHtml([member], tr))[0], /Hint\.Show · Hint\.Target(?! · )/);
+});
+
+test("a row says who it is to a screen reader, without the instructions", () => {
+  assert.match(ribbonHtml(ribbonView(encounter(["A"], "A"), { isGM: true }), tr), /data-combatant-id="A"[^>]*aria-label="A · 5\/10 · InitiativeOf"/);
 });

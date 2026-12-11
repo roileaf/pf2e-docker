@@ -1,5 +1,5 @@
 // The d20 roll that hits a creature with what is in hand, for the hover tag and the creature card.
-import { needed } from "../domain/bar.js";
+import { acAgainst, needed } from "../domain/bar.js";
 import { rangeCheck } from "./range-finder.js";
 
 const isFist = (strike) => ["fist", "basic-unarmed"].includes(strike.slug ?? strike.item?.slug);
@@ -14,9 +14,9 @@ function reaches(from, target, strike, actionIndex) {
 
 /**
  * { label, need } for the first strike that reaches `target`, weapons before fists, or null. `ac` is what this
- * user may know, `attacks` how many were made this turn.
+ * user may know (`rangedAc` without flanking), `attacks` how many were made this turn.
  */
-export function nextHit(from, target, { ac, attacks = 0 } = {}) {
+export function nextHit(from, target, { ac, rangedAc = ac, attacks = 0 } = {}) {
   const foe = target?.actor;
   if (!from?.actor || !foe || !Number.isFinite(ac) || foe.alliance === (from.actor.alliance ?? "party")) return null;
   const strikes = [...(from.actor.system?.actions ?? [])].map((strike, index) => ({ strike, index }))
@@ -27,7 +27,7 @@ export function nextHit(from, target, { ac, attacks = 0 } = {}) {
     if (!reach) continue;
     const variant = strike.variants[Math.min(attacks, strike.variants.length - 1)];
     const mod = Number(String(variant.label ?? "").replace("−", "-").match(/[+-]?\d+/)?.[0]);
-    if (Number.isFinite(mod)) return { label: strike.label, need: needed(mod - reach.penalty, ac) };
+    if (Number.isFinite(mod)) return { label: strike.label, need: needed(mod - reach.penalty, acAgainst({ ac, rangedAc }, strike.item?.isRanged)) };
   }
   return null;
 }

@@ -10,11 +10,12 @@ import { combatantFor, isTracking, readRecord } from "../foundry/economy-store.j
 import { healthHidden, onVisionerChange } from "../foundry/visioner.js";
 import { encounterRating } from "../foundry/gm.js";
 import { initiativeChoices, rollInitiativeWith } from "../foundry/use.js";
-import { pickCreature } from "./creature-card.js";
 import { Dock } from "./dock.js";
 import { esc, face } from "./dock-view.js";
+import { attachKeyboard } from "./keys.js";
 import { openMenu } from "./menu.js";
 import { Overlay } from "./overlay.js";
+import { attachRows, rowHint, rowTitle } from "./rows.js";
 
 const t = (key, data) => (data ? game.i18n.format(`${I18N}.Ribbon.${key}`, data) : game.i18n.localize(`${I18N}.Ribbon.${key}`));
 
@@ -52,6 +53,7 @@ export function ribbonView(combat, user, { rating = null, tools = false, tokenNa
       hidden: Boolean(c.hidden),
       defeated,
       owner: Boolean(c.isOwner),
+      sheet: Boolean(actor?.isOwner),
       npc: !actor?.hasPlayerOwner,
       alliance: actor?.alliance ?? (actor?.hasPlayerOwner ? "party" : "opposition"),
       health: !readable && healthHidden(c.token?.object) ? null : creatureHealth(actor, { reveal: readable }),
@@ -127,10 +129,11 @@ export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElse
     const reaction = e.reactionUsed && !(docked && e.id === docked) ? `<span class="action-glyph docker-rb-re" data-tooltip="${esc(tr("ReactionUsed"))}">R</span>` : "";
     const aim = e.targeted && !roll ? `<i class="docker-rb-aim fa-solid fa-crosshairs"></i>` : "";
     const divider = e.newRound ? `<li class="docker-rb-wrap">${esc(tr("RoundStart", { n: view.round + 1 }))}</li>` : "";
-    // Foundry's tooltip, as the badges inside use: it shows one at a time. It reads HTML, hence escaped twice.
+    const hint = rowHint({ own: !view.isGM && e.sheet, sheet: e.sheet, menu: view.isGM }, tr);
+    // Foundry's tooltip, as the badges inside use: it shows one at a time.
     // data-combatant-id and .combatant-controls match Foundry's tracker rows: PF2e Combater and
     // PF2e Guarder add their action, reaction and intel badges there.
-    return `${divider}<li class="docker-rb ${cls}" data-combatant="${esc(e.id)}" data-combatant-id="${esc(e.id)}" data-tooltip="${esc(esc(title))}">
+    return `${divider}<li class="docker-rb ${cls}" data-combatant="${esc(e.id)}" data-combatant-id="${esc(e.id)}" ${rowTitle(title, hint)}>
       ${face(e.img, ringOf(e.health))}${e.defeated ? `<i class="docker-rb-skull fa-solid fa-skull"></i>` : ""}${conditionIcons(e.conditions)}${roll}${aim}${reaction}<b class="docker-rb-name"><span>${esc(e.name === null ? tr("UnknownShort") : e.npc ? e.name : shortName(e.name))}</span>${e.number ? ` <em>${e.number}</em>` : ""}</b>${entryNote(e, view.started, tr)}<span class="combatant-controls docker-rb-ext"></span></li>`;
   };
   // The GM runs the encounter from here; a player gets End turn on their own turn.
@@ -301,13 +304,13 @@ export class Ribbon extends Overlay {
 
   _onFirstRender(context, options) {
     super._onFirstRender?.(context, options);
-    const combatantOf = (event) => game.combat?.combatants.get(event.target.closest("[data-combatant]")?.dataset.combatant);
-    // Click shows the creature and its card (selects your own); double-click opens your sheet; right-click targets.
-    this.element.addEventListener("click", (event) => {
-      if (event.target.closest("[data-action], button, a")) return;
-      const c = combatantOf(event);
-      if (c?.actor) pickCreature({ token: c.token?.object ?? null, actor: c.actor, combatant: c }, event.target.closest("[data-combatant]"));
-    });
+    this.keys = attachKeyboard(this.element);
+    this.keys.mark();
+    // The GM's right-click opens Foundry's own menu for the combatant.
+    this.rows = attachRows(this.element, (row) => {
+      const combatant = game.combat?.combatants.get(row.dataset.combatantId);
+      return combatant ? { token: combatant.token?.object ?? null, actor: combatant.actor, combatant } : null;
+    }, { menu: (row) => Boolean(game.user?.isGM) && this.#combatantMenu(row) });
     this.resized = new ResizeObserver(() => this.#fit());
     this.resized.observe(this.element);
     this.element.addEventListener("scroll", () => this.#count(), { capture: true, passive: true });
@@ -316,18 +319,6 @@ export class Ribbon extends Overlay {
       const list = event.target.closest("ol");
       if (list && list.scrollWidth > list.clientWidth) list.scrollLeft += event.deltaY || event.deltaX;
     }, { passive: true });
-    this.element.addEventListener("dblclick", (event) => {
-      const c = combatantOf(event);
-      if (c?.actor?.isOwner) c.actor.sheet.render(true);
-    });
-    this.element.addEventListener("contextmenu", (event) => {
-      const row = event.target.closest("[data-combatant-id]");
-      if (!row) return;
-      event.preventDefault();
-      if (game.user?.isGM && this.#combatantMenu(row)) return;
-      const token = combatantOf(event)?.token?.object;
-      token?.setTarget(!token.isTargeted, { releaseOthers: !event.shiftKey });
-    });
   }
 }
 

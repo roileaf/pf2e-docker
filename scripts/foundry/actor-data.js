@@ -1,6 +1,6 @@
 // Reads a PF2e actor into the plain view data the dock draws. No writes happen here.
 import { VALUED_CONDITIONS } from "../constants.js";
-import { actionGlyph, itemCost, spellCost } from "../domain/glyphs.js";
+import { actionGlyph, consumableGlyph, itemCost, spellCost } from "../domain/glyphs.js";
 import { healthTone, hpRatio } from "../domain/health.js";
 import { barFor } from "../ui/hotbar.js";
 import { ownConditions } from "./creature.js";
@@ -16,11 +16,22 @@ export function signed(value) {
   return n >= 0 ? `+${n}` : `${n}`;
 }
 
+/** Seconds an effect still lasts; null when it has no end of its own. */
+const remainingTime = (effect) => (effect.remainingDuration?.expired === false && effect.system?.duration?.unit !== "unlimited" ? effect.remainingDuration?.remaining ?? null : null);
+
+/** An effect that only gives a condition its time, as addTimedCondition (use.js) makes them. */
+const isTimer = (effect) => effect.system?.tokenIcon?.show === false && effect.system?.rules?.length === 1 && effect.system.rules[0].key === "GrantItem";
+
+const ownConditionItems = (actor) => ownConditions(values(actor.conditions?.active ?? actor.itemTypes?.condition));
+const granterId = (item) => item.flags?.pf2e?.grantedBy?.id;
+
 export function conditionList(actor) {
-  return ownConditions(values(actor.conditions?.active ?? actor.itemTypes?.condition))
+  const timers = new Map(values(actor.itemTypes?.effect).filter(isTimer).map((effect) => [effect.id, effect]));
+  return ownConditionItems(actor)
     .map((condition) => {
       const slug = condition.slug ?? condition.system?.slug;
       const value = condition.value ?? condition.system?.value?.value ?? null;
+      const timer = timers.get(granterId(condition));
       return {
         id: condition.id,
         slug,
@@ -29,14 +40,17 @@ export function conditionList(actor) {
         value: value ?? null,
         valued: VALUED_CONDITIONS.includes(slug),
         img: condition.img,
+        remaining: timer ? remainingTime(timer) : null,
       };
     });
 }
 
 // Effects on the creature (spell effects, stances, auras…). Counter badges carry a value; the rest a duration.
-function effectList(actor) {
+// One that only times a condition shows on that condition instead.
+export function effectList(actor) {
+  const granters = new Set(ownConditionItems(actor).map(granterId));
   return values(actor.itemTypes?.effect)
-    .filter((effect) => !effect.isExpired && (effect.system?.unidentified !== true || globalThis.game?.user?.isGM))
+    .filter((effect) => !effect.isExpired && !(isTimer(effect) && granters.has(effect.id)) && (effect.system?.unidentified !== true || globalThis.game?.user?.isGM))
     .map((effect) => {
       const badge = effect.badge ?? effect.system?.badge;
       return {
@@ -45,7 +59,7 @@ function effectList(actor) {
         img: effect.img,
         value: badge?.type === "counter" ? num(badge.value, null) : null,
         counter: badge?.type === "counter",
-        remaining: effect.remainingDuration?.expired === false && effect.system?.duration?.unit !== "unlimited" ? effect.remainingDuration?.remaining ?? null : null,
+        remaining: remainingTime(effect),
       };
     });
 }
@@ -131,7 +145,7 @@ function lifeData(actor) {
 }
 
 export function conditionValue(actor, slug) {
-  return Math.max(0, ...conditionList(actor).filter((c) => c.slug === slug).map((c) => num(c.value, 1)));
+  return Math.max(0, ...conditionList(actor).filter((c) => c.slug === slug).map((c) => num(c.value ?? 1, 1)));
 }
 
 // The system labels variants "+10 (MAP -4)"; the dock shows the bonus and puts the penalty in the tooltip.
@@ -150,6 +164,7 @@ function auxiliaryList(strike) {
     index,
     label: aux.label,
     annotation: aux.annotation ?? null,
+    hands: num(aux.hands),
     glyph: aux.glyph ?? actionGlyph(aux.actions),
     cost: aux.actions ? { type: "action", value: Number(aux.actions) } : null,
     options: values(aux.options).map((option) => ({ value: option.value, label: loc(option.label) })),
@@ -167,6 +182,7 @@ function altUsageList(strike) {
   return values(strike.altUsages).map((alt, index) => ({
     index,
     label: alt.item?.isThrown ? loc("PF2E.TraitThrown") : alt.item?.isRanged ? loc("PF2E.Item.Weapon.Ranged") : loc("PF2E.Item.Weapon.Melee"),
+    ranged: Boolean(alt.item?.isRanged),
     variants: variantList(alt),
     hasDamage: typeof alt.damage === "function",
   }));
@@ -234,6 +250,8 @@ function strikeList(actor) {
       mod: num(strike.totalModifier),
       img: strike.item?.img ?? strike.imageUrl ?? "icons/svg/sword.svg",
       ready: strike.ready !== false,
+      hands: num(strike.item?.system?.usage?.hands, 1),
+      ranged: Boolean(strike.item?.isRanged),
       agile: values(strike.traits).some((trait) => (trait.name ?? trait) === "agile"),
       traits: values(strike.traits).map((trait) => ({ slug: trait.name ?? String(trait), label: trait.label ?? trait.name ?? String(trait), description: loc(trait.description ?? "") })),
       variants: variantList(strike),
@@ -348,6 +366,7 @@ function spellRoll(spell, entry) {
     saveLabel: save ? loc(globalThis.CONFIG?.PF2E?.saves?.[save] ?? save) : "",
     dc: num(statistic?.dc?.value, null),
     attack: Boolean(spell.isAttack),
+    ranged: !spell.isMelee,
     mod: num(statistic?.check?.mod ?? statistic?.mod, null),
   };
 }
@@ -402,7 +421,7 @@ function inventoryList(actor) {
     img: item.img,
     quantity: num(item.quantity ?? item.system?.quantity, 1),
     uses: item.uses?.max > 1 ? { value: num(item.uses.value), max: num(item.uses.max) } : null,
-    glyph: actionGlyph(1),
+    glyph: consumableGlyph(item),
   }));
 }
 

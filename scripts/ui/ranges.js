@@ -6,7 +6,7 @@ import { oddsOf } from "../domain/bar.js";
 import { endRangePreview, previewRange, rangeCheck, rangeOf } from "../foundry/range-finder.js";
 import { setting } from "../settings.js";
 import { readSlots, resolveSlot } from "./hotbar.js";
-import { tokenFor } from "./overlay.js";
+import { seenTargets, tokenFor } from "./overlay.js";
 
 const PREVIEW_DELAY = 250;
 // Lets a target change or the end of a move settle first.
@@ -87,7 +87,7 @@ export function hoverPreview(root, sourceOf, { show, end }) {
 
 function decorate(root, actor, t) {
   const token = tokenFor(actor);
-  const targets = token ? [...(game.user?.targets ?? [])].filter((target) => target !== token) : [];
+  const targets = token ? seenTargets(token) : [];
   const known = new Map();
   const statusOf = (source) => {
     if (!source) return null;

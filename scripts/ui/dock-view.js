@@ -4,6 +4,9 @@
 // The bar never moves: ten slots in the middle, the creature left of it, what the moment adds right of it.
 // Above it the turn (actions, plan, target), below it the drawers and End turn. Folded, only the turn is left.
 import { isNextStep, oddsOf, railOf, slotFace, spellFace } from "../domain/bar.js";
+import { timeLeft } from "../domain/duration.js";
+import { lostActions } from "../domain/economy.js";
+import { readyingIndex } from "../domain/weapon.js";
 import { signed } from "../foundry/actor-data.js";
 
 // From what a turn needs most to what is mainly for outside a fight, then the user's own macros.
@@ -107,7 +110,7 @@ function attackNote(data, t) {
 
 function momentText(data, t) {
   if (data.moment === "wait") {
-    if (!data.acting) return t("Moment.Wait");
+    if (!data.acting) return data.upNext ? "" : t("Moment.Wait");
     // The initiative tracker already says it.
     return data.trackerShown ? "" : t("Moment.Turn").replace("{name}", data.acting);
   }
@@ -115,6 +118,17 @@ function momentText(data, t) {
   if (data.moment === "explore") return t("Moment.Explore");
   if (data.moment === "dying") return t("Dying");
   return data.economy || !data.endTurn ? "" : t("Moment.Yours");
+}
+
+/** Said to whoever acts after this turn, so they can plan. */
+const nextNote = (data, t) => (data.moment === "wait" && data.upNext ? `<b class="docker-upnext"><i class="fa-solid fa-forward-step"></i> ${esc(t(data.isNpc ? "Moment.NextNpc" : "Moment.Next"))}</b>` : "");
+
+/** Why a turn has fewer actions than three. */
+function lostNote(data, t) {
+  const lost = data.moment === "turn" ? lostActions(data.conditions) : null;
+  if (!lost) return "";
+  const key = lost.value >= 3 && !(data.economy?.budget > 0) ? "LostAll" : lost.value === 1 ? "LostOne" : "LostSome";
+  return `<b class="docker-lost-note" title="${esc(t(lost.slug === "stunned" ? "LostStunned" : "LostSlowed"))}">${esc(t(key).replace("{name}", `${lost.label} ${lost.value}`).replace("{n}", Math.min(3, lost.value)))}</b>`;
 }
 
 function dyingPips(life, t) {
@@ -189,7 +203,7 @@ export function statusRow(data, ui, t) {
   const quiet = data.moment === "wait";
   const rail = ui.folded && ["wait", "dying", "init"].includes(data.moment) ? railOf(data, t).entries.slice(0, 4).map((e, i) => (e.dim ? "" : railButton(e, i, t, quiet))).join("") : "";
   const me = ui.folded ? `<div class="docker-fold-me">${portrait(data, t, `${data.name}: ${t("OpenSheet")}`)}${hitPoints(data, t)}${woundsNote(data.life, t)}</div>` : "";
-  return `<div class="docker-status">${me}${text ? `<b class="docker-moment">${esc(text)}</b>` : ""}${dyingPips(data.life, t)}${pips(data, t)}${attackNote(data, t)}${planRow(data, t)}${targetNote(data.target, t)}${ui.folded ? `<div class="docker-foldend${quiet ? " docker-fold-quiet" : ""}">${rail}${endTurnButton(data, t)}${foldButton(true, t)}</div>` : ""}</div>`;
+  return `<div class="docker-status">${me}${text ? `<b class="docker-moment">${esc(text)}</b>` : ""}${nextNote(data, t)}${dyingPips(data.life, t)}${pips(data, t)}${lostNote(data, t)}${attackNote(data, t)}${planRow(data, t)}${targetNote(data.target, t)}${ui.folded ? `<div class="docker-foldend${quiet ? " docker-fold-quiet" : ""}">${rail}${endTurnButton(data, t)}${foldButton(true, t)}</div>` : ""}</div>`;
 }
 
 /* ---------- the creature ---------- */
@@ -269,12 +283,22 @@ export function shieldPanel(sh, t) {
   </div>`;
 }
 
+/** Hero points, in the corner beside the hit points. */
+function heroPoints(data, t) {
+  return data.heroPoints ? `<span class="docker-hero-points" title="${esc(t("HeroPointsHint"))}">${esc(t("Hero"))} ${Array.from({ length: data.heroPoints.max }, (_, i) => `<a class="docker-hero-pip ${i < data.heroPoints.value ? "" : "docker-empty"}" data-action="heroPoint" data-index="${i}"></a>`).join("")}</span>` : "";
+}
+
+/** A row of its own for everything on the creature: conditions, then effects with the time they have left. */
 function stateRow(data, t) {
-  const hero = data.heroPoints ? `<span class="docker-hero-points" title="${esc(t("HeroPointsHint"))}">${esc(t("Hero"))} ${Array.from({ length: data.heroPoints.max }, (_, i) => `<a class="docker-hero-pip ${i < data.heroPoints.value ? "" : "docker-empty"}" data-action="heroPoint" data-index="${i}"></a>`).join("")}</span>` : "";
-  const chip = (kind, action, x, key, hint) => `<a class="docker-cond ${kind}" data-action="${action}" ${key} data-hint="${esc(t(hint))}"><img src="${esc(x.img)}" alt="${esc(x.label)}">${x.value ? `<b class="docker-cond-val">${x.value}</b>` : ""}</a>`;
+  const fighting = (data.moment ?? "explore") !== "explore";
+  const left = (x) => timeLeft(x.remaining ?? NaN, fighting);
+  const words = (key, time) => t(`${key}.${time.unit}`).replace("{n}", time.n);
+  const hintOf = (x, hint) => [left(x) && words("LeftLong", left(x)), t(hint)].filter(Boolean).join("\n");
+  const leftBadge = (time) => (time ? `<b class="docker-cond-left ${time.last ? "docker-last" : ""}">${esc(words("Left", time))}</b>` : "");
+  const chip = (kind, action, x, key, hint) => `<a class="docker-cond ${kind}" data-action="${action}" ${key} data-hint="${esc(hintOf(x, hint))}"><img src="${esc(x.img)}" alt="${esc(x.label)}">${x.value ? `<b class="docker-cond-val">${x.value}</b>` : ""}${leftBadge(left(x))}</a>`;
   const conditions = data.conditions.map((c) => chip("", "condition", c, `data-slug="${esc(c.slug)}" data-detail="condition:${esc(c.slug)}"`, "ConditionHint")).join("");
   const effects = (data.effects ?? []).map((e) => chip("docker-effect", "effect", e, `data-id="${esc(e.id)}" data-detail="item:${esc(e.id)}"`, "EffectHint")).join("");
-  return `<div class="docker-state">${hero}<div class="docker-conds">${conditions}${effects}<a class="docker-cond docker-cond-add" data-action="addCondition" title="${esc(t("AddCondition"))}"><i class="fa-solid fa-plus"></i></a></div></div>`;
+  return `<div class="docker-state"><span>${esc(t("EffectsRow"))}</span><div class="docker-conds">${conditions}${effects}<a class="docker-cond docker-cond-add" data-action="addCondition" title="${esc(t("AddCondition"))}"><i class="fa-solid fa-plus"></i></a></div></div>`;
 }
 
 /** What to hit a monster with, and what not to. */
@@ -299,7 +323,7 @@ function hero(data, t) {
         <div class="docker-name" title="${esc(`${data.name} · ${data.levelLabel}`)}">${esc(data.name)}</div>
         ${hitPoints(data, t)}
       </div>
-      ${tools(data, t)}
+      <div class="docker-corner">${tools(data, t)}${heroPoints(data, t)}</div>
     </div>
     <div class="docker-defs">
       <div class="docker-def docker-ac ${data.shieldRaised ? "docker-raised" : ""}"><span>${esc(t("AC"))}</span><b${mark(s?.ac, t)}>${data.ac}</b></div>
@@ -307,7 +331,7 @@ function hero(data, t) {
       ${stat("perception", "", t("Perception"), t("PerceptionShort"), signed(data.perception), s?.perception)}
       ${speedBox(data, t)}
     </div>
-    ${shieldPanel(data.shield, t)}${weaknessRow(data, t)}${stateRow(data, t)}
+    ${shieldPanel(data.shield, t)}${weaknessRow(data, t)}
   </div>`;
 }
 
@@ -338,20 +362,33 @@ function detailOf(action, d) {
 
 const barPicture = (action, d, f) => art({ img: f.img, icon: f.icon ?? ACTION_ICONS[d?.slug] ?? KIND_ICONS[action] ?? null });
 
-/** The ten slots. */
+/** What tells a slot's picture apart from the others; null for a stock picture or an icon many things share. */
+function pictureKey(action, d, f) {
+  if (f.img && !DEFAULT_IMG.test(f.img) && !failed.has(f.img)) return f.img;
+  return f.icon ?? ACTION_ICONS[d?.slug] ?? (["perception", "shieldRaise"].includes(action) ? KIND_ICONS[action] : null);
+}
+
+/**
+ * The ten slots. They show a picture with the cost and the roll needed, and the name on hover. A slot whose picture
+ * doesn't tell it apart shows its name instead.
+ */
 export function slotsHtml(data, t) {
+  const faces = data.hotbar.map((s) => s && slotFace({ now: s.dataset ?? {}, ...s }, data, t));
+  const keys = data.hotbar.map((s, i) => s && pictureKey(s.action, s.now ?? s.dataset, faces[i]));
+  const named = (i) => !keys[i] || keys.indexOf(keys[i]) !== keys.lastIndexOf(keys[i]);
+  const layout = data.iconsOnly ? "docker-icons" : data.slotNames ? "docker-names" : "docker-compact";
   const slot = (s, i) => {
     const key = data.slotKeys === false ? "" : `<kbd>${(i + 1) % 10}</kbd>`;
     if (!s) return `<a class="docker-hb docker-hb-empty" data-hotbar="${i}" title="${esc(t("HotbarEmpty"))}">${key}<span>${esc(t("DragHere"))}</span></a>`;
-    const f = slotFace({ now: s.dataset ?? {}, ...s }, data, t);
+    const f = faces[i];
     const next = !f.dim && data.moment !== "wait" && isNextStep(f.label, data.plan);
     const detail = detailOf(s.action, s.now);
     const hint = t(s.action === "strikeAny" && !f.dim ? "StrikeSlotHint" : "HotbarHint");
-    const state = [f.dim ? "docker-dim" : "", next ? "docker-next" : "", f.active ? "docker-active" : ""].filter(Boolean).join(" ");
+    const state = [f.dim ? "docker-dim" : "", next ? "docker-next" : "", f.active ? "docker-active" : "", named(i) ? "docker-hb-named" : ""].filter(Boolean).join(" ");
     const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(hint)}"` : `title="${esc(`${f.label}\n${hint}`)}"`;
     return `<a class="docker-hb ${state}" data-hotbar="${i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(f.label)}">${key}${barPicture(s.action, s.now ?? s.dataset, s.macro && !f.img ? { ...f, icon: "code" } : f)}<span class="docker-hb-name">${breakable(f.label)}</span>${line(f, t)}</a>`;
   };
-  return `<div class="docker-slots ${data.iconsOnly ? "docker-icons" : ""} ${["wait", "dying"].includes(data.moment) ? "docker-waiting" : ""}">${data.hotbar.map(slot).join("")}</div>`;
+  return `<div class="docker-slots ${layout} ${["wait", "dying"].includes(data.moment) ? "docker-waiting" : ""}">${data.hotbar.map(slot).join("")}</div>`;
 }
 
 function railButton(e, index, t, quiet = false) {
@@ -414,7 +451,7 @@ function strikes(data, t, ui) {
     // Opened, it reaches over the rows below (two lines of choices each), and the others fill in around it.
     const tall = open && choices ? 1 + Math.ceil(choices.split("<div><span>").slice(1).length / 2) : 0;
     // A weapon that isn't in hand leads with drawing it; an empty one with loading it.
-    const draw = s.ready === false ? auxButtons(s).find((a) => a.annotation === "draw") : null;
+    const draw = s.ready === false ? s.auxiliary?.[readyingIndex(s.auxiliary, s.hands)] : null;
     const reload = !draw && s.ammo?.requiresReload && !s.ammo.loaded && s.ammo.compatible.length ? ammoTools(s, t, true) : "";
     const traits = (s.traits ?? []).filter((trait) => trait.slug !== "attack").slice(0, 4).map((trait) => `<span class="docker-trait" ${trait.description ? `data-tooltip="${esc(trait.description)}" data-tooltip-direction="UP"` : ""}>${esc(trait.label ?? trait)}</span>`).join("");
     return `<div class="docker-strike ${s.ready === false ? "docker-unready" : ""} ${open ? "docker-open" : ""}"${tall ? ` style="grid-row: span ${tall}"` : ""}>
@@ -609,6 +646,7 @@ export function dockHtml(data, ui, t = (key) => key) {
   const classes = [ui.folded ? "docker-folded" : "", data.isNpc ? "docker-npc" : "", data.hotbar ? "" : "docker-no-bar"].filter(Boolean).join(" ");
   const body = ui.folded ? "" : `
     ${tab ? `<div class="docker-drawer"><div class="docker-resize" title="${esc(t("ResizeHint"))}"></div><div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : ""}
+    ${stateRow(data, t)}
     <div class="docker-main">${hero(data, t)}${data.hotbar ? slotsHtml(data, t) : ""}${railHtml(data, t)}</div>
     ${foot(data, tab, empty, t)}`;
   return `<div class="docker-wrap ${classes}" style="--docker-scale:${Number(ui.scale) || 1}">

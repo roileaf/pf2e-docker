@@ -6,11 +6,12 @@ import { I18N, MODULE_ID } from "../constants.js";
 import { setting } from "../settings.js";
 import { creatureConditions, creatureHealth, mayRead, ringOf } from "../foundry/creature.js";
 import { rollPartyCheck, statisticFor } from "../foundry/gm.js";
-import { pickCreature } from "./creature-card.js";
 import { Dock } from "./dock.js";
 import { esc, face } from "./dock-view.js";
+import { attachKeyboard } from "./keys.js";
 import { openMenu } from "./menu.js";
 import { Overlay, tokenFor } from "./overlay.js";
+import { attachRows, rowHint, rowTitle } from "./rows.js";
 
 const MAX_CONDITIONS = 4;
 const QUICK_CHECKS = ["perception", "stealth"];
@@ -43,6 +44,8 @@ export function partyView(members, { activeActor = null, gm = false, skip = null
       conditions: creatureConditions(actor),
       active: actor === activeActor,
       onScene: Boolean(token),
+      owner: Boolean(actor.isOwner),
+      own: Boolean(actor.isOwner) && !user?.isGM,
       stats: gm ? {
         ac: actor.armorClass?.value ?? actor.system?.attributes?.ac?.value ?? null,
         perception: statisticFor(actor, "perception")?.mod ?? null,
@@ -72,11 +75,12 @@ export function partyHtml(view, tr = (key) => key, { checks = false, labels = {}
       + (m.conditions.length > MAX_CONDITIONS ? `<small>+${m.conditions.length - MAX_CONDITIONS}</small>` : "");
     const band = h && !h.reveal ? ` · ${tr(`Band.${h.band}`)}` : "";
     const name = `${m.name}${m.onScene ? "" : ` (${tr("NotOnScene")})`}${band}`;
-    const tip = m.stats
-      ? ` data-tooltip="${esc(`<b>${esc(name)}</b><br>${[[tr("AC"), m.stats.ac, false], [tr("Perc"), m.stats.perception], [tr("Stealth"), m.stats.stealth], [tr("Will"), m.stats.will]].filter(([, v]) => v !== null && v !== undefined).map(([l, v, s = true]) => `${esc(l)} ${s ? signed(v) : v}`).join(" · ")}`)}"`
-      : ` data-tooltip="${esc(esc(name))}"`;
+    const hint = rowHint({ own: m.own, sheet: m.owner }, tr);
+    const tip = rowTitle(name, hint, m.stats
+      ? `<b>${esc(name)}</b><br>${[[tr("AC"), m.stats.ac, false], [tr("Perc"), m.stats.perception], [tr("Stealth"), m.stats.stealth], [tr("Will"), m.stats.will]].filter(([, v]) => v !== null && v !== undefined).map(([l, v, s = true]) => `${esc(l)} ${s ? signed(v) : v}`).join(" · ")}`
+      : esc(name));
     const note = conds || m.note ? `<span class="docker-pm-note">${conds}${m.note ? `<small>${esc(m.note)}</small>` : ""}</span>` : "";
-    return `<li class="docker-pm ${compact ? "docker-pm-compact" : ""} ${m.active ? "docker-pm-active" : ""} ${m.onScene ? "" : "docker-pm-away"}" data-actor="${esc(m.id)}"${tip}>
+    return `<li class="docker-pm ${compact ? "docker-pm-compact" : ""} ${m.active ? "docker-pm-active" : ""} ${m.onScene ? "" : "docker-pm-away"}" data-actor="${esc(m.id)}" ${tip}>
       ${face(m.img, ringOf(h))}<span class="docker-pm-who"><b>${esc(m.name)}</b>${note}</span>${h?.reveal ? `<b class="docker-pm-hp docker-tone-text-${h.tone}">${h.value}/${h.max}${h.temp ? ` <span class="docker-temp">+${h.temp}</span>` : ""}</b>` : ""}</li>`;
   }).join("")}</ol>`;
 }
@@ -124,39 +128,33 @@ export class Party extends Overlay {
 
   _onFirstRender(context, options) {
     super._onFirstRender?.(context, options);
-    const actorOf = (event) => game.actors.get(event.target.closest("[data-actor]")?.dataset.actor);
+    this.keys = attachKeyboard(this.element);
+    this.keys.mark();
+    this.rows = attachRows(this.element, (row) => {
+      const actor = game.actors.get(row.dataset.actor);
+      return actor ? { token: tokenFor(actor), actor } : null;
+    });
     this.element.addEventListener("click", (event) => {
       const check = event.target.closest("[data-check]");
       if (check) return void this.#roll(check.dataset.check);
       const menu = event.target.closest("[data-check-menu]");
-      if (menu) return this.#checkMenu(menu);
-      if (event.target.closest(".docker-pc")) return undefined;
-      const actor = actorOf(event);
-      if (actor) pickCreature({ token: tokenFor(actor), actor }, event.target.closest("[data-actor]"));
-      return undefined;
+      return menu ? this.#checkMenu(menu) : undefined;
     });
     // The DC box keeps its keys to itself (Foundry would otherwise read digits as hotbar keys).
     this.element.addEventListener("keydown", (event) => {
       if (event.target.matches?.(".docker-pc-dc")) event.stopPropagation();
     });
-    this.element.addEventListener("dblclick", (event) => {
-      const actor = actorOf(event);
-      if (actor?.isOwner) actor.sheet.render(true);
-    });
-    this.element.addEventListener("contextmenu", (event) => {
-      const token = tokenFor(actorOf(event));
-      if (!token) return;
-      event.preventDefault();
-      token.setTarget(!token.isTargeted, { releaseOthers: !event.shiftKey });
-    });
   }
 
   /** The DC typed in survives the frames redrawing (an HP change re-renders them). */
   _replaceHTML(result, content, options) {
-    const dc = content.querySelector?.(".docker-pc-dc")?.value ?? "";
+    const old = content.querySelector?.(".docker-pc-dc");
+    const dc = old?.value ?? "";
+    const typing = Boolean(old) && old === document.activeElement;
     super._replaceHTML(result, content, options);
     const box = content.querySelector?.(".docker-pc-dc");
     if (box && dc) box.value = dc;
+    if (typing) box?.focus({ preventScroll: true });
   }
 }
 

@@ -7,6 +7,14 @@ export function turnBudget({ slowed = 0, stunned = 0, quickened = false } = {}) 
   return Math.max(0, 3 + (quickened ? 1 : 0) - lost);
 }
 
+/** The condition that takes actions from a turn, from a list of { slug, value }; null when none does. */
+export function lostActions(conditions = []) {
+  const value = (slug) => conditions.find((c) => c.slug === slug && c.value > 0) ?? null;
+  const [stunned, slowed] = [value("stunned"), value("slowed")];
+  const most = stunned && stunned.value >= (slowed?.value ?? 0) ? stunned : slowed;
+  return most && { slug: most.slug, label: most.label, value: most.value };
+}
+
 export function freshRecord({ round = null } = {}) {
   return { round, spent: 0, attacks: 0, reactionUsed: false };
 }

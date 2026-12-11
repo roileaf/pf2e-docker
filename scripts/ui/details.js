@@ -5,6 +5,7 @@ import { actionGlyph, itemCost } from "../domain/glyphs.js";
 import { esc } from "./dock-view.js";
 
 const SHOW_DELAY = 450;
+const NAME_DELAY = 250; // a button without a visible name says it sooner
 const LEAVE_DELAY = 250;
 const TRAIT_GROUPS = ["actionTraits", "spellTraits", "weaponTraits", "equipmentTraits", "consumableTraits", "featTraits", "armorTraits", "shieldTraits", "effectTraits"];
 
@@ -29,6 +30,12 @@ function traitsOf(source) {
   const raw = source?.system?.traits?.value ?? source?.traits ?? [];
   return [...raw].map((trait) => (typeof trait === "string" ? trait : trait.name)).filter(Boolean);
 }
+
+/** A player looking at an item nobody has identified yet. */
+const isMystery = (item) => item.isIdentified === false && !game.user?.isGM;
+
+/** An item's traits, without the ones the system keeps from this user. */
+const itemTraits = (item) => (isMystery(item) && item.traitChatData ? item.traitChatData().filter((trait) => !trait.excluded).map((trait) => trait.value) : traitsOf(item));
 
 /** What `data-detail` points at: "item:<id>", "strike:<index>", "action:<slug>" or "condition:<slug>". */
 export function resolveDetail(actor, detail) {
@@ -89,10 +96,10 @@ async function cardHtml({ item, action }, hint, rank = null, verdict = null) {
     img = item.img;
     glyph = item.type === "spell" ? "" : actionGlyph(itemCost(item));
     level = item.type === "spell" ? (item.isCantrip ? loc("PF2E.TraitCantrip") : `${loc("PF2E.Item.Spell.Rank.Label")} ${rank || item.rank}`)
-      : item.level ? `${loc("PF2E.LevelLabel")} ${item.level}` : "";
-    traits = traitsOf(item);
+      : item.level && !isMystery(item) ? `${loc("PF2E.LevelLabel")} ${item.level}` : "";
+    traits = itemTraits(item);
     const rarity = item.system?.traits?.rarity;
-    if (rarity && rarity !== "common") traits.unshift(rarity);
+    if (rarity && rarity !== "common" && !isMystery(item)) traits.unshift(rarity);
     meta = itemMeta(item);
     description = await enrich(item.system?.description?.value, item);
   } else if (action) {
@@ -123,6 +130,12 @@ export async function detailCard(actor, detail, rank = null) {
 function noteOf({ dataset, classList }) {
   return dataset.verdict ? { text: dataset.verdict, works: !classList.contains("docker-v-no") } : { text: dataset.rangeNote, works: !classList.contains("docker-r-out") };
 }
+
+/** Whether a button shows only its picture. */
+const nameHidden = (target) => {
+  const name = target.querySelector(".docker-hb-name");
+  return Boolean(name && !name.getClientRects().length);
+};
 
 /** Wires the hover card and shift-click-to-open onto the dock's root element. */
 export function attachDetails(root, getActor) {
@@ -165,8 +178,7 @@ export function attachDetails(root, getActor) {
       return;
     }
     // With nothing to read, a button that shows only its picture still has to say its name.
-    const name = target.querySelector(".docker-hb-name");
-    if (!html && name && !name.getClientRects().length) html = `<header><b>${esc(name.textContent)}</b></header>`;
+    if (!html && nameHidden(target)) html = `<header><b>${esc(target.querySelector(".docker-hb-name").textContent)}</b></header>`;
     if (!html || current !== target || !target.isConnected) return;
     card?.remove();
     card = document.createElement("aside");
@@ -187,7 +199,7 @@ export function attachDetails(root, getActor) {
     }
     hide();
     current = target;
-    timer = setTimeout(() => void show(target), SHOW_DELAY);
+    timer = setTimeout(() => void show(target), nameHidden(target) ? NAME_DELAY : SHOW_DELAY);
   });
   root.addEventListener("pointerout", (event) => {
     if (!current) return;

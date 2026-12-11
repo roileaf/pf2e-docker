@@ -90,12 +90,12 @@ export function encounterRating(combat) {
   if (!calc || !combat?.combatants?.size) return null;
   const actors = combat.combatants.contents.map((c) => c.actor).filter(Boolean);
   const party = actors.filter((a) => a.type === "character" && a.hasPlayerOwner);
-  const foes = actors.filter((a) => !a.hasPlayerOwner && a.alliance !== "party");
+  // As the system counts them: whoever opposes the party, and every hazard.
+  const foes = actors.filter((a) => !a.hasPlayerOwner && (a.type === "hazard" || a.alliance === "opposition"));
   if (!party.length || !foes.length) return null;
   const partyLevel = Math.round(party.reduce((sum, a) => sum + (a.level ?? 0), 0) / party.length);
-  const levels = (type) => foes.filter((a) => (type === "hazard") === (a.type === "hazard")).map((a) => a.level ?? 0);
-  const result = calc(partyLevel, party.length, levels("npc"), levels("hazard"), {
-    proficiencyWithoutLevel: game.pf2e?.settings?.variants?.pwol?.enabled ?? false,
-  });
+  const hazards = foes.filter((a) => a.type === "hazard");
+  const levels = foes.filter((a) => a.type !== "hazard").map((a) => a.level ?? 0);
+  const result = calc(partyLevel, party.length, levels, hazards, { pwol: game.pf2e?.settings?.variants?.pwol?.enabled ?? false });
   return result ? { rating: result.rating, xp: result.totalXP, partyLevel } : null;
 }

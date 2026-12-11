@@ -23,6 +23,20 @@ export function momentOf(actor, combat = globalThis.game?.combat) {
 }
 
 /**
+ * Whether this creature's turn comes right after the one under way. The defeated are passed over; so is a hidden
+ * creature for a player, who mustn't learn of it here either.
+ */
+export function upNext(actor, combat = globalThis.game?.combat, user = globalThis.game?.user) {
+  const own = combat?.started ? encounterEntry(actor, combat) : null;
+  if (!own) return false;
+  const turns = [...combat.turns];
+  const at = turns.findIndex((c) => c.id === combat.combatant?.id);
+  const after = turns.map((_c, i) => turns[(at + 1 + i) % turns.length]).filter((c) => c.id !== combat.combatant?.id);
+  const next = after.find((c) => !(c.isDefeated ?? c.defeated) && (user?.isGM || c.id === own.id || (!c.hidden && c.visible !== false)));
+  return next?.id === own.id;
+}
+
+/**
  * The creatures one click away: for the GM the monsters in the fight, for a player their own creatures on the
  * scene. Empty when there is nothing to switch to.
  */
@@ -71,8 +85,8 @@ export function targetFacts(from, target, { known = false } = {}) {
     .filter(([, dc]) => Number.isFinite(dc)));
   return {
     offGuard,
-    // The condition is part of the AC already; flanking is only worked out when rolling.
-    ...(Number.isFinite(ac) ? { ac: ac - (flanked && !marked ? 2 : 0) } : {}),
+    // The condition is part of the AC already; flanking is only worked out when rolling, and only in melee.
+    ...(Number.isFinite(ac) ? { ac: ac - (flanked && !marked ? 2 : 0), rangedAc: ac } : {}),
     dcs,
     lowSave: saves.length ? saves.reduce((low, slug) => (actor.saves[slug].mod < actor.saves[low].mod ? slug : low)) : null,
   };

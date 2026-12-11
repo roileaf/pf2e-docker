@@ -1,13 +1,13 @@
 import { I18N, MODULE_ID } from "../constants.js";
 import { setSpent } from "../domain/economy.js";
 import { actionGlyph } from "../domain/glyphs.js";
-import { encounterEntry, headsFor, momentOf, targetFacts } from "../foundry/moment.js";
+import { encounterEntry, headsFor, momentOf, targetFacts, upNext } from "../foundry/moment.js";
 import { setting } from "../settings.js";
 import { conditionList, dockData, toggleList } from "../foundry/actor-data.js";
 import { carryOptions, setCarry, setQuantity, toggleInvested } from "../foundry/gear.js";
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
 import { autoFillCombater, clearCombaterPlan, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, setCombaterReaction, spendInCombater, undoCombaterClear, useCombaterStepTool } from "../foundry/combater.js";
-import { attackChoices, nextAttack } from "../domain/bar.js";
+import { acAgainst, attackChoices, nextAttack } from "../domain/bar.js";
 import { budgetFor, combatantFor, isTracking, readRecord, writeRecord } from "../foundry/economy-store.js";
 import {
   changeEffect, setRollToggle,
@@ -25,8 +25,9 @@ import { attachPlanAdd } from "./plan-add.js";
 import { openSearch } from "./search.js";
 import { decorateVerdicts, verdictIndex } from "./verdicts.js";
 import { openHpPopover } from "./hp-popover.js";
-import { layoutChanged, tokenFor } from "./overlay.js";
+import { layoutChanged, seenTargets, tokenFor } from "./overlay.js";
 import { targetView } from "./target-card.js";
+import { halfTyped, refocus, typedField } from "./typing.js";
 
 const REFRESH_DELAY = 60;
 const VERDICT_DELAY = 350;
@@ -47,7 +48,7 @@ export function dockActor() {
 /** The first creature this user targets, as far as they may know it; null without a target. */
 function targetOf(actor) {
   const from = tokenFor(actor);
-  const targets = [...(game.user?.targets ?? [])].filter((token) => token !== from && token.actor);
+  const targets = seenTargets(from);
   const view = targets.length ? targetView(targets[0], { user: game.user, from }) : null;
   if (!view) return null;
   const known = Boolean(game.user.isGM) || setting("rollNeededShared");
@@ -243,11 +244,13 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const data = await dockData(actor, { record, budget: budgetFor(this.actor), trackActions: isTracking(this.actor), hotbar: slotsShown(this.actor) });
     data.moment = momentOf(actor);
     data.acting = data.moment === "wait" ? this.#actingName() : null;
+    data.upNext = data.moment === "wait" && upNext(actor);
     data.trackerShown = setting("ribbonEnabled") && setting("ribbonShow");
     data.target = targetOf(actor);
     data.heads = headsFor(actor);
     data.initiative = data.moment === "init" ? initiativeChoices(actor) : null;
     data.iconsOnly = setting("dockIconsOnly");
+    data.slotNames = setting("dockSlotNames");
     data.slotKeys = slotKeysShown();
     data.macros = setting("dockMacros") ? { pages: macroPages(game.user) } : null;
     data.barUndo = Boolean(data.hotbar) && canUndoBar(actor);
@@ -295,6 +298,11 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   }
 
   _replaceHTML(result, content) {
+    const field = typedField(content);
+    // A number half typed isn't lost to a redraw: that waits until it is entered, unless the dock shows something else.
+    this.waiting = halfTyped(field) && this.drawn === this.actor && this.lastTab === this.ui.tab;
+    if (this.waiting) return;
+    this.drawn = this.actor;
     this.hidePlanAdd?.();
     const pane = content.querySelector(".docker-pane");
     const scroll = pane?.scrollTop ?? 0;
@@ -308,6 +316,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     if (next && this.lastTab === this.ui.tab) next.scrollTop = scroll;
     this.keys?.mark();
     this.keys?.restore(held);
+    refocus(content, field);
     this.lastTab = this.ui.tab;
   }
 
@@ -368,7 +377,12 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     this.keys.mark();
     attachHotbar(this);
     attachMacros(this);
+    this.element.addEventListener("focusout", () => {
+      if (this.waiting) this.scheduleRefresh();
+    });
     this.element.addEventListener("change", (event) => {
+      // Entered: the next redraw may replace it.
+      if (event.target.matches?.("input")) event.target.defaultValue = event.target.value;
       if (event.target.matches?.(".docker-shield-hp")) void setShieldHp(this.actor, event.target.value);
       else if (event.target.matches?.(".docker-qty-input")) void setQuantity(this.actor, event.target.dataset.id, event.target.value);
       else if (event.target.matches?.(".docker-toggle-sub")) {
@@ -503,13 +517,14 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     return handler.call(this, event, target) ?? true;
   }
 
-  /** A strike from the bar: draw the weapon if it isn't in hand, else roll the turn's next attack. */
+  /** A strike from the bar: get the weapon in hand if it isn't ready, else roll the turn's next attack. */
   strikeAny(index, event, alt = undefined) {
     const actor = this.actor;
     const strike = actor?.system?.actions?.[index];
     if (!strike) return undefined;
     const draw = drawIndex(strike);
     if (draw >= 0) return useAuxiliary(actor, index, draw);
+    if (strike.ready === false) return void ui.notifications.warn(game.i18n.format(`${I18N}.Warn.SlotGone`, { name: strike.label }));
     const { variants } = (alt === undefined ? strike : strike.altUsages?.[alt]) ?? {};
     return rollStrike(actor, index, nextAttack(variants, isTracking(actor) ? readRecord(actor)?.attacks : 0), event, alt);
   }
@@ -519,8 +534,9 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const actor = this.actor;
     const strike = actor?.system?.actions?.[index];
     if (!strike || strike.ready === false) return [];
-    const variants = [...((alt === undefined ? strike : strike.altUsages?.[alt])?.variants ?? [])];
-    return attackChoices(variants, { ac: targetOf(actor)?.ac, attacks: isTracking(actor) ? readRecord(actor)?.attacks ?? 0 : null }, t);
+    const usage = alt === undefined ? strike : strike.altUsages?.[alt];
+    const variants = [...(usage?.variants ?? [])];
+    return attackChoices(variants, { ac: acAgainst(targetOf(actor), usage?.item?.isRanged), attacks: isTracking(actor) ? readRecord(actor)?.attacks ?? 0 : null }, t);
   }
 
   /** Bring the keyboard into the dock. */
@@ -710,7 +726,8 @@ export function registerDock() {
   Hooks.on("targetToken", (user) => {
     if (user === game.user) dock.scheduleRefresh();
   });
-  for (const hook of ["createToken", "deleteToken"]) Hooks.on(hook, () => dock.scheduleRefresh());
+  // Time passing shortens effects.
+  for (const hook of ["createToken", "deleteToken", "updateWorldTime"]) Hooks.on(hook, () => dock.scheduleRefresh());
   follow();
   return dock;
 }

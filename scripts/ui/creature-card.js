@@ -10,6 +10,7 @@ import { rollRecoveryAndApply } from "../foundry/use.js";
 import { coverFrom, onVisionerChange } from "../foundry/visioner.js";
 import { setting } from "../settings.js";
 import { esc } from "./dock-view.js";
+import { attachKeyboard, focusKey, usingKeyboard } from "./keys.js";
 import { focusToken, panTo, tokenFor } from "./overlay.js";
 import { badgeRects, cardPosition, healthText, hitOn, t, targetView, tokenRect } from "./target-card.js";
 
@@ -139,16 +140,31 @@ let current = null;
 
 /** Opens the card, if it is on. `creature`: { token, actor, combatant }; `anchor`: where it goes without a token. */
 export const openCard = (creature, anchor = null) => current?.open(creature, anchor) ?? false;
+
+/** Says so, as Foundry's own tracker does, when this user can't see the token. */
+function unseen(token) {
+  if (!token || token.visible !== false) return false;
+  ui.notifications.warn("COMBATANT.WarnNonVisibleToken", { localize: true });
+  return true;
+}
+
+/** Targets a creature from the tracker or the party frames, or stops targeting it; Shift keeps the other targets. */
+export function aimAt(token, { shiftKey = false } = {}) {
+  if (token && !unseen(token)) token.setTarget(!token.isTargeted, { releaseOthers: !shiftKey });
+}
+
 /**
  * A click on a creature in the tracker or the party frames: shows where it is and opens its card. A player's own
  * creature is selected instead, for the dock to show.
  */
 export function pickCreature({ token = null, actor = token?.actor, combatant = null }, anchor) {
+  if (unseen(token)) return;
   const own = !game.user.isGM && actor?.isOwner;
   if (!own && openCard({ token, actor, combatant }, anchor)) {
     if (token) void panTo(token);
   } else if (token) void focusToken(token);
 }
+
 export const isCardOpen = (token) => current?.shows(token) ?? false;
 
 export function registerCreatureCard({ getActor, getDock = () => null, onOpen = () => {} }) {
@@ -185,6 +201,8 @@ class CreatureCard {
     if (again) return true;
     this.creature = { ...creature, actor };
     this.anchor = anchor?.getBoundingClientRect?.() ?? null;
+    // Opened by keyboard, the card takes the focus, and gives it back to the row when it closes.
+    this.back = anchor && usingKeyboard() ? { list: anchor.closest(".docker-overlay"), key: focusKey(anchor) } : null;
     this.onOpen();
     this.draw();
     return true;
@@ -192,9 +210,12 @@ class CreatureCard {
 
   close() {
     clearTimeout(this.timer);
+    const focused = Boolean(this.element?.contains(document.activeElement));
     this.element?.remove();
     this.element = null;
     this.creature = null;
+    if (focused && this.back?.key) this.back.list?.querySelector(this.back.key)?.focus();
+    this.back = null;
   }
 
   /** The token, or a stand-in for a creature that has none here. */
@@ -244,11 +265,14 @@ class CreatureCard {
     // A redraw while an amount is typed keeps it.
     const old = this.element?.querySelector("input");
     const typed = old ? { value: old.value, focused: old === document.activeElement } : null;
-    if (!this.element) {
+    const held = this.element && this.keys?.held();
+    const opening = !this.element;
+    if (opening) {
       this.element = document.createElement("aside");
       this.element.className = `${MODULE_ID} docker-target`;
       this.element.addEventListener("click", (event) => void this.act(event));
       this.element.addEventListener("keydown", (event) => this.key(event));
+      this.keys = attachKeyboard(this.element);
       document.body.append(this.element);
     }
     this.element.innerHTML = cardHtml(view, (key, data) => t(key, data));
@@ -258,6 +282,8 @@ class CreatureCard {
       if (typed.focused) input.focus();
     }
     this.place();
+    if (held) this.keys.restore(held);
+    else if (opening && this.back) this.element.querySelector("button")?.focus();
   }
 
   place() {
