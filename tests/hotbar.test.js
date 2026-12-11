@@ -132,20 +132,20 @@ function owner(extra = {}) {
   };
   return actor;
 }
-const bare = { strikes: [], actions: [], skills: [], spells: [], inventory: [], basicActions: [{ slug: "stride", name: "Stride", glyph: "1" }, { slug: "step", name: "Step", glyph: "1" }] };
+const bare = { strikes: [], actions: [], skills: [], spells: [], inventory: [{ id: "hp", name: "Healing Potion", glyph: "1" }], basicActions: [], perceptionActions: [{ slug: "seek", name: "Seek", glyph: "1" }] };
 const labels = (actor) => readSlots(actor).filter(Boolean).map((s) => s.label);
 
 test("a new bar is only saved once changed, then whole; undo brings back what was there", async () => {
   const actor = owner();
   barFor(actor, bare);
-  assert.deepEqual(labels(actor), ["Stride", "Step"]);
+  assert.deepEqual(labels(actor), ["Healing Potion", "Seek"]);
   assert.equal(actor.stored, undefined);
   assert.equal(canUndoBar(actor), false);
   await writeSlots(actor, { 0: null });
-  assert.deepEqual(labels(actor), ["Step"], "the rest stays");
+  assert.deepEqual(labels(actor), ["Seek"], "the rest stays");
   assert.equal(canUndoBar(actor), true);
   await undoBar(actor);
-  assert.deepEqual(labels(actor), ["Stride", "Step"]);
+  assert.deepEqual(labels(actor), ["Healing Potion", "Seek"]);
   assert.equal(canUndoBar(actor), false);
 });
 

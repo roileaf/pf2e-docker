@@ -18,14 +18,15 @@ const data = (extra = {}) => ({
 });
 const face = (slot, d = data()) => slotFace({ now: slot.dataset, ...slot }, d, tr);
 
-test("a new bar holds weapons, own actions, skill actions, moves and a healing potion, and leaves room", () => {
+test("a new bar holds weapons, own actions, skill actions and a healing potion, and leaves room", () => {
   const bar = defaultBar(data());
   assert.equal(bar.length, 10);
   assert.equal(bar[9], null, "the last slot is yours");
   const names = bar.filter(Boolean).map((s) => s.label);
   assert.deepEqual(names.slice(0, 3), ["Sword", "Javelin", "Sudden Charge"], "bare fists come after real weapons");
-  for (const name of ["Demoralize", "Stride", "Healing Potion"]) assert.ok(names.includes(name), name);
+  for (const name of ["Demoralize", "Healing Potion"]) assert.ok(names.includes(name), name);
   assert.ok(!names.some((n) => ["Reactive Strike", "Shield Block", "Oil"].includes(n)), "reactions live in the side panel");
+  assert.ok(!names.some((n) => ["Stride", "Step"].includes(n)), "everyone knows how to move");
 });
 
 test("a new bar doesn't shuffle when a weapon is sheathed or a spell is spent", () => {

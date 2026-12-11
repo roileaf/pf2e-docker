@@ -25,6 +25,7 @@
 - Find (Ctrl+K) lists each strike once. Pick it to choose the 1st, 2nd or 3rd attack, its damage, or to draw, drop or sheathe it, starting on your next attack. Esc goes back.
 - The party's secret checks can use a DC by level: "Lvl" beside the DC lists every level, easier or harder, with the party's level marked.
 - A creature's card shows players its state in a word, such as Scratched, without a health bar.
+- A bar nobody has arranged no longer starts with Stride and Step. They are still in the Actions tab, to use or to drag onto the bar.
 - Conditions and effects are on the turn line, and effects show the time they have left: rounds in a fight, with the last one in amber. Hero points moved up beside the hit points.
 - A condition added for a set time shows once, with its time, instead of as two icons.
 - Quickened gives its extra action.
