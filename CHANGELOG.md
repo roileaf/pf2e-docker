@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Docker's tooltips open almost at once instead of after Foundry's half-second wait. Other modules' tooltips keep Foundry's timing.
+- With PF2e Combater 3.7.1, the planned steps on the dock update much faster after a target, hit point or time change.
+
 ## 1.0.0
 
 The first full release, and the first on Foundry's package list. It is the same as 0.2.17.
