@@ -45,24 +45,17 @@ export function upNext(actor, combat = globalThis.game?.combat, user = globalThi
 }
 
 /**
- * The creatures one click away: for the GM the monsters in the fight, for a player their own creatures on the
- * scene. Empty when there is nothing to switch to.
+ * The creatures one click away: a player's own on the scene. Empty when there is nothing to switch to, and for the
+ * GM, who picks creatures on the map or in the initiative tracker.
  */
 export function headsFor(actor, { user = game.user, combat = game.combat, tokens = canvas?.tokens?.placeables ?? [] } = {}) {
+  if (user.isGM) return [];
   const acting = combat?.started ? combat.combatant : null;
-  let list;
-  if (user.isGM) {
-    if (!actor || actor.hasPlayerOwner) return [];
-    list = [...(combat?.turns ?? [])].filter((c) => c.actor && DOCK_TYPES.includes(c.actor.type) && !c.actor.hasPlayerOwner && !(c.isDefeated ?? c.defeated))
-      .map((c) => ({ actor: c.actor, name: c.token?.name ?? c.name, now: c.id === acting?.id }));
-    if (!list.some((h) => same(h.actor, actor))) return [];
-  } else {
-    const own = tokens.filter((t) => t.actor?.isOwner && DOCK_TYPES.includes(t.actor.type)).map((t) => ({ actor: t.actor, name: t.name }));
-    for (const mine of [user.character, user.character?.familiar]) if (mine?.isOwner && !own.some((h) => same(h.actor, mine))) own.push({ actor: mine, name: mine.name });
-    list = own.filter((h, i) => own.findIndex((x) => same(x.actor, h.actor)) === i)
-      .sort((a, b) => Number(same(b.actor, user.character)) - Number(same(a.actor, user.character)) || a.name.localeCompare(b.name))
-      .map((h) => ({ ...h, now: Boolean(acting) && same(acting.actor, h.actor) }));
-  }
+  const own = tokens.filter((t) => t.actor?.isOwner && DOCK_TYPES.includes(t.actor.type)).map((t) => ({ actor: t.actor, name: t.name }));
+  for (const mine of [user.character, user.character?.familiar]) if (mine?.isOwner && !own.some((h) => same(h.actor, mine))) own.push({ actor: mine, name: mine.name });
+  const list = own.filter((h, i) => own.findIndex((x) => same(x.actor, h.actor)) === i)
+    .sort((a, b) => Number(same(b.actor, user.character)) - Number(same(a.actor, user.character)) || a.name.localeCompare(b.name))
+    .map((h) => ({ ...h, now: Boolean(acting) && same(acting.actor, h.actor) }));
   if (list.length < 2) return [];
   return list.slice(0, MAX_HEADS).map(({ actor: a, name, now }) => {
     const hp = a.system?.attributes?.hp ?? {};

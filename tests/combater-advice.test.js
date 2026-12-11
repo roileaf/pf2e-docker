@@ -1,7 +1,7 @@
 // What the dock shows from PF2e Combater beyond the action count: verdicts, the planned turn, Delay / Ready, intel.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { combaterControls, combaterIntel, combaterPlan, combaterPlanTools, combaterVerdicts } from "../scripts/foundry/combater.js";
+import { combaterControls, combaterIntel, combaterPlan, combaterPlanTools, combaterTactic, combaterVerdicts } from "../scripts/foundry/combater.js";
 import { statusRow } from "../scripts/ui/dock-view.js";
 import { verdictIndex, verdictText } from "../scripts/ui/verdicts.js";
 
@@ -62,6 +62,23 @@ test("Auto-fill is offered on its own turn; next and clear only beside a plan", 
   assert.match(topRow({ hotbar: null, plan: [], planTools: { undoClear: true } }), /data-action="undoClear"/);
   // A GM may keep Auto-fill from players; clearing their own plan still works.
   assert.doesNotMatch(topRow({ hotbar: null, plan, planTools: { autoFill: false, next: false, clear: true } }), /autoFill|nextPlan/);
+});
+
+test("the creature's tactic is beside Auto-fill, with or without a plan", () => {
+  const tactic = { label: "<Boss>", tooltip: "Auto: Boss / Aggressive" };
+  const empty = topRow({ hotbar: null, plan: [], planTools: { autoFill: true }, tactic });
+  assert.match(empty, /data-action="autoFill"[\s\S]*?<\/button><button type="button" class="docker-plan-tool docker-tactic" data-action="tactic"[^>]*Auto: Boss \/ Aggressive[\s\S]*fa-chess-knight[\s\S]*&lt;Boss&gt;/);
+  assert.match(empty, /docker-tactic"[^>]*aria-label="Plan\.Tactic: &lt;Boss&gt;"/, "beside a long plan only its icon shows");
+  const plan = [{ instanceId: "a", label: "Stride", cost: 1, target: "", status: "pending" }];
+  const full = topRow({ hotbar: null, plan, planTools: { autoFill: true }, tactic });
+  assert.ok(full.indexOf("docker-tactic") < full.indexOf("docker-plan-step"));
+  assert.doesNotMatch(topRow({ hotbar: null, plan, planTools: { autoFill: false, clear: true }, tactic }), /docker-tactic/, "only for who may Auto-fill");
+  assert.doesNotMatch(topRow({ hotbar: null, plan: [], planTools: { autoFill: true }, tactic: null }), /docker-tactic/);
+  const off = new Set();
+  globalThis.game = { modules: { get: () => ({ active: true, api: { turn: { tactic: () => tactic } } }) }, settings: { get: (_m, key) => !off.has(key) } };
+  assert.equal(combaterTactic({ id: "c1" }), tactic);
+  off.add("autoFillShow");
+  assert.equal(combaterTactic({ id: "c1" }), null, "goes with Auto-fill's switch");
 });
 
 test("the creature card shows what the character knows, the useful facts first", () => {

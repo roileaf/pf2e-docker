@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Right-click a planned step: **Best placement** and **Other destination** have arrows. The menu stays open while you step through the spots, the map shows each one, and the menu says how many enemies and allies an area catches. Needs PF2e Combater 3.7.0.
+- The creature's tactic (Boss, Brute, Healer…) is beside Auto-fill. Click it to change how Auto-fill plans. Needs PF2e Combater 3.7.0.
+- The GM's row of monsters above the dock is gone: click a token to put it on the dock, or a creature in the initiative tracker and then **Select** on its card. Players keep theirs, for a companion or familiar.
+
 ## 0.2.15
 
 - The Skills tab's group filters have their own row under the window, so they no longer scroll away or take up its space.

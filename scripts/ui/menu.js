@@ -5,6 +5,8 @@ import { focusKey, usingKeyboard } from "./keys.js";
 // The menu that the press under way just closed, when that press was on the menu's own button. The click that
 // follows would open it again.
 let closed = null;
+// Closes the menu that is open, if any.
+let closeOpen = () => {};
 
 /** A press outside closed the menu `what`, opened from `anchor`. */
 export function closedByPress(event, anchor, what) {
@@ -29,6 +31,9 @@ export function pressedAgain(anchor, what) {
   return Boolean(was && was.what === what && (was.anchor === anchor || (was.key && was.key === focusKey(anchor))));
 }
 
+/** One item of a menu. `note`: a small line under its label. */
+export const itemHtml = (item) => `<button type="button" data-value="${esc(item.value)}"${item.cls ? ` class="${esc(item.cls)}"` : ""} ${item.hint ? `${tip(item.hint)}` : ""} ${item.disabled ? "disabled" : ""}>${item.img ? `<img src="${esc(item.img)}" alt="">` : ""}${item.icon ? `<i class="${esc(item.icon)}"></i>` : ""}${esc(item.label)}${glyph(item.glyph)}${item.note ? `<small>${esc(item.note)}</small>` : ""}</button>`;
+
 /**
  * @param {HTMLElement} anchor   element the menu opens above
  * @param {object} options
@@ -41,13 +46,16 @@ export function pressedAgain(anchor, what) {
  * @param {(value: string, event: DragEvent) => void} [options.onDrag]  an item is dragged out; the menu closes after it
  * @param {() => string} [options.body]  the items' HTML instead of `items`; drawn again after a pick that stays open
  * @param {(value: string) => boolean} [options.stays]  whether the menu stays open after this pick
+ * @param {() => void} [options.onClose]  the menu closed, before the pick that closed it
+ * @returns {(() => void) | null} closes it; null when this click only closed the one that was open
  */
-export function openMenu(anchor, { title, note = "", items = [], onPick, onContext = null, onDrag = null, cls = "", body = null, stays = () => false }) {
-  if (pressedAgain(anchor, title)) return () => {};
+export function openMenu(anchor, { title, note = "", items = [], onPick, onContext = null, onDrag = null, cls = "", body = null, stays = () => false, onClose = () => {} }) {
+  if (pressedAgain(anchor, title)) return null;
+  closeOpen();
   document.querySelector(".docker-menu")?.remove();
   const menu = document.createElement("div");
   menu.className = `docker-menu ${cls}`;
-  menu.innerHTML = `<header>${esc(title)}</header>${note ? `<p class="docker-menu-note">${esc(note)}</p>` : ""}<div class="docker-menu-items">${body ? body() : items.map((item) => `<button type="button" data-value="${esc(item.value)}"${item.cls ? ` class="${esc(item.cls)}"` : ""} ${item.hint ? `${tip(item.hint)}` : ""} ${item.disabled ? "disabled" : ""}>${item.img ? `<img src="${esc(item.img)}" alt="">` : ""}${item.icon ? `<i class="${esc(item.icon)}"></i>` : ""}${esc(item.label)}${glyph(item.glyph)}</button>`).join("")}</div>`;
+  menu.innerHTML = `<header>${esc(title)}</header>${note ? `<p class="docker-menu-note">${esc(note)}</p>` : ""}<div class="docker-menu-items">${body ? body() : items.map(itemHtml).join("")}</div>`;
   const loosen = () => {
     if (onDrag) for (const button of menu.querySelectorAll("[data-value]")) button.draggable = true;
   };
@@ -58,14 +66,20 @@ export function openMenu(anchor, { title, note = "", items = [], onPick, onConte
   menu.style.left = `${Math.max(8, Math.min(window.innerWidth - box.width - 8, rect.left))}px`;
   menu.style.top = `${rect.top - box.height - 6 > 8 ? rect.top - box.height - 6 : rect.bottom + 6}px`;
 
+  // What is drawn again keeps its place under the pointer.
+  if (body) menu.style.minWidth = `${Math.ceil(box.width)}px`;
+
   const controller = new AbortController();
   const byKeyboard = usingKeyboard();
   const close = () => {
+    if (controller.signal.aborted) return;
     menu.remove();
     controller.abort();
+    onClose();
     // The dock may have been drawn again since, with a new button in the old one's place.
     if (byKeyboard) (anchor.isConnected ? anchor : document.querySelector(focusKey(anchor) ?? ".docker-none"))?.focus?.({ preventScroll: true });
   };
+  closeOpen = close;
   const choices = () => [...menu.querySelectorAll("[data-value]:not(:disabled)")];
   menu.addEventListener("click", async (event) => {
     const button = event.target.closest("[data-value]");
@@ -127,6 +141,7 @@ export function openMenu(anchor, { title, note = "", items = [], onPick, onConte
  * Enter or the button applies; Escape or a click elsewhere closes.
  */
 export function openDurationInput(anchor, { title, units, applyLabel, onApply }) {
+  closeOpen();
   document.querySelector(".docker-menu")?.remove();
   const box = document.createElement("div");
   box.className = "docker-menu docker-duration";

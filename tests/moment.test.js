@@ -32,18 +32,18 @@ test("two tokens of one monster are two creatures", () => {
   const combat = fight([{ actor: a, tokenId: "t1", name: "Ogre 1" }, { actor: b, tokenId: "t2", name: "Ogre 2" }]);
   assert.equal(momentOf(a, combat), "turn");
   assert.equal(momentOf(b, combat), "wait");
-  const heads = headsFor(b, { user: { isGM: true }, combat, tokens: [] });
+  const tokens = [{ actor: a, name: "Ogre 1" }, { actor: b, name: "Ogre 2" }];
+  const heads = headsFor(b, { user: { isGM: false }, combat, tokens });
   assert.deepEqual(heads.map((h) => [h.name, h.on, h.now]), [["Ogre 1", false, true], ["Ogre 2", true, false]]);
 });
 
-test("the GM's tabs are the monsters in the fight; a player's are their own creatures", () => {
+test("a player's own creatures are one click away; the GM has the initiative tracker for that", () => {
   const kael = creature("kael", { type: "character", hasPlayerOwner: true });
   const ash = creature("ash", { hasPlayerOwner: true });
   const ogre = creature("ogre");
   const dead = creature("dead");
   const combat = fight([{ actor: kael }, { actor: ogre }, { actor: dead, isDefeated: true }, { actor: creature("boss") }]);
-  assert.deepEqual(headsFor(ogre, { user: { isGM: true }, combat, tokens: [] }).map((h) => h.name), ["ogre", "boss"]);
-  assert.deepEqual(headsFor(kael, { user: { isGM: true }, combat, tokens: [] }), [], "a character the GM looks at stands alone");
+  for (const actor of [ogre, kael]) assert.deepEqual(headsFor(actor, { user: { isGM: true }, combat, tokens: [{ actor: ogre, name: "ogre" }, { actor: kael, name: "Kael" }] }), []);
   const tokens = [{ actor: ash, name: "Ash" }, { actor: creature("other", { isOwner: false }), name: "x" }, { actor: kael, name: "Kael" }, { actor: kael, name: "Kael" }];
   assert.deepEqual(headsFor(ash, { user: { isGM: false, character: kael }, combat, tokens }).map((h) => [h.name, h.on]), [["Kael", false], ["Ash", true]], "your character comes first");
   assert.deepEqual(headsFor(kael, { user: { isGM: false, character: kael }, combat: null, tokens: tokens.slice(1) }), [], "nothing to switch to");

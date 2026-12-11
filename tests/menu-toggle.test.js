@@ -54,7 +54,7 @@ test("menus and the hit point box all keep to it", () => {
   page();
   const toggles = button("togglesMenu");
   closedByPress(press(toggles), toggles, "Toggles");
-  assert.doesNotThrow(() => openMenu(toggles, { title: "Toggles", items: [], onPick() {} }));
+  assert.equal(openMenu(toggles, { title: "Toggles", items: [], onPick() {} }), null, "says that it didn't open");
   assert.throws(() => openMenu(toggles, { title: "Toggles", items: [], onPick() {} }));
   const hp = button("quickHp");
   closedByPress(press(hp), hp, "hp");

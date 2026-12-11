@@ -136,6 +136,8 @@ export const addCombaterStep = (combatant, optionId) => turnApi()?.addStep?.(com
 
 /** Planning buttons offered now: { autoFill, next, clear, undoClear }, or null. */
 export const combaterPlanTools = (combatant) => (combatant ? ask("autoFill", "planTools", combatant.id) : null);
+/** The tactic Auto-fill plans by, { label, tooltip }, or null. May take ~30 ms. */
+export const combaterTactic = (combatant) => (combatant ? ask("autoFill", "tactic", combatant.id) : null);
 export const autoFillCombater = (combatant, options) => turnApi()?.autoFill?.(combatant.id, options);
 /** Combater's own "Auto-fill at turn start" (a setting of each user). */
 export function plansAtTurnStart() {

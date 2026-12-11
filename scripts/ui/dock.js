@@ -8,7 +8,8 @@ import { blastDamage, readBlasts, rollBlast, setBlastType } from "../foundry/bla
 import { bondOf } from "../foundry/bond.js";
 import { carryOptions, setCarry, setQuantity, toggleInvested } from "../foundry/gear.js";
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
-import { autoFillCombater, clearCombaterPlan, mayChangeReaction, reactionBlock, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterRecallOffer, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, spendInCombater, undoCombaterClear, useCombaterStepTool } from "../foundry/combater.js";
+import { autoFillCombater, clearCombaterPlan, mayChangeReaction, reactionBlock, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterRecallOffer, combaterTactic, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, spendInCombater, undoCombaterClear } from "../foundry/combater.js";
+import { openStepMenu } from "./step-menu.js";
 import { acAgainst, attackChoices, inFight, nextAttack } from "../domain/bar.js";
 import { budgetFor, changeReaction, combatantFor, isTracking, readRecord, turnFor, writeRecord } from "../foundry/economy-store.js";
 import {
@@ -188,6 +189,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       },
       planStep: (event, target) => runCombaterStep(combatantFor(Dock.instance?.actor), target.dataset.step, event),
       autoFill: (event) => autoFillCombater(combatantFor(Dock.instance?.actor), { full: event.shiftKey }),
+      tactic: () => void openCombaterSetup(combatantFor(Dock.instance?.actor), "tactic"),
       nextPlan: () => autoFillCombater(combatantFor(Dock.instance?.actor), { cycle: 1 }),
       clearPlan: () => clearCombaterPlan(combatantFor(Dock.instance?.actor)),
       undoClear: () => undoCombaterClear(combatantFor(Dock.instance?.actor)),
@@ -296,7 +298,9 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     this.verdictDelay = VERDICT_DELAY;
     this.verdicts = verdictIndex();
     this.planDetails = null;
+    this.tactic = null;
     this.previewing = null;
+    this.held = null;
   }
 
   async _renderHTML() {
@@ -331,6 +335,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     data.plan = combaterPlan(combatant);
     data.planTools = combaterPlanTools(combatant);
     data.planDetails = this.planDetails;
+    data.tactic = this.tactic;
     this.wantsPlan = data.plan.length > 0;
     const controls = combaterControls(combatant);
     data.turnMenu = Boolean(controls);
@@ -557,26 +562,27 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   }
 
   previewStep(id) {
-    if (!id && !this.previewing) return;
+    // While its menu is open a step stays on the map, whatever the pointer is over.
+    if (this.held || (!id && !this.previewing)) return;
     this.previewing = id;
     previewCombaterStep(combatantFor(this.actor), id);
   }
 
   /** Right-click a step: everything Combater offers for it. */
   async stepMenu(target) {
-    const combatant = combatantFor(this.actor);
     const id = target.dataset.step;
-    const step = (this.planDetails ??= await combaterPlanDetails(combatant))?.steps?.[id];
-    if (!step?.tools.length) return;
-    openMenu(target.isConnected ? target : this.element.querySelector(`.docker-plan-step[data-step="${CSS.escape(id)}"]`) ?? this.element, {
-      title: step.title,
-      items: step.tools.map((tool) => {
-        const key = `Plan.Tool.${tool.id}`;
-        const name = game.i18n.has(`PF2E_DOCKER.Dock.${key}`) ? t(key) : tool.tooltip;
-        return { value: tool.id, icon: `fa-solid ${tool.icon}`, label: tool.text ? `${name}: ${tool.text}` : name, hint: tool.tooltip, disabled: tool.disabled, cls: tool.needed ? "docker-needs" : "" };
-      }),
-      onPick: (tool, event) => void useCombaterStepTool(combatant, id, tool, event),
-    });
+    const anchor = () => (target.isConnected ? target : this.element.querySelector(`.docker-plan-step[data-step="${CSS.escape(id)}"]`) ?? this.element);
+    await openStepMenu(this, anchor, id, t);
+  }
+
+  get combatant() {
+    return combatantFor(this.actor);
+  }
+
+  hold(id) {
+    this.held = null;
+    this.previewStep(id);
+    this.held = id;
   }
 
   /** Right-click Auto-fill: why this plan, and Combater's plan setup. */
@@ -709,8 +715,9 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     this.actor = actor;
     if (changed) {
       this.verdicts = verdictIndex();
-      this.previewStep(null);
+      this.hold(null);
       this.planDetails = null;
+      this.tactic = null;
       this.ui.openStrike = null;
     }
     if (actor) this.verdictsSoon();
@@ -732,11 +739,16 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       if (!this.rendered || !actor) return;
       const start = performance.now();
       const next = verdictIndex(combaterVerdicts(combatantFor(actor)));
-      let spent = performance.now() - start;
       if (next.size || this.verdicts.size) {
         this.verdicts = next;
         decorateVerdicts(this.element, actor, next, t);
       }
+      const tactic = combaterTactic(combatantFor(actor));
+      if (JSON.stringify(tactic) !== JSON.stringify(this.tactic)) {
+        this.tactic = tactic;
+        void this.render();
+      }
+      let spent = performance.now() - start;
       if (this.wantsPlan) {
         // In a frame of its own.
         await new Promise((resolve) => { setTimeout(resolve, 30); });
@@ -764,7 +776,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     super._onClose(options);
     clearTimeout(this.refreshTimer);
     clearTimeout(this.verdictTimer);
-    this.previewStep(null);
+    this.hold(null);
     this.hidePlanAdd?.();
     this.hideDetails?.();
     layoutChanged();

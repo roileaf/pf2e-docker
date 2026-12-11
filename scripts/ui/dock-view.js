@@ -191,7 +191,7 @@ function planStrip(steps, details, t) {
   }).join(`<i class="docker-plan-sep fa-solid fa-chevron-right"></i>`)}</div>`;
 }
 
-/** The plan, then Combater's tools for it: Auto-fill, another plan, clear. */
+/** The plan, then Combater's tools for it: Auto-fill and the tactic it plans by, another plan, clear. */
 function planRow(data, t) {
   if (data.moment === "dying") return "";
   const tools = data.planTools;
@@ -200,6 +200,7 @@ function planRow(data, t) {
   const button = (action, icon, key, text = "") => `<button type="button" class="docker-plan-tool" data-action="${action}" ${tip(t(`Plan.${key}Hint`))} aria-label="${esc(t(`Plan.${key}`))}"><i class="fa-solid fa-${icon}"></i>${text ? `<span>${esc(text)}</span>` : ""}</button>`;
   const html = [
     tools?.autoFill ? button("autoFill", "wand-magic-sparkles", "AutoFill", steps ? "" : t("Plan.AutoFill")) : "",
+    tools?.autoFill && data.tactic ? `<button type="button" class="docker-plan-tool docker-tactic" data-action="tactic" ${tip(`${data.tactic.tooltip}\n${t("Plan.TacticHint")}`)} aria-label="${esc(`${t("Plan.Tactic")}: ${data.tactic.label}`)}"><i class="fa-solid fa-chess-knight"></i><span>${esc(data.tactic.label)}</span></button>` : "",
     steps,
     steps && tools?.next ? button("nextPlan", "shuffle", "Next", cycle ? `${cycle.position}/${cycle.total}` : "") : "",
     steps && tools?.clear ? button("clearPlan", "xmark", "Clear") : "",
