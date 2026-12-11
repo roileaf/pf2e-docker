@@ -13,12 +13,17 @@ import { registerClock, registerDiceTray } from "./ui/clock.js";
 import { registerCombaterWindow } from "./ui/combater-window.js";
 import { trackLayout } from "./ui/overlay.js";
 import { watchPictures } from "./ui/pictures.js";
+import { applyTheme } from "./ui/theme.js";
 
 // Overlays by the client setting that shows or hides them.
 const overlays = {};
 
 Hooks.once("init", () => {
   registerSettings((key) => {
+    if (key === "dockTheme") {
+      applyTheme();
+      return;
+    }
     if (key === "combaterEnabled" || key === "hideDuplicates" || key === "dockShow" || key === "actionTracker") overlays.ribbon?.scheduleRefresh();
     if (key === "hideDuplicates" || key === "dockShow") overlays.party?.scheduleRefresh();
     const overlay = { ribbonShow: "ribbon", partyShow: "party", clockShow: "clock", clockPassTime: "clock", clockTreat: "clock", diceShow: "dice", partyChecksEnabled: "party", partyChecksShow: "party", encounterInfoEnabled: "ribbon", encounterInfoShow: "ribbon", partyCompact: "party", partyHideInCombat: "party" }[key];
@@ -55,6 +60,7 @@ Hooks.once("init", () => {
 
 Hooks.once("ready", () => {
   if (game.system.id !== "pf2e" && game.system.id !== "sf2e") return;
+  applyTheme();
   trackLayout();
   // Like the browser's own hint, a tooltip goes away once its button is pressed. The middle button pins it.
   document.addEventListener("pointerdown", (event) => {

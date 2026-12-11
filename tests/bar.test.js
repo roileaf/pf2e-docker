@@ -187,6 +187,13 @@ test("the bar shows pictures; names on every slot and pictures alone are setting
   assert.doesNotMatch(bar({ iconsOnly: true }), /docker-hb-named/, "no names over the pictures");
 });
 
+test("pictures alone tell the roll on hover", () => {
+  const hotbar = [{ action: "skill", dataset: { slug: "stealth" }, label: "Stealth" }];
+  const html = (iconsOnly) => drawSlots({ hotbar, iconsOnly, moment: "turn", skills: [{ slug: "stealth", label: "Stealth", mod: 9, rank: 1 }] }, (k) => k);
+  assert.match(html(true), /data-tooltip="Stealth&lt;br&gt;\+9&lt;br&gt;HotbarHint"/);
+  assert.match(html(false), /data-tooltip="Stealth&lt;br&gt;HotbarHint"/);
+});
+
 test("a slot too small for its reason says it on hover", () => {
   const hotbar = [{ action: "basicAction", dataset: { slug: "stride" }, now: { slug: "stride" }, label: "Stride", glyph: "1" }, { action: "skill", dataset: { slug: "gone" }, label: "Lore" }];
   const html = drawSlots({ hotbar, moment: "turn", economy: { budget: 3, spent: 3 }, basicActions: [{ slug: "stride", name: "Stride", glyph: "1" }], skills: [] }, (k) => k);

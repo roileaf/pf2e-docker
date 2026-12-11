@@ -4,6 +4,7 @@
 import { I18N, MODULE_ID } from "../constants.js";
 import { setting } from "../settings.js";
 import { esc, tip, tipHtml, tipName } from "./dock-view.js";
+import { dockArea } from "./dock-place.js";
 import { Overlay, trayLift } from "./overlay.js";
 
 const t = (key) => game.i18n.localize(`${I18N}.${key}`);
@@ -223,9 +224,9 @@ export class DiceTray extends Overlay {
 
   /** Above the dock while the dock is in its corner. A tray you moved stays where you put it. */
   place() {
-    const box = document.querySelector(`#${MODULE_ID}-dock .docker-wrap`)?.getBoundingClientRect();
+    const dock = document.getElementById(`${MODULE_ID}-dock`);
     const right = parseFloat(document.body.style.getPropertyValue("--docker-right")) || 320;
-    const lift = trayLift(box?.width ? box : null, { right, width: this.element.offsetWidth, height: this.element.offsetHeight }, { width: window.innerWidth, height: window.innerHeight });
+    const lift = trayLift(dock && dockArea(dock), { right, width: this.element.offsetWidth, height: this.element.offsetHeight }, { width: window.innerWidth, height: window.innerHeight });
     document.body.style.setProperty("--docker-dice-lift", `${lift}px`);
   }
 

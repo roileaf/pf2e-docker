@@ -3,6 +3,7 @@
 import { I18N } from "../constants.js";
 import { actionGlyph, itemCost } from "../domain/glyphs.js";
 import { setting } from "../settings.js";
+import { dockArea } from "./dock-place.js";
 import { esc } from "./dock-view.js";
 
 const SHOW_DELAY = 450;
@@ -98,8 +99,16 @@ async function enrich(html, item) {
   return editor.enrichHTML(html, { rollData: item?.getRollData?.() ?? {}, relativeTo: item ?? undefined, secrets: item?.isOwner ?? false });
 }
 
+const lines = (text) => esc(text).replaceAll("\n", "<br>");
+const lineHtml = (line) => (line ? `<div class="docker-detail-line">${line}</div>` : "");
+const noteHtml = (note) => (note?.text ? `<div class="docker-detail-verdict ${note.works ? "" : "docker-v-no"}">${lines(note.text)}</div>` : "");
+const footHtml = (hint) => (hint ? `<footer>${lines(hint)}</footer>` : "");
+
+/** The card of a picture with no description: its name, and what else it has to say. `line` is HTML. */
+export const bareCard = ({ name, line = "", note = null, hint = "" }) => `<header><b>${esc(name)}</b></header>${lineHtml(line)}${noteHtml(note)}${footHtml(hint)}`;
+
 /** Card HTML for a resolved target. */
-async function cardHtml({ item, action }, hint, rank = null, verdict = null) {
+async function cardHtml({ item, action }, hint, rank = null, verdict = null, line = "") {
   let name; let img; let glyph; let level = ""; let traits; let meta = []; let description;
   if (item) {
     name = item.name;
@@ -124,9 +133,9 @@ async function cardHtml({ item, action }, hint, rank = null, verdict = null) {
   return `<header>${img ? `<img src="${esc(img)}" alt="">` : ""}<b>${esc(name)}</b>${glyph ? `<span class="action-glyph">${esc(glyph)}</span>` : ""}${level ? `<small>${esc(level)}</small>` : ""}</header>
     ${traits.length ? `<div class="docker-detail-traits">${traits.map((trait) => `<span class="docker-trait" ${traitTooltip(trait)}>${esc(traitLabel(trait))}</span>`).join("")}</div>` : ""}
     ${meta.length ? `<dl>${meta.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}
-    ${verdict?.text ? `<div class="docker-detail-verdict ${verdict.works ? "" : "docker-v-no"}">${esc(verdict.text).replaceAll("\n", "<br>")}</div>` : ""}
+    ${lineHtml(line)}${noteHtml(verdict)}
     <div class="docker-detail-body">${description || `<em>${esc(loc(`${I18N}.Dock.Details.NoDescription`))}</em>`}</div>
-    ${hint ? `<footer>${esc(hint)}</footer>` : ""}`;
+    ${footHtml(hint)}`;
 }
 
 /** Card HTML for a detail key ("item:id", "strike:0", "action:trip"…), for places outside the dock such as search. */
@@ -146,6 +155,16 @@ const nameHidden = (target) => {
   const name = target.querySelector(".docker-hb-name");
   return Boolean(name && !name.getClientRects().length);
 };
+
+/** A slot's cost, bonus and roll needed as HTML, when it has no room to show them. The hint already says why one can't be used. */
+export function hiddenLine(target) {
+  const sub = target.querySelector(".docker-hb-sub");
+  if (!sub || sub.getClientRects().length || target.classList.contains("docker-dim")) return "";
+  const copy = sub.cloneNode(true);
+  // How far it reaches is in the note.
+  for (const range of copy.querySelectorAll(".docker-range")) range.remove();
+  return copy.innerHTML;
+}
 
 /**
  * Where the card opens: { left, top, width }. Beside the dock and level with its bottom, so the map above keeps its
@@ -248,7 +267,7 @@ export function attachDetails(root, getActor) {
       card.style.width = `${width}px`;
       return card.getBoundingClientRect().height;
     };
-    const { left, top } = detailSpot(target.getBoundingClientRect(), root.getBoundingClientRect(), view, { place: setting("dockCardPlace"), heightAt });
+    const { left, top } = detailSpot(target.getBoundingClientRect(), dockArea(root), view, { place: setting("dockCardPlace"), heightAt });
     card.style.left = `${left}px`;
     card.style.top = `${top}px`;
   };
@@ -257,15 +276,16 @@ export function attachDetails(root, getActor) {
     const resolved = resolveDetail(getActor(), target.dataset.detail);
     if (!resolved) return;
     let html;
+    const line = hiddenLine(target);
     try {
       const hint = target.dataset.hint ?? (resolved.item?.sheet ? loc(`${I18N}.Dock.Details.ShiftHint`) : "");
-      html = await cardHtml(resolved, hint, Number(target.dataset.group) || Number(target.dataset.rank) || null, noteOf(target));
+      html = await cardHtml(resolved, hint, Number(target.dataset.group) || Number(target.dataset.rank) || null, noteOf(target), line);
     } catch (error) {
       console.error("PF2e Docker | details card failed", target.dataset.detail, error);
       return;
     }
-    // With nothing to read, a button that shows only its picture still has to say its name.
-    if (!html && nameHidden(target)) html = `<header><b>${esc(target.querySelector(".docker-hb-name").textContent)}</b></header>`;
+    // With nothing to read, a button that shows only its picture still has to say what it is and why it can't be used.
+    if (!html && nameHidden(target)) html = bareCard({ name: target.querySelector(".docker-hb-name").textContent, line, note: noteOf(target), hint: target.dataset.hint });
     if (!html || current !== target || !target.isConnected) return;
     card?.remove();
     card = document.createElement("aside");

@@ -13,6 +13,12 @@
         "Name": "Dock size",
         "Hint": "Make the dock larger or smaller on this client."
       },
+      "dockTheme": {
+        "Name": "Colours",
+        "Hint": "The look of the dock, the tracker and everything else from this module, on this client.",
+        "slate": "Slate (blue-grey)",
+        "charcoal": "Charcoal (plain grey, like Foundry's dark interface)"
+      },
       "dockCardPlace": {
         "Name": "Dock: where the info card opens",
         "Hint": "The card about the spell, action or item you point at. Beside the dock it leaves the map in view, with the ranges shown there. Move the pointer straight to the card to scroll it or use its links.",
@@ -360,6 +366,7 @@
         "Hands": "Hands"
       },
       "Now": "Now",
+      "SizeHint": "Drag sideways to resize the dock · Double-click for its normal size",
       "MoveHint": "Drag to move the dock · Double-click to put it back",
       "OffGuard": "Off-guard",
       "DragHere": "Drag here",
@@ -555,6 +562,8 @@
       "SpellDC": "Spell DC",
       "SpellAttack": "Spell attack",
       "SpellShort": "Spell",
+      "ShowUntrainedSkills": "Show untrained skills",
+      "HideUntrainedSkills": "Hide untrained skills",
       "ShowUntrained": "Skills it doesn't have",
       "HideUntrained": "Hide skills it doesn't have",
       "Toggles": "Toggles",

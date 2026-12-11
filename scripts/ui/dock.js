@@ -15,7 +15,7 @@ import {
   changeEffect, setRollToggle,
   castSpell, changeCondition, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, recallKnowledge, variantChoices, statisticChoices, initiativeChoices, rollInitiativeWith, rollRecoveryAndApply, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction,
 } from "../foundry/use.js";
-import { attachPlace, createFold, readFolded, saveFolded } from "./dock-place.js";
+import { attachPlace, createFold, readFolded, readHideUntrained, saveFolded, saveHideUntrained } from "./dock-place.js";
 import { dockHtml } from "./dock-view.js";
 import { conditionMenuHtml, conditionRows } from "./condition-menu.js";
 import { attachDetails } from "./details.js";
@@ -80,7 +80,9 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         return setRollToggle(Dock.instance?.actor, { domain: d.domain, option: d.option, itemId: d.item, value: !on });
       },
       untrained: function () {
-        this.ui.untrained = !this.ui.untrained;
+        // A character's choice is kept; a monster's lasts until reload.
+        if (this.actor?.type === "character") saveHideUntrained(this.ui.hideUntrained = !this.ui.hideUntrained);
+        else this.ui.untrained = !this.ui.untrained;
         void this.render();
       },
       allSkills: function () {
@@ -248,7 +250,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     super(options);
     this.actor = null;
     // Drawers start closed: the bar has what most turns need.
-    this.ui = { tab: null, openStrike: null };
+    this.ui = { tab: null, openStrike: null, hideUntrained: readHideUntrained() };
     this.fold = createFold(readFolded());
     this.watched = new Set();
     this.refreshTimer = null;
@@ -411,7 +413,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
 
   _onFirstRender(context, options) {
     super._onFirstRender?.(context, options);
-    this.place = attachPlace(this.element, layoutChanged);
+    this.place = attachPlace(this.element, { onChange: layoutChanged, onScale: (scale) => void game.settings.set(MODULE_ID, "dockScale", scale) });
     this.hideDetails = attachDetails(this.element, () => this.actor);
     this.keys = attachKeyboard(this.element);
     this.keys.mark();
@@ -767,6 +769,8 @@ export function registerDock() {
   for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(hook, (item) => refreshFor(item.parent));
   for (const hook of ["createCombat", "updateCombat", "deleteCombat", "createCombatant", "updateCombatant", "deleteCombatant"]) Hooks.on(hook, () => dock.scheduleRefresh());
   Hooks.on("canvasReady", update);
+  // The sidebar opened or closed: a wide drawer has less or more room.
+  Hooks.on(`${MODULE_ID}.layout`, () => dock.rendered && dock.place?.apply());
   Hooks.on("updateToken", (token, change) => {
     if ("movementAction" in change) refreshFor(token.actor);
     // Anyone moving changes who is in reach.

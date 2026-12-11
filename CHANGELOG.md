@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Drag the grip beside the dock's handle to make the dock bigger or smaller. Double-click it for the normal size.
+- An open tab can be made wider or narrower by its sides and top corners, as well as taller by its top edge. Double-click an edge to put it back.
+- The Skills tab lists each skill's actions one to a line, in narrower columns. A character's untrained skills come last, dimmed, and one button hides them for good.
+- "Colours" in the settings has a plain grey look, Charcoal, beside the blue-grey Slate.
+- With "Dock: pictures only", pointing at a slot now shows its cost, its bonus and the roll needed. A slot without a description also says why it can't be used and what a click does.
+- The info card, the dice tray and a creature's card keep clear of a dock that was made bigger.
+
 ## 0.2.3
 
 - The Inventory tab shows everything carried, by where it is: held, worn, consumables, carried, each container, dropped. Click an item to hold, wear, stow or drop it (right-click a consumable, as a click uses it); on your turn in a fight that takes its actions. Invest with the gem, type a quantity, and see coins, Bulk and invested items on top.

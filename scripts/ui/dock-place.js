@@ -1,12 +1,16 @@
-// Where the dock sits: its handle moves it, the top edge of an open drawer resizes that drawer, and both are
-// remembered in this browser. Double-click either to put it back.
+// Where the dock sits and how big it is: its handle moves it, the grip beside that makes it bigger or smaller, and the
+// edges of an open drawer resize that drawer. Double-click any of them to put it back.
 import { MODULE_ID } from "../constants.js";
+import { DOCK_SCALE } from "../settings.js";
 
 const MOVE = `${MODULE_ID}.dockMove`;
 const HEIGHT = `${MODULE_ID}.drawerHeight`;
+const WIDTH = `${MODULE_ID}.drawerWidth`;
 const FOLDED = `${MODULE_ID}.dockFolded`;
+const UNTRAINED = `${MODULE_ID}.hideUntrained`;
 const MIN_DRAWER = 90;
 const MIN_ABOVE = 120;
+const MIN_WIDE = 360;
 
 function read(key) {
   try {
@@ -27,6 +31,8 @@ function save(key, value) {
 
 export const readFolded = () => read(FOLDED) === true;
 export const saveFolded = (folded) => save(FOLDED, folded ? true : null);
+export const readHideUntrained = () => read(UNTRAINED) === true;
+export const saveHideUntrained = (hide) => save(UNTRAINED, hide ? true : null);
 
 /**
  * Whether the dock is down to one line: folded by hand, or by itself while others act. Opening it then lasts
@@ -62,66 +68,154 @@ export function clampMove({ x, y }, home, view) {
   };
 }
 
-/** Wire the handle and the drawer's edge. Returns { apply }, to run after every redraw. `onChange`: while dragging. */
-export function attachPlace(root, onChange = () => {}) {
+const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+
+/** The dock's size once its grip was dragged `dx` pixels. It grows from its middle, so each side gets half. */
+export function zoomed(scale, dx, width) {
+  const { min, max, step } = DOCK_SCALE;
+  return Number(clamp(Math.round((scale * (1 + (2 * dx) / width)) / step) * step, min, max).toFixed(2));
+}
+
+/** What dragging an edge ("n", "e", "w") or a corner ("ne", "nw") makes of a drawer, in the dock's own pixels. */
+export function stretch(start, edge, dx, dy, scale) {
+  const out = edge.endsWith("e") ? dx : edge.endsWith("w") ? -dx : null;
+  return {
+    // It stays over the middle of the dock: the other side moves too.
+    ...(out === null ? {} : { width: Math.round(start.width + (2 * out) / scale) }),
+    ...(edge.startsWith("n") ? { height: Math.round(start.height - dy / scale) } : {}),
+  };
+}
+
+/**
+ * A drawer's width and how far it stands from the dock's left side, in the dock's own pixels. Over the middle of the
+ * dock where it can, within `room`: what Foundry's controls and sidebar leave free, and wherever the dock itself is.
+ */
+export function panelSpan(wanted, dock, room, scale) {
+  const low = Math.min(room.left, dock.left);
+  const high = Math.max(room.right, dock.right);
+  const width = Math.min(Math.max(MIN_WIDE, wanted) * scale, high - low);
+  const left = clamp((dock.left + dock.right - width) / 2, low, high - width);
+  return { width: Math.round(width / scale), shift: Math.round((left - dock.left) / scale) };
+}
+
+/** The part of the screen the dock covers, with its open drawer; null while it shows nothing. */
+export function dockArea(root) {
+  const boxes = [...root.querySelectorAll(".docker-wrap, .docker-drawer")].map((element) => element.getBoundingClientRect()).filter((box) => box.width);
+  if (!boxes.length) return null;
+  const [left, top] = ["left", "top"].map((side) => Math.min(...boxes.map((box) => box[side])));
+  const [right, bottom] = ["right", "bottom"].map((side) => Math.max(...boxes.map((box) => box[side])));
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+}
+
+/**
+ * Wire the dock's handles. Returns { apply }, to run after every redraw. `onChange`: while dragging. `onScale`: keeps
+ * the size that was dragged to.
+ */
+export function attachPlace(root, { onChange = () => {}, onScale = () => {} } = {}) {
   let move = read(MOVE) ?? { x: 0, y: 0 };
   let height = Number(read(HEIGHT)) || null;
+  let width = Number(read(WIDTH)) || null;
   let applied = { x: 0, y: 0 };
   let drag = null;
 
+  const part = (name) => root.querySelector(`.docker-${name}`);
+  const scaleNow = () => Number(part("wrap")?.style.getPropertyValue("--docker-scale")) || 1;
+  const zoom = (scale) => {
+    for (const element of [root, part("wrap")]) element?.style.setProperty("--docker-scale", String(scale));
+  };
   const put = (wanted) => {
-    const box = root.querySelector(".docker-wrap")?.getBoundingClientRect();
+    const box = part("wrap")?.getBoundingClientRect();
     if (!box?.width) return;
     const home = { left: box.left - applied.x, top: box.top - applied.y, width: box.width, height: box.height };
     applied = clampMove(wanted, home, { width: window.innerWidth, height: window.innerHeight });
     root.style.setProperty("--docker-move-x", `${applied.x}px`);
     root.style.setProperty("--docker-move-y", `${applied.y}px`);
   };
-  const size = () => {
-    const pane = root.querySelector(".docker-pane");
+  const tall = () => {
+    const pane = part("pane");
     if (!pane) return;
     // Only as tall as what is in it; the height you drag it to is the most it takes.
     if (height) pane.style.maxHeight = `${Math.max(MIN_DRAWER, Math.min(window.innerHeight - MIN_ABOVE, height))}px`;
     else pane.style.removeProperty("max-height");
   };
+  /** Returns the width it got. */
+  const wide = () => {
+    const drawer = part("drawer");
+    if (!drawer) return null;
+    if (!width) {
+      for (const property of ["width", "margin-left"]) drawer.style.removeProperty(property);
+      return null;
+    }
+    const taken = (side, fallback) => Number.parseFloat(document.body.style.getPropertyValue(`--docker-${side}`)) || fallback;
+    const room = { left: taken("left", 72), right: window.innerWidth - taken("right", 320) };
+    const span = panelSpan(width, part("wrap").getBoundingClientRect(), room, scaleNow());
+    drawer.style.width = `${span.width}px`;
+    drawer.style.marginLeft = `${span.shift}px`;
+    return span.width;
+  };
   const apply = () => {
-    size();
+    // A redraw while the grip is held brings back the size from before.
+    if (drag?.kind === "scale") zoom(drag.now);
+    tall();
     put(move);
+    wide();
   };
 
   root.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
-    const grip = event.target.closest?.(".docker-grip");
-    const edge = event.target.closest?.(".docker-resize");
-    if (!grip && !edge) return;
+    const at = (name) => event.target.closest?.(`.docker-${name}`);
+    const edge = at("resize");
+    const from = { x: event.clientX, y: event.clientY, scale: scaleNow() };
+    if (at("grip")) drag = { kind: "move", x: event.clientX - applied.x, y: event.clientY - applied.y };
+    else if (at("zoom")) drag = { kind: "scale", ...from, now: from.scale, width: part("wrap").getBoundingClientRect().width };
+    else if (edge) drag = { kind: "size", ...from, edge: edge.dataset.edge, start: { width: part("drawer")?.offsetWidth ?? 0, height: part("pane")?.offsetHeight ?? 0 } };
+    else return;
     event.preventDefault();
-    drag = grip ? { kind: "move", x: event.clientX - applied.x, y: event.clientY - applied.y }
-      : { kind: "height", y: event.clientY, height: root.querySelector(".docker-pane")?.offsetHeight ?? 0, scale: Number(root.querySelector(".docker-wrap")?.style.getPropertyValue("--docker-scale")) || 1 };
   });
   window.addEventListener("pointermove", (event) => {
     if (!drag) return;
     if (drag.kind === "move") {
       put({ x: event.clientX - drag.x, y: event.clientY - drag.y });
       move = applied;
+      wide();
+    } else if (drag.kind === "scale") {
+      drag.now = zoomed(drag.scale, event.clientX - drag.x, drag.width);
+      apply();
     } else {
-      height = Math.round(drag.height + (drag.y - event.clientY) / drag.scale);
-      size();
+      const next = stretch(drag.start, drag.edge, event.clientX - drag.x, event.clientY - drag.y, drag.scale);
+      if (next.height) height = next.height;
+      if (next.width !== undefined) {
+        width = Math.max(1, next.width);
+        width = wide() ?? width;
+      }
+      tall();
     }
     onChange();
   });
   window.addEventListener("pointerup", () => {
     if (!drag) return;
-    if (drag.kind === "move") save(MOVE, move);
-    else save(HEIGHT, height);
+    const done = drag;
     drag = null;
+    if (done.kind === "move") save(MOVE, move);
+    else if (done.kind === "scale") {
+      if (done.now !== done.scale) onScale(done.now);
+    } else {
+      save(HEIGHT, height);
+      save(WIDTH, width);
+    }
   });
   root.addEventListener("dblclick", (event) => {
-    if (event.target.closest?.(".docker-grip")) {
+    const at = (name) => event.target.closest?.(`.docker-${name}`);
+    const edge = at("resize")?.dataset.edge;
+    if (at("grip")) {
       move = { x: 0, y: 0 };
       save(MOVE, null);
-    } else if (event.target.closest?.(".docker-resize")) {
-      height = null;
-      save(HEIGHT, null);
+    } else if (at("zoom")) {
+      zoom(1);
+      onScale(1);
+    } else if (edge) {
+      if (edge.startsWith("n")) save(HEIGHT, height = null);
+      if (edge !== "n") save(WIDTH, width = null);
     } else return;
     apply();
     onChange();

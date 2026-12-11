@@ -92,7 +92,7 @@ export function face(src, { ratio = 0, tone = "good", temp = 0 } = {}, extra = "
 /** On the dock's top edge: creatures to switch to, the tabs, the handle. Only the handle is always there. */
 function headsRow(data, tabs, t) {
   const heads = (data.heads ?? []).map((h) => `<button type="button" class="docker-head ${h.on ? "docker-on" : ""}" data-action="lookAt" data-uuid="${esc(h.uuid)}" aria-pressed="${h.on}" ${tip(h.name)}>${face(h.img, h)}<span>${esc(h.name)}</span><b class="docker-tone-text-${h.tone}">${h.hp}</b>${h.now ? `<em>${esc(t("Now"))}</em>` : ""}</button>`).join("");
-  return `<div class="docker-heads">${heads}${tabs}<span class="docker-grip" ${tip(t("MoveHint"))}><i class="fa-solid fa-grip-lines"></i></span></div>`;
+  return `<div class="docker-heads">${heads}${tabs}<span class="docker-grip" ${tip(t("MoveHint"))}><i class="fa-solid fa-grip-lines"></i></span><span class="docker-zoom" ${tip(t("SizeHint"))}><i class="fa-solid fa-up-right-and-down-left-from-center"></i></span></div>`;
 }
 
 /* ---------- the turn: actions, plan, target ---------- */
@@ -406,9 +406,11 @@ export function slotsHtml(data, t) {
     const detail = detailOf(s.action, s.now);
     // The reason also goes into the hover: a small slot has little room for it, and "no actions left" is on all of them.
     const why = f.dim ? f.text : "";
+    // Pictures only: the roll is on the hover too.
+    const roll = data.iconsOnly && !f.dim ? [f.mod, f.need, f.text].filter(Boolean).join(" · ") : "";
     const hint = [why, t(["strikeAny", "blastAny"].includes(s.action) && !f.dim ? "StrikeSlotHint" : "HotbarHint")].filter(Boolean).join("\n");
     const state = [f.dim ? "docker-dim" : "", why && why === t("Slot.NoActions") ? "docker-spent-out" : "", next ? "docker-next" : "", f.active ? "docker-active" : "", !data.iconsOnly && named(i) ? "docker-hb-named" : ""].filter(Boolean).join(" ");
-    const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(hint)}"` : `${tip(`${f.label}\n${hint}`)}`;
+    const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(hint)}"` : tip([f.label, roll, hint].filter(Boolean).join("\n"));
     return `<a class="docker-hb docker-k-${kindOf(s)} ${state}" data-hotbar="${i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(f.label)}">${key}${barPicture(s.action, s.now ?? s.dataset, s.macro && !f.img ? { ...f, icon: "code" } : f)}<span class="docker-hb-name">${breakable(f.label)}</span>${line(f, t)}</a>`;
   };
   return `<div class="docker-slots ${layout} ${["wait", "dying"].includes(data.moment) ? "docker-waiting" : ""}">${data.hotbar.map(slot).join("")}</div>`;
@@ -598,10 +600,10 @@ function skillChips(list = [], statistic, t, mapStep = 0) {
   }).join("");
 }
 
-function skillRow({ action, slug = "", badge, label, mod, actions: list, grade }, t, mapStep) {
-  return `<div class="docker-skill-row">
+function skillRow({ action, slug = "", badge, label, mod, actions: list, grade, untrained = false }, t, mapStep) {
+  return `<div class="docker-skill-row${untrained ? " docker-untrained" : ""}">
     <button type="button" class="docker-skill" data-action="${action}" data-slug="${esc(slug)}"><span>${badge}${esc(label)}</span><b${mark(grade, t)}>${signed(mod)}</b></button>
-    <div class="docker-chips">${skillChips(list, slug || "perception", t, mapStep)}</div>
+    ${list?.length ? `<div class="docker-chips">${skillChips(list, slug || "perception", t, mapStep)}</div>` : ""}
   </div>`;
 }
 
@@ -612,17 +614,22 @@ function skills(data, t, ui = {}) {
   const shown = (list = []) => (!fighting || ui.allSkills ? list : list.filter((a) => a.glyph));
   const everything = [data.perceptionActions ?? [], ...data.skills.map((s) => s.actions ?? [])].flat();
   const slow = fighting && everything.some((a) => !a.glyph);
+  const abilities = hasAbilities(data);
+  // A stat block lists the skills it has; a character has them all, trained or not.
+  const untrained = (s) => (abilities ? s.trained === false : !s.rank);
   const row = (s) => skillRow({
-    action: "skill", slug: s.slug, mod: s.mod, label: s.label, actions: shown(s.actions), grade: data.statScale?.skills?.[s.slug],
-    badge: hasAbilities(data) ? "" : `<i class="docker-prof docker-prof-${RANKS[s.rank] ?? "U"}">${RANKS[s.rank] ?? "U"}</i>`,
+    action: "skill", slug: s.slug, mod: s.mod, label: s.label, actions: shown(s.actions), grade: data.statScale?.skills?.[s.slug], untrained: untrained(s),
+    badge: abilities ? "" : `<i class="docker-prof docker-prof-${RANKS[s.rank] ?? "U"}">${RANKS[s.rank] ?? "U"}</i>`,
   }, t, mapStep);
-  // An NPC's stat block skills come first; the ones it doesn't have fold away under one line.
-  const known = data.skills.filter((s) => s.trained !== false);
-  const other = data.skills.filter((s) => s.trained === false);
-  const fold = other.length ? more("untrained", `${t(ui.untrained ? "HideUntrained" : "ShowUntrained")} (${other.length})`) + (ui.untrained ? other.map(row).join("") : "") : "";
+  // Trained skills come first; the others are under one line that folds them away. A monster's start folded.
+  const known = data.skills.filter((s) => !untrained(s));
+  const other = data.skills.filter(untrained);
+  const open = abilities ? ui.untrained : !ui.hideUntrained;
+  const fold = other.length ? more("untrained", `${t(`${open ? "Hide" : "Show"}Untrained${abilities ? "" : "Skills"}`)} (${other.length})`) : "";
   const rows = [skillRow({ action: "perception", badge: "", label: t("Perception"), mod: data.perception, actions: shown(data.perceptionActions), grade: data.statScale?.perception }, t, mapStep)]
     .concat(known.map(row));
-  return `<div class="docker-skills">${rows.join("")}${slow ? more("allSkills", t(ui.allSkills ? "FewerSkillActions" : "AllSkillActions")) : ""}${fold}</div>`;
+  const folds = (slow ? more("allSkills", t(ui.allSkills ? "FewerSkillActions" : "AllSkillActions")) : "") + fold;
+  return `<div class="docker-skills">${rows.join("")}${folds && `<div class="docker-skill-folds">${folds}</div>`}${open ? other.map(row).join("") : ""}</div>`;
 }
 
 /** Coins, bulk against the limit and invested items, above the gear. */
@@ -705,7 +712,7 @@ function tabsRow(data, tab, empty, t) {
 }
 
 /**
- * The whole dock. `ui` = { tab (the open drawer, or null), folded, scale, openStrike, untrained, allSkills, allBasics }.
+ * The whole dock. `ui` = { tab (the open drawer, or null), folded, scale, openStrike, untrained, hideUntrained, allSkills, allBasics }.
  * `t` translates a key under PF2E_DOCKER.Dock.
  */
 export function dockHtml(data, ui, t = (key) => key) {
@@ -713,7 +720,7 @@ export function dockHtml(data, ui, t = (key) => key) {
   const empty = new Set([...(data.spells?.length ? [] : ["spells"]), ...(data.exploration?.length ? [] : ["exploration"])]);
   const tab = !ui.tab || (ui.tab === "exploration" && inFight(data)) ? null : tabsOf(data).includes(ui.tab) && !empty.has(ui.tab) ? ui.tab : data.isFamiliar ? "actions" : "strikes";
   const classes = [ui.folded ? "docker-folded" : "", data.isNpc ? "docker-npc" : "", data.hotbar ? "" : "docker-no-bar"].filter(Boolean).join(" ");
-  const drawer = tab && !ui.folded ? `<div class="docker-drawer docker-k-${tab}"><div class="docker-resize" ${tip(t("ResizeHint"))}></div><div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : "";
+  const drawer = tab && !ui.folded ? `<div class="docker-drawer docker-k-${tab}">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}" ${tip(t("ResizeHint"))}></div>`).join("")}<div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : "";
   const body = ui.folded ? "" : `
     <div class="docker-main">${hero(data, t)}${data.hotbar ? slotsHtml(data, t) : ""}${railHtml(data, t)}</div>`;
   return `<div class="docker-wrap ${classes}" style="--docker-scale:${Number(ui.scale) || 1}">

@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { attachDetails, detailSpot, headingTo } from "../scripts/ui/details.js";
+import { attachDetails, bareCard, detailSpot, headingTo, hiddenLine } from "../scripts/ui/details.js";
 import { registerSettings } from "../scripts/settings.js";
 
 const button = { left: 800, right: 1000, top: 700, bottom: 740, width: 200 };
@@ -86,7 +86,7 @@ async function opened(context) {
   globalThis.CONFIG = {};
   const items = new Map(["a", "b"].map((id) => [id, { name: id, type: "action", system: { description: { value: `about ${id}` } } }]));
   const on = {};
-  attachDetails({ ...box({ left: 648, right: 1200, bottom: 990 }), addEventListener: (type, fn) => { on[type] = fn; } }, () => ({ items }));
+  attachDetails({ querySelectorAll: () => [box({ left: 648, right: 1200, top: 600, bottom: 990, width: 552, height: 390 })], addEventListener: (type, fn) => { on[type] = fn; } }, () => ({ items }));
   const tile = (id) => {
     const element = { ...box(button), dataset: { detail: `item:${id}` }, isConnected: true, classList: { contains: () => false }, contains: (other) => other === element, querySelector: () => null };
     element.closest = (q) => (q === "[data-detail]" ? element : null);
@@ -152,4 +152,29 @@ test("going to another button that isn't on the way shows it without a wait", as
   assert.equal(showing(), "", "the old card goes at once");
   await tick(500);
   assert.equal(showing(), "b");
+});
+
+// With "pictures only" a slot says everything on hover.
+test("a slot with nothing to read still says its name, its roll, why it can't be used and what a click does", () => {
+  const html = bareCard({ name: "Jaws <1>", line: "<b>+14</b>", note: { text: "Too far\n30 ft", works: false }, hint: "Right-click: more" });
+  assert.match(html, /<header><b>Jaws &lt;1&gt;<\/b><\/header>/);
+  assert.match(html, /docker-detail-line"><b>\+14<\/b></);
+  assert.match(html, /docker-detail-verdict docker-v-no">Too far<br>30 ft</);
+  assert.match(html, /<footer>Right-click: more<\/footer>/);
+  assert.equal(bareCard({ name: "Jaws" }), "<header><b>Jaws</b></header>");
+});
+
+test("a reason and the click hint are two lines", () => {
+  assert.match(bareCard({ name: "Jaws", hint: "No actions left\nRight-click: more" }), /<footer>No actions left<br>Right-click: more<\/footer>/);
+});
+
+test("the line a small slot hides is told on hover, unless the reason says it already", () => {
+  const slot = ({ shown = false, dim = false } = {}) => ({
+    classList: { contains: (name) => name === "docker-dim" && dim },
+    querySelector: () => ({ getClientRects: () => (shown ? [{}] : []), cloneNode: () => ({ innerHTML: "<b>+14</b>", querySelectorAll: () => [] }) }),
+  });
+  assert.equal(hiddenLine(slot()), "<b>+14</b>");
+  assert.equal(hiddenLine(slot({ shown: true })), "");
+  assert.equal(hiddenLine(slot({ dim: true })), "");
+  assert.equal(hiddenLine({ classList: { contains: () => false }, querySelector: () => null }), "");
 });

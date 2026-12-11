@@ -9,6 +9,7 @@ import { encounterEntry, targetFacts } from "../foundry/moment.js";
 import { rollRecoveryAndApply } from "../foundry/use.js";
 import { coverFrom, onVisionerChange } from "../foundry/visioner.js";
 import { setting } from "../settings.js";
+import { dockArea } from "./dock-place.js";
 import { esc, tip } from "./dock-view.js";
 import { attachKeyboard, focusKey, usingKeyboard } from "./keys.js";
 import { focusToken, panTo, tokenFor } from "./overlay.js";
@@ -289,7 +290,8 @@ class CreatureCard {
     if (!this.element) return;
     const { token } = this;
     const at = token.offScene ? this.anchor && { left: this.anchor.left, right: this.anchor.right, top: this.anchor.bottom + 8 } : tokenRect(token);
-    const dock = this.getDock()?.element?.getBoundingClientRect?.();
+    const dockElement = this.getDock()?.element;
+    const dock = dockElement && dockArea(dockElement);
     // Above the dock, as long as the dock is at the bottom.
     const height = dock?.height && dock.top > window.innerHeight / 2 ? dock.top : window.innerHeight;
     const { left, top } = cardPosition(at || { left: 80, right: 80, top: 80 }, this.element.getBoundingClientRect(), { width: window.innerWidth, height }, token.offScene ? [] : badgeRects());

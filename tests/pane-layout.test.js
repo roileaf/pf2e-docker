@@ -102,3 +102,37 @@ test("a two-handed weapon not in hand leads with taking it in both hands", () =>
   const html = strikesTab(strike({ ready: false, hands: 2, auxiliary }));
   assert.match(html, /docker-strike-does"><button[^>]*docker-go[^>]*data-aux="1"[^>]*>Pick Up \(2H\)/);
 });
+
+const skill = (slug, rank, extra = {}) => ({ slug, label: slug, mod: rank * 2, rank, trained: true, actions: [{ slug: `use-${slug}`, name: slug, glyph: "1" }], ...extra });
+const skillsTab = (extra, ui = {}) => dockHtml(data({ skills: [skill("acrobatics", 0), skill("arcana", 1), skill("athletics", 0), skill("stealth", 2)], ...extra }), { tab: "skills", ...ui }).split('class="docker-skills"')[1];
+const skillOrder = (html) => [...html.matchAll(/class="docker-skill" data-action="skill" data-slug="(\w+)"/g)].map((m) => m[1]);
+
+test("a character's untrained skills come last, dimmed, and one button hides them", () => {
+  const html = skillsTab();
+  assert.deepEqual(skillOrder(html), ["arcana", "stealth", "acrobatics", "athletics"]);
+  assert.equal((html.match(/docker-skill-row docker-untrained"/g) ?? []).length, 2);
+  assert.match(html, /data-action="untrained"[^>]*>HideUntrainedSkills \(2\)/);
+  const hidden = skillsTab({}, { hideUntrained: true });
+  assert.deepEqual(skillOrder(hidden), ["arcana", "stealth"]);
+  assert.match(hidden, /data-action="untrained"[^>]*>ShowUntrainedSkills \(2\)/);
+  assert.doesNotMatch(skillsTab({ skills: [skill("arcana", 1)] }), /untrained/i, "nothing to hide");
+});
+
+test("in a fight the Skills tab's two buttons share a line", () => {
+  const skills = [skill("arcana", 0), skill("stealth", 1, { actions: [{ slug: "track", name: "Track", glyph: "" }] })];
+  assert.match(skillsTab({ moment: "turn", skills }), /docker-skill-folds"><button[^>]*data-action="allSkills"[^>]*>[^<]*<\/button><button[^>]*data-action="untrained"/);
+});
+
+test("a monster's other skills still start hidden, whatever a character's do", () => {
+  const npc = { isNpc: true, skills: [skill("arcana", 0, { trained: false }), skill("stealth", 0)] };
+  for (const hideUntrained of [true, false]) assert.deepEqual(skillOrder(skillsTab(npc, { hideUntrained })), ["stealth"]);
+  assert.deepEqual(skillOrder(skillsTab(npc, { untrained: true })), ["stealth", "arcana"]);
+  assert.match(skillsTab(npc), />ShowUntrained \(1\)/);
+});
+
+test("a skill's actions stand one to a line under it; a skill without any takes one line", () => {
+  assert.match(skillsTab(), /docker-chips"><button/);
+  assert.doesNotMatch(skillsTab({ skills: [skill("lore", 1, { actions: [] })] }), /docker-chips/);
+  const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
+  assert.match(css, /\.docker-chips \{ display: grid/);
+});
