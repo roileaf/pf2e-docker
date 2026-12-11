@@ -493,7 +493,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-strike-tools > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .docker-strike-tools > div > span:first-child { flex: 0 0 92px; font-size: 12px; color: var(--docker-muted); }
 
-/* skills: on one line, then what they are for, then the groups' names to filter by */
+/* skills: on one line, then what they are for; the groups' names to filter by are a row of their own, under the window */
 .docker-skill-strip { display: flex; align-items: flex-start; gap: 3px; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--docker-line); }
 /* Cut off while it is measured, but not so close that a glow would be. */
 .docker-skill-line { display: flex; flex: 1 1 0; gap: 3px; min-width: 0; overflow: clip; overflow-clip-margin: 14px; }
@@ -520,7 +520,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-every { row-gap: 3px; }
 .docker-every > .docker-skill-group > :first-child { grid-column-start: 1; }
 .docker-wrap .docker-every .docker-chip { min-height: 24px; padding-block: 2px; border-left-width: 3px; }
-.docker-skill-picks { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 7px; padding-top: 6px; border-top: 1px solid var(--docker-line); }
+.docker-skill-picks { display: flex; flex-wrap: wrap; gap: 2px; margin: 4px 0; padding: 3px; pointer-events: auto; background: var(--docker-panel); border: 1px solid color-mix(in srgb, var(--k) 55%, var(--docker-line)); border-radius: 8px; }
 .docker-wrap .docker-skill-pick { flex: 1 1 auto; padding: 3px 8px; border-radius: 6px; font-weight: 600; text-align: center; white-space: nowrap; color: color-mix(in srgb, var(--g, var(--docker-muted)) 85%, var(--docker-panel)); }
 .docker-wrap .docker-skill-pick:hover { background: var(--docker-panel-2); color: var(--g, var(--docker-fg)); }
 .docker-wrap .docker-skill-pick[aria-pressed="true"] { background: color-mix(in srgb, var(--g, var(--docker-muted)) 22%, var(--docker-panel)); color: var(--g, var(--docker-fg)); }

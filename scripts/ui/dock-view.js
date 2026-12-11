@@ -658,7 +658,7 @@ function skillStrip(data, t, ui, by) {
 
 /**
  * The skills on top, then what they are for (domain/skills.js): every group from a new line in its own colour, or only
- * what the tab is filtered to. The groups' names are right over the tabs, so they stay where they are.
+ * what the tab is filtered to.
  */
 function skills(data, t, ui = {}) {
   const filter = pickedFilter(ui.skillPick, data);
@@ -675,10 +675,14 @@ function skills(data, t, ui = {}) {
     waiting ? more("allSkills", ui.allSkills ? t("ShowFewerSkills") : `${t("ShowMoreSkills")} (${waiting})`) : "",
     data.skillLayout ? more("skillsReset", t("SkillsReset")) : "",
   ].join("");
-  // An action can also be dropped on a group's name.
-  const all = by ? skillGroups(data).groups : groups;
-  const names = all.map(({ key }) => `<button type="button" class="docker-skill-pick docker-skill-group docker-sg-${key}" data-action="skillGroup" data-group="${key}" aria-pressed="${key === filter}">${esc(t(`SkillGroups.${key}`))}</button>`).join("");
-  return `<div class="docker-skills">${skillStrip(data, t, ui, by)}<div class="docker-skill-acts${filter ? "" : " docker-every"}">${list}</div><div class="docker-skill-picks">${names}</div></div>`;
+  return `<div class="docker-skills">${skillStrip(data, t, ui, by)}<div class="docker-skill-acts${filter ? "" : " docker-every"}">${list}</div></div>`;
+}
+
+/** The groups' names to filter by, on a row between the window and the tabs: there they neither scroll nor move. An action can be dropped on one. */
+function skillFilters(data, t, ui) {
+  const filter = pickedFilter(ui.skillPick, data);
+  const names = skillGroups(data).groups.map(({ key }) => `<button type="button" class="docker-skill-pick docker-skill-group docker-sg-${key}" data-action="skillGroup" data-group="${key}" aria-pressed="${key === filter}">${esc(t(`SkillGroups.${key}`))}</button>`).join("");
+  return names ? `<div class="docker-skill-picks docker-k-skills">${names}</div>` : "";
 }
 
 /** Coins, bulk against the limit and invested items, above the gear. */
@@ -779,11 +783,12 @@ export function dockHtml(data, ui, t = (key) => key) {
   const tab = !ui.tab || (ui.tab === "exploration" && inFight(data)) ? null : tabsOf(data).includes(ui.tab) && !empty.has(ui.tab) ? ui.tab : data.isFamiliar ? "actions" : "strikes";
   const classes = [ui.folded ? "docker-folded" : "", data.isNpc ? "docker-npc" : "", data.hotbar ? "" : "docker-no-bar"].filter(Boolean).join(" ");
   const drawer = tab && !ui.folded ? `<div class="docker-drawer docker-k-${tab}">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}" ${tip(t("ResizeHint"))}></div>`).join("")}<div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : "";
+  const filters = drawer && tab === "skills" ? skillFilters(data, t, ui) : "";
   const rail = ui.folded ? "" : railHtml(data, t);
   const body = ui.folded ? "" : `
     <div class="docker-main${rail ? "" : " docker-no-rail"}">${hero(data, t)}${data.hotbar ? slotsHtml(data, t) : ""}${rail}</div>`;
   return `<div class="docker-wrap ${classes}" style="--docker-scale:${Number(ui.scale) || 1}">
-    ${drawer}${headsRow(data, ui.folded ? "" : tabsRow(data, tab, empty, t), t)}
+    ${drawer}${filters}${headsRow(data, ui.folded ? "" : tabsRow(data, tab, empty, t), t)}
     <div class="docker-dock docker-m-${data.moment ?? "explore"}">${statusRow(data, ui, t)}${body}</div>
   </div>`;
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The Skills tab's group filters have their own row under the window, so they no longer scroll away or take up its space.
+
 ## 0.2.14
 
 - The Skills tab shows every action again, each group in its colour. Click a group's name to see only that group, and again to see everything. Fights and exploring each remember it.

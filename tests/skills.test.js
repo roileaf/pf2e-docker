@@ -190,6 +190,13 @@ test("the groups' names are filters: one at a time, in one row", () => {
   assert.doesNotMatch(talk, /docker-every|data-slug="trip"/);
 });
 
+test("the groups' names have a row of their own, between the window and the tabs", () => {
+  const html = pane();
+  assert.match(html, /<\/div><\/div><\/div><\/div><div class="docker-skill-picks docker-k-skills">(?:<button [^>]*>[^<]*<\/button>)+<\/div><div class="docker-heads">/, "the window is closed before them, so they don't scroll with it");
+  assert.doesNotMatch(dockHtml(data(), { tab: "actions" }), /docker-skill-picks/);
+  assert.doesNotMatch(dockHtml(data(), { tab: "skills", folded: true }), /docker-skill-picks/);
+});
+
 test("a skill's name filters, the rest of its button rolls it; the list then starts with that roll", () => {
   const html = pane({}, { skillPick: { fight: "by:athletics" } });
   assert.match(html, /<span class="docker-skill docker-rank-E docker-on" data-action="skill" data-slug="athletics" data-label="athletics"><button type="button" class="docker-skill-by" data-action="skillBy" data-skill="athletics" aria-pressed="true"[^>]*>athletics<\/button><b[^>]*>\+13<\/b><\/span>/);
