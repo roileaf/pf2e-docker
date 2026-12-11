@@ -5,7 +5,7 @@
 const CONTROLS = '[data-action]:not(button, input, select, .docker-lost), [data-hotbar], [data-combatant-id], [data-actor]';
 const FIRST = "[data-hotbar], [data-combatant-id], [data-actor]";
 // What tells one control from another; the rest of its data is text and state, which a redraw may change.
-const IDENTITY = ["hotbar", "combatant", "actor", "check", "card", "action", "tab", "id", "uuid", "slug", "statistic", "entry", "rank", "group", "slot", "kind", "index", "variant", "alt", "critical", "aux", "ammo", "step"];
+const IDENTITY = ["hotbar", "combatant", "actor", "check", "card", "action", "page", "tab", "id", "uuid", "slug", "statistic", "entry", "rank", "group", "slot", "kind", "index", "variant", "alt", "critical", "aux", "ammo", "step"];
 
 let keyboard = false;
 let pointer = false;

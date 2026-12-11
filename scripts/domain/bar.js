@@ -37,6 +37,12 @@ const spellSlot = ({ entry, group, spell }) => ({
   label: spell.name, img: spell.img, icon: null, glyph: spell.cost ? spell.glyph : "",
 });
 
+/** The slot for one of a creature's spells, from spellEntries(). */
+export function spellSlotFor(spells, id) {
+  const found = spellsOf({ spells }).find(({ spell }) => spell.id === id);
+  return found ? spellSlot(found) : null;
+}
+
 /** One attack cantrip, then the two strongest spells. Whether they are spent makes no difference: the bar must not shuffle. */
 function startingSpells(data) {
   // Rituals take an hour or more.
@@ -166,6 +172,8 @@ export function spellFace(spell, group, data, tr = (key) => key) {
   return { ...face, mod: signed(mod), value: mod, need: Number.isFinite(ac) ? needed(mod, ac) : "" };
 }
 
+const itsMoment = (now, tr) => (now ? {} : { dim: true, text: tr("Slot.NotNow") });
+
 function liveFace(slot, data, tr) {
   const now = slot.now;
   switch (slot.action) {
@@ -173,7 +181,8 @@ function liveFace(slot, data, tr) {
     case "blastAny": return blastFace(now, data, tr);
     case "itemAction": {
       const a = data.actions?.find((x) => x.id === now.id);
-      if (!a) return null;
+      // A feat or feature that isn't an action: a click shows it in the chat.
+      if (!a) return {};
       const face = { label: a.name, img: a.img };
       if (a.frequency?.max) return a.frequency.value > 0 ? { ...face, text: fill(tr("Slot.Left"), { n: a.frequency.value }) } : { ...face, dim: true, text: tr("Slot.Used") };
       return face;
@@ -193,6 +202,27 @@ function liveFace(slot, data, tr) {
     case "perception": return { mod: signed(data.perception) };
     case "exploration": { const e = data.exploration?.find((x) => x.id === now.id); return e ? { label: e.name, img: e.img, active: e.active } : null; }
     case "shieldRaise": return { active: Boolean(data.shieldRaised) };
+    case "carry":
+    case "invest": {
+      const i = data.gear?.groups.flatMap((g) => g.items).find((x) => x.id === now.id);
+      return i ? { label: i.name, img: i.img, active: slot.action === "invest" && Boolean(i.invested) } : null;
+    }
+    case "conditionSlot": { const c = data.conditions?.find((x) => x.slug === now.slug); return c ? { active: true, text: c.value ? String(c.value) : "" } : {}; }
+    case "toggle": {
+      const x = data.toggles?.find((y) => y.domain === now.domain && y.option === now.option && y.itemId === now.item);
+      return x ? { active: x.checked && (!now.sub || x.suboptions.some((s) => s.selected && s.value === now.sub)) } : null;
+    }
+    case "togglesMenu": return data.toggles?.length ? {} : null;
+    case "endTurn": return itsMoment(data.endTurn, tr);
+    case "turnMenu": return itsMoment(data.turnMenu, tr);
+    case "recovery": return itsMoment(data.moment === "dying", tr);
+    case "restNight": return itsMoment((data.moment ?? "explore") === "explore", tr);
+    case "rollInit": return itsMoment(data.moment === "init", tr);
+    case "autoFill": return itsMoment(data.planTools?.autoFill, tr);
+    case "nextPlan": return itsMoment(data.planTools?.next, tr);
+    case "clearPlan": return itsMoment(data.planTools?.clear, tr);
+    case "targetCard": return data.target ? {} : { dim: true, text: tr("Slot.NoTarget") };
+    case "targetRecall": return data.target?.recall && !data.target.recall.blocked ? {} : { dim: true, text: data.target?.recall?.blocked || tr("Slot.NoTarget") };
     default: return {};
   }
 }
@@ -213,6 +243,7 @@ function shortOf(glyph, data, tr) {
 export function slotFace(slot, data, tr = (key) => key) {
   const base = { label: slot.label, img: slot.img ?? null, icon: slot.icon ?? null, glyph: slot.glyph ?? "", mod: "", need: "", text: "", good: false, dim: false, active: false };
   if (slot.macro) return base;
+  if (slot.doc) return { ...base, active: Boolean(slot.now?.on) };
   const live = slot.now ? liveFace(slot, data, tr) : null;
   if (!live) return { ...base, dim: true, text: tr("Slot.Gone") };
   const face = { ...base, ...Object.fromEntries(Object.entries(live).filter(([, v]) => v !== undefined && v !== null)) };

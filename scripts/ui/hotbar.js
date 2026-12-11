@@ -1,29 +1,44 @@
-// The dock's bar: ten slots per actor. It starts filled (domain/bar.js); dragging anything from the dock, or a
-// macro, onto a slot changes it. Number keys 1–0 use the slots while the dock is showing, Shift+1–4 the panel
-// beside them.
+// The dock's bar: up to five pages of ten slots per actor. The first starts filled (domain/bar.js); dragging anything
+// from the dock, a sheet, the sidebar or a compendium onto a slot changes it. Number keys 1–0 use the slots on show
+// while the dock is showing, Alt+1–5 change the page, Shift+1–4 use the panel beside them.
 import { I18N, MODULE_ID } from "../constants.js";
 import { defaultBar } from "../domain/bar.js";
 import { setting } from "../settings.js";
 import { rollBlast } from "../foundry/blasts.js";
 import { rollStrike } from "../foundry/use.js";
-import { droppedMacro } from "./macros.js";
 import { openMenu } from "./menu.js";
+import { droppedSlot, effectFrom, isItsMoment, runDocument, shortcutFrom, stepCondition } from "./shortcuts.js";
 
 export const SLOT_COUNT = 10;
+export const PAGE_COUNT = 5;
+const PLACES = SLOT_COUNT * PAGE_COUNT;
+const WHEEL_PAUSE = 150;
 export const RAIL_KEYS = 4;
 const FLAG = "hotbar";
 const DRAG_TYPE = `${MODULE_ID}.slot`;
 
-// Dock controls that make sense on a hotbar.
+// Every dock control that does something. Not what only moves around the dock (tabs, folding, the creatures on top),
+// and not the pips, which count rather than act.
 export const DRAGGABLE = [
   "strike", "damage", "itemAction", "basicAction", "spell", "consumable", "skill", "perception", "save",
-  "exploration", "auxiliary", "reload", "shieldRaise", "blast",
+  "exploration", "auxiliary", "reload", "shieldRaise", "blast", "blastDamage", "versatile", "selectAmmo",
+  "carry", "invest", "condition", "effect", "addCondition", "togglesMenu", "movement", "quickHp", "openSheet", "search",
+  "endTurn", "turnMenu", "autoFill", "nextPlan", "clearPlan", "rollInit", "recovery", "restNight", "dailies", "targetCard", "targetRecall",
 ].map((action) => `[data-action="${action}"]`).concat("[data-strike-drag]", "[data-blast-drag]").join(",");
+
+// Buttons that are an icon or a number: what to call them on the bar.
+const NAMES = {
+  endTurn: "EndTurn", turnMenu: "TurnMenu", autoFill: "Plan.AutoFill", nextPlan: "Plan.Next", clearPlan: "Plan.Clear", recovery: "Recovery",
+  restNight: "Rest", dailies: "Dailies", targetCard: "Slot.TargetCard", targetRecall: "Slot.TargetRecall", addCondition: "AddCondition",
+  togglesMenu: "Toggles", movement: "Slot.Movement", quickHp: "Slot.QuickHp", openSheet: "OpenSheet", search: "Find",
+};
 
 const SKIP_KEYS = new Set(["action", "detail", "hint", "tooltip", "tooltipDirection", "rail", "label", "rangeNote", "verdict"]);
 
 // The bars of creatures nobody has arranged, worked out on each redraw. Nothing is saved until someone changes one.
 const started = new WeakMap();
+// The page each bar is on, until reload.
+const shown = new WeakMap();
 // The bar as it was before its last change, for this session only.
 const before = new WeakMap();
 
@@ -43,13 +58,46 @@ function wholeStrike(slot) {
 
 export function readSlots(actor) {
   const stored = storedBar(actor) ?? (actor && started.get(actor)) ?? {};
-  return Array.from({ length: SLOT_COUNT }, (_, i) => wholeStrike(stored[i] ?? null));
+  return Array.from({ length: PLACES }, (_, i) => wholeStrike(stored[i] ?? null));
 }
 
-/** The bar to draw: each slot with `now`, its dataset brought up to date (null when its thing isn't there). */
+const pageOf = (actor) => shown.get(barOwner(actor)) ?? 0;
+
+/** { page, count, more }: the page on show, how many there are, and whether another can be started. Pages after the last one in use are gone. */
+export function barPages(actor) {
+  const used = Math.ceil((readSlots(actor).findLastIndex(Boolean) + 1) / SLOT_COUNT);
+  const page = pageOf(actor);
+  const count = Math.max(1, used, page + 1);
+  return { page, count, more: count < PAGE_COUNT && count === used && Boolean(barOwner(actor)?.isOwner) };
+}
+
+/** Show a page, or start the next one. False when there is no such page. */
+export function showPage(actor, page) {
+  const { count, more } = barPages(actor);
+  if (!(page >= 0 && page < count + Number(more))) return false;
+  shown.set(barOwner(actor), page);
+  return true;
+}
+
+/** To the next or previous page, round and round. */
+export function turnPage(actor, step) {
+  const { page, count } = barPages(actor);
+  return count > 1 && showPage(actor, (page + step + count) % count);
+}
+
+/** The first free place on a page, or -1. */
+export function freePlace(slots, page) {
+  const from = page * SLOT_COUNT;
+  const free = slots.slice(from, from + SLOT_COUNT).findIndex((slot) => !slot);
+  return free < 0 ? -1 : from + free;
+}
+
+/** The page to draw: each slot with `now`, its dataset brought up to date (null when its thing isn't there). */
 export function barFor(actor, data) {
   if (!storedBar(actor)) started.set(actor, defaultBar(data).map((slot) => slot && rememberStrike(actor, slot)));
-  return readSlots(actor).map((slot) => slot && { ...slot, now: slot.macro ? {} : resolveSlot(actor, slot) });
+  const from = pageOf(actor) * SLOT_COUNT;
+  const now = (slot) => (slot.macro ? {} : slot.doc ? { on: Boolean(effectFrom(actor, slot.doc)) } : resolveSlot(actor, slot));
+  return readSlots(actor).slice(from, from + SLOT_COUNT).map((slot) => slot && { ...slot, now: now(slot) });
 }
 
 /** Whether the dock draws its slots for this actor. */
@@ -89,7 +137,8 @@ export async function undoBar(actor) {
   const old = owner && before.get(owner);
   if (!old) return;
   before.delete(owner);
-  await saveSlots(actor, Object.fromEntries(old.map((slot, i) => [i, slot])));
+  const now = readSlots(actor);
+  await saveSlots(actor, Object.fromEntries(old.flatMap((slot, i) => (slot || now[i] ? [[i, slot]] : []))));
 }
 
 /** What a dock control does, in a form a slot can store and replay. */
@@ -127,13 +176,16 @@ export function slotFromElement(element) {
   const dataset = {};
   for (const [key, value] of Object.entries(element.dataset)) if (!SKIP_KEYS.has(key)) dataset[key] = value;
   const row = element.closest(".docker-strike, .docker-skill-row");
-  const own = element.dataset.label ?? element.querySelector(".docker-card-name b, .docker-hb-name")?.textContent ?? element.firstChild?.textContent ?? element.textContent;
+  const { action } = element.dataset;
+  const text = () => element.firstChild?.textContent?.trim() || element.textContent?.trim() || element.getAttribute?.("aria-label");
+  const own = NAMES[action] ? game.i18n.localize(`${I18N}.Dock.${NAMES[action]}`) : element.dataset.label ?? element.querySelector(".docker-card-name b, .docker-hb-name")?.textContent ?? text();
   const rowName = row?.querySelector(".docker-strike-name b, .docker-skill span")?.textContent;
-  const label = (row && rowName && rowName.trim() !== own?.trim() ? `${rowName.trim()} ${own.trim()}` : own ?? "").replace(/\u00ad/g, "").replace(/\s+/g, " ").trim();
-  const img = element.querySelector("img")?.getAttribute("src") ?? row?.querySelector("img")?.getAttribute("src") ?? null;
+  const label = (row && rowName && own && rowName.trim() !== own.trim() ? `${rowName.trim()} ${own.trim()}` : own ?? "").replace(/\u00ad/g, "").replace(/\s+/g, " ").trim();
+  const picture = element.tagName === "IMG" ? element : element.querySelector("img") ?? (row ?? element.closest(".docker-item"))?.querySelector("img");
+  const img = picture?.getAttribute("src") ?? null;
   const icon = element.querySelector(".docker-card-icon")?.className.match(/fa-([\w-]+)$/)?.[1] ?? null;
   const glyph = element.querySelector(".action-glyph")?.textContent ?? "";
-  return { action: element.dataset.action, dataset, label, img, icon, glyph };
+  return { action, dataset, label, img, icon, glyph };
 }
 
 const auxKey = (aux) => [aux?.action, aux?.annotation ?? "", aux?.hands ?? ""].join("|");
@@ -198,7 +250,8 @@ export async function runSlot(dock, slot, event, anchor = null) {
     await macro.execute({ actor: dock.actor, token: dock.actor?.getActiveTokens?.()[0] ?? null }, { promptApproval: true });
     return true;
   }
-  const dataset = resolveSlot(dock.actor, slot);
+  if (slot.doc) return runDocument(dock.actor, slot);
+  const dataset = isItsMoment(dock.actor, slot) ? resolveSlot(dock.actor, slot) : null;
   if (!dataset) {
     ui.notifications.warn(game.i18n.format(`${I18N}.Warn.SlotGone`, { name: slot.label }));
     return false;
@@ -206,26 +259,41 @@ export async function runSlot(dock, slot, event, anchor = null) {
   return dock.runAction(slot.action, dataset, event, anchor);
 }
 
-/** What right-click on a slot offers: a strike's or a blast's attacks, then taking the slot off the bar. `pick` rolls an attack. */
+/** What right-click on a slot offers: a strike's or a blast's attacks, or lowering a condition, then taking the slot off the bar. `pick` does all but the last. */
 export function slotMenu(dock, slot) {
   const { actor } = dock;
   const now = slot.action === "strikeAny" ? resolveSlot(actor, slot) : null;
   const alt = now?.alt === undefined ? undefined : Number(now.alt);
   const blast = slot.action === "blastAny" ? slot.dataset : null;
+  const condition = slot.action === "conditionSlot" ? slot.dataset.slug : null;
   return {
     // For this creature, even if the dock shows another one by then.
-    pick: (variant, event) => (blast ? rollBlast(actor, blast, Number(variant), event) : rollStrike(actor, Number(now.index), Number(variant), event, alt)),
+    pick: (variant, event) => (condition ? stepCondition(actor, condition, true) : blast ? rollBlast(actor, blast, Number(variant), event) : rollStrike(actor, Number(now.index), Number(variant), event, alt)),
     title: slot.label,
     items: [
       ...(now ? dock.attackItems(now.index, alt) : blast ? dock.blastItems(blast) : []),
+      ...(condition ? [{ value: "lower", label: game.i18n.localize(`${I18N}.Dock.ConditionLower`), icon: "fa-solid fa-minus" }] : []),
       { value: "remove", label: game.i18n.localize(`${I18N}.Dock.Slot.Remove`), icon: "fa-solid fa-xmark", cls: "docker-menu-danger" },
     ],
   };
 }
 
+/** Start dragging a shortcut, from the dock or from one of its menus. Without one nothing is dragged. */
+export function dragShortcut(dock, event, slot) {
+  if (!slot) {
+    event.preventDefault();
+    return;
+  }
+  event.dataTransfer.setData("text/plain", JSON.stringify({ type: DRAG_TYPE, slot }));
+  event.dataTransfer.effectAllowed = "copyMove";
+  const { element } = dock;
+  element.classList.add("docker-dragging");
+  event.target.addEventListener?.("dragend", () => element.classList.remove("docker-dragging"), { once: true });
+}
+
 /**
- * Drag from the dock to a slot, slot to slot, off the bar to clear, or a macro from the sidebar; click to use,
- * right-click for its menu.
+ * Drag from the dock to a slot, slot to slot, off the bar to clear, or anything from a sheet, the sidebar or a compendium;
+ * onto a page's number to put it on that page. Click to use, right-click for its menu, the wheel to change pages.
  */
 export function attachHotbar(dock) {
   const root = dock.element;
@@ -236,8 +304,11 @@ export function attachHotbar(dock) {
     const source = fromSlot ?? event.target.closest?.(DRAGGABLE);
     if (!source) return;
     moving = fromSlot ? Number(fromSlot.dataset.hotbar) : null;
-    const payload = fromSlot ? { from: Number(fromSlot.dataset.hotbar) } : { slot: rememberStrike(dock.actor, slotFromElement(source)) };
-    event.dataTransfer.setData("text/plain", JSON.stringify({ type: DRAG_TYPE, ...payload }));
+    if (!fromSlot) {
+      dragShortcut(dock, event, shortcutFrom(dock.actor, source));
+      return;
+    }
+    event.dataTransfer.setData("text/plain", JSON.stringify({ type: DRAG_TYPE, from: moving }));
     event.dataTransfer.effectAllowed = "copyMove";
     root.classList.add("docker-dragging");
   });
@@ -248,11 +319,21 @@ export function attachHotbar(dock) {
     if (index === null || !dock.actor || document.elementFromPoint(event.clientX, event.clientY)?.closest?.(".docker-slots")) return;
     void writeSlots(dock.actor, { [index]: null });
   });
+  const PLACE = "[data-hotbar], .docker-page";
   root.addEventListener("dragover", (event) => {
-    if (event.target.closest?.("[data-hotbar]")) event.preventDefault();
+    if (event.target.closest?.(PLACE)) event.preventDefault();
   });
+  let turned = 0;
+  root.addEventListener("wheel", (event) => {
+    if (!dock.actor || !event.deltaY || !event.target.closest?.(".docker-slots")) return;
+    const now = Date.now();
+    // A trackpad sends many of these for one move.
+    if (now - turned < WHEEL_PAUSE || !turnPage(dock.actor, Math.sign(event.deltaY))) return;
+    turned = now;
+    void dock.render();
+  }, { passive: true });
   root.addEventListener("drop", async (event) => {
-    const target = event.target.closest?.("[data-hotbar]");
+    const target = event.target.closest?.(PLACE);
     if (!target || !dock.actor) return;
     event.preventDefault();
     root.classList.remove("docker-dragging");
@@ -262,20 +343,28 @@ export function attachHotbar(dock) {
     try {
       data = JSON.parse(text) ?? {};
     } catch {
-      // not something from Foundry: droppedMacro says so
+      // not something from Foundry: droppedSlot says so
     }
     const { actor } = dock;
-    const index = Number(target.dataset.hotbar);
     const slots = readSlots(actor);
+    const page = target.dataset.hotbar === undefined ? Number(target.dataset.page) : null;
+    const index = page === null ? Number(target.dataset.hotbar) : freePlace(slots, page);
+    if (index < 0) {
+      ui.notifications.warn(game.i18n.localize(`${I18N}.Warn.PageFull`));
+      return;
+    }
     if (data.type === DRAG_TYPE && Number.isInteger(data.from)) {
       if (data.from === index) return;
       await writeSlots(actor, { [index]: slots[data.from], [data.from]: slots[index] });
     } else if (data.type === DRAG_TYPE && data.slot) {
       await writeSlots(actor, { [index]: data.slot });
     } else {
-      const macro = await droppedMacro(text);
-      if (macro) await writeSlots(actor, { [index]: { macro: macro.uuid, label: macro.name, img: macro.img } });
+      const slot = await droppedSlot(actor, text);
+      if (!slot) return;
+      await writeSlots(actor, { [index]: slot });
     }
+    // Shown, so it's clear where it went.
+    if (page !== null && showPage(actor, page)) void dock.render();
   });
   root.addEventListener("click", (event) => {
     const target = event.target.closest?.("[data-hotbar]");
@@ -316,10 +405,26 @@ export function registerHotbarKeys(getDock) {
         const dock = getDock();
         if (!slotsShown(dock?.actor) || !slotKeysShown() || !dock.rendered || context?.event?.repeat) return false;
         // Folded to one line, the dock has no slots on screen.
-        const button = dock.element?.querySelector(`[data-hotbar="${i}"]`);
-        const slot = button ? readSlots(dock.actor)[i] : null;
+        const place = pageOf(dock.actor) * SLOT_COUNT + i;
+        const button = dock.element?.querySelector(`[data-hotbar="${place}"]`);
+        const slot = button ? readSlots(dock.actor)[place] : null;
         if (!slot) return false;
         void runSlot(dock, slot, context.event, button);
+        return true;
+      },
+    });
+  }
+  // The keys Foundry has for the pages of its own macro bar, which keeps them while it shows.
+  for (let i = 0; i < PAGE_COUNT; i++) {
+    game.keybindings.register(MODULE_ID, `page${i + 1}`, {
+      name: `${I18N}.Keys.Page${i + 1}`,
+      editable: [{ key: `Digit${i + 1}`, modifiers: ["Alt"] }],
+      precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY,
+      onDown: (context) => {
+        const dock = getDock();
+        if (!slotsShown(dock?.actor) || !slotKeysShown() || !dock.rendered || context?.event?.repeat) return false;
+        if (!dock.element?.querySelector(".docker-slots") || !showPage(dock.actor, i)) return false;
+        void dock.render();
         return true;
       },
     });

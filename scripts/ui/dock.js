@@ -22,10 +22,12 @@ import { attachDetails } from "./details.js";
 import { attachKeyboard } from "./keys.js";
 import { toggleCard } from "./creature-card.js";
 import { attachMacros, macroPages, newMacro } from "./macros.js";
-import { DRAGGABLE, attachHotbar, canUndoBar, runSlot, slotKeysShown, slotsShown, undoBar } from "./hotbar.js";
+import { DRAGGABLE, attachHotbar, barPages, canUndoBar, dragShortcut, runSlot, showPage, slotKeysShown, slotsShown, undoBar } from "./hotbar.js";
 import { openDurationInput, openMenu } from "./menu.js";
 import { attachPlanAdd } from "./plan-add.js";
+import { recallMenu } from "./recall-menu.js";
 import { openSearch } from "./search.js";
+import { conditionShortcut, flipToggle, stepCondition, toggleShortcut } from "./shortcuts.js";
 import { decorateVerdicts, verdictIndex } from "./verdicts.js";
 import { openHpPopover } from "./hp-popover.js";
 import { CLOSES, closeAfter, closing, drawerOf } from "./drawer.js";
@@ -102,6 +104,12 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         this.ui.openStrike = this.ui.openStrike === index ? null : index;
         void this.render();
       },
+      barPage: function (_event, target) {
+        if (showPage(this.actor, Number(target.dataset.page))) void this.render();
+      },
+      // Only on the bar, from a drag: see ui/shortcuts.js.
+      conditionSlot: (event, target) => stepCondition(Dock.instance?.actor, target.dataset.slug, event.shiftKey),
+      toggle: (_event, target) => flipToggle(Dock.instance?.actor, target.dataset),
       undoBar: () => undoBar(Dock.instance?.actor).then(() => Dock.instance?.scheduleRefresh()),
       lookAt: function (_event, target) {
         return this.lookAt(target.dataset.uuid);
@@ -203,9 +211,9 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       basicAction: (event, target) => {
         const actor = Dock.instance?.actor;
         const { slug, statistic, variant } = target.dataset;
-        if (slug === "recall-knowledge") return recallKnowledge(actor);
         // A menu first: the drawer closes once something is picked from it.
         const tab = drawerOf(Dock.instance, target);
+        if (slug === "recall-knowledge") return recallMenu(target, actor, (used) => void closeAfter(Dock.instance, used, tab)) ? null : recallKnowledge(actor);
         const kinds = variant ? null : variantChoices(slug);
         if (kinds) {
           openMenu(target, {
@@ -296,6 +304,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     data.slotKeys = slotKeysShown();
     data.macros = setting("dockMacros") ? { pages: macroPages(game.user) } : null;
     data.barUndo = Boolean(data.hotbar) && canUndoBar(actor);
+    data.pages = data.hotbar ? barPages(actor) : null;
     const turn = turnFor(actor);
     const owner = turn?.kind ? bondOf(actor)?.owner : null;
     data.bond = owner ? { kind: turn.kind, owner: owner.name } : null;
@@ -390,13 +399,13 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       title: t("Toggles"),
       items,
       cls: "docker-toggle-menu",
+      onDrag: (value, event) => {
+        const [domain, option, itemId, sub] = value.split("|");
+        dragShortcut(this, event, toggleShortcut({ domain, option, itemId }, items.find((item) => item.value === value)?.label ?? option, sub));
+      },
       onPick: async (value) => {
-        const [domain, option, itemId, suboption] = value.split("|");
-        const current = toggleList(actor).find((x) => x.domain === domain && x.option === option && x.itemId === itemId);
-        const selected = current?.suboptions.find((s) => s.selected)?.value;
-        // A choice turns the toggle on; picking the choice that's already on turns it off.
-        const turnOn = suboption ? !(current?.checked && selected === suboption) : !current?.checked;
-        await setRollToggle(actor, { domain, option, itemId, value: turnOn, suboption: suboption || null });
+        const [domain, option, item, sub] = value.split("|");
+        await flipToggle(actor, { domain, option, item, sub });
         setTimeout(() => {
           const fresh = this.element?.querySelector(".docker-toggles-btn");
           if (fresh) this.togglesMenu(fresh);
@@ -655,6 +664,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       stays: (value) => value !== "raise:persistent-damage",
       onPick: (value) => actor && changeCondition(actor, slugOf(value), value.startsWith("raise:")),
       onContext: (value) => forTime(slugOf(value)),
+      onDrag: (value, event) => dragShortcut(Dock.instance, event, conditionShortcut(slugOf(value), names[slugOf(value)])),
     });
   }
 

@@ -113,7 +113,7 @@
       },
       "dockHotbar": {
         "Name": "Dock bar",
-        "Hint": "Ten slots in the middle of the dock, filled to start with. Drag any dock button or a macro onto a slot to change it, or a slot off the bar to clear it; number keys 1–0 use them."
+        "Hint": "Ten slots in the middle of the dock, filled to start with, and up to five pages of them. Drag anything onto a slot: a dock button, a macro, or something from a sheet, the sidebar or a compendium. Drag a slot off the bar to clear it. Number keys 1–0 use the slots, Alt+1–5 or the mouse wheel change the page."
       },
       "ribbonEnabled": {
         "Name": "Initiative ribbon",
@@ -259,7 +259,11 @@
       "OverActions": "{name}: that makes {spent} actions this turn, out of {budget}. Right-click an action glyph to give one back.",
       "OverReaction": "{name}: your reaction was already used this round.",
       "Loaded": "{weapon} is already fully loaded.",
-      "SlotGone": "{name} isn't available right now."
+      "SlotGone": "{name} isn't available right now.",
+      "PageFull": "That page is full.",
+      "NoShortcut": "That can't be a shortcut.",
+      "ShortcutOther": "That belongs to another creature. Drag it from this one's sheet or dock.",
+      "ShortcutNoSource": "{name} was made on this creature and has no original to put on again. Drag it from the Items sidebar instead."
     },
     "Dock": {
       "AC": "AC",
@@ -348,6 +352,12 @@
         "BothHandsFirst": "Both hands first",
         "Spent": "Spent",
         "NoSlots": "No slots left",
+        "NotNow": "Not now",
+        "NoTarget": "No target",
+        "TargetCard": "Target's card",
+        "TargetRecall": "Recall Knowledge about the target",
+        "Movement": "Change movement",
+        "QuickHp": "Change hit points",
         "NoFocus": "No focus points",
         "NeedsActions": "Needs",
         "NoActions": "No actions left",
@@ -536,12 +546,20 @@
         }
       },
       "AddCondition": "Add a condition",
-      "HotbarEmpty": "Drag a dock button or a macro here",
+      "HotbarEmpty": "Drag anything here: a dock button, a condition, a macro, or something from a sheet, the sidebar or a compendium",
+      "Page": {
+        "Name": "Page {n}",
+        "Hint": "Page {n}\nAlt+{n} or the mouse wheel. Drop something here to put it on this page.",
+        "New": "New page\nClick, or drop something here to start it."
+      },
       "HotbarHint": "Click or press its number to use. Drag to move, or right-click to remove.",
       "StrikeSlotHint": "Click or press its number to roll this attack. Right-click to pick another, or to remove.",
       "EndTurn": "End turn",
       "TargetCard": "Distance, defenses and what to do with it",
       "TargetRecall": "Recall Knowledge",
+      "RecallAbout": "Recall Knowledge about",
+      "RecallOther": "Something else",
+      "RecallOtherHint": "Such as a symbol or a place. One secret roll for the GM, with a result for every knowledge skill.",
       "SearchHint": "Search everything you can do (Ctrl+K)",
       "SearchPlaceholder": "Search {name}'s strikes, spells, actions, items…",
       "SearchNone": "Nothing matches.",
@@ -648,7 +666,12 @@
       "Slot7": "PF2e Docker: hotbar slot 7",
       "Slot8": "PF2e Docker: hotbar slot 8",
       "Slot9": "PF2e Docker: hotbar slot 9",
-      "Slot0": "PF2e Docker: hotbar slot 0"
+      "Slot0": "PF2e Docker: hotbar slot 0",
+      "Page1": "PF2e Docker: hotbar page 1",
+      "Page2": "PF2e Docker: hotbar page 2",
+      "Page3": "PF2e Docker: hotbar page 3",
+      "Page4": "PF2e Docker: hotbar page 4",
+      "Page5": "PF2e Docker: hotbar page 5"
     },
     "Ribbon": {
       "Round": "Round",

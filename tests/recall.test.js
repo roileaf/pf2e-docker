@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } }, data: { operators: {} } };
-const { recallInCombater, recallKnowledge } = await import("../scripts/foundry/use.js");
+const { recallInCombater, recallKnowledge, recallSomethingElse } = await import("../scripts/foundry/use.js");
 const { basicActionList, skillActionMap } = await import("../scripts/foundry/actor-data.js");
 const { cardHtml, cardView } = await import("../scripts/ui/creature-card.js");
 
@@ -77,6 +77,11 @@ test("without Combater's offer: one secret d20 for every knowledge skill and lor
   assert.doesNotMatch(card.flavor, /Athletics/);
   assert.deepEqual(asked, []);
   assert.deepEqual(spent, [1]);
+  game.user.targets = new Set([{ ...token, name: "Ogre" }]);
+  await recallKnowledge(actor);
+  assert.match(posted[1].flavor, /: Ogre<\/h4>/);
+  await recallSomethingElse(actor);
+  assert.doesNotMatch(posted[2].flavor, /Ogre/, "something else isn't about the creature targeted");
 });
 
 test("otherwise Docker rolls it itself", async () => {

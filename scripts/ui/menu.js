@@ -38,15 +38,20 @@ export function pressedAgain(anchor, what) {
  * @param {(value: string, event: Event) => void} options.onPick
  * @param {string} [options.cls]  extra class, e.g. a grid layout
  * @param {(value: string, event: Event, button: HTMLElement) => void} [options.onContext]  right-click on an item
+ * @param {(value: string, event: DragEvent) => void} [options.onDrag]  an item is dragged out; the menu closes after it
  * @param {() => string} [options.body]  the items' HTML instead of `items`; drawn again after a pick that stays open
  * @param {(value: string) => boolean} [options.stays]  whether the menu stays open after this pick
  */
-export function openMenu(anchor, { title, note = "", items = [], onPick, onContext = null, cls = "", body = null, stays = () => false }) {
+export function openMenu(anchor, { title, note = "", items = [], onPick, onContext = null, onDrag = null, cls = "", body = null, stays = () => false }) {
   if (pressedAgain(anchor, title)) return () => {};
   document.querySelector(".docker-menu")?.remove();
   const menu = document.createElement("div");
   menu.className = `docker-menu ${cls}`;
   menu.innerHTML = `<header>${esc(title)}</header>${note ? `<p class="docker-menu-note">${esc(note)}</p>` : ""}<div class="docker-menu-items">${body ? body() : items.map((item) => `<button type="button" data-value="${esc(item.value)}"${item.cls ? ` class="${esc(item.cls)}"` : ""} ${item.hint ? `${tip(item.hint)}` : ""} ${item.disabled ? "disabled" : ""}>${item.img ? `<img src="${esc(item.img)}" alt="">` : ""}${item.icon ? `<i class="${esc(item.icon)}"></i>` : ""}${esc(item.label)}${glyph(item.glyph)}</button>`).join("")}</div>`;
+  const loosen = () => {
+    if (onDrag) for (const button of menu.querySelectorAll("[data-value]")) button.draggable = true;
+  };
+  loosen();
   document.body.append(menu);
   const rect = anchor.getBoundingClientRect();
   const box = menu.getBoundingClientRect();
@@ -75,6 +80,7 @@ export function openMenu(anchor, { title, note = "", items = [], onPick, onConte
     await onPick(value, event);
     if (!menu.isConnected) return;
     menu.querySelector(".docker-menu-items").innerHTML = body();
+    loosen();
     // The same button, or the one for the same thing when it is gone.
     if (focused >= 0) (choices().find((b) => b.dataset.value === value) ?? choices().find((b) => b.dataset.value.endsWith(value.slice(value.indexOf(":")))))?.focus({ preventScroll: true });
   }, { signal: controller.signal });
@@ -88,6 +94,13 @@ export function openMenu(anchor, { title, note = "", items = [], onPick, onConte
     all[(all.indexOf(document.activeElement) + step + all.length) % all.length]?.focus();
   }, { signal: controller.signal });
   if (byKeyboard) choices()[0]?.focus({ preventScroll: true });
+  if (onDrag) {
+    menu.addEventListener("dragstart", (event) => {
+      const button = event.target.closest("[data-value]");
+      if (button) onDrag(button.dataset.value, event);
+    }, { signal: controller.signal });
+    menu.addEventListener("dragend", close, { signal: controller.signal });
+  }
   if (onContext) {
     menu.addEventListener("contextmenu", (event) => {
       const button = event.target.closest("[data-value]");

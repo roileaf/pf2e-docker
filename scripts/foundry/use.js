@@ -342,8 +342,13 @@ export async function recallKnowledge(actor) {
   await pay(actor, { type: "action", value: 1 }, { label: recallLabel() }, () => rollEverySkill(actor));
 }
 
+/** Recall Knowledge about no creature, such as a symbol or a place: always the one secret roll. */
+export async function recallSomethingElse(actor) {
+  if (actor) await pay(actor, { type: "action", value: 1 }, { label: recallLabel() }, () => rollEverySkill(actor, []));
+}
+
 /** One secret d20 with its result for each knowledge skill and lore, the best first. Only the GM sees it. */
-async function rollEverySkill(actor) {
+async function rollEverySkill(actor, targets = [...(game.user?.targets ?? [])]) {
   const known = [game.pf2e?.actions?.get?.("recall-knowledge")?.statistic ?? []].flat();
   const extraRollOptions = ["action:recall-knowledge", "skill-check"];
   const skills = Object.entries(actor.skills ?? {}).filter(([slug, s]) => s && (s.lore || known.includes(slug)))
@@ -351,7 +356,6 @@ async function rollEverySkill(actor) {
     .sort((a, b) => b.mod - a.mod);
   const roll = await new Roll("1d20").evaluate();
   const escape = foundry.utils.escapeHTML;
-  const targets = [...(game.user?.targets ?? [])];
   const about = targets.length === 1 && targets[0].name ? `: ${escape(targets[0].name)}` : "";
   const rows = skills.map((s) => `<tr><td>${escape(s.label)}${Number.isInteger(s.rank) ? ` <small>${escape(game.i18n.localize(`PF2E.ProficiencyLevel${s.rank}`))}</small>` : ""}</td><td>${s.mod >= 0 ? "+" : ""}${s.mod}</td><td><strong>${roll.total + s.mod}</strong></td></tr>`).join("");
   const Message = ChatMessage.implementation;

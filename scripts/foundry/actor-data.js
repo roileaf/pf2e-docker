@@ -240,7 +240,7 @@ function movementInfo(actor) {
 }
 
 /** It is this creature's turn in a running encounter, or the turn it acts in, and this user may end it. */
-function isOwnTurn(actor) {
+export function isOwnTurn(actor) {
   const combat = globalThis.game?.combat;
   if (!combat?.started || !combat.combatant?.isOwner) return false;
   return combat.combatant.actor === actor || turnEntry(actor, combat)?.id === combat.combatant.id;

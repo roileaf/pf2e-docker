@@ -67,6 +67,7 @@
   color: var(--docker-fg);
   font-family: var(--font-sans, "Signika", sans-serif);
 }
+#pf2e-docker-dock:has(.docker-paged) { --docker-max: 754px; }
 #pf2e-docker-dock:has(.docker-folded) { --docker-max: 980px; }
 #pf2e-docker-dock:has(.docker-names) { --docker-max: 1160px; --docker-hero-w: 282px; --docker-rail-w: 186px; }
 body.docker-hide-hotbar #hotbar { display: none; }
@@ -285,6 +286,15 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-wrap .docker-hb.docker-hb-empty { grid-template-columns: 1fr; justify-items: center; border-style: dashed; background: none; color: var(--docker-dim); font-size: 12px; cursor: default; }
 .docker-dragging .docker-slots .docker-hb { border-color: var(--docker-line-hi); }
 .docker-dragging .docker-hb-empty { background: var(--docker-panel-2) !important; }
+/* the pages, in a column of their own beside the two rows */
+.docker-slots.docker-paged { grid-template-columns: repeat(5, minmax(0, 1fr)) 18px; }
+.docker-slots.docker-compact.docker-paged { grid-template-columns: repeat(5, 50px) 18px; }
+.docker-pages { grid-column: 6; grid-row: 1 / span 2; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+.docker-wrap .docker-page { display: grid; place-items: center; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; border: 1px solid transparent; border-radius: 5px; background: none; color: var(--docker-muted); font-size: 12px; line-height: 1; cursor: pointer; }
+.docker-wrap .docker-page:hover { border-color: var(--docker-line-hi); color: var(--docker-fg); }
+.docker-wrap .docker-page.docker-on { border-color: var(--docker-brass); background: var(--docker-brass-lo); color: var(--docker-brass-hi); font-weight: 700; }
+.docker-wrap .docker-page i { font-size: 10px; }
+.docker-dragging .docker-page { border-color: var(--docker-line-hi); }
 /* a square picture: its key and cost in the corners, the roll along the bottom; a name over it where the picture doesn't say enough */
 .docker-compact { grid-template-columns: repeat(5, 50px); grid-auto-rows: 50px; align-content: center; justify-content: center; padding: 6px 10px; }
 .docker-wrap .docker-compact .docker-hb { grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding: 0; font-size: 12px; }
@@ -583,6 +593,11 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-menu-items { display: flex; flex-direction: column; }
 .docker-menu.docker-image-menu button { display: flex; align-items: center; gap: 10px; width: auto; height: auto; justify-content: flex-start; }
 .docker-menu.docker-image-menu button img { width: 48px; height: 48px; margin: 0; object-fit: contain; }
+.docker-recall-menu .docker-menu-items { max-height: min(360px, 50vh); overflow-y: auto; }
+.docker-menu.docker-recall-menu button { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: auto; height: auto; }
+.docker-menu.docker-recall-menu button :is(img, i) { flex: none; width: 28px; height: 28px; margin: 0; object-fit: contain; }
+.docker-menu.docker-recall-menu button i { display: grid; place-items: center; font-size: 16px; }
+.docker-menu.docker-recall-menu button:disabled { opacity: 0.5; cursor: default; }
 .docker-menu-grid .docker-menu-items { display: grid; grid-template-columns: repeat(3, 1fr); max-height: 300px; overflow-y: auto; }
 .docker-menu button img { width: 16px; height: 16px; border: 0; vertical-align: middle; margin-right: 6px; }
 

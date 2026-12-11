@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The bar has up to five pages of ten slots. Change them with the numbers beside it, the mouse wheel or Alt+1–5; drop something on a number to put it on that page.
+- Anything can be a shortcut: every button of the dock (gear, End turn, rest, your target's card…), conditions, effects, the sheet's checkboxes, and whatever you can drag from a sheet, the sidebar or a compendium, such as journals, roll tables and scenes.
+- Recall Knowledge from the Actions tab, the bar or the search asks which creature it is about when you haven't targeted exactly one, so PF2e Combater can run it. "Something else" makes the plain secret roll.
+
 ## 0.2.7
 
 - Players have a brain beside their target on the dock: Recall Knowledge about it, without opening its card.

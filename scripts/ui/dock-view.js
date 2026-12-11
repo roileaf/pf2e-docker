@@ -365,11 +365,20 @@ function hero(data, t) {
 
 /* ---------- the bar and the panel beside it ---------- */
 
-const KIND_ICONS = { skill: "dice-d20", perception: "eye", save: "shield-halved", shieldRaise: "shield", damage: "burst", auxiliary: "hand", reload: "rotate", strikeAny: "khanda", blastAny: "burst", consumable: "flask" };
+const KIND_ICONS = {
+  skill: "dice-d20", save: "shield-halved", damage: "burst", auxiliary: "hand", reload: "rotate", strikeAny: "khanda", blastAny: "burst", consumable: "flask",
+  blastDamage: "burst", versatile: "burst", selectAmmo: "gun", toggle: "square-check", rollInit: "dice-d20", carry: "suitcase", invest: "gem",
+};
+// Those of controls there is only one of.
+const OWN_ICONS = {
+  perception: "eye", shieldRaise: "shield", endTurn: "forward-step", turnMenu: "hourglass-half", autoFill: "wand-magic-sparkles", nextPlan: "shuffle", clearPlan: "xmark",
+  recovery: "heart-pulse", restNight: "bed", dailies: "sun", targetCard: "crosshairs", targetRecall: "brain", addCondition: "plus", togglesMenu: "list-check",
+  movement: "person-walking", quickHp: "heart", openSheet: "id-card", search: "magnifying-glass",
+};
 
 // The tab a slot belongs to, whose colour it takes.
-const KIND_OF = { strikeAny: "strikes", blastAny: "strikes", damage: "strikes", auxiliary: "strikes", reload: "strikes", spell: "spells", consumable: "inventory", skill: "skills", perception: "skills", save: "skills", exploration: "exploration" };
-const kindOf = (s) => (s.macro ? "macros" : KIND_OF[s.action] ?? (s.dataset?.statistic ? "skills" : "actions"));
+const KIND_OF = { strikeAny: "strikes", blastAny: "strikes", blastDamage: "strikes", versatile: "strikes", selectAmmo: "strikes", carry: "inventory", invest: "inventory", damage: "strikes", auxiliary: "strikes", reload: "strikes", spell: "spells", consumable: "inventory", skill: "skills", perception: "skills", save: "skills", exploration: "exploration" };
+const kindOf = (s) => (s.macro || s.doc ? "macros" : KIND_OF[s.action] ?? (s.dataset?.statistic ? "skills" : "actions"));
 
 /** The roll that succeeds, coloured by its odds. */
 const needHtml = (need) => (need ? `<span class="docker-need" data-need="${parseInt(need, 10)}" data-odds="${oddsOf(need)}">${esc(need)}</span>` : "");
@@ -392,16 +401,24 @@ function detailOf(action, d) {
   return d.id ? `item:${d.id}` : "";
 }
 
-const barPicture = (action, d, f) => art({ img: f.img, icon: f.icon ?? ACTION_ICONS[d?.slug] ?? KIND_ICONS[action] ?? null });
+const barPicture = (action, d, f) => art({ img: f.img, icon: f.icon ?? ACTION_ICONS[d?.slug] ?? OWN_ICONS[action] ?? KIND_ICONS[action] ?? null });
 
 /** What tells a slot's picture apart from the others; null for a stock picture or an icon many things share. */
 function pictureKey(action, d, f) {
   if (f.img && !DEFAULT_IMG.test(f.img) && !failed.has(f.img)) return f.img;
-  return f.icon ?? ACTION_ICONS[d?.slug] ?? (["perception", "shieldRaise"].includes(action) ? KIND_ICONS[action] : null);
+  return f.icon ?? ACTION_ICONS[d?.slug] ?? OWN_ICONS[action] ?? null;
+}
+
+/** The bar's pages: their numbers, and a plus for one more. */
+function pagesHtml(pages, t) {
+  if (!pages) return "";
+  const button = (i, text, hint, on = false) => `<button type="button" class="docker-page${on ? " docker-on" : ""}" data-action="barPage" data-page="${i}" aria-pressed="${on}" ${tip(hint.replace("{n}", i + 1))} aria-label="${esc(t("Page.Name").replace("{n}", i + 1))}">${text}</button>`;
+  const numbers = pages.count > 1 ? Array.from({ length: pages.count }, (_, i) => button(i, i + 1, t("Page.Hint"), i === pages.page)).join("") : "";
+  return `<div class="docker-pages">${numbers}${pages.more ? button(pages.count, `<i class="fa-solid fa-plus"></i>`, t("Page.New")) : ""}</div>`;
 }
 
 /**
- * The ten slots. They show a picture with the cost and the roll needed, and the name on hover. A slot whose picture
+ * One page of ten slots. They show a picture with the cost and the roll needed, and the name on hover. A slot whose picture
  * doesn't tell it apart shows its name instead.
  */
 export function slotsHtml(data, t) {
@@ -409,9 +426,10 @@ export function slotsHtml(data, t) {
   const keys = data.hotbar.map((s, i) => s && pictureKey(s.action, s.now ?? s.dataset, faces[i]));
   const named = (i) => !keys[i] || keys.indexOf(keys[i]) !== keys.lastIndexOf(keys[i]);
   const layout = data.iconsOnly ? "docker-compact docker-icons" : data.slotNames ? "docker-names" : "docker-compact";
+  const from = (data.pages?.page ?? 0) * 10;
   const slot = (s, i) => {
     const key = data.slotKeys === false ? "" : `<kbd>${(i + 1) % 10}</kbd>`;
-    if (!s) return `<a class="docker-hb docker-hb-empty" data-hotbar="${i}" ${tip(t("HotbarEmpty"))}>${key}<span>${esc(t("DragHere"))}</span></a>`;
+    if (!s) return `<a class="docker-hb docker-hb-empty" data-hotbar="${from + i}" ${tip(t("HotbarEmpty"))}>${key}<span>${esc(t("DragHere"))}</span></a>`;
     const f = faces[i];
     const next = !f.dim && data.moment !== "wait" && isNextStep(f.label, data.plan);
     const detail = detailOf(s.action, s.now);
@@ -422,9 +440,9 @@ export function slotsHtml(data, t) {
     const hint = [why, t(["strikeAny", "blastAny"].includes(s.action) && !f.dim ? "StrikeSlotHint" : "HotbarHint")].filter(Boolean).join("\n");
     const state = [f.dim ? "docker-dim" : "", why && why === t("Slot.NoActions") ? "docker-spent-out" : "", next ? "docker-next" : "", f.active ? "docker-active" : "", !data.iconsOnly && named(i) ? "docker-hb-named" : ""].filter(Boolean).join(" ");
     const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(hint)}"` : tip([f.label, roll, hint].filter(Boolean).join("\n"));
-    return `<a class="docker-hb docker-k-${kindOf(s)} ${state}" data-hotbar="${i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(f.label)}">${key}${barPicture(s.action, s.now ?? s.dataset, s.macro && !f.img ? { ...f, icon: "code" } : f)}<span class="docker-hb-name">${breakable(f.label)}</span>${line(f, t)}</a>`;
+    return `<a class="docker-hb docker-k-${kindOf(s)} ${state}" data-hotbar="${from + i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(f.label)}">${key}${barPicture(s.action, s.now ?? s.dataset, (s.macro || s.doc) && !f.img ? { ...f, icon: s.doc ? "book-open" : "code" } : f)}<span class="docker-hb-name">${breakable(f.label)}</span>${line(f, t)}</a>`;
   };
-  return `<div class="docker-slots ${layout} ${["wait", "dying"].includes(data.moment) ? "docker-waiting" : ""}">${data.hotbar.map(slot).join("")}</div>`;
+  return `<div class="docker-slots ${layout} ${["wait", "dying"].includes(data.moment) ? "docker-waiting" : ""}${data.pages ? " docker-paged" : ""}">${data.hotbar.map(slot).join("")}${pagesHtml(data.pages, t)}</div>`;
 }
 
 function railButton(e, index, t) {
