@@ -134,24 +134,81 @@ test("the newest message stays in view when the clock takes room or gets taller,
   assert.equal(seen.scrolled, 2);
 });
 
-test("in the chat log the clock can't be dragged off", (context) => {
-  const old = globalThis.window;
-  context.after(() => { globalThis.window = old; });
+/** The page above with the chat log on the right, a clock to drag, and a setting that remembers. */
+function draggable(context, place) {
+  const p = page(context, { place });
+  const old = { window: globalThis.window, localStorage: globalThis.localStorage };
+  context.after(() => Object.assign(globalThis, old));
   const on = {};
+  const stored = new Map([["pf2e-docker.position.clock", "{\"x\":5,\"y\":5}"]]);
+  globalThis.localStorage = { getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value), removeItem: (key) => stored.delete(key) };
   globalThis.window = { innerWidth: 1000, innerHeight: 800, addEventListener: (name, fn) => { on[name] = fn; } };
-  const style = { removeProperty() {} };
-  const inChat = { value: true };
-  const element = { id: "x", style, classList: { add() {}, remove() {} }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 50, height: 20 }), addEventListener: (name, fn) => { on[`own-${name}`] = fn; } };
-  makeDraggable(element);
-  const drag = () => {
-    on["own-pointerdown"]({ button: 0, clientX: 0, clientY: 0, target: { closest: (selector) => (inChat.value && selector === ".docker-in-chat" ? element : null) } });
-    on.pointermove({ clientX: 100, clientY: 100 });
-  };
-  drag();
+  const chatClasses = new Set();
+  Object.assign(p.chat, { getBoundingClientRect: () => ({ left: 700, right: 1000, top: 50, bottom: 800 }), classList: { toggle: (name, add) => (add ? chatClasses.add(name) : chatClasses.delete(name)) } });
+  game.settings.set = async (_m, _key, value) => { p.seen.place = value; };
+  const { element } = p;
+  const style = { removeProperty(name) { delete this[name]; } };
+  Object.assign(element, { id: "clock", style, addEventListener: (name, fn) => { on[`own-${name}`] = fn; } });
+  Object.assign(element.classList, { add() {}, remove: (name) => p.classes.delete(name) });
+  // Wider in the chat log than over the map.
+  element.getBoundingClientRect = () => ({ left: element.parentElement === p.chat ? 700 : 100, top: 60, width: element.parentElement === p.chat ? 300 : 200, height: 60 });
+  makeDraggable(element, p.clock);
+  const down = (x, y) => on["own-pointerdown"]({ button: 0, clientX: x, clientY: y, target: { closest: () => null } });
+  const move = (x, y) => on.pointermove({ clientX: x, clientY: y });
+  const up = async (x, y) => { on.pointerup({ clientX: x, clientY: y }); await null; await null; };
+  return { ...p, style, stored, chatClasses, down, move, up };
+}
+
+test("dropping the clock on the chat log pins it to the top", async (context) => {
+  const { element, seen, chat, chatClasses, stored, style, down, move, up } = draggable(context, "corner");
+  down(150, 70);
+  move(400, 300);
+  assert.ok(!chatClasses.has("docker-drop"));
+  move(800, 300);
+  assert.ok(chatClasses.has("docker-drop"), "the log shows where it will go");
+  await up(800, 300);
+  assert.equal(seen.place, "chat");
+  assert.equal(element.parentElement, chat);
+  assert.ok(!chatClasses.has("docker-drop"));
+  assert.equal(stored.size, 0, "off the chat log again it goes to its usual place, not back over the chat");
   assert.equal(style.left, undefined);
-  inChat.value = false;
-  drag();
-  assert.match(style.left, /100px/);
+});
+
+test("dragging the clock off the chat log puts it where it is dropped", async (context) => {
+  const { clock, element, seen, body, classes, stored, style, down, move, up } = draggable(context, "chat");
+  clock.place();
+  down(850, 70);
+  move(400, 300);
+  assert.equal(element.parentElement, body);
+  assert.match(style.left, /300px/, "held at the same part of it, though it is narrower over the map");
+  clock.place();
+  assert.equal(element.parentElement, body, "a redraw meanwhile doesn't take it back");
+  await up(400, 300);
+  assert.equal(seen.place, "corner");
+  assert.ok(!classes.has("docker-in-chat"));
+  assert.equal(stored.size, 1);
+});
+
+test("a click on the pinned clock, or a short drag within the chat log, leaves it pinned", async (context) => {
+  const { clock, element, seen, chat, down, move, up } = draggable(context, "chat");
+  clock.place();
+  down(850, 70);
+  await up(850, 70);
+  assert.equal(element.parentElement, chat);
+  down(850, 70);
+  move(860, 200);
+  await up(860, 200);
+  assert.equal(seen.place, "chat");
+  assert.equal(element.parentElement, chat);
+});
+
+test("with another tab open there is no chat log to drop it on", async (context) => {
+  const { chat, seen, down, move, up } = draggable(context, "corner");
+  chat.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0 });
+  down(150, 70);
+  move(800, 300);
+  await up(800, 300);
+  assert.equal(seen.place, "corner");
 });
 
 test("where the clock goes is a setting, in its corner unless changed", (context) => {

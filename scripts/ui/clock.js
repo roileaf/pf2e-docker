@@ -89,6 +89,12 @@ export function clockHtml(view, tr = t) {
   </div>`;
 }
 
+/** Whether the pointer is over the chat log. With the sidebar folded or on another tab there is none. */
+function overChat({ clientX, clientY }) {
+  const rect = ui.sidebar?.expanded ? ui.chat?.element?.getBoundingClientRect() : null;
+  return Boolean(rect && clientX > rect.left && clientX < rect.right && clientY > rect.top && clientY < rect.bottom);
+}
+
 export class Clock extends Overlay {
   static SHOW = "clockShow";
 
@@ -120,9 +126,32 @@ export class Clock extends Overlay {
 
   /** The room it takes in the chat log. */
   chatHeight = 0;
+  /** Whether it is being dragged. */
+  lifted = false;
+
+  /** Dragged off the chat log it is over the map again; dropped on the log it is pinned to the top of it. */
+  onLift() {
+    this.lifted = true;
+    this.chatHeight = 0;
+    if (this.element.parentElement !== document.body) document.body.append(this.element);
+    this.element.classList.remove("docker-in-chat");
+  }
+
+  onDragOver(event) {
+    ui.chat?.element?.classList.toggle("docker-drop", overChat(event));
+  }
+
+  onDrop(event) {
+    this.lifted = false;
+    ui.chat?.element?.classList.toggle("docker-drop", false);
+    const pinned = overChat(event);
+    void Promise.resolve(game.settings.set(MODULE_ID, "clockPlace", pinned ? "chat" : "corner")).then(() => this.place());
+    return pinned;
+  }
 
   /** In the chat log or over the map. A folded sidebar shows no chat log, so then it is over the map. */
   place() {
+    if (this.lifted) return;
     const chat = setting("clockPlace") === "chat" && ui.sidebar?.expanded ? ui.chat?.element : null;
     const home = chat ?? document.body;
     if (this.element.parentElement !== home) {

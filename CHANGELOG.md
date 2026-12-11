@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Drop the clock on the chat log to pin it to the top, and drag it off to put it back over the map.
+
 ## 0.2.11
 
 - The clock can sit at the top of the chat log, with the new setting "Clock: where it is".

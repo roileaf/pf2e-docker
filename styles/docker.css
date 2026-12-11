@@ -830,6 +830,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-clock-day { position: relative; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #2c3a66 var(--dawn), #d9894c calc(var(--dawn) + 5%), #9cc0ea calc(var(--dawn) + 12%), #9cc0ea calc(var(--dusk) - 12%), #d9894c calc(var(--dusk) - 5%), #2c3a66 var(--dusk)); }
 .docker-clock-day i { position: absolute; top: -3px; width: 4px; height: 10px; background: var(--docker-fg); border: 1px solid var(--docker-ink); border-radius: 2px; transform: translateX(-50%); }
 .docker-clock-treat { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--docker-warn); }
+.docker-drop::before { content: ""; flex: none; box-sizing: border-box; height: 34px; width: calc(100% - 8px); max-width: calc(var(--sidebar-width, 100%) - 8px); margin: 0 4px 6px; border: 2px dashed #8fb2ff; border-radius: 8px; }
 .docker-in-chat .docker-clock-treat { max-width: none; }
 .docker-clock-pass { display: flex; gap: 4px; }
 .docker-clock-pass button { flex: 1; justify-content: center; text-align: center; }

@@ -86,7 +86,7 @@ export class Overlay extends foundry.applications.api.ApplicationV2 {
 
   _onFirstRender(context, options) {
     super._onFirstRender?.(context, options);
-    makeDraggable(this.element);
+    makeDraggable(this.element, this);
     if (this.constructor.RESIZABLE) makeScalable(this.element);
   }
 }
@@ -164,9 +164,10 @@ const storeKey = (id) => `${MODULE_ID}.position.${id}`;
 
 /**
  * Drag an overlay by any part that isn't a control (Alt-drag works anywhere, controls included). The spot is
- * kept per browser; double-click with Alt puts it back.
+ * kept per browser; double-click with Alt puts it back. `owner` may have onLift(), onDragOver(event) and
+ * onDrop(event), which is true when the drop puts it somewhere that is no spot on the screen.
  */
-export function makeDraggable(element) {
+export function makeDraggable(element, owner = {}) {
   const key = storeKey(element.id);
   // The spot it was put at; a small window only shows it nearer.
   let spot = null;
@@ -198,23 +199,41 @@ export function makeDraggable(element) {
   let drag = null;
   let moved = false;
   element.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0 || event.target.closest(".docker-in-chat") || (!event.altKey && event.target.closest(INTERACTIVE))) return;
+    if (event.button !== 0 || (!event.altKey && event.target.closest(INTERACTIVE))) return;
     const rect = element.getBoundingClientRect();
-    drag = { dx: event.clientX - rect.left, dy: event.clientY - rect.top, x: event.clientX, y: event.clientY };
+    drag = { dx: event.clientX - rect.left, dy: event.clientY - rect.top, x: event.clientX, y: event.clientY, width: rect.width };
     moved = false;
   });
   window.addEventListener("pointermove", (event) => {
     if (!drag) return;
     if (!moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < DRAG_THRESHOLD) return;
+    if (!moved && owner.onLift) {
+      owner.onLift();
+      // It may have another width now: hold it at the same part.
+      drag.dx *= element.getBoundingClientRect().width / drag.width;
+    }
     moved = true;
+    owner.onDragOver?.(event);
     element.classList.add("docker-moving");
     apply({ x: event.clientX - drag.dx, y: event.clientY - drag.dy });
   });
-  window.addEventListener("pointerup", () => {
+  const forget = () => {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // nothing stored
+    }
+    apply(null);
+  };
+  window.addEventListener("pointerup", (event) => {
     if (!drag) return;
     drag = null;
     element.classList.remove("docker-moving");
     if (!moved) return;
+    if (owner.onDrop?.(event)) {
+      forget();
+      return;
+    }
     const rect = element.getBoundingClientRect();
     spot = { x: Math.round(rect.left), y: Math.round(rect.top) };
     try {
@@ -231,13 +250,7 @@ export function makeDraggable(element) {
     event.preventDefault();
   }, { capture: true });
   element.addEventListener("dblclick", (event) => {
-    if (!event.altKey) return;
-    try {
-      localStorage.removeItem(key);
-    } catch {
-      // nothing stored
-    }
-    apply(null);
+    if (event.altKey) forget();
   });
 }
 

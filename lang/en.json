@@ -157,7 +157,7 @@
       },
       "clockPlace": {
         "Name": "Clock: where it is",
-        "Hint": "At the top of the chat log it leaves the map free. While the sidebar is folded away it goes back beside it.",
+        "Hint": "At the top of the chat log it leaves the map free. You can also drag the clock onto the chat log, and off it again. While the sidebar is folded away it goes back beside it.",
         "corner": "Beside the sidebar",
         "chat": "Top of the chat log"
       },
