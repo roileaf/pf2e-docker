@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.12
 
 - Drop the clock on the chat log to pin it to the top, and drag it off to put it back over the map.
 
