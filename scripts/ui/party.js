@@ -5,9 +5,10 @@
 import { I18N, MODULE_ID } from "../constants.js";
 import { setting } from "../settings.js";
 import { creatureConditions, creatureHealth, mayRead, ringOf } from "../foundry/creature.js";
+import { DC_STEPS, levelDC, MAX_DC_LEVEL, partyLevel } from "../domain/dc.js";
 import { rollPartyCheck, statisticFor } from "../foundry/gm.js";
 import { Dock } from "./dock.js";
-import { esc, face } from "./dock-view.js";
+import { esc, face, tip, tipName } from "./dock-view.js";
 import { attachKeyboard } from "./keys.js";
 import { openMenu } from "./menu.js";
 import { Overlay, tokenFor } from "./overlay.js";
@@ -68,11 +69,20 @@ export function partyView(members, { activeActor = null, gm = false, skip = null
 /** The GM's strip above the frames: quick secret checks, any other check from a menu, an optional DC. */
 function checksHtml(tr, labels) {
   return `<div class="docker-pc">
-    <i class="fa-solid fa-eye-slash" title="${esc(tr("SecretHint"))}"></i>
-    ${QUICK_CHECKS.map((slug) => `<button type="button" data-check="${slug}" title="${esc(tr("SecretHint"))}">${esc(labels[slug] ?? slug)}</button>`).join("")}
-    <button type="button" data-check-menu title="${esc(tr("OtherCheck"))}"><i class="fa-solid fa-ellipsis"></i></button>
-    <input type="number" class="docker-pc-dc" min="0" max="60" placeholder="${esc(tr("DC"))}" title="${esc(tr("DcHint"))}">
+    <i class="fa-solid fa-eye-slash" ${tip(tr("SecretHint"))}></i>
+    ${QUICK_CHECKS.map((slug) => `<button type="button" data-check="${slug}" ${tip(tr("SecretHint"))}>${esc(labels[slug] ?? slug)}</button>`).join("")}
+    <button type="button" data-check-menu ${tipName(tr("OtherCheck"))}><i class="fa-solid fa-ellipsis"></i></button>
+    <input type="number" class="docker-pc-dc" min="0" max="60" placeholder="${esc(tr("DC"))}" ${tipName(tr("DcHint"))}>
+    <button type="button" data-dc-menu ${tipName(tr("LevelDC"))}>${esc(tr("LevelShort"))}</button>
   </div>`;
+}
+
+/** The menu that fills the DC in: how hard it is, then the level. `names`: the system's words for the steps. */
+export function dcMenuHtml({ party = null, step = "normal", pwol = false, names = {} }, tr = (key) => key) {
+  const name = (slug) => names[slug] ?? slug;
+  const steps = DC_STEPS.map(([slug, change]) => `<button type="button" data-value="step:${slug}" aria-pressed="${slug === step}" ${tipName(name(slug))}>${change > 0 ? "+" : change < 0 ? "−" : ""}${Math.abs(change)}</button>`).join("");
+  const levels = Array.from({ length: MAX_DC_LEVEL + 1 }, (_, level) => `<button type="button" class="docker-dc-level${level === party ? " docker-on" : ""}" data-value="level:${level}"${level === party ? ` ${tip(tr("PartyLevel"))}` : ""}><span>${level}</span><b>${levelDC(level, { step, pwol })}</b></button>`).join("");
+  return `<div class="docker-dc-steps">${steps}<em class="docker-dc-step-name">${esc(name(step))}</em></div><div class="docker-dc-levels">${levels}</div>`;
 }
 
 export function partyHtml(view, tr = (key) => key, { checks = false, labels = {}, compact = false, hidden = false } = {}) {
@@ -80,16 +90,16 @@ export function partyHtml(view, tr = (key) => key, { checks = false, labels = {}
   if (!view.length) return "";
   return `${checks ? checksHtml(tr, labels) : ""}<ol class="docker-party">${view.map((m) => {
     const h = m.health;
-    const conds = m.conditions.slice(0, MAX_CONDITIONS).map((c) => `<img src="${esc(c.img)}" alt="" data-tooltip="${esc(esc(c.label))}">`).join("")
+    const conds = m.conditions.slice(0, MAX_CONDITIONS).map((c) => `<img src="${esc(c.img)}" alt="" ${tip(c.label)}>`).join("")
       + (m.conditions.length > MAX_CONDITIONS ? `<small>+${m.conditions.length - MAX_CONDITIONS}</small>` : "");
     const band = h && !h.reveal ? ` · ${tr(`Band.${h.band}`)}` : "";
     const name = `${m.name}${m.onScene ? "" : ` (${tr(m.away || "NotOnScene")})`}${band}`;
     const hint = rowHint({ own: m.own, sheet: m.owner }, tr);
-    const tip = rowTitle(name, hint, m.stats
+    const title = rowTitle(name, hint, m.stats
       ? `<b>${esc(name)}</b><br>${[[tr("AC"), m.stats.ac, false], [tr("Perc"), m.stats.perception], [tr("Stealth"), m.stats.stealth], [tr("Will"), m.stats.will]].filter(([, v]) => v !== null && v !== undefined).map(([l, v, s = true]) => `${esc(l)} ${s ? signed(v) : v}`).join(" · ")}`
       : esc(name));
     const note = conds || m.note ? `<span class="docker-pm-note">${conds}${m.note ? `<small>${esc(m.note)}</small>` : ""}</span>` : "";
-    return `<li class="docker-pm ${compact ? "docker-pm-compact" : ""} ${m.active ? "docker-pm-active" : ""} ${m.onScene ? "" : "docker-pm-away"}" data-actor="${esc(m.id)}" ${tip}>
+    return `<li class="docker-pm ${compact ? "docker-pm-compact" : ""} ${m.active ? "docker-pm-active" : ""} ${m.onScene ? "" : "docker-pm-away"}" data-actor="${esc(m.id)}" ${title}>
       ${face(m.img, ringOf(h))}<span class="docker-pm-who"><b>${esc(m.name)}</b>${note}</span>${h?.reveal ? `<b class="docker-pm-hp docker-tone-text-${h.tone}">${h.value}/${h.max}${h.temp ? ` <span class="docker-temp">+${h.temp}</span>` : ""}</b>` : ""}</li>`;
   }).join("")}</ol>`;
 }
@@ -130,6 +140,30 @@ export class Party extends Overlay {
     });
   }
 
+  /** A DC by level: the steps redraw the list, a level fills the box, where it can still be changed. */
+  #dcMenu(anchor) {
+    const state = {
+      party: partyLevel(game.actors?.party, partyMembers()),
+      step: "normal",
+      pwol: Boolean(game.pf2e?.settings?.variants?.pwol?.enabled),
+      names: Object.fromEntries(Object.entries(CONFIG.PF2E?.dcAdjustments ?? {}).map(([slug, label]) => [slug, game.i18n.localize(label)])),
+    };
+    openMenu(anchor, {
+      title: t("LevelDC"),
+      cls: "docker-dc-menu",
+      body: () => dcMenuHtml(state, t),
+      stays: (value) => value.startsWith("step:"),
+      onPick: (value) => {
+        const [kind, pick] = value.split(":");
+        if (kind === "step") state.step = pick;
+        else {
+          const box = this.element?.querySelector(".docker-pc-dc");
+          if (box) box.value = levelDC(Number(pick), state);
+        }
+      },
+    });
+  }
+
   #roll(slug) {
     const dc = Number(this.element.querySelector(".docker-pc-dc")?.value) || null;
     return rollPartyCheck(partyMembers(), slug, { dc });
@@ -146,6 +180,8 @@ export class Party extends Overlay {
     this.element.addEventListener("click", (event) => {
       const check = event.target.closest("[data-check]");
       if (check) return void this.#roll(check.dataset.check);
+      const levels = event.target.closest("[data-dc-menu]");
+      if (levels) return this.#dcMenu(levels);
       const menu = event.target.closest("[data-check-menu]");
       return menu ? this.#checkMenu(menu) : undefined;
     });

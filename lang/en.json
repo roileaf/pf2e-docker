@@ -506,6 +506,8 @@
       "SearchHint": "Search everything you can do (Ctrl+K)",
       "SearchPlaceholder": "Search {name}'s strikes, spells, actions, items…",
       "SearchNone": "Nothing matches.",
+      "SearchChoice": "Pick one, or type to narrow it down",
+      "SearchBack": "Back to the results",
       "Save": "Saving throw",
       "ScaleTitle": "{grade} for level {level} (table: {ref})",
       "EffectHint": "Click: raise a counter · Right-click: lower or remove",
@@ -678,6 +680,9 @@
       "Will": "Will",
       "DC": "DC",
       "DcHint": "Optional DC: the results show degrees of success",
+      "LevelShort": "Lvl",
+      "LevelDC": "DC by level",
+      "PartyLevel": "The party's level",
       "SecretHint": "Roll a secret check for the whole party; only GMs see the results",
       "OtherCheck": "Another check",
       "Hint": {

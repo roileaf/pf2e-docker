@@ -9,7 +9,7 @@ import { encounterEntry, targetFacts } from "../foundry/moment.js";
 import { rollRecoveryAndApply } from "../foundry/use.js";
 import { coverFrom, onVisionerChange } from "../foundry/visioner.js";
 import { setting } from "../settings.js";
-import { esc } from "./dock-view.js";
+import { esc, tip } from "./dock-view.js";
 import { attachKeyboard, focusKey, usingKeyboard } from "./keys.js";
 import { focusToken, panTo, tokenFor } from "./overlay.js";
 import { badgeRects, cardPosition, healthText, hitOn, t, targetView, tokenRect } from "./target-card.js";
@@ -83,8 +83,8 @@ function youLine(v, tr) {
     v.distance ? `<b>${esc(v.distance)}</b>` : "",
     v.offGuard ? `<span class="docker-good">${esc(tr("OffGuard"))}</span>` : "",
     v.cover ? `<span class="docker-tc-warn">${esc(tr(`Cover.${v.cover}`))}</span>` : "",
-    v.hit ? `<span title="${esc(v.hit.label)}">${esc(tr("Hits"))} <b>${esc(v.hit.need)}</b></span>` : "",
-    v.recallDC ? `<span title="${esc(tr("RecallDC"))}"><i class="fa-solid fa-brain"></i> <b>${v.recallDC}</b></span>` : "",
+    v.hit ? `<span ${tip(v.hit.label)}>${esc(tr("Hits"))} <b>${esc(v.hit.need)}</b></span>` : "",
+    v.recallDC ? `<span ${tip(tr("RecallDC"))}><i class="fa-solid fa-brain"></i> <b>${v.recallDC}</b></span>` : "",
     // Off-guard is said once, whether it comes from the condition or from flanking.
     ...v.conditions.filter((c) => !(v.offGuard && c.slug === "off-guard")).map((c) => `<span class="docker-tc-cond">${c.img ? `<img src="${esc(c.img)}" alt="">` : ""}${esc(c.label)}</span>`),
   ].join("");
@@ -94,7 +94,7 @@ function youLine(v, tr) {
 function defenseLine(v, tr) {
   const d = v.defenses;
   if (!d) return "";
-  const cell = (label, value, low = false) => `<span${low ? ` class="docker-tc-low" title="${esc(tr("LowestSave"))}"` : value === null ? ` title="${esc(tr("NotLearned"))}"` : ""}>${esc(label)}<b>${value === null ? "?" : value}</b></span>`;
+  const cell = (label, value, low = false) => `<span${low ? ` class="docker-tc-low" ${tip(tr("LowestSave"))}` : value === null ? ` ${tip(tr("NotLearned"))}` : ""}>${esc(label)}<b>${value === null ? "?" : value}</b></span>`;
   return `<div class="docker-tc-defs">${cell("AC", d.ac)}${d.saves.map((s) => cell(tr(`Save.${s.slug}`), s.mod === null ? null : signed(s.mod), s.low)).join("")}${d.perception === null ? "" : cell(tr("Perception"), signed(d.perception))}</div>`;
 }
 
@@ -104,8 +104,8 @@ function intelLine(facts) {
 }
 
 function buttons(v, tr) {
-  const text = (id, icon, key, on = false, main = false, off = "") => `<button type="button" class="${on ? "docker-on" : ""}${main ? "docker-tc-main" : ""}" data-card="${id}"${off ? ` disabled title="${esc(off)}"` : ""}><i class="fa-solid fa-${icon}"></i>${esc(tr(key))}</button>`;
-  const icon = (id, name, key, on = false) => `<button type="button" class="docker-tc-icon${on ? " docker-on" : ""}" data-card="${id}" title="${esc(tr(key))}" aria-label="${esc(tr(key))}"><i class="fa-solid fa-${name}"></i></button>`;
+  const text = (id, icon, key, on = false, main = false, off = "") => `<button type="button" class="${on ? "docker-on" : ""}${main ? "docker-tc-main" : ""}" data-card="${id}"${off ? ` disabled ${tip(off)}` : ""}><i class="fa-solid fa-${icon}"></i>${esc(tr(key))}</button>`;
+  const icon = (id, name, key, on = false) => `<button type="button" class="docker-tc-icon${on ? " docker-on" : ""}" data-card="${id}" ${tip(tr(key))} aria-label="${esc(tr(key))}"><i class="fa-solid fa-${name}"></i></button>`;
   const x = v.tools;
   const aid = [v.firstAid ? text("firstAid", "kit-medical", "FirstAid", false, true) : "", v.recover ? text("recover", "heart-pulse", "Recover", false, true) : ""].join("");
   const row = [
@@ -122,8 +122,8 @@ function buttons(v, tr) {
 
 export function cardHtml(v, tr = t) {
   if (!v) return "";
-  // Nothing is left of a dying creature's bar.
-  const ring = v.health && !v.dying ? ringOf(v.health) : null;
+  // Only for who may know the numbers: a state drawn as a bar looks like an amount. Nothing is left of a dying creature's.
+  const ring = v.health?.reveal && !v.dying ? ringOf(v.health) : null;
   const level = Number.isFinite(v.level) ? ` <small>${esc(tr("Level", { level: v.level }))}</small>` : "";
   return `<header><span><b>${esc(v.number ? `${v.name} ${v.number}` : v.name)}</b>${level}</span>${healthText(v.health, tr)}${ring ? `<i class="docker-tc-bar docker-tone-${ring.tone}" style="--ratio:${(ring.ratio * 100).toFixed(0)}%"></i>` : ""}</header>${dyingLine(v.dying, tr)}${youLine(v, tr)}${defenseLine(v, tr)}${intelLine(v.intel)}${buttons(v, tr)}`;
 }

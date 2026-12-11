@@ -196,6 +196,12 @@ export function attachDetails(root, getActor) {
   root.addEventListener("pointerover", (event) => {
     const target = event.target.closest("[data-detail]");
     if (!target?.dataset.detail) return;
+    // A label with a tooltip of its own inside the tile: one of the two at a time.
+    const label = event.target.closest("[data-tooltip]");
+    if (label && label !== target && target.contains(label)) {
+      hide();
+      return;
+    }
     if (target === current) {
       clearTimeout(leaveTimer);
       return;

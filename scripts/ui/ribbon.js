@@ -11,7 +11,7 @@ import { healthHidden, onVisionerChange } from "../foundry/visioner.js";
 import { encounterRating } from "../foundry/gm.js";
 import { initiativeChoices, rollInitiativeWith } from "../foundry/use.js";
 import { Dock } from "./dock.js";
-import { esc, face } from "./dock-view.js";
+import { esc, face, tip, tipHtml, tipName } from "./dock-view.js";
 import { attachKeyboard } from "./keys.js";
 import { openMenu } from "./menu.js";
 import { Overlay } from "./overlay.js";
@@ -75,10 +75,10 @@ export function ribbonView(combat, user, { rating = null, tools = false, tokenNa
   };
 }
 
-const button = (action, icon, title, cls = "") => `<button type="button" class="${cls}" data-action="${action}" title="${esc(title)}"><i class="fa-solid fa-${icon}"></i></button>`;
+const button = (action, icon, title, cls = "") => `<button type="button" class="${cls}" data-action="${action}" ${tipName(title)}><i class="fa-solid fa-${icon}"></i></button>`;
 
 const ratingChip = (r, tr) => (r
-  ? `<em class="docker-rb-rating docker-rating-${esc(r.rating)}" title="${esc(tr("RatingHint", { size: r.size, level: r.partyLevel, xp: r.xp }))}">${esc(tr(`Rating.${r.rating}`))}</em>`
+  ? `<em class="docker-rb-rating docker-rating-${esc(r.rating)}" ${tip(tr("RatingHint", { size: r.size, level: r.partyLevel, xp: r.xp }))}>${esc(tr(`Rating.${r.rating}`))}</em>`
   : "");
 
 /** First word of a PC name ("Ed \"Doc\" Carver" → "Ed"); NPCs keep the full name, cut short by CSS. The tooltip has it all. */
@@ -139,10 +139,10 @@ export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElse
   let controls = "";
   if (view.isGM) {
     // Rarely used controls live in one menu; the list rides on the button so it is easy to read back.
-    const more = (actions) => `<button type="button" class="docker-rb-more" data-action="ribbonMore" data-items="${actions.filter(Boolean).join(" ")}" title="${esc(tr("More"))}"><i class="fa-solid fa-ellipsis-vertical"></i></button>`;
+    const more = (actions) => `<button type="button" class="docker-rb-more" data-action="ribbonMore" data-items="${actions.filter(Boolean).join(" ")}" ${tipName(tr("More"))}><i class="fa-solid fa-ellipsis-vertical"></i></button>`;
     const always = [view.unrolled && "rollAll", "toggleSceneLink", "clearMovement"];
     controls = view.started
-      ? `${button("previousTurn", "backward-step", tr("Previous"))}<button type="button" class="docker-rb-next" data-action="nextTurn" title="${esc(tr("Next"))}"><i class="fa-solid fa-forward-step"></i></button>${more(["previousRound", "nextRound", view.unrolledNpcs && "rollNPC", ...always, "endCombat"])}`
+      ? `${button("previousTurn", "backward-step", tr("Previous"))}<button type="button" class="docker-rb-next" data-action="nextTurn" ${tipName(tr("Next"))}><i class="fa-solid fa-forward-step"></i></button>${more(["previousRound", "nextRound", view.unrolledNpcs && "rollNPC", ...always, "endCombat"])}`
       : `${view.unrolledNpcs ? button("rollNPC", "dice-d20", tr("RollNpcs")) : ""}<button type="button" class="docker-rb-begin" data-action="startCombat">${esc(tr("Begin"))}</button>${more(always)}`;
   } else if (view.myTurn && !endTurnElsewhere) {
     controls = `<button type="button" class="docker-rb-begin" data-action="nextTurn">${esc(tr("EndTurn"))}</button>`;
@@ -246,7 +246,9 @@ export class Ribbon extends Overlay {
     if (!list || !button || button.hidden) return;
     const left = countBeyond([...list.querySelectorAll(".docker-rb")].map((row) => row.getBoundingClientRect()), list.getBoundingClientRect().right);
     button.innerHTML = left ? `+${left}` : "<i class=\"fa-solid fa-angles-left\"></i>";
-    button.title = left ? t("Rest", { n: left }) : t("ToStart");
+    const hint = left ? t("Rest", { n: left }) : t("ToStart");
+    button.dataset.tooltip = tipHtml(hint);
+    button.setAttribute("aria-label", hint);
   }
 
   #scrollOn() {

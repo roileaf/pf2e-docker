@@ -238,3 +238,11 @@ test("a creature this user can't see is neither shown on the map nor targeted", 
   aimAt(token(true), { shiftKey: true });
   assert.deepEqual([moves.length, calls], [1, [[true, { releaseOthers: false }]]]);
 });
+
+test("who only knows the state gets the word, not a bar that looks like an amount", async () => {
+  const { cardHtml } = await import("../scripts/ui/creature-card.js");
+  const html = (reveal) => cardHtml({ name: "Ogre", conditions: [], tools: null, health: { value: 40, max: 50, temp: 0, ratio: 0.8, tone: "good", band: "scratched", reveal } }, (key) => key);
+  assert.match(html(false), /Band\.scratched/);
+  assert.doesNotMatch(html(false), /docker-tc-bar/);
+  assert.match(html(true), /40\/50[\s\S]*docker-tc-bar[^>]*--ratio:80%/);
+});

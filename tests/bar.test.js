@@ -191,7 +191,7 @@ test("a slot too small for its reason says it on hover", () => {
   const html = drawSlots({ hotbar, moment: "turn", economy: { budget: 3, spent: 3 }, basicActions: [{ slug: "stride", name: "Stride", glyph: "1" }], skills: [] }, (k) => k);
   const [, stride, lore] = html.split("<a ");
   assert.match(stride, /docker-spent-out[\s\S]*data-hint="Slot\.NoActions\nHotbarHint"/, "on every slot alike, so the picture just greys");
-  assert.match(lore, /title="Lore\nSlot\.Gone\nHotbarHint"/);
+  assert.match(lore, /data-tooltip="Lore&lt;br&gt;Slot\.Gone&lt;br&gt;HotbarHint"/);
   assert.doesNotMatch(lore, /docker-spent-out/);
 });
 

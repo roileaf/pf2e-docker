@@ -1,6 +1,6 @@
 // The condition picker's content: every condition by name, with what the creature has now and buttons to change it.
 import { VALUED_CONDITIONS } from "../constants.js";
-import { esc } from "./dock-view.js";
+import { esc, tip } from "./dock-view.js";
 
 /** `types`: slug → name; `current`: the creature's conditions. By name, so nothing moves while you click. */
 export function conditionRows(types, current) {
@@ -11,7 +11,7 @@ export function conditionRows(types, current) {
 }
 
 export function conditionMenuHtml(rows, t) {
-  const step = (c, way, sign) => `<button type="button" class="docker-cond-step" data-value="${way}:${esc(c.slug)}" title="${esc(`${t(way === "raise" ? "ConditionRaise" : "ConditionLower")}: ${c.label}`)}" aria-label="${esc(`${t(way === "raise" ? "ConditionRaise" : "ConditionLower")}: ${c.label}`)}">${sign}</button>`;
+  const step = (c, way, sign) => `<button type="button" class="docker-cond-step" data-value="${way}:${esc(c.slug)}" ${tip(`${t(way === "raise" ? "ConditionRaise" : "ConditionLower")}: ${c.label}`)} aria-label="${esc(`${t(way === "raise" ? "ConditionRaise" : "ConditionLower")}: ${c.label}`)}">${sign}</button>`;
   return rows.map((c) => {
     // Persistent damage can be there several times, one for each kind.
     const several = c.slug === "persistent-damage";

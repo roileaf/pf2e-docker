@@ -1,5 +1,5 @@
 // A small popup menu anchored to an element: the MAP picker, the condition picker, and the like.
-import { esc, glyph } from "./dock-view.js";
+import { esc, glyph, tip } from "./dock-view.js";
 import { focusKey, usingKeyboard } from "./keys.js";
 
 /**
@@ -18,7 +18,7 @@ export function openMenu(anchor, { title, note = "", items = [], onPick, onConte
   document.querySelector(".docker-menu")?.remove();
   const menu = document.createElement("div");
   menu.className = `docker-menu ${cls}`;
-  menu.innerHTML = `<header>${esc(title)}</header>${note ? `<p class="docker-menu-note">${esc(note)}</p>` : ""}<div class="docker-menu-items">${body ? body() : items.map((item) => `<button type="button" data-value="${esc(item.value)}"${item.cls ? ` class="${esc(item.cls)}"` : ""} ${item.hint ? `title="${esc(item.hint)}"` : ""} ${item.disabled ? "disabled" : ""}>${item.img ? `<img src="${esc(item.img)}" alt="">` : ""}${item.icon ? `<i class="${esc(item.icon)}"></i>` : ""}${esc(item.label)}${glyph(item.glyph)}</button>`).join("")}</div>`;
+  menu.innerHTML = `<header>${esc(title)}</header>${note ? `<p class="docker-menu-note">${esc(note)}</p>` : ""}<div class="docker-menu-items">${body ? body() : items.map((item) => `<button type="button" data-value="${esc(item.value)}"${item.cls ? ` class="${esc(item.cls)}"` : ""} ${item.hint ? `${tip(item.hint)}` : ""} ${item.disabled ? "disabled" : ""}>${item.img ? `<img src="${esc(item.img)}" alt="">` : ""}${item.icon ? `<i class="${esc(item.icon)}"></i>` : ""}${esc(item.label)}${glyph(item.glyph)}</button>`).join("")}</div>`;
   document.body.append(menu);
   const rect = anchor.getBoundingClientRect();
   const box = menu.getBoundingClientRect();

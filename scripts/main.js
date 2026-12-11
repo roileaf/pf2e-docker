@@ -56,6 +56,10 @@ Hooks.once("init", () => {
 Hooks.once("ready", () => {
   if (game.system.id !== "pf2e" && game.system.id !== "sf2e") return;
   trackLayout();
+  // Like the browser's own hint, a tooltip goes away once its button is pressed. The middle button pins it.
+  document.addEventListener("pointerdown", (event) => {
+    if (event.button !== 1 && event.target.closest?.("[data-tooltip]")?.closest("[class*='docker-']")) game.tooltip?.deactivate();
+  }, { capture: true });
   watchPictures();
   if (setting("dockEnabled")) registerCombaterWindow({ dockShows: () => setting("dockShow") && Boolean(Dock.instance?.actor) });
   const dock = setting("dockEnabled") ? registerDock() : null;

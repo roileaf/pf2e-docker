@@ -203,10 +203,11 @@ test("folded, the line keeps the hit points and the reactions with their keys", 
   assert.match(html, /data-rail="0"[\s\S]*⇧1[\s\S]*Stand Still/);
 });
 
-test("folded off your turn, reactions are quiet pictures that still say their name to a screen reader", () => {
+test("folded off your turn, reactions still show their names", () => {
   const d = { ...data(), moment: "wait", actions: [{ id: "ss", slug: "stand-still", name: "Stand Still", glyph: "R", img: "" }] };
-  assert.match(dockHtml(d, { folded: true }), /docker-foldend docker-fold-quiet"[\s\S]*data-rail="0"[^>]*aria-label="Stand Still"/);
-  assert.doesNotMatch(dockHtml({ ...d, moment: "dying" }, { folded: true }), /docker-fold-quiet/, "a recovery check is due now");
+  const html = dockHtml(d, { folded: true });
+  assert.match(html, /docker-foldend"[\s\S]*data-rail="0"[\s\S]*docker-hb-name">Stand Still</);
+  assert.doesNotMatch(html, /docker-fold-quiet/);
 });
 
 test("whose turn it is shows only while the initiative tracker doesn't", () => {
@@ -243,10 +244,10 @@ test("a turn that starts stunned says how many actions that takes", () => {
   const words = { LostOne: "{name}: 1 action lost", LostSome: "{name}: {n} actions lost", LostAll: "{name}: no actions this turn" };
   const t = (key) => words[key] ?? key;
   const at = (value, budget, moment = "turn", slug = "stunned") => dockHtml({ ...data(), moment, economy: { budget, spent: 0, reactionUsed: false, attacks: 0 }, conditions: [{ slug, label: "Stunned", value, img: "s.webp" }] }, {}, t);
-  assert.match(at(1, 2), /docker-lost-note"[^>]*title="LostStunned"[^>]*>Stunned 1: 1 action lost</);
+  assert.match(at(1, 2), /docker-lost-note"[^>]*data-tooltip="LostStunned"[^>]*>Stunned 1: 1 action lost</);
   assert.match(at(2, 1), /Stunned 2: 2 actions lost</);
   assert.match(at(3, 0), /Stunned 3: no actions this turn</);
-  assert.match(at(1, 2, "turn", "slowed"), /title="LostSlowed"/);
+  assert.match(at(1, 2, "turn", "slowed"), /data-tooltip="LostSlowed"/);
   assert.doesNotMatch(at(2, 1, "wait"), /docker-lost-note/);
 });
 
@@ -303,15 +304,15 @@ test("a reaction that is blocked, not used, says so", () => {
   const actions = [{ id: "r", name: "Shield Block", slug: "shield-block", glyph: "R" }];
   const html = (economy) => dockHtml({ ...data(), actions, moment: "wait", economy: { budget: 3, spent: 0, attacks: 0, reactionUsed: true, ...economy } }, {});
   assert.match(html({ reactionBlocked: "No reaction until its first turn" }), /Slot\.ReactionBlocked/);
-  assert.match(html({ reactionBlocked: "No reaction until its first turn" }), /data-action="reaction" title="No reaction until its first turn"/);
+  assert.match(html({ reactionBlocked: "No reaction until its first turn" }), /data-action="reaction" data-tooltip="No reaction until its first turn"/);
   assert.match(html({}), /Slot\.ReactionUsed/);
 });
 
 test("off the creature's turn the GM can change its reaction, not its actions", () => {
   const html = (reactionReadOnly) => dockHtml({ ...data(), moment: "wait", economy: { budget: 3, spent: 0, attacks: 0, reactionUsed: true, readOnly: true, reactionReadOnly } }, {});
   assert.match(html(false), /docker-actions docker-readonly/);
-  assert.match(html(false), /class="docker-react docker-spent" data-action="reaction" title="Reaction"/);
-  assert.match(html(true), /class="docker-react docker-spent docker-readonly" data-action="reaction" title="ReactionCombater"/);
+  assert.match(html(false), /class="docker-react docker-spent" data-action="reaction" data-tooltip="Reaction"/);
+  assert.match(html(true), /class="docker-react docker-spent docker-readonly" data-action="reaction" data-tooltip="ReactionCombater"/);
 });
 
 test("an open drawer is a panel of its own above the dock, so the bar stays put", () => {
@@ -325,5 +326,5 @@ test("an open drawer is a panel of its own above the dock, so the bar stays put"
 test("a lone list of rituals still has its name, and mythic points theirs", () => {
   const html = dockHtml({ ...data(), heroPoints: { key: "mythicPoints", value: 2, max: 3 }, spells: [{ id: "rituals", ritual: true, name: "Rituals", groups: [{ id: "6", label: "6th", spells: [{ id: "r", name: "Commune", glyph: "1 day" }] }] }] }, { tab: "spells" });
   assert.match(html, /<h4>Rituals<\/h4>[\s\S]*Commune[\s\S]*1 day/);
-  assert.match(html, /docker-hero-points" title="MythicPointsHint">Mythic /);
+  assert.match(html, /docker-hero-points" data-tooltip="MythicPointsHint">Mythic /);
 });

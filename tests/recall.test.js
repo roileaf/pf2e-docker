@@ -92,6 +92,6 @@ test("the card's button is off once the creature can't be recalled any more", ()
   setup({ api: false });
   const ogre = { name: "Ogre", visible: true, document: { playersCanSeeName: true }, actor: { type: "npc", system: { attributes: { hp: { value: 1, max: 2 } } }, conditions: { active: [] }, saves: {} } };
   const html = (recallBlocked) => cardHtml(cardView(ogre, { user: { isGM: false }, recall: true, recallBlocked }), (k) => k);
-  assert.match(html("Already failed"), /data-card="recall"[^>]* disabled title="Already failed"/);
+  assert.match(html("Already failed"), /data-card="recall"[^>]* disabled data-tooltip="Already failed"/);
   assert.doesNotMatch(html(""), /data-card="recall"[^>]*disabled/);
 });

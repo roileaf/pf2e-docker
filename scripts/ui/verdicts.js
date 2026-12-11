@@ -1,6 +1,8 @@
 // PF2e Combater's verdict on the dock's own buttons: what works from where the creature stands. Marks are
 // put on the finished HTML, so a new verdict never redraws the dock. Nothing is ever disabled by them.
 
+import { tipHtml } from "./dock-view.js";
+
 const keyOf = (v) => (v.kind === "action" ? `action:${v.slug}` : v.kind === "strike" ? `strike:${v.itemId}:${v.slug}:${v.altUsage ?? ""}` : `item:${v.itemId}`);
 
 /** Verdicts by the button they belong to. */
@@ -35,8 +37,8 @@ function markStrike(variants, v, t) {
   else delete variants.dataset.range;
   const text = verdictText(v, t);
   for (const button of variants.querySelectorAll("button")) {
-    button.dataset.plainTitle ??= button.title;
-    button.title = [button.dataset.plainTitle, text].filter(Boolean).join("\n");
+    button.dataset.plainTip ??= button.dataset.tooltip ?? "";
+    button.dataset.tooltip = [button.dataset.plainTip, tipHtml(text)].filter(Boolean).join("<br>");
   }
 }
 

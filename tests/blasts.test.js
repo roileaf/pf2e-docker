@@ -107,7 +107,7 @@ test("the bar starts with the blast, and a click there rolls its next attack", a
 
 test("blasts are found by the search and dragged to the bar", async () => {
   const blasts = await blastList(setup().actor);
-  assert.ok(buildCommands(bare({ blasts })).some((c) => c.action === "blast" && c.dataset.element === "fire" && c.dataset.melee === "1" && c.dataset.variant === 0));
+  assert.ok(buildCommands(bare({ blasts })).flatMap((c) => c.choices ?? []).some((c) => c.action === "blast" && c.dataset.element === "fire" && c.dataset.melee === "1" && c.dataset.variant === 0));
   const row = { querySelector: (q) => (q === "img" ? { getAttribute: () => "fire.webp" } : { textContent: "Fire Blast" }) };
   const slot = slotFromElement({ dataset: { action: "blast", element: "fire", melee: "1", variant: "2" }, closest: () => row, querySelector: () => null });
   assert.deepEqual([slot.action, slot.dataset, slot.label, slot.img], ["blastAny", { element: "fire", melee: "1" }, "Fire Blast", "fire.webp"]);

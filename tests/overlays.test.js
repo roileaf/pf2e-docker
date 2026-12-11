@@ -20,7 +20,7 @@ test("search finds strikes, skill actions and spells; every word must match", ()
     saves: [], basicActions: [], actions: [], inventory: [], exploration: [],
   }, tr);
   assert.equal(searchCommands(commands, "trip")[0].dataset.statistic, "athletics");
-  assert.equal(searchCommands(commands, "long dam")[0].action, "damage");
+  assert.equal(searchCommands(commands, "long dam")[0].label, "Longsword");
   assert.equal(searchCommands(commands, "fear")[0].dataset.entry, "e1");
   assert.deepEqual(searchCommands(commands, "fear zzz"), []);
 });

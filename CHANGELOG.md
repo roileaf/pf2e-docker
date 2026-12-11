@@ -19,6 +19,12 @@
 - "Dock: pictures only" keeps the dock small, with two rows of slots instead of one long one.
 - With PF2e Combater counting, the GM can use a creature's reaction or give it back on anyone's turn. Right-click the reaction to give it back.
 - A reaction that can't be used yet, or that a condition blocks, no longer reads "Reaction used". Hover over the reaction for the reason.
+- All hover texts use Foundry's tooltips instead of the browser's, one at a time, and pressing a button closes its tooltip.
+- The Inventory tab fits three things to a row, with each place's name above them, and no longer offers to add gear to PF2e Combater's plan.
+- Folded, the dock shows your reactions by name all the time, not only on hover.
+- Find (Ctrl+K) lists each strike once. Pick it to choose the 1st, 2nd or 3rd attack, its damage, or to draw, drop or sheathe it, starting on your next attack. Esc goes back.
+- The party's secret checks can use a DC by level: "Lvl" beside the DC lists every level, easier or harder, with the party's level marked.
+- A creature's card shows players its state in a word, such as Scratched, without a health bar.
 - Conditions and effects are on the turn line, and effects show the time they have left: rounds in a fight, with the last one in amber. Hero points moved up beside the hit points.
 - A condition added for a set time shows once, with its time, instead of as two icons.
 - Quickened gives its extra action.
