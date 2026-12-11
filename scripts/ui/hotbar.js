@@ -43,7 +43,7 @@ const shown = new WeakMap();
 const before = new WeakMap();
 
 /** Monsters of one kind share a bar: it is kept on the actor their tokens come from. */
-function barOwner(actor) {
+export function barOwner(actor) {
   return (actor?.isToken ? actor.token?.baseActor : null) ?? actor;
 }
 

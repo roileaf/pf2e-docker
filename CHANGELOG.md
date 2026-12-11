@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Changing a monster's bar shows at once. A slot you emptied stayed on the dock until something else redrew it.
+- The panel beside the bar is gone while it has nothing in it, such as for a creature without reactions, and the dock is narrower.
+- A hint or a card closes when what it was about goes away, such as a macro you took off the bar.
+
 ## 0.2.8
 
 - The bar has up to five pages of ten slots. Change them with the numbers beside it, the mouse wheel or Alt+1–5; drop something on a number to put it on that page.

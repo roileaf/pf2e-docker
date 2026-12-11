@@ -41,6 +41,36 @@ test("the dock replaces its contents only when they changed, or show another cre
   assert.equal(content.drawn.length, 3);
 });
 
+test("a hint goes away when a redraw takes the thing it was about", (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  const old = globalThis.game;
+  context.after(() => { globalThis.game = old; });
+  let closed = 0;
+  const slot = { isConnected: true };
+  globalThis.game = { ...old, tooltip: { element: slot, deactivate() { closed += 1; this.element = null; } } };
+  const overlay = Object.create(Overlay.prototype);
+  for (const [name, piece] of [["dock", dockOf({})], ["overlay", overlay]]) {
+    closed = 0;
+    game.tooltip.element = slot;
+    slot.isConnected = true;
+    const content = page();
+    piece._replaceHTML("a", content);
+    context.mock.timers.tick(1000);
+    assert.equal(closed, 0, `${name}: one about something else stays`);
+    piece._replaceHTML("b", content);
+    slot.isConnected = false;
+    assert.equal(closed, 0, `${name}: Foundry gets a moment to move it to what is there now`);
+    context.mock.timers.tick(1000);
+    assert.equal(closed, 1, name);
+  }
+  let cards = 0;
+  const dock = Object.assign(dockOf({}), { hideDetails: { ifGone: () => { cards += 1; } } });
+  dock._replaceHTML("a", page());
+  overlay._replaceHTML("c", page());
+  context.mock.timers.tick(1000);
+  assert.equal(cards, 1, "another panel redrawn at the same time doesn't keep the dock's card");
+});
+
 test("a number that was entered is drawn again, though it may have changed nothing", () => {
   const dock = dockOf({});
   const content = page();

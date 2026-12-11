@@ -56,7 +56,7 @@
    Top to bottom: an open drawer, tabs and handle, the turn with what is on the creature, the bar between character and side panel.
    It is anchored at the bottom, so the dock stays put whatever opens above it. Gold marks the next thing to do. */
 #pf2e-docker-dock {
-  --docker-w: min(var(--docker-max, 730px), calc((100vw - var(--docker-left, 72px) - var(--docker-right, 320px) - 8px) / var(--docker-scale, 1)));
+  --docker-w: min(calc(var(--docker-max, 730px) - var(--docker-spare, 0px)), calc((100vw - var(--docker-left, 72px) - var(--docker-right, 320px) - 8px) / var(--docker-scale, 1)));
   --docker-half: calc(var(--docker-w) * var(--docker-scale, 1) / 2);
   position: fixed;
   left: max(calc(var(--docker-left, 72px) + var(--docker-half)), min(50%, calc(100vw - var(--docker-right, 320px) - var(--docker-half))));
@@ -70,6 +70,10 @@
 #pf2e-docker-dock:has(.docker-paged) { --docker-max: 754px; }
 #pf2e-docker-dock:has(.docker-folded) { --docker-max: 980px; }
 #pf2e-docker-dock:has(.docker-names) { --docker-max: 1160px; --docker-hero-w: 282px; --docker-rail-w: 186px; }
+/* no side panel: the dock is that much narrower */
+#pf2e-docker-dock:has(.docker-no-rail) { --docker-spare: 170px; }
+/* with names, as narrow as still has them beside their pictures */
+#pf2e-docker-dock:has(.docker-no-rail):has(.docker-names) { --docker-spare: 98px; }
 body.docker-hide-hotbar #hotbar { display: none; }
 
 .docker-wrap { width: var(--docker-w); transform: scale(var(--docker-scale, 1)); transform-origin: bottom center; font-size: 14px; line-height: 1.35; container: docker / inline-size; }
@@ -175,6 +179,8 @@ body.docker-hide-hotbar #hotbar { display: none; }
 /* the bar's row */
 .docker-main { display: grid; grid-template-columns: var(--docker-hero-w, 262px) minmax(0, 1fr) var(--docker-rail-w, 170px); min-height: 118px; }
 .docker-no-bar .docker-main { grid-template-columns: 262px minmax(0, 1fr); min-height: 0; }
+.docker-dock .docker-main.docker-no-rail { grid-template-columns: var(--docker-hero-w, 262px) minmax(0, 1fr); }
+.docker-no-bar .docker-main.docker-no-rail { grid-template-columns: minmax(0, 1fr); }
 .docker-no-bar .docker-rail > div { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); }
 
 /* the character */
@@ -566,6 +572,8 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
   .docker-group-name { padding-top: 0; }
   .docker-rail > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+@container docker (max-width: 560px) { .docker-dock .docker-main.docker-no-rail { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- outside the dock ---------- */
 .docker-trait { font-size: 10px; color: var(--docker-muted); border: 1px solid var(--docker-line); border-radius: 3px; padding: 0 4px; margin-right: 3px; }

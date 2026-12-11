@@ -374,8 +374,7 @@
         "Reactions": "Reactions",
         "Exploring": "Exploring as",
         "Initiative": "Roll initiative",
-        "OtherSkill": "Other skill…",
-        "None": "None."
+        "OtherSkill": "Other skill…"
       },
       "Moment": {
         "Turn": "{name}'s turn",

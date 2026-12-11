@@ -164,6 +164,18 @@ test("monsters of one kind share the bar of the actor they come from", async () 
   assert.ok(labels(token(2)).includes("Perception"));
 });
 
+test("the dock redraws when the bar it shows changes, also a monster's, kept on the actor it comes from", () => {
+  const baseActor = owner();
+  const monster = { uuid: "Scene.s.Token.1.Actor.o", isToken: true, token: { baseActor } };
+  const concerns = (shown, changed) => Dock.prototype.concerns.call({ actor: shown, watched: new Set(["Actor.target"]) }, changed);
+  assert.equal(concerns(monster, baseActor), true);
+  assert.equal(concerns(monster, monster), true);
+  assert.equal(concerns(monster, { uuid: "Actor.target" }), true);
+  assert.equal(concerns(monster, { uuid: "Actor.else" }), false);
+  assert.equal(concerns(monster, null), false);
+  assert.equal(concerns(null, baseActor), false);
+});
+
 test("a button in the side panel drags with its own name, not its key", () => {
   const node = (text) => ({ textContent: text });
   const element = { dataset: { action: "itemAction", id: "x", rail: "0" }, firstChild: node("⇧1"), closest: () => null, querySelector: (q) => (q.includes(".docker-hb-name") ? node("Reac\u00adtive Strike") : null) };

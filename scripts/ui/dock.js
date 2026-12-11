@@ -22,7 +22,7 @@ import { attachDetails } from "./details.js";
 import { attachKeyboard } from "./keys.js";
 import { toggleCard } from "./creature-card.js";
 import { attachMacros, macroPages, newMacro } from "./macros.js";
-import { DRAGGABLE, attachHotbar, barPages, canUndoBar, dragShortcut, runSlot, showPage, slotKeysShown, slotsShown, undoBar } from "./hotbar.js";
+import { DRAGGABLE, attachHotbar, barOwner, barPages, canUndoBar, dragShortcut, runSlot, showPage, slotKeysShown, slotsShown, undoBar } from "./hotbar.js";
 import { openDurationInput, openMenu } from "./menu.js";
 import { attachPlanAdd } from "./plan-add.js";
 import { recallMenu } from "./recall-menu.js";
@@ -31,7 +31,7 @@ import { conditionShortcut, flipToggle, stepCondition, toggleShortcut } from "./
 import { decorateVerdicts, verdictIndex } from "./verdicts.js";
 import { openHpPopover } from "./hp-popover.js";
 import { CLOSES, closeAfter, closing, drawerOf } from "./drawer.js";
-import { layoutChanged, seenTargets, tokenFor } from "./overlay.js";
+import { closeLostHints, layoutChanged, seenTargets, tokenFor } from "./overlay.js";
 import { imageMenu } from "./show-image.js";
 import { cardOn, targetView } from "./target-card.js";
 import { halfTyped, refocus, typedField } from "./typing.js";
@@ -329,6 +329,12 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     return dockHtml(data, { ...this.ui, folded, scale: setting("dockScale") }, t);
   }
 
+  /** Whether a change to this actor can show here: a monster's bar is kept on the actor its token comes from. */
+  concerns(actor) {
+    if (!this.actor || !actor) return false;
+    return actor === this.actor || actor.uuid === this.actor.uuid || actor === barOwner(this.actor) || this.watched.has(actor.uuid);
+  }
+
   /** Whose turn it is, or null while this user may not know. */
   #actingName() {
     const now = game.combat?.started ? game.combat.combatant : null;
@@ -374,6 +380,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const scroll = pane?.scrollTop ?? 0;
     const held = this.keys?.held();
     content.innerHTML = result;
+    closeLostHints(() => this.hideDetails?.ifGone());
     for (const element of content.querySelectorAll(DRAGGABLE)) element.draggable = true;
     if (this.verdicts.size) decorateVerdicts(content, this.actor, this.verdicts, t);
     // The hovered step may be gone or no longer under the pointer.
@@ -781,8 +788,7 @@ export function registerDock() {
   const dock = new Dock();
   Dock.instance = dock;
   const refreshFor = (actor) => {
-    if (!dock.actor || !actor) return;
-    if (actor === dock.actor || actor.uuid === dock.actor.uuid || dock.watched.has(actor.uuid)) dock.scheduleRefresh();
+    if (dock.concerns(actor)) dock.scheduleRefresh();
   };
   const update = () => follow();
   const follow = () => dock.follow(setting("dockShow") ? dockActor() : null);

@@ -86,7 +86,7 @@ async function opened(context) {
   globalThis.CONFIG = {};
   const items = new Map(["a", "b"].map((id) => [id, { name: id, type: "action", system: { description: { value: `about ${id}` } } }]));
   const on = {};
-  attachDetails({ querySelectorAll: () => [box({ left: 648, right: 1200, top: 600, bottom: 990, width: 552, height: 390 })], addEventListener: (type, fn) => { on[type] = fn; } }, () => ({ items }));
+  const hide = attachDetails({ querySelectorAll: () => [box({ left: 648, right: 1200, top: 600, bottom: 990, width: 552, height: 390 })], addEventListener: (type, fn) => { on[type] = fn; } }, () => ({ items }));
   const tile = (id) => {
     const element = { ...box(button), dataset: { detail: `item:${id}` }, isConnected: true, classList: { contains: () => false }, contains: (other) => other === element, querySelector: () => null };
     element.closest = (q) => (q === "[data-detail]" ? element : null);
@@ -107,7 +107,7 @@ async function opened(context) {
   await tick(500);
   const showing = () => cards.map((c) => c.innerHTML.match(/about (\w)/)[1]).join("");
   assert.equal(showing(), "a");
-  return { cards, over, out, move, tick, showing };
+  return { cards, tiles, hide, over, out, move, tick, showing };
 }
 
 test("crossing another button on the way to the card keeps the card", async (context) => {
@@ -152,6 +152,19 @@ test("going to another button that isn't on the way shows it without a wait", as
   assert.equal(showing(), "", "the old card goes at once");
   await tick(500);
   assert.equal(showing(), "b");
+});
+
+test("a card goes away with the button it was about, unless it is being read", async (context) => {
+  const { cards, tiles, hide, showing } = await opened(context);
+  hide.ifGone();
+  assert.equal(showing(), "a", "still there");
+  tiles.a.isConnected = false;
+  cards[0].matches = (selector) => selector === ":hover";
+  hide.ifGone();
+  assert.equal(showing(), "a", "the pointer is in the card");
+  cards[0].matches = () => false;
+  hide.ifGone();
+  assert.equal(showing(), "");
 });
 
 // With "pictures only" a slot says everything on hover.

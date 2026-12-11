@@ -354,5 +354,9 @@ export function attachDetails(root, getActor) {
     item.sheet.render(true);
   }, { capture: true });
 
+  // After a redraw.
+  hide.ifGone = () => {
+    if (current && !current.isConnected && !card?.matches(":hover")) hide();
+  };
   return hide;
 }

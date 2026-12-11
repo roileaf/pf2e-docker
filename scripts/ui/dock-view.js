@@ -454,7 +454,8 @@ function railButton(e, index, t) {
 
 function railHtml(data, t) {
   const rail = railOf(data, t);
-  return `<aside class="docker-rail docker-rail-${rail.kind} docker-k-${rail.kind === "explore" ? "exploration" : "reactions"}"><h4>${esc(rail.title)}</h4><div>${rail.entries.map((e, i) => railButton(e, i, t)).join("") || `<p class="docker-empty-note">${esc(t("Rail.None"))}</p>`}</div></aside>`;
+  if (!rail.entries.length) return "";
+  return `<aside class="docker-rail docker-rail-${rail.kind} docker-k-${rail.kind === "explore" ? "exploration" : "reactions"}"><h4>${esc(rail.title)}</h4><div>${rail.entries.map((e, i) => railButton(e, i, t)).join("")}</div></aside>`;
 }
 
 /* ---------- drawers ---------- */
@@ -761,8 +762,9 @@ export function dockHtml(data, ui, t = (key) => key) {
   const tab = !ui.tab || (ui.tab === "exploration" && inFight(data)) ? null : tabsOf(data).includes(ui.tab) && !empty.has(ui.tab) ? ui.tab : data.isFamiliar ? "actions" : "strikes";
   const classes = [ui.folded ? "docker-folded" : "", data.isNpc ? "docker-npc" : "", data.hotbar ? "" : "docker-no-bar"].filter(Boolean).join(" ");
   const drawer = tab && !ui.folded ? `<div class="docker-drawer docker-k-${tab}">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}" ${tip(t("ResizeHint"))}></div>`).join("")}<div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : "";
+  const rail = ui.folded ? "" : railHtml(data, t);
   const body = ui.folded ? "" : `
-    <div class="docker-main">${hero(data, t)}${data.hotbar ? slotsHtml(data, t) : ""}${railHtml(data, t)}</div>`;
+    <div class="docker-main${rail ? "" : " docker-no-rail"}">${hero(data, t)}${data.hotbar ? slotsHtml(data, t) : ""}${rail}</div>`;
   return `<div class="docker-wrap ${classes}" style="--docker-scale:${Number(ui.scale) || 1}">
     ${drawer}${headsRow(data, ui.folded ? "" : tabsRow(data, tab, empty, t), t)}
     <div class="docker-dock docker-m-${data.moment ?? "explore"}">${statusRow(data, ui, t)}${body}</div>

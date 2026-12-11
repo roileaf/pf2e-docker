@@ -150,8 +150,18 @@ test("a fight has no Exploration tab, and closes it when it was open", () => {
   for (const moment of ["explore", "init"]) assert.match(dockHtml(d(moment), { tab: "exploration" }), /docker-drawer docker-k-exploration/, "what you do on the way in decides how you roll initiative");
 });
 
-test("drawers start closed; the bar, the character and the side panel are always there", () => {
-  const html = dockHtml({ ...data(), hotbar: Array(10).fill(null) }, { tab: null });
+test("the side panel is there only when it has something in it", () => {
+  const d = { ...data(), moment: "turn", hotbar: Array(10).fill(null) };
+  const without = dockHtml(d, { tab: null });
+  assert.doesNotMatch(without, /<aside class="docker-rail|Rail\./);
+  assert.match(without, /class="docker-main docker-no-rail"/);
+  const reaction = { id: "ss", slug: "stand-still", name: "Stand Still", glyph: "R", img: "" };
+  assert.doesNotMatch(dockHtml({ ...d, actions: [reaction] }, { tab: null }), /docker-no-rail/);
+});
+
+test("drawers start closed; the bar, the character and the side panel are there", () => {
+  const actions = [{ id: "ss", slug: "stand-still", name: "Stand Still", glyph: "R", img: "" }];
+  const html = dockHtml({ ...data(), moment: "turn", actions, hotbar: Array(10).fill(null) }, { tab: null });
   assert.doesNotMatch(html, /docker-drawer|aria-expanded="true"/);
   assert.match(html, /docker-tabs[\s\S]*docker-hero[\s\S]*docker-slots[\s\S]*docker-rail/);
   assert.match(dockHtml(data(), { tab: "skills" }), /data-tab="skills" aria-expanded="true"/);
@@ -343,7 +353,8 @@ test("the tabs are words on the dock's top edge, with Find, the fold button and 
 test("a tab, its panel and its slots share one colour", () => {
   const slot = (action, dataset = {}) => ({ action, dataset, label: action, img: null, icon: null, glyph: "1" });
   const bar = [slot("strikeAny", { index: "0" }), slot("basicAction", { slug: "stride" }), slot("basicAction", { slug: "trip", statistic: "athletics" }), slot("consumable", { id: "x" }), slot("spell", { id: "y" })];
-  const html = dockHtml({ ...data(), hotbar: [...bar, ...Array(5).fill(null)] }, { tab: "strikes" });
+  const actions = [{ id: "ss", slug: "stand-still", name: "Stand Still", glyph: "R", img: "" }];
+  const html = dockHtml({ ...data(), moment: "turn", actions, hotbar: [...bar, ...Array(5).fill(null)] }, { tab: "strikes" });
   assert.match(html, /class="docker-drawer docker-k-strikes"/);
   for (const key of ["strikes", "actions", "inventory", "skills"]) assert.match(html, new RegExp(`class="docker-k-${key}[^"]*" data-action="dockTab" data-tab="${key}"`));
   const kinds = [...html.matchAll(/class="docker-hb docker-k-(\w+)[^"]*" data-hotbar/g)].map((m) => m[1]);

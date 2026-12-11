@@ -5,6 +5,19 @@ import { setting } from "../settings.js";
 import { tipHtml } from "./dock-view.js";
 
 const REFRESH_DELAY = 50;
+const HINT_DELAY = 150;
+
+/**
+ * After a redraw: close a hint whose button is gone. Foundry waits for the pointer to leave that very button, which
+ * then never happens. Where the pointer is on its replacement, the browser says so first and the hint moves there.
+ */
+export function closeLostHints(ifGone = null) {
+  setTimeout(() => {
+    const tooltip = globalThis.game?.tooltip;
+    if (tooltip?.element && !tooltip.element.isConnected) tooltip.deactivate();
+    ifGone?.();
+  }, HINT_DELAY);
+}
 
 export class Overlay extends foundry.applications.api.ApplicationV2 {
   static DEFAULT_OPTIONS = {
@@ -50,6 +63,7 @@ export class Overlay extends foundry.applications.api.ApplicationV2 {
     const held = this.keys?.held();
     content.innerHTML = result;
     content.hidden = !result;
+    closeLostHints();
     if (result && this.constructor.RESIZABLE) content.append(resizeGrip());
     this.keys?.mark();
     this.keys?.restore(held);
