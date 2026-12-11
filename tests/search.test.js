@@ -50,3 +50,9 @@ test("a blast is one result too, with its ways", () => {
   assert.equal(list[0].choices[0].label, "60 ft: Attack1 +14");
   assert.deepEqual(list[0].choices[5].dataset, { element: "fire", melee: "1", variant: 0 });
 });
+
+test("exploration activities can't be found in a fight", () => {
+  const exploration = [{ id: "e", name: "Scout", img: "s.webp" }];
+  assert.equal(found("scout", { exploration, moment: "explore" }).length, 1);
+  assert.equal(found("scout", { exploration, moment: "wait" }).length, 0);
+});

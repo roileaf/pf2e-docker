@@ -84,6 +84,9 @@ export function isNextStep(label, plan) {
   return Boolean(name) && (step === name || step.startsWith(`${name} `));
 }
 
+/** Whether a fight is on for this creature: no time for what takes minutes. Rolling initiative still counts as before it. */
+export const inFight = (data) => ["turn", "wait", "dying"].includes(data.moment);
+
 const attacks = (data) => Math.min(2, data.economy?.attacks ?? 0);
 
 /** Which of a strike's attacks comes next after `made` this turn; the last one repeats. */

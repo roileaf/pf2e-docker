@@ -125,6 +125,15 @@ test("monsters have no Exploration tab, characters without activities keep it, c
   assert.match(dockHtml({ ...d, isNpc: false }, { tab: null }), /class="docker-tab-empty" disabled[^>]*>Tabs\.exploration</);
 });
 
+test("a fight has no Exploration tab, and closes it when it was open", () => {
+  const d = (moment) => ({ ...data(), moment, exploration: [{ id: "e", name: "Search", img: "s.webp" }] });
+  for (const moment of ["turn", "wait", "dying"]) {
+    const html = dockHtml(d(moment), { tab: "exploration" });
+    assert.doesNotMatch(html, /Tabs\.exploration|docker-drawer/, moment);
+  }
+  for (const moment of ["explore", "init"]) assert.match(dockHtml(d(moment), { tab: "exploration" }), /docker-drawer docker-k-exploration/, "what you do on the way in decides how you roll initiative");
+});
+
 test("drawers start closed; the bar, the character and the side panel are always there", () => {
   const html = dockHtml({ ...data(), hotbar: Array(10).fill(null) }, { tab: null });
   assert.doesNotMatch(html, /docker-drawer|aria-expanded="true"/);

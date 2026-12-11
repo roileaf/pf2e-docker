@@ -3,7 +3,7 @@
 //
 // The bar never moves: ten slots in the middle, the creature left of it, what the moment adds right of it.
 // Above it the turn (actions, plan, target), below it the drawers and End turn. Folded, only the turn is left.
-import { isNextStep, oddsOf, ownActions, railOf, slotFace, spellFace } from "../domain/bar.js";
+import { inFight, isNextStep, oddsOf, ownActions, railOf, slotFace, spellFace } from "../domain/bar.js";
 import { timeLeft } from "../domain/duration.js";
 import { lostActions } from "../domain/economy.js";
 import { readyingIndex } from "../domain/weapon.js";
@@ -608,7 +608,7 @@ function skillRow({ action, slug = "", badge, label, mod, actions: list, grade }
 function skills(data, t, ui = {}) {
   const mapStep = data.economy ? Math.min(2, data.economy.attacks ?? 0) : 0;
   // A fight shows what takes actions; one button shows the activities that take minutes or more.
-  const fighting = ["turn", "wait"].includes(data.moment);
+  const fighting = inFight(data);
   const shown = (list = []) => (!fighting || ui.allSkills ? list : list.filter((a) => a.glyph));
   const everything = [data.perceptionActions ?? [], ...data.skills.map((s) => s.actions ?? [])].flat();
   const slow = fighting && everything.some((a) => !a.glyph);
@@ -680,7 +680,7 @@ const PANES = { strikes, actions, spells, skills, exploration, inventory, macros
 const USABLE = {
   macros: (data) => data.macros,
   spells: (data) => data.caster || data.spells?.length,
-  exploration: (data) => !hasAbilities(data) || data.exploration?.length,
+  exploration: (data) => !inFight(data) && (!hasAbilities(data) || data.exploration?.length),
   // Familiars neither strike nor carry gear.
   strikes: (data) => !data.isFamiliar,
   inventory: (data) => !data.isFamiliar,
@@ -711,7 +711,7 @@ function tabsRow(data, tab, empty, t) {
 export function dockHtml(data, ui, t = (key) => key) {
   // A drawer with nothing in it is dimmed and can't be opened.
   const empty = new Set([...(data.spells?.length ? [] : ["spells"]), ...(data.exploration?.length ? [] : ["exploration"])]);
-  const tab = !ui.tab ? null : tabsOf(data).includes(ui.tab) && !empty.has(ui.tab) ? ui.tab : data.isFamiliar ? "actions" : "strikes";
+  const tab = !ui.tab || (ui.tab === "exploration" && inFight(data)) ? null : tabsOf(data).includes(ui.tab) && !empty.has(ui.tab) ? ui.tab : data.isFamiliar ? "actions" : "strikes";
   const classes = [ui.folded ? "docker-folded" : "", data.isNpc ? "docker-npc" : "", data.hotbar ? "" : "docker-no-bar"].filter(Boolean).join(" ");
   const drawer = tab && !ui.folded ? `<div class="docker-drawer docker-k-${tab}"><div class="docker-resize" ${tip(t("ResizeHint"))}></div><div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : "";
   const body = ui.folded ? "" : `

@@ -7,6 +7,7 @@ import { esc } from "./dock-view.js";
 const SHOW_DELAY = 450;
 const NAME_DELAY = 250; // a button without a visible name says it sooner
 const LEAVE_DELAY = 250;
+const EDGE = 8;
 const TRAIT_GROUPS = ["actionTraits", "spellTraits", "weaponTraits", "equipmentTraits", "consumableTraits", "featTraits", "armorTraits", "shieldTraits", "effectTraits"];
 
 const loc = (key) => (key ? game.i18n.localize(key) : "");
@@ -140,6 +141,26 @@ const nameHidden = (target) => {
   return Boolean(name && !name.getClientRects().length);
 };
 
+/**
+ * Where the card opens: beside the dock, level with its bottom, so the map above keeps its ranges in view. Without
+ * room there, above the button. `view.right`: where Foundry's sidebar begins.
+ */
+export function detailSpot(target, dock, card, view) {
+  const before = dock.left - 2 * EDGE;
+  const after = view.right - dock.right - 2 * EDGE;
+  if (Math.max(before, after) >= card.width) {
+    return {
+      left: before >= after ? dock.left - EDGE - card.width : dock.right + EDGE,
+      top: Math.max(EDGE, Math.min(dock.bottom, view.height - EDGE) - card.height),
+    };
+  }
+  const above = target.top - card.height - 6;
+  return {
+    left: Math.max(EDGE, Math.min(view.right - card.width - EDGE, target.left + target.width / 2 - card.width / 2)),
+    top: above > EDGE ? above : Math.min(view.height - card.height - EDGE, target.bottom + 6),
+  };
+}
+
 /** Wires the hover card and shift-click-to-open onto the dock's root element. */
 export function attachDetails(root, getActor) {
   let timer = null;
@@ -161,12 +182,11 @@ export function attachDetails(root, getActor) {
   };
 
   const place = (target) => {
-    const rect = target.getBoundingClientRect();
-    const box = card.getBoundingClientRect();
-    const left = Math.max(8, Math.min(window.innerWidth - box.width - 8, rect.left + rect.width / 2 - box.width / 2));
-    const above = rect.top - box.height - 6;
+    const sidebar = document.querySelector("#sidebar")?.getBoundingClientRect();
+    const view = { right: sidebar?.width ? sidebar.left : window.innerWidth, height: window.innerHeight };
+    const { left, top } = detailSpot(target.getBoundingClientRect(), root.getBoundingClientRect(), card.getBoundingClientRect(), view);
     card.style.left = `${left}px`;
-    card.style.top = `${above > 8 ? above : Math.min(window.innerHeight - box.height - 8, rect.bottom + 6)}px`;
+    card.style.top = `${top}px`;
   };
 
   const show = async (target) => {

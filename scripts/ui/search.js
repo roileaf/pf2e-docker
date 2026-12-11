@@ -1,9 +1,10 @@
 // Ctrl+K: type to find anything the dock can do (a strike, a spell, a skill action, an item) and press Enter.
 import { I18N } from "../constants.js";
-import { acAgainst, attackChoices, ownActions } from "../domain/bar.js";
+import { acAgainst, attackChoices, inFight, ownActions } from "../domain/bar.js";
 import { readyingIndex } from "../domain/weapon.js";
 import { dockData } from "../foundry/actor-data.js";
 import { budgetFor, readRecord } from "../foundry/economy-store.js";
+import { momentOf } from "../foundry/moment.js";
 import { esc } from "./dock-view.js";
 import { detailCard } from "./details.js";
 
@@ -77,7 +78,7 @@ export function buildCommands(data, tr = (key) => key) {
     }
   }
   for (const i of data.inventory ?? []) add(i.name, tr("Tabs.inventory"), "consumable", { id: i.id }, { img: i.img, glyph: i.glyph, detail: `item:${i.id}` });
-  for (const e of data.exploration ?? []) add(e.name, tr("Tabs.exploration"), "exploration", { id: e.id }, { img: e.img, detail: `item:${e.id}` });
+  for (const e of inFight(data) ? [] : data.exploration ?? []) add(e.name, tr("Tabs.exploration"), "exploration", { id: e.id }, { img: e.img, detail: `item:${e.id}` });
   if (data.endTurn) add(tr("EndTurn"), "", "endTurn");
   add(tr("OpenSheet"), "", "openSheet");
   return out;
@@ -143,6 +144,7 @@ export const openSearch = once(async (dock) => {
   }
   const actor = dock.actor;
   const data = await dockData(actor, { record: readRecord(actor), budget: budgetFor(actor), trackActions: true });
+  data.moment = momentOf(actor);
   const commands = buildCommands(data, t);
 
   const root = document.createElement("div");

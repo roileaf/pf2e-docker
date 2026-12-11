@@ -176,7 +176,7 @@ body.docker-hide-hotbar #hotbar { display: none; }
 .docker-wrap .docker-tool:hover { color: var(--docker-fg); background: var(--docker-panel-2); }
 .docker-toggles-btn b { position: absolute; right: -1px; top: 0; font-size: 12px; line-height: 1; color: var(--docker-pale); text-shadow: 0 0 3px #000; }
 .docker-defs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; }
-.docker-def { display: grid; justify-items: center; min-width: 0; padding: 0 !important; border-radius: 6px; font-size: 12px; line-height: 1.25 !important; color: var(--docker-pale) !important; }
+.docker-def { display: grid; gap: 0; align-content: start; justify-items: center; min-width: 0; padding: 0 !important; border-radius: 6px; font-size: 12px; line-height: 1.25 !important; color: var(--docker-pale) !important; }
 .docker-def span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .docker-def b { font-size: 14px; font-weight: 700; color: var(--docker-fg); font-variant-numeric: tabular-nums; }
 button.docker-def:hover { background: var(--docker-panel-2) !important; }

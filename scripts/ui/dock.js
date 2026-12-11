@@ -9,7 +9,7 @@ import { bondOf } from "../foundry/bond.js";
 import { carryOptions, setCarry, setQuantity, toggleInvested } from "../foundry/gear.js";
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
 import { autoFillCombater, clearCombaterPlan, mayChangeReaction, reactionBlock, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, spendInCombater, undoCombaterClear, useCombaterStepTool } from "../foundry/combater.js";
-import { acAgainst, attackChoices, nextAttack } from "../domain/bar.js";
+import { acAgainst, attackChoices, inFight, nextAttack } from "../domain/bar.js";
 import { budgetFor, changeReaction, combatantFor, isTracking, readRecord, turnFor, writeRecord } from "../foundry/economy-store.js";
 import {
   changeEffect, setRollToggle,
@@ -264,6 +264,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const { actor } = this;
     const data = await dockData(actor, { record, budget: budgetFor(this.actor), trackActions: isTracking(this.actor), hotbar: slotsShown(this.actor) });
     data.moment = momentOf(actor);
+    // Closed for good, or it would open by itself after the fight.
+    if (this.ui.tab === "exploration" && inFight(data)) this.ui.tab = null;
     data.acting = data.moment === "wait" ? this.#actingName() : null;
     data.upNext = data.moment === "wait" && upNext(actor);
     data.trackerShown = setting("ribbonEnabled") && setting("ribbonShow");
