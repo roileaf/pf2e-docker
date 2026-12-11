@@ -1,7 +1,7 @@
 // The bar: what it starts with, what each slot says, and what the panel beside it offers.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { attackChoices, defaultBar, isNextStep, needed, railOf, slotFace } from "../scripts/domain/bar.js";
+import { attackChoices, defaultBar, isNextStep, needed, oddsOf, railOf, slotFace } from "../scripts/domain/bar.js";
 
 const tr = (key) => key;
 const strike = (index, label, extra = {}) => ({ index, label, img: `${index}.webp`, slug: label.toLowerCase(), ready: true, agile: false, variants: [{ index: 0, label: "+16" }, { index: 1, label: "+11" }, { index: 2, label: "+6" }], ...extra });
@@ -38,13 +38,28 @@ test("a new bar doesn't shuffle when a weapon is sheathed or a spell is spent", 
   assert.ok(before.includes("Ignition") && before.includes("Fireball"));
 });
 
-test("a strike slot is the whole strike, not one attack of it", () => {
+test("a strike slot shows the attack a click rolls: the next one this turn", () => {
   const slot = { action: "strikeAny", dataset: { index: "1" }, label: "Sword +16", glyph: "1" };
-  const f = face(slot, data({ target: { name: "Ogre", ac: 24 } }));
-  assert.deepEqual([f.label, f.glyph, f.mod, f.need], ["Sword", "1", "", ""]);
+  const after = (attacks, extra = {}) => {
+    const f = face(slot, data({ target: { name: "Ogre", ac: 24 }, economy: { budget: 3, spent: attacks, attacks }, ...extra }));
+    return [f.label, f.glyph, f.mod, f.need];
+  };
+  assert.deepEqual(after(0), ["Sword", "1", "+16", "8+"]);
+  assert.deepEqual(after(1), ["Sword", "1", "+11", "13+"]);
+  assert.deepEqual(after(2), ["Sword", "1", "+6", "18+"]);
+  assert.deepEqual(after(5, { economy: { budget: 9, spent: 5, attacks: 5 } }), ["Sword", "1", "+6", "18+"], "the sixth attack is like the third");
+  assert.deepEqual(after(0, { economy: null, target: null }), ["Sword", "1", "+16", ""], "nobody counts, and no AC to work with");
   const thrown = data();
-  thrown.strikes[1].altUsages = [{ index: 0, label: "Thrown", variants: [] }];
-  assert.equal(face({ ...slot, dataset: { index: "1", alt: "0" } }, thrown).label, "Sword (Thrown)");
+  thrown.strikes[1].altUsages = [{ index: 0, label: "Thrown", variants: [{ index: 0, label: "+14" }] }];
+  const f = face({ ...slot, dataset: { index: "1", alt: "0" } }, thrown);
+  assert.deepEqual([f.label, f.mod], ["Sword (Thrown)", "+14"]);
+});
+
+test("the odds of the roll needed: half or better, a long shot, or nearly hopeless", () => {
+  assert.deepEqual(["2+", "8+", "11+"].map(oddsOf), ["good", "good", "good"]);
+  assert.deepEqual(["12+", "16+"].map(oddsOf), ["fair", "fair"]);
+  assert.deepEqual(["17+", "20+"].map(oddsOf), ["poor", "poor"]);
+  assert.equal(oddsOf(18), "poor", "also from a plain number");
 });
 
 test("using it offers each attack with its bonus, the roll needed when the AC is known, and marks the next one", () => {

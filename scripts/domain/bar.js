@@ -13,6 +13,12 @@ const fill = (text, values) => Object.entries(values).reduce((out, [k, v]) => ou
 /** The d20 roll that succeeds, as "8+". A natural 20 nearly always does and a natural 1 rarely does. */
 export const needed = (mod, dc) => `${Math.min(20, Math.max(2, dc - mod))}+`;
 
+/** How good the odds are of rolling it: "good" (half the time or better), "fair", or "poor" (one in five or worse). */
+export function oddsOf(need) {
+  const roll = parseInt(need, 10);
+  return roll <= 11 ? "good" : roll <= 16 ? "fair" : "poor";
+}
+
 const spellsOf = (data) => (data.spells ?? []).flatMap((entry) => entry.groups.flatMap((group) => group.spells.map((spell) => ({ entry, group, spell }))));
 
 const spellSlot = ({ entry, group, spell }) => ({
@@ -71,20 +77,25 @@ export function isNextStep(label, plan) {
 
 const attacks = (data) => Math.min(2, data.economy?.attacks ?? 0);
 
-/** A strike's slot: the weapon (or one way to use it). Which attack it is gets picked on use. */
-function strikeFace(strike, alt, tr) {
+/** Which of a strike's attacks comes next after `made` this turn; the last one repeats. */
+export const nextAttack = (variants, made = 0) => Math.max(0, Math.min((variants?.length ?? 0) - 1, made));
+
+/** A strike's slot: the weapon (or one way to use it) and its next attack, which is what a click rolls. */
+function strikeFace(strike, alt, data, tr) {
   if (!strike) return null;
-  const usage = alt === undefined ? null : strike.altUsages?.[Number(alt)]?.label;
-  const face = { label: usage ? `${strike.label} (${usage})` : strike.label, img: strike.img };
-  return strike.ready === false ? { ...face, dim: true, text: tr("Slot.DrawFirst") } : face;
+  const usage = alt === undefined ? null : strike.altUsages?.[Number(alt)];
+  const face = { label: usage?.label ? `${strike.label} (${usage.label})` : strike.label, img: strike.img };
+  if (strike.ready === false) return { ...face, dim: true, text: tr("Slot.DrawFirst") };
+  const way = usage ?? strike;
+  return { ...face, ...attackFace(way, data, nextAttack(way.variants, data.economy?.attacks)) };
 }
 
 /**
- * The attacks to choose from when a strike slot is used: each with its bonus, the roll that hits when the AC is
- * known, and the next one marked when attacks are counted (`attacks`).
+ * All attacks of a strike, for its slot's menu: each with its bonus, the roll that hits when the AC is known, and
+ * the next one marked when attacks are counted (`attacks`).
  */
 export function attackChoices(variants, { ac = null, attacks: made = null } = {}, tr = (key) => key) {
-  const next = made === null ? -1 : Math.min(variants.length - 1, made);
+  const next = made === null ? -1 : nextAttack(variants, made);
   return variants.map((v, i) => {
     const mod = number(v.label);
     const bonus = Number.isFinite(mod) ? ` ${signed(mod)}` : "";
@@ -126,7 +137,7 @@ export function spellFace(spell, group, data, tr = (key) => key) {
 function liveFace(slot, data, tr) {
   const now = slot.now;
   switch (slot.action) {
-    case "strikeAny": return strikeFace(data.strikes?.find((s) => s.index === Number(now.index)), now.alt, tr);
+    case "strikeAny": return strikeFace(data.strikes?.find((s) => s.index === Number(now.index)), now.alt, data, tr);
     case "itemAction": {
       const a = data.actions?.find((x) => x.id === now.id);
       if (!a) return null;

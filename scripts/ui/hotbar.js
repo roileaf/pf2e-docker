@@ -4,6 +4,8 @@
 import { I18N, MODULE_ID } from "../constants.js";
 import { defaultBar } from "../domain/bar.js";
 import { setting } from "../settings.js";
+import { rollStrike } from "../foundry/use.js";
+import { openMenu } from "./menu.js";
 
 export const SLOT_COUNT = 10;
 export const RAIL_KEYS = 4;
@@ -188,9 +190,25 @@ export async function runSlot(dock, slot, event, anchor = null) {
   return dock.runAction(slot.action, dataset, event, anchor);
 }
 
+/** What right-click on a slot offers: a strike's attacks, then taking the slot off the bar. `pick` rolls an attack. */
+export function slotMenu(dock, slot) {
+  const { actor } = dock;
+  const now = slot.action === "strikeAny" ? resolveSlot(actor, slot) : null;
+  const alt = now?.alt === undefined ? undefined : Number(now.alt);
+  return {
+    // For this creature, even if the dock shows another one by then.
+    pick: (variant, event) => rollStrike(actor, Number(now.index), Number(variant), event, alt),
+    title: slot.label,
+    items: [
+      ...(now ? dock.attackItems(now.index, alt) : []),
+      { value: "remove", label: game.i18n.localize(`${I18N}.Dock.Slot.Remove`), icon: "fa-solid fa-xmark", cls: "docker-menu-danger" },
+    ],
+  };
+}
+
 /**
  * Drag from the dock to a slot, slot to slot, off the bar to clear, or a macro from the sidebar; click to use,
- * right-click to clear.
+ * right-click for its menu.
  */
 export function attachHotbar(dock) {
   const root = dock.element;
@@ -249,7 +267,18 @@ export function attachHotbar(dock) {
     const target = event.target.closest?.("[data-hotbar]");
     if (!target || !dock.actor) return;
     event.preventDefault();
-    void writeSlots(dock.actor, { [Number(target.dataset.hotbar)]: null });
+    const { actor } = dock;
+    const index = Number(target.dataset.hotbar);
+    const slot = readSlots(actor)[index];
+    if (!slot) return;
+    const { pick, title, items } = slotMenu(dock, slot);
+    openMenu(target, {
+      title, items,
+      onPick: (value, pickEvent) => {
+        if (value === "remove") void writeSlots(actor, { [index]: null });
+        else void pick(value, pickEvent);
+      },
+    });
   });
 }
 

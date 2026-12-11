@@ -62,6 +62,19 @@ test("dice pool formula and tray", () => {
   assert.match(diceHtml({ last: { formula: "1d20", total: 17 } }, tr), /1d20 = <b>17<\/b>/);
 });
 
+test("the roll needed is coloured by its odds, on the bar and on spells", () => {
+  const slots = [{ action: "strikeAny", dataset: { index: 0 }, label: "Sword", glyph: "1" }];
+  const strike = { index: 0, label: "Sword", ready: true, variants: [{ index: 0, label: "+10" }] };
+  const bar = (ac) => slotsHtml({ hotbar: slots, moment: "turn", strikes: [strike], target: { ac } }, tr);
+  assert.match(bar(18), /docker-need" data-need="8" data-odds="good">8\+</);
+  assert.match(bar(24), /data-odds="fair">14\+</);
+  assert.match(bar(30), /data-odds="poor">20\+</);
+  const spell = { id: "i", name: "Ignition", attack: true, mod: 10, rank: 1, slot: 0, glyph: "2", cost: true };
+  const spells = [{ id: "e", name: "Arcane", groups: [{ id: "cantrips", label: "Cantrips", spells: [spell] }] }];
+  const tab = dockHtml({ name: "A", hp: {}, saves: [], conditions: [], strikes: [], actions: [], skills: [], inventory: [], spells, target: { ac: 30 } }, { tab: "spells" }, tr);
+  assert.match(tab, /data-odds="poor">20\+</);
+});
+
 test("the bar: filled and empty slots", () => {
   const slots = Array.from({ length: 10 }, () => null);
   slots[0] = { action: "strike", dataset: {}, label: "Longsword +13", img: "s.webp", glyph: "1" };

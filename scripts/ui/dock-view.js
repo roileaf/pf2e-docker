@@ -3,7 +3,7 @@
 //
 // The bar never moves: ten slots in the middle, the creature left of it, what the moment adds right of it.
 // Above it the turn (actions, plan, target), below it the drawers and End turn. Folded, only the turn is left.
-import { isNextStep, railOf, slotFace, spellFace } from "../domain/bar.js";
+import { isNextStep, oddsOf, railOf, slotFace, spellFace } from "../domain/bar.js";
 import { signed } from "../foundry/actor-data.js";
 
 // From what a turn needs most to what is mainly for outside a fight, then the user's own macros.
@@ -305,9 +305,12 @@ function hero(data, t) {
 
 const KIND_ICONS = { skill: "dice-d20", perception: "eye", save: "shield-halved", shieldRaise: "shield", damage: "burst", auxiliary: "hand", reload: "rotate", strikeAny: "khanda", consumable: "flask" };
 
+/** The roll that succeeds, coloured by its odds. */
+const needHtml = (need) => (need ? `<span class="docker-need" data-need="${parseInt(need, 10)}" data-odds="${oddsOf(need)}">${esc(need)}</span>` : "");
+
 /** The short line under a name: cost, then the bonus and roll needed, or a word on why not. */
 function line(f, t) {
-  const roll = f.mod ? `<b>${esc(f.mod)}</b>${f.need ? `<span class="docker-need" data-need="${parseInt(f.need, 10)}">${esc(f.need)}</span>` : ""}` : "";
+  const roll = f.mod ? `<b>${esc(f.mod)}</b>${needHtml(f.need)}` : "";
   const text = f.text ? `<span class="docker-hb-text ${f.good ? "docker-good" : ""}">${esc(f.text)}</span>` : "";
   // "Needs" is followed by the cost it can't pay.
   const short = f.dim && f.text === t("Slot.NeedsActions");
@@ -333,8 +336,9 @@ export function slotsHtml(data, t) {
     const f = slotFace({ now: s.dataset ?? {}, ...s }, data, t);
     const next = !f.dim && data.moment !== "wait" && isNextStep(f.label, data.plan);
     const detail = detailOf(s.action, s.now);
+    const hint = t(s.action === "strikeAny" && !f.dim ? "StrikeSlotHint" : "HotbarHint");
     const state = [f.dim ? "docker-dim" : "", next ? "docker-next" : "", f.active ? "docker-active" : ""].filter(Boolean).join(" ");
-    const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(t("HotbarHint"))}"` : `title="${esc(`${f.label}\n${t("HotbarHint")}`)}"`;
+    const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(hint)}"` : `title="${esc(`${f.label}\n${hint}`)}"`;
     return `<a class="docker-hb ${state}" data-hotbar="${i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(f.label)}">${key}${barPicture(s.action, s.now ?? s.dataset, s.macro && !f.img ? { ...f, icon: "code" } : f)}<span class="docker-hb-name">${esc(f.label)}</span>${line(f, t)}</a>`;
   };
   return `<div class="docker-slots ${data.iconsOnly ? "docker-icons" : ""} ${["wait", "dying"].includes(data.moment) ? "docker-waiting" : ""}">${data.hotbar.map(slot).join("")}</div>`;
@@ -419,8 +423,8 @@ const BASIC_GROUPS = [
   ["Hands", ["interact", "release", "sustain", "dismiss"]],
 ];
 
-const card = ({ action, attrs, img, slug = "", name, sub = "", cost = "", cls = "", detail = "" }) => `<button type="button" class="docker-card ${cls}" data-action="${action}" data-detail="${esc(detail)}" ${attrs}>
-  ${art({ img, slug })}<span class="docker-card-name"><b>${esc(name)}</b>${sub ? `<small>${sub}</small>` : ""}</span>${cost}</button>`;
+const card = ({ action, attrs, img, icon = null, slug = "", name, sub = "", cost = "", cls = "", detail = "" }) => `<button type="button" class="docker-card ${cls}" data-action="${action}" data-detail="${esc(detail)}" ${attrs}>
+  ${art({ img, icon, slug })}<span class="docker-card-name"><b>${esc(name)}</b>${sub ? `<small>${sub}</small>` : ""}</span>${cost}</button>`;
 
 /** A group of tiles with its name on the left, so the name costs no line of its own. */
 const group = (name, cards, cls = "") => `<div class="docker-group"><div class="docker-group-name">${name}</div><div class="docker-grid ${cls}">${cards.join("")}</div></div>`;
@@ -453,7 +457,7 @@ function spells(data, t) {
   const several = data.spells.length > 1;
   return data.spells.map((entry) => `${several ? `<h4>${esc(entry.name)}</h4>` : ""}${entry.groups.map((rank) => group(`<b>${esc(rank.label)}</b>${rank.uses ? `<span class="docker-spell-slots" title="${esc(t("SlotsHint"))}">${Array.from({ length: rank.uses.max }, (_, i) => `<a class="docker-slot ${i < rank.uses.value ? "docker-full" : ""}" data-action="spellSlot" data-entry="${esc(entry.id)}" data-kind="${rank.uses.kind}" data-rank="${esc(rank.uses.rank ?? "")}" data-index="${i}" data-value="${rank.uses.value}"></a>`).join("")}</span>` : ""}`, rank.spells.map((s) => {
     const f = spellFace(s, rank, data, t);
-    const sub = f.mod ? `<b>${esc(f.mod)}</b>${f.need ? ` <span class="docker-need">${esc(f.need)}</span>` : ""}` : f.text ? `<span class="${f.good ? "docker-good" : ""}">${esc(f.text)}</span>` : "";
+    const sub = f.mod ? `<b>${esc(f.mod)}</b> ${needHtml(f.need)}` : f.text ? `<span class="${f.good ? "docker-good" : ""}">${esc(f.text)}</span>` : "";
     return card({
       action: "spell",
       attrs: `data-entry="${esc(entry.id)}" data-id="${esc(s.id)}" data-rank="${esc(s.rank ?? "")}" data-group="${esc(rank.id)}" data-slot="${s.slot}" data-prepared="${s.prepared ? 1 : ""}" data-expended="${s.expended ? 1 : ""}" ${s.prepared ? `data-hint="${esc(t("PreparedHint"))}"` : ""}`,
@@ -513,12 +517,39 @@ function skills(data, t, ui = {}) {
   return `<div class="docker-skills">${rows.join("")}${slow ? more("allSkills", t(ui.allSkills ? "FewerSkillActions" : "AllSkillActions")) : ""}${fold}</div>`;
 }
 
+/** Coins, bulk against the limit and invested items, above the gear. */
+function purse({ coins, bulk, invested }, t) {
+  const part = (cls, hint, html) => `<span class="${cls}" title="${esc(hint)}">${html}</span>`;
+  const of = (key, value, max) => `${esc(t(`Gear.${key}`))} <b>${esc(value)}</b> / ${max}`;
+  const html = [
+    coins.length ? part("docker-coins", t("Gear.Coins"), `<i class="fa-solid fa-coins"></i>${coins.map((c) => `<b>${c.value.toLocaleString("en")}</b> ${esc(t(`Gear.Unit.${c.unit}`))}`).join(" ")}`) : "",
+    bulk ? part(bulk.over ? "docker-bad" : bulk.encumbered ? "docker-warn" : "", t(bulk.over ? "Gear.OverHint" : bulk.encumbered ? "Gear.EncumberedHint" : "Gear.BulkHint").replace("{limit}", bulk.limit).replace("{max}", bulk.max), of("Bulk", bulk.value, bulk.limit)) : "",
+    invested ? part(invested.over ? "docker-bad" : "", t("Gear.InvestedHint"), of("Invested", invested.value, invested.max)) : "",
+  ].join("");
+  return html && `<div class="docker-purse">${html}</div>`;
+}
+
+const CARRY_ICONS = { worn: "shirt", stowed: "box", dropped: "grip-lines", implanted: "plug" };
+const carryIcon = (i) => (i.carry === "held" ? "hand-back-fist" : CARRY_ICONS[i.carry] ?? "shirt");
+
+/** One thing carried: a click uses a consumable and moves anything else; the small buttons stand beside it. */
+function gearItem(i, group, t) {
+  const sub = [i.broken ? `<span class="docker-bad">${esc(t("Gear.Broken"))}</span>` : "", i.carry === "held" && i.hands === 2 ? esc(t("Gear.TwoHands")) : "", i.uses ? `${i.uses.value}/${i.uses.max}` : "", i.bulk ? `${esc(t("Gear.Bulk"))} ${esc(i.bulk)}` : ""].filter(Boolean).join(" · ");
+  const id = `data-id="${esc(i.id)}"`;
+  const main = card({ action: i.usable ? "consumable" : "carry", attrs: `${id} data-hint="${esc(t(i.usable ? "Gear.UseHint" : "Gear.MoveHint"))}"`, detail: `item:${i.id}`, img: i.img, icon: i.usable ? KIND_ICONS.consumable : "suitcase", name: i.name, sub, cls: i.usable && !i.quantity ? "docker-expended" : "", cost: glyph(i.glyph) });
+  const invest = i.invested === null ? "" : `<button type="button" class="docker-gear-btn ${i.invested ? "docker-on" : ""}" data-action="invest" ${id} aria-pressed="${i.invested}" title="${esc(t(i.invested ? "Gear.Uninvest" : "Gear.Invest"))}" aria-label="${esc(t(i.invested ? "Gear.Uninvest" : "Gear.Invest"))}: ${esc(i.name)}"><i class="fa-${i.invested ? "solid" : "regular"} fa-gem"></i></button>`;
+  const quantity = i.countable ? `<input type="number" class="docker-qty-input" min="0" step="1" value="${i.quantity}" ${id} title="${esc(t("Gear.QuantityHint"))}" aria-label="${esc(t("Details.Quantity"))}: ${esc(i.name)}">` : "";
+  // Everything else opens the same menu with a click on its name; for a consumable this is the way there.
+  const move = i.usable ? `<button type="button" class="docker-gear-btn" data-action="carry" ${id} title="${esc(t("Gear.Move"))}" aria-label="${esc(t("Gear.Move"))}: ${esc(i.name)}"><i class="fa-solid fa-${group.kind === "container" ? "box" : carryIcon(i)}"></i></button>` : "";
+  return `<div class="docker-item">${main}${invest}${quantity}${move}</div>`;
+}
+
+/** Everything carried, by where it is. */
 function inventory(data, t) {
-  if (!data.inventory.length) return `<p class="docker-empty-note">${esc(t("Empty.Inventory"))}</p>`;
-  return `<div class="docker-grid docker-grid-wide">${data.inventory.map((i) => card({
-    action: "consumable", attrs: `data-id="${esc(i.id)}"`, detail: `item:${i.id}`, img: i.img, name: i.name,
-    sub: i.uses ? `${i.uses.value}/${i.uses.max}` : "", cost: `${glyph(i.glyph)}<span class="docker-qty">×${i.quantity}</span>`,
-  })).join("")}</div>`;
+  const gear = data.gear;
+  const top = gear ? purse(gear, t) : "";
+  if (!gear?.groups.length) return `${top}<p class="docker-empty-note">${esc(t("Empty.Inventory"))}</p>`;
+  return top + gear.groups.map((g) => group(`<h4>${esc(g.name ?? t(`Gear.Place.${g.kind}`))}</h4>${g.capacity ? `<small>${esc(g.capacity)}</small>` : ""}`, g.items.map((i) => gearItem(i, g, t)), "docker-grid-gear")).join("");
 }
 
 /** This user's macro bar (ui/macros.js), all pages. Foundry's own is hidden while the dock has this tab. */

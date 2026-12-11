@@ -71,9 +71,12 @@ function resizeGrip() {
  */
 export function makeScalable(element) {
   const key = scaleKey(element.id);
+  // --docker-zoom lets a moved overlay keep its place: see makeDraggable.
   const apply = (scale) => {
-    if (!scale || scale === 1) element.style.removeProperty("zoom");
-    else element.style.zoom = String(scale);
+    for (const property of ["zoom", "--docker-zoom"]) {
+      if (!scale || scale === 1) element.style.removeProperty(property);
+      else element.style.setProperty(property, String(scale));
+    }
   };
   const read = () => {
     try {
@@ -139,7 +142,9 @@ export function makeDraggable(element) {
     }
     const x = Math.max(0, Math.min(window.innerWidth - 40, pos.x));
     const y = Math.max(0, Math.min(window.innerHeight - 30, pos.y));
-    Object.assign(element.style, { left: `${x}px`, top: `${y}px`, right: "auto", bottom: "auto", transform: "none" });
+    // The element's own zoom multiplies its left and top too.
+    const at = (length) => `calc(${length}px / var(--docker-zoom, 1))`;
+    Object.assign(element.style, { left: at(x), top: at(y), right: "auto", bottom: "auto", transform: "none" });
   };
   try {
     apply(JSON.parse(localStorage.getItem(key) ?? "null"));
@@ -222,6 +227,24 @@ export function clearOfEffects(column, height, windowWidth) {
   return Math.round(windowWidth - column.right + EFFECT_ICON * scale + 10);
 }
 
+/** Something at the edges of the screen moved or changed its size: what makes room for it looks again. */
+export const layoutChanged = () => Hooks.callAll(`${MODULE_ID}.layout`);
+
+const EDGE = 8;
+
+/**
+ * How far the dice tray moves up to clear the dock, when both want the bottom right corner. `tray`: its size and
+ * its place from the window's right edge.
+ */
+export function trayLift(dock, tray, view) {
+  if (!dock) return 0;
+  const right = view.width - tray.right;
+  const beside = dock.right <= right - tray.width || dock.left >= right;
+  const above = dock.bottom <= view.height - EDGE - tray.height;
+  if (beside || above) return 0;
+  return Math.max(0, Math.round(Math.min(view.height - dock.top, view.height - tray.height - 2 * EDGE)));
+}
+
 /**
  * Keeps the overlays clear of Foundry's own UI, wherever it is on this table: below a camera strip at the
  * top, right of the scene controls, left of the sidebar. Sets CSS variables on <body> that the overlays use.
@@ -243,6 +266,7 @@ export function trackLayout() {
     const column = document.querySelector("#ui-right-column-1");
     const clockRight = clearOfEffects(column?.getBoundingClientRect(), column?.offsetHeight, window.innerWidth);
     if (clockRight !== null) style.setProperty("--docker-clock-right", `${clockRight}px`);
+    layoutChanged();
   };
   update();
   const observer = new ResizeObserver(update);

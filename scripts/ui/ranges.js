@@ -2,6 +2,7 @@
 // range on the map while the pointer rests on a button. Added to the finished HTML, like Combater's marks.
 // Where Combater has an opinion on a button, its mark and reason are the ones shown.
 import { I18N } from "../constants.js";
+import { oddsOf } from "../domain/bar.js";
 import { endRangePreview, previewRange, rangeCheck, rangeOf } from "../foundry/range-finder.js";
 import { setting } from "../settings.js";
 import { readSlots, resolveSlot } from "./hotbar.js";
@@ -140,7 +141,11 @@ function decorate(root, actor, t) {
     }
     // A range penalty makes the roll that much harder.
     const need = slot.querySelector("[data-need]");
-    if (need) need.textContent = `${Math.min(20, Number(need.dataset.need) + Math.abs(Number(status?.penalty.replace("−", "-")) || 0))}+`;
+    if (need) {
+      const roll = Math.min(20, Number(need.dataset.need) + Math.abs(Number(status?.penalty.replace("−", "-")) || 0));
+      need.textContent = `${roll}+`;
+      need.dataset.odds = oddsOf(roll);
+    }
   }
 }
 

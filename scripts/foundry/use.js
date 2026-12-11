@@ -15,7 +15,7 @@ const say = (key, data) => globalThis.game?.i18n?.format?.(`${I18N}.${key}`, dat
  * actions inside activities, extra reactions and GM rulings are beyond what the dock can know.
  * Out of combat, or with the tracker or auto-spend off, it just runs.
  */
-async function pay(actor, cost, { attack = false, label = "" } = {}, run = async () => undefined) {
+export async function pay(actor, cost, { attack = false, label = "" } = {}, run = async () => undefined) {
   if (!isTracking(actor) || !setting("actionAutoSpend")) return run();
   const ownTurn = isActing(actor);
   const combatant = combatantFor(actor);

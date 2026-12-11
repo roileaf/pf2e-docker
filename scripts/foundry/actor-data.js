@@ -4,6 +4,7 @@ import { actionGlyph, itemCost, spellCost } from "../domain/glyphs.js";
 import { healthTone, hpRatio } from "../domain/health.js";
 import { barFor } from "../ui/hotbar.js";
 import { ownConditions } from "./creature.js";
+import { gearData } from "./gear.js";
 
 const SAVES = ["fortitude", "reflex", "will"];
 const loc = (key) => globalThis.game?.i18n?.localize?.(key) ?? key;
@@ -393,6 +394,7 @@ async function spellEntries(actor) {
   return out.filter((entry) => entry.groups.length);
 }
 
+/** The consumables on their own, for the bar and the search; the tab shows everything (gear.js). */
 function inventoryList(actor) {
   return values(actor.itemTypes?.consumable).map((item) => ({
     id: item.id,
@@ -447,6 +449,7 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
     spells: await spellEntries(actor),
     caster: values(actor.spellcasting?.regular).length > 0,
     inventory: inventoryList(actor),
+    gear: gearData(actor),
     economy: trackActions ? { budget, spent: record?.spent ?? 0, reactionUsed: Boolean(record?.reactionUsed), attacks: record?.attacks ?? 0 } : null,
   };
   data.hotbar = hotbar ? barFor(actor, data) : null;

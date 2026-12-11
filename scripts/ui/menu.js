@@ -1,12 +1,12 @@
 // A small popup menu anchored to an element: the MAP picker, the condition picker, and the like.
-import { esc } from "./dock-view.js";
+import { esc, glyph } from "./dock-view.js";
 
 /**
  * @param {HTMLElement} anchor   element the menu opens above
  * @param {object} options
  * @param {string} options.title
  * @param {string} [options.note]  a line of text under the title
- * @param {{ value: string, label: string, img?: string }[]} options.items
+ * @param {{ value: string, label: string, img?: string, glyph?: string }[]} options.items
  * @param {(value: string, event: Event) => void} options.onPick
  * @param {string} [options.cls]  extra class, e.g. a grid layout
  * @param {(value: string, event: Event, button: HTMLElement) => void} [options.onContext]  right-click on an item
@@ -15,7 +15,7 @@ export function openMenu(anchor, { title, note = "", items, onPick, onContext = 
   document.querySelector(".docker-menu")?.remove();
   const menu = document.createElement("div");
   menu.className = `docker-menu ${cls}`;
-  menu.innerHTML = `<header>${esc(title)}</header>${note ? `<p class="docker-menu-note">${esc(note)}</p>` : ""}<div class="docker-menu-items">${items.map((item) => `<button type="button" data-value="${esc(item.value)}"${item.cls ? ` class="${esc(item.cls)}"` : ""} ${item.hint ? `title="${esc(item.hint)}"` : ""} ${item.disabled ? "disabled" : ""}>${item.img ? `<img src="${esc(item.img)}" alt="">` : ""}${item.icon ? `<i class="${esc(item.icon)}"></i>` : ""}${esc(item.label)}</button>`).join("")}</div>`;
+  menu.innerHTML = `<header>${esc(title)}</header>${note ? `<p class="docker-menu-note">${esc(note)}</p>` : ""}<div class="docker-menu-items">${items.map((item) => `<button type="button" data-value="${esc(item.value)}"${item.cls ? ` class="${esc(item.cls)}"` : ""} ${item.hint ? `title="${esc(item.hint)}"` : ""} ${item.disabled ? "disabled" : ""}>${item.img ? `<img src="${esc(item.img)}" alt="">` : ""}${item.icon ? `<i class="${esc(item.icon)}"></i>` : ""}${esc(item.label)}${glyph(item.glyph)}</button>`).join("")}</div>`;
   document.body.append(menu);
   const rect = anchor.getBoundingClientRect();
   const box = menu.getBoundingClientRect();

@@ -47,7 +47,7 @@ body.docker-hide-hotbar #hotbar { display: none; }
 .docker-wrap small { font-size: 12px; }
 .docker-wrap h4 { margin: 8px 0 4px; font: 600 12px/1.2 var(--font-sans, "Signika", sans-serif); color: var(--docker-muted); border: 0; }
 .docker-cost { flex: none; font-size: 16px; line-height: 1; color: var(--docker-pale); }
-.docker-good, .docker-need { color: var(--docker-good); }
+.docker-good { color: var(--docker-good); }
 .docker-empty-note { margin: 4px 2px; color: var(--docker-muted); }
 
 /* tabs: the creatures one click away, and the handle that moves the dock */
@@ -194,6 +194,9 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-hb-sub b { color: var(--docker-fg); }
 .docker-hb-sub .docker-cost { font-size: 15px; }
 .docker-need { font-weight: 600; }
+.docker-need[data-odds="good"] { color: var(--docker-good); }
+.docker-need[data-odds="fair"] { color: var(--docker-warn); }
+.docker-need[data-odds="poor"] { color: var(--docker-bad); }
 .docker-hb-text { overflow: hidden; text-overflow: ellipsis; }
 .docker-hb kbd, .docker-rail-row kbd { padding: 1px 3px; border: 0; border-radius: 4px; box-shadow: none; background: #0d1016d9; color: var(--docker-pale); font: 600 12px/1 var(--font-sans, "Signika", sans-serif); }
 .docker-hb kbd { position: absolute; z-index: 1; left: 3px; top: 3px; }
@@ -207,7 +210,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-dim .docker-hb-text, .docker-hb .docker-range { color: var(--docker-warn); font-size: 12px; }
 .docker-hb.docker-r-out .docker-hb-sub > :not(.docker-range) { display: none; }
 .docker-waiting .docker-hb { background: none !important; }
-.docker-waiting .docker-hb-name, .docker-waiting .docker-hb-sub, .docker-waiting .docker-hb-sub b, .docker-waiting .docker-hb-sub .docker-cost { color: var(--docker-dim); }
+.docker-waiting .docker-hb-name, .docker-waiting .docker-hb-sub, .docker-waiting .docker-hb-sub b, .docker-waiting .docker-hb-sub .docker-need, .docker-waiting .docker-hb-sub .docker-cost { color: var(--docker-dim); }
 .docker-wrap .docker-hb.docker-hb-empty { grid-template-columns: 1fr; justify-items: center; border-style: dashed; background: none; color: var(--docker-dim); font-size: 12px; cursor: default; }
 .docker-dragging .docker-slots .docker-hb { border-color: var(--docker-line-hi); }
 .docker-dragging .docker-hb-empty { background: var(--docker-panel-2) !important; }
@@ -274,7 +277,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 /* as many tiles to a row as fit; a long name takes a second line instead of a wider tile */
 .docker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(142px, 100%), 1fr)); gap: 5px; min-width: 0; }
 .docker-grid-wide { grid-template-columns: repeat(auto-fill, minmax(min(178px, 100%), 1fr)); }
-.docker-group { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 6px; }
+.docker-group { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 6px; }
 .docker-group + .docker-group { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--docker-line); }
 .docker-group-name { padding-top: 9px; font-size: 12px; line-height: 1.25; color: var(--docker-muted); }
 .docker-wrap .docker-group-name h4 { margin: 0; line-height: 1.25; }
@@ -291,7 +294,26 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-expended > .docker-art { filter: grayscale(0.85) brightness(0.62); }
 .docker-wrap .docker-card.docker-active { border-color: var(--docker-good); }
 .docker-card.docker-active > i:last-child { color: var(--docker-good); }
-.docker-cost-text, .docker-qty { flex: none; font-size: 12px; color: var(--docker-muted); }
+.docker-cost-text { flex: none; font-size: 12px; color: var(--docker-muted); }
+
+/* the Inventory tab: each thing with its own small buttons beside it */
+.docker-purse { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 0 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--docker-line); font-size: 13px; color: var(--docker-muted); }
+.docker-purse b { color: var(--docker-fg); }
+.docker-purse i { margin-right: 6px; color: var(--docker-brass); }
+.docker-purse .docker-warn, .docker-purse .docker-warn b { color: var(--docker-warn); }
+.docker-purse .docker-bad, .docker-purse .docker-bad b, .docker-item .docker-bad { color: var(--docker-bad); }
+.docker-grid-gear { grid-template-columns: repeat(auto-fill, minmax(min(226px, 100%), 1fr)); }
+.docker-item { display: flex; align-items: center; gap: 2px; min-width: 0; padding-right: 4px; border-radius: 6px; background: var(--docker-panel-2); }
+.docker-item > .docker-card { flex: 1; }
+.docker-wrap .docker-gear-btn { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 5px; font-size: 13px; color: var(--docker-dim); }
+.docker-wrap .docker-gear-btn:hover { color: var(--docker-fg); background: var(--docker-panel); }
+.docker-wrap .docker-gear-btn.docker-on { color: var(--docker-good); }
+.docker-wrap .docker-qty-input { flex: none; width: 42px; height: 24px; margin: 0; padding: 0 3px; text-align: center; font-size: 13px; appearance: textfield; }
+.docker-qty-input::-webkit-inner-spin-button { display: none; }
+.docker-carry-menu button { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
+.docker-carry-menu button i { flex: none; width: 16px; text-align: center; }
+.docker-carry-menu button .docker-cost { margin-left: auto; padding-left: 10px; font-size: 14px; }
+.docker-carry-menu button:disabled { color: var(--docker-good); opacity: 1; cursor: default; background: none; }
 .docker-spell-slots { display: flex; flex-wrap: wrap; gap: 6px; padding: 5px 2px 2px; }
 .docker-slot { width: 12px; height: 12px; transform: rotate(45deg); border: 2px solid var(--docker-arcane); cursor: pointer; }
 .docker-slot.docker-full { background: var(--docker-arcane); }
@@ -637,7 +659,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-clock-pass button { flex: 1; justify-content: center; text-align: center; }
 
 /* dice tray */
-#pf2e-docker-dice { bottom: 8px; right: var(--docker-right, 320px); }
+#pf2e-docker-dice { bottom: calc(8px + var(--docker-dice-lift, 0px)); right: var(--docker-right, 320px); }
 .docker-dice { display: grid; gap: 4px; padding: 6px; background: #14161ce6; border: 1px solid #2c303a; border-radius: 10px; backdrop-filter: blur(6px); }
 .docker-dice-row { display: flex; gap: 3px; }
 .docker-dice-row button { width: 32px; height: 26px; padding: 0; background: #1c1f27; border: 1px solid #2c303a; border-radius: 6px; color: #e8e4d8; font-size: 11px; font-weight: 700; cursor: pointer; line-height: 1; }

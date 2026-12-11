@@ -20,6 +20,11 @@ test("the plan's + jumps from button to button: Foundry would slide it for half 
   assert.match(rule(".docker-plan-add"), /transition:\s*none/);
 });
 
+test("a roll that will hardly succeed isn't green", () => {
+  assert.doesNotMatch(rule(".docker-need"), /--docker-good/);
+  for (const [odds, colour] of [["good", "good"], ["fair", "warn"], ["poor", "bad"]]) assert.match(rule(`.docker-need[data-odds="${odds}"]`), new RegExp(`--docker-${colour}`));
+});
+
 test("every block is closed and no section is there twice", () => {
   let depth = 0;
   for (const char of css) {

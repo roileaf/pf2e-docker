@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } } };
-const { clearOfEffects } = await import("../scripts/ui/overlay.js");
+const { clearOfEffects, makeDraggable, makeScalable, trayLift } = await import("../scripts/ui/overlay.js");
 
 test("the clock stays left of the effect icons, whether or not there are any", () => {
   // The column ends 320px from the window's edge and its icons are 48px wide. With nothing else in it, it has no width.
@@ -24,4 +24,46 @@ test("the clock and the ribbon beside it use that place", () => {
   const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
   assert.match(css, /#pf2e-docker-clock \{[^}]*right: var\(--docker-clock-right/);
   assert.match(css, /#pf2e-docker-ribbon \{[^}]*--to: min\(var\(--docker-clock-right/);
+});
+
+test("the dice tray goes above the dock when both want the same corner", () => {
+  const view = { width: 1920, height: 1080 };
+  const tray = { right: 360, width: 252, height: 68 };
+  const dock = { left: 380, right: 1540, top: 829, bottom: 1072 };
+  assert.equal(trayLift(dock, tray, view), 1080 - 829);
+  assert.equal(trayLift({ ...dock, left: 600, right: 1290 }, tray, view), 0, "a folded dock ends before the tray begins");
+  assert.equal(trayLift({ ...dock, top: 300, bottom: 543 }, tray, view), 0, "a dock moved up leaves the corner free");
+  assert.equal(trayLift(null, tray, view), 0, "no dock");
+  assert.equal(trayLift({ ...dock, top: 20 }, tray, view), 1080 - 68 - 16, "above a very tall dock it still fits on the screen");
+});
+
+test("the dice tray uses that place", () => {
+  const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
+  assert.match(css, /#pf2e-docker-dice \{[^}]*bottom: calc\(8px \+ var\(--docker-dice-lift, 0px\)\)/);
+});
+
+// Enough of a page for an overlay: its style, its listeners and where it is.
+function overlay(rect) {
+  const listeners = {};
+  const on = (type, fn) => { (listeners[type] ??= []).push(fn); };
+  const style = { setProperty(k, v) { this[k] = v; }, removeProperty(k) { delete this[k]; } };
+  const fire = (type, event) => listeners[type].forEach((fn) => fn({ button: 0, preventDefault() {}, stopPropagation() {}, target: { closest: () => null }, ...event }));
+  return { fire, on, element: { id: "x", style, classList: { add() {}, remove() {} }, addEventListener: on, getBoundingClientRect: () => rect } };
+}
+
+test("an overlay that was made bigger follows the pointer, and stays put when its size changes", () => {
+  const { fire, on, element } = overlay({ left: 300, top: 150, width: 300 });
+  const stored = { "pf2e-docker.scale.x": "1.5" };
+  globalThis.localStorage = { getItem: (k) => stored[k] ?? null, setItem: (k, v) => { stored[k] = v; }, removeItem: (k) => { delete stored[k]; } };
+  globalThis.window = { innerWidth: 1920, innerHeight: 1080, addEventListener: on };
+  makeDraggable(element);
+  makeScalable(element);
+  assert.equal(element.style["--docker-zoom"], "1.5");
+  fire("pointerdown", { clientX: 320, clientY: 170 });
+  fire("pointermove", { clientX: 330, clientY: 170 });
+  // Lengths inside a zoomed element are multiplied by its zoom.
+  assert.equal(element.style.left, "calc(310px / var(--docker-zoom, 1))");
+  assert.equal(element.style.top, "calc(150px / var(--docker-zoom, 1))");
+  delete globalThis.localStorage;
+  delete globalThis.window;
 });

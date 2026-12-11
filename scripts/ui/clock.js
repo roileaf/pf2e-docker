@@ -4,7 +4,7 @@
 import { I18N, MODULE_ID } from "../constants.js";
 import { setting } from "../settings.js";
 import { esc } from "./dock-view.js";
-import { Overlay } from "./overlay.js";
+import { Overlay, trayLift } from "./overlay.js";
 
 const t = (key) => game.i18n.localize(`${I18N}.${key}`);
 
@@ -216,6 +216,19 @@ export class DiceTray extends Overlay {
     return diceHtml({ pool: this.pool, last: this.last });
   }
 
+  _onRender(context, options) {
+    super._onRender?.(context, options);
+    this.place();
+  }
+
+  /** Above the dock while the dock is in its corner. A tray you moved stays where you put it. */
+  place() {
+    const box = document.querySelector(`#${MODULE_ID}-dock .docker-wrap`)?.getBoundingClientRect();
+    const right = parseFloat(document.body.style.getPropertyValue("--docker-right")) || 320;
+    const lift = trayLift(box?.width ? box : null, { right, width: this.element.offsetWidth, height: this.element.offsetHeight }, { width: window.innerWidth, height: window.innerHeight });
+    document.body.style.setProperty("--docker-dice-lift", `${lift}px`);
+  }
+
   async roll(formula) {
     const roll = await new Roll(formula).evaluate();
     await roll.toMessage({ speaker: ChatMessage.getSpeaker(), flavor: t("Dice.Flavor") }, { rollMode: game.settings.get("core", "rollMode") });
@@ -255,6 +268,14 @@ export function registerClock() {
 
 export function registerDiceTray() {
   const tray = new DiceTray();
+  let frame = null;
+  Hooks.on(`${MODULE_ID}.layout`, () => {
+    // Once the page has settled: a closing dock is still there when it says so.
+    frame ??= requestAnimationFrame(() => {
+      frame = null;
+      if (tray.rendered) tray.place();
+    });
+  });
   void tray.render({ force: true });
   return tray;
 }
