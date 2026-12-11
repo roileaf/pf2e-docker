@@ -5,6 +5,7 @@ import { I18N, MODULE_ID } from "../constants.js";
 import { defaultBar } from "../domain/bar.js";
 import { setting } from "../settings.js";
 import { rollStrike } from "../foundry/use.js";
+import { droppedMacro } from "./macros.js";
 import { openMenu } from "./menu.js";
 
 export const SLOT_COUNT = 10;
@@ -178,7 +179,10 @@ export async function runSlot(dock, slot, event, anchor = null) {
   if (!slot) return false;
   if (slot.macro) {
     const macro = await fromUuid(slot.macro);
-    if (!macro) return false;
+    if (!macro) {
+      ui.notifications.warn(game.i18n.format(`${I18N}.Warn.SlotGone`, { name: slot.label }));
+      return false;
+    }
     await macro.execute({ actor: dock.actor, token: dock.actor?.getActiveTokens?.()[0] ?? null }, { promptApproval: true });
     return true;
   }
@@ -240,22 +244,24 @@ export function attachHotbar(dock) {
     event.preventDefault();
     root.classList.remove("docker-dragging");
     moving = null;
-    let data;
+    const text = event.dataTransfer.getData("text/plain");
+    let data = {};
     try {
-      data = JSON.parse(event.dataTransfer.getData("text/plain"));
+      data = JSON.parse(text) ?? {};
     } catch {
-      return;
+      // not something from Foundry: droppedMacro says so
     }
+    const { actor } = dock;
     const index = Number(target.dataset.hotbar);
-    const slots = readSlots(dock.actor);
+    const slots = readSlots(actor);
     if (data.type === DRAG_TYPE && Number.isInteger(data.from)) {
       if (data.from === index) return;
-      await writeSlots(dock.actor, { [index]: slots[data.from], [data.from]: slots[index] });
+      await writeSlots(actor, { [index]: slots[data.from], [data.from]: slots[index] });
     } else if (data.type === DRAG_TYPE && data.slot) {
-      await writeSlots(dock.actor, { [index]: data.slot });
-    } else if (data.type === "Macro" && data.uuid) {
-      const macro = await fromUuid(data.uuid);
-      if (macro) await writeSlots(dock.actor, { [index]: { macro: data.uuid, label: macro.name, img: macro.img } });
+      await writeSlots(actor, { [index]: data.slot });
+    } else {
+      const macro = await droppedMacro(text);
+      if (macro) await writeSlots(actor, { [index]: { macro: macro.uuid, label: macro.name, img: macro.img } });
     }
   });
   root.addEventListener("click", (event) => {

@@ -28,6 +28,12 @@
 - The roll needed counts flanking for melee attacks only.
 - Hazards count towards an encounter's threat.
 - A number you are typing (shield hit points, a quantity, the party's DC) no longer disappears when something changes.
+- Innate spells show their uses left, and innate cantrips are no longer marked as spent.
+- NPC attacks that ignore the multiple attack penalty no longer raise it.
+- Panels you moved stay on screen when the window gets smaller.
+- A macro that can't be dropped or run says why.
+- Pressing Ctrl+K twice opens one search box, and its arrow keys scroll the list.
+- A party member out of your sight is no longer called "not on this scene", and "Hide from players" on the creature card says that it is about the tracker.
 - Players can't find or target creatures out of their sight from the tracker, or read the level, rarity and hidden traits of unidentified items. The dice tray keeps blind rolls to the GM.
 
 ## 0.2.2

@@ -198,3 +198,17 @@ test("an action with an icon of its own needs no name, a roll does", () => {
   };
   assert.deepEqual(namedSlots(drawSlots(data, (k) => k)), ["Stealth", "Will"]);
 });
+
+test("a spell with uses says how many are left: on the bar where there is room, in the Spells tab always", async () => {
+  const { dockHtml } = await import("../scripts/ui/dock-view.js");
+  const spells = (extra) => [{ id: "e", name: "Innate", groups: [{ id: "1", label: "1st", uses: null, spells: [{ id: "f", name: "Fear", slot: 0, rank: 1, uses: { value: 1, max: 3 }, ...extra }] }] }];
+  const slot = { action: "spell", dataset: { entry: "e", id: "f", group: "1", slot: "0" }, now: { entry: "e", id: "f", group: "1", slot: "0" }, label: "Fear" };
+  const words = (key) => (key === "Slot.Left" ? "{n} left" : key);
+  const on = (extra) => slotFace(slot, { spells: spells(extra), moment: "explore" }, words).text;
+  assert.equal(on({}), "1 left");
+  assert.equal(on({ save: "will", saveLabel: "Will", dc: 20 }), "Will 20");
+  const tab = (extra) => dockHtml({ name: "A", hp: {}, saves: [], conditions: [], strikes: [], actions: [], skills: [], inventory: [], spells: spells(extra) }, { tab: "spells" }, words).split("docker-drawer")[1];
+  assert.match(tab({ save: "will", saveLabel: "Will", dc: 20 }), /Will 20[\s\S]*docker-uses[^>]*>1\/3</);
+  assert.match(tab({}), /docker-uses[^>]*>1\/3</);
+  assert.doesNotMatch(tab({}), /1 left/, "once is enough");
+});

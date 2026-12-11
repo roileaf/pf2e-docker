@@ -504,7 +504,9 @@ function spells(data, t) {
   const several = data.spells.length > 1;
   return data.spells.map((entry) => `${several ? `<h4>${esc(entry.name)}</h4>` : ""}${entry.groups.map((rank) => group(`<b>${esc(rank.label)}</b>${rank.uses ? `<span class="docker-spell-slots" title="${esc(t("SlotsHint"))}">${Array.from({ length: rank.uses.max }, (_, i) => `<a class="docker-slot ${i < rank.uses.value ? "docker-full" : ""}" data-action="spellSlot" data-entry="${esc(entry.id)}" data-kind="${rank.uses.kind}" data-rank="${esc(rank.uses.rank ?? "")}" data-index="${i}" data-value="${rank.uses.value}"></a>`).join("")}</span>` : ""}`, rank.spells.map((s) => {
     const f = spellFace(s, rank, data, t);
-    const sub = f.mod ? `<b>${esc(f.mod)}</b> ${needHtml(f.need)}` : f.text ? `<span class="${f.good ? "docker-good" : ""}">${esc(f.text)}</span>` : "";
+    const plain = s.uses && !s.save && !f.dim; // the bar's "1 left", which the count beside it says
+    const does = f.mod ? `<b>${esc(f.mod)}</b> ${needHtml(f.need)}` : f.text && !plain ? `<span class="${f.good ? "docker-good" : ""}">${esc(f.text)}</span>` : "";
+    const sub = [does, s.uses ? `<span class="docker-uses" title="${esc(t("UsesHint"))}">${s.uses.value}/${s.uses.max}</span>` : ""].filter(Boolean).join(" · ");
     return card({
       action: "spell",
       attrs: `data-entry="${esc(entry.id)}" data-id="${esc(s.id)}" data-rank="${esc(s.rank ?? "")}" data-group="${esc(rank.id)}" data-slot="${s.slot}" data-prepared="${s.prepared ? 1 : ""}" data-expended="${s.expended ? 1 : ""}" ${s.prepared ? `data-hint="${esc(t("PreparedHint"))}"` : ""}`,

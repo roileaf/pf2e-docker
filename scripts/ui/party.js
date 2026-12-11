@@ -29,6 +29,14 @@ function activities(actor) {
   return [...(actor.system?.exploration ?? [])].map((id) => actor.items?.get?.(id)?.name).filter(Boolean).join(", ");
 }
 
+/**
+ * Where a member without a token in sight is: "OutOfSight" or "NotOnScene". A player isn't told of a token the GM hid.
+ */
+function whereabouts(actor, user) {
+  const here = (globalThis.canvas?.tokens?.placeables ?? []).some((token) => token.actor === actor && (user?.isGM || !token.document?.hidden));
+  return here ? "OutOfSight" : "NotOnScene";
+}
+
 /** `skip`: the creature the dock shows already. `from`: the token distances are measured from. */
 export function partyView(members, { activeActor = null, gm = false, skip = null, from = null, fighting = false, user = globalThis.game?.user } = {}) {
   return members.filter((actor) => actor !== skip).map((actor) => {
@@ -44,6 +52,7 @@ export function partyView(members, { activeActor = null, gm = false, skip = null
       conditions: creatureConditions(actor),
       active: actor === activeActor,
       onScene: Boolean(token),
+      away: token ? "" : whereabouts(actor, user),
       owner: Boolean(actor.isOwner),
       own: Boolean(actor.isOwner) && !user?.isGM,
       stats: gm ? {
@@ -74,7 +83,7 @@ export function partyHtml(view, tr = (key) => key, { checks = false, labels = {}
     const conds = m.conditions.slice(0, MAX_CONDITIONS).map((c) => `<img src="${esc(c.img)}" alt="" data-tooltip="${esc(esc(c.label))}">`).join("")
       + (m.conditions.length > MAX_CONDITIONS ? `<small>+${m.conditions.length - MAX_CONDITIONS}</small>` : "");
     const band = h && !h.reveal ? ` · ${tr(`Band.${h.band}`)}` : "";
-    const name = `${m.name}${m.onScene ? "" : ` (${tr("NotOnScene")})`}${band}`;
+    const name = `${m.name}${m.onScene ? "" : ` (${tr(m.away || "NotOnScene")})`}${band}`;
     const hint = rowHint({ own: m.own, sheet: m.owner }, tr);
     const tip = rowTitle(name, hint, m.stats
       ? `<b>${esc(name)}</b><br>${[[tr("AC"), m.stats.ac, false], [tr("Perc"), m.stats.perception], [tr("Stealth"), m.stats.stealth], [tr("Will"), m.stats.will]].filter(([, v]) => v !== null && v !== undefined).map(([l, v, s = true]) => `${esc(l)} ${s ? signed(v) : v}`).join(" · ")}`

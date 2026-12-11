@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { conditionList, conditionValue, effectList, skillActionMap } from "../scripts/foundry/actor-data.js";
+import { conditionList, conditionValue, effectList, skillActionMap, spellEntries } from "../scripts/foundry/actor-data.js";
 
 test("system actions are grouped by the skills they roll, saves left out", () => {
   const map = skillActionMap([
@@ -43,4 +43,17 @@ test("an effect that does more than time a condition keeps its own icon", () => 
   }
   assert.equal(effectList(afflicted([], [timer("t")])).length, 1, "its condition is gone: nothing else shows it");
   assert.equal(effectList(afflicted([stunned()], [timer("t")])).length, 1, "another one's condition");
+});
+
+test("innate spells keep their uses, and those without a limit are never spent", async () => {
+  const spell = (id, atWill = false) => ({ id, name: id, atWill, system: { time: { value: "2" } } });
+  // As the system gives them: an innate spell without uses counts as expended, cantrips too.
+  const active = [
+    { spell: spell("fear"), uses: { value: 1, max: 3 }, expended: false },
+    { spell: spell("light", true), uses: undefined, expended: true },
+    { spell: spell("fly"), uses: { value: 0, max: 1 }, expended: true },
+  ];
+  const entry = { id: "i", name: "Innate", getSheetData: async () => ({ groups: [{ id: 1, label: "1st", active }] }) };
+  const [{ groups: [{ spells }] }] = await spellEntries({ spellcasting: { regular: [entry] } });
+  assert.deepEqual(spells.map((s) => [s.id, s.uses, s.expended]), [["fear", { value: 1, max: 3 }, false], ["light", null, false], ["fly", { value: 0, max: 1 }, true]]);
 });

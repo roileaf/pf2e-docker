@@ -59,7 +59,9 @@ function strikeAt(actor, index, alt) {
 export async function rollStrike(actor, index, variant, event, alt) {
   const strike = strikeAt(actor, index, alt);
   if (!strike?.variants?.[variant]) return;
-  await pay(actor, { type: "action", value: 1 }, { attack: true, label: strike.label }, () => strike.variants[variant].roll({ event }));
+  // Some NPC attacks stand outside the multiple attack penalty.
+  const attack = strike.item?.system?.subjectToMAP !== false;
+  await pay(actor, { type: "action", value: 1 }, { attack, label: strike.label }, () => strike.variants[variant].roll({ event }));
 }
 
 export async function rollDamage(actor, index, critical, event, alt) {

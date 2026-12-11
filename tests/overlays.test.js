@@ -364,3 +364,38 @@ test("the tracker and the party frames say what a click does, the same way", () 
 test("a row says who it is to a screen reader, without the instructions", () => {
   assert.match(ribbonHtml(ribbonView(encounter(["A"], "A"), { isGM: true }), tr), /data-combatant-id="A"[^>]*aria-label="A · 5\/10 · InitiativeOf"/);
 });
+
+test("a party member out of sight isn't called away, unless the GM hid the token", () => {
+  const ezren = creature("Ezren", { id: "e" });
+  const label = (placeables, isGM = false) => {
+    globalThis.canvas = { scene: {}, tokens: { controlled: [], placeables } };
+    return /\((\w+)\)/.exec(partyHtml(partyView([ezren], { user: { isGM } }), tr))?.[1] ?? "";
+  };
+  assert.equal(label([{ actor: ezren, visible: true, document: {} }]), "");
+  assert.equal(label([{ actor: ezren, visible: false, document: {} }]), "OutOfSight");
+  assert.equal(label([]), "NotOnScene");
+  assert.equal(label([{ actor: ezren, visible: false, document: { hidden: true } }]), "NotOnScene", "that it is here is the GM's secret");
+});
+
+test("hiding a creature from the card says what it hides", () => {
+  const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8")).PF2E_DOCKER;
+  const words = Object.values(lang).find((part) => part?.Reveal && part?.Undefeated);
+  assert.match(words.Hide, /tracker/i);
+  assert.match(words.Reveal, /tracker/i);
+});
+
+test("a second press while the search box is opening doesn't open another", async () => {
+  const { once } = await import("../scripts/ui/search.js");
+  let runs = 0;
+  let done;
+  const open = once(() => { runs++; return new Promise((resolve) => { done = resolve; }); });
+  const first = open();
+  open();
+  assert.equal(runs, 1);
+  done();
+  await first;
+  open();
+  assert.equal(runs, 2, "later it opens again");
+  done();
+  await assert.rejects(once(async () => { throw new Error("x"); })());
+});

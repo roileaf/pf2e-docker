@@ -131,3 +131,13 @@ test("closing the roll window of Trip costs nothing and raises no penalty", asyn
   await useBasicAction(actor, "trip");
   assert.deepEqual([readRecord(actor).spent, readRecord(actor).attacks], [1, 1]);
 });
+
+test("an NPC attack outside the multiple attack penalty takes its action without raising it", async () => {
+  const { actor } = setup();
+  actor.system.actions[0].item = { system: { subjectToMAP: false } };
+  await rollStrike(actor, 0, 0);
+  assert.deepEqual([readRecord(actor).spent, readRecord(actor).attacks], [1, 0]);
+  actor.system.actions[0].item.system.subjectToMAP = true;
+  await rollStrike(actor, 0, 0);
+  assert.deepEqual([readRecord(actor).spent, readRecord(actor).attacks], [2, 1]);
+});

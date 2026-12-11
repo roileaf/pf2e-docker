@@ -371,7 +371,7 @@ function spellRoll(spell, entry) {
   };
 }
 
-async function spellEntries(actor) {
+export async function spellEntries(actor) {
   const entries = values(actor.spellcasting?.regular);
   const out = [];
   for (const entry of entries) {
@@ -400,7 +400,9 @@ async function spellEntries(actor) {
             img: active.spell.img,
             slot,
             rank: active.castRank ?? group.number ?? null,
-            expended: Boolean(active.expended),
+            // The system calls an innate spell without a count expended, also one that never runs out.
+            expended: Boolean(active.expended) && !active.spell.atWill,
+            uses: active.uses?.max ? { value: num(active.uses.value), max: num(active.uses.max) } : null,
             prepared: Boolean(entry.isPrepared) && group.id !== "cantrips",
             glyph: actionGlyph(cost) || (active.spell.system?.time?.value ?? ""),
             cost,
