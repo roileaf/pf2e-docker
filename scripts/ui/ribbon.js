@@ -84,11 +84,11 @@ const ratingChip = (r, tr) => (r
 /** First word of a PC name ("Ed \"Doc\" Carver" → "Ed"); NPCs keep the full name, cut short by CSS. The tooltip has it all. */
 const shortName = (name) => String(name).trim().split(/\s+/)[0] ?? "";
 
-/** The one line under a name: what it rolled before the start, then how hurt it is. The order says when it acts. */
+/** The one line under a name: its initiative before the start, then how hurt it is. The order says when it acts. */
 function entryNote(e, started, tr) {
   const line = (text, cls = "") => `<small class="docker-rb-note${cls && ` ${cls}`}">${text}</small>`;
   if (e.initiative === null) return line(esc(tr("ToRoll")));
-  if (!started) return line(esc(tr("Rolled", { n: e.initiative })));
+  if (!started) return line(esc(e.initiative));
   if (e.defeated) return line(esc(tr("Down")));
   const h = e.health;
   if (!h) return line("");

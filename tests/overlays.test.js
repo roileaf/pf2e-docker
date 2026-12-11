@@ -254,7 +254,7 @@ test("a long list counts who is out of sight", () => {
 test("before the start: what everyone rolled, in order", () => {
   const combat = { ...encounter(["A", "B"], null, { B: { initiative: null } }), started: false, round: 0 };
   const html = ribbonHtml(ribbonView(combat, { isGM: true }), (key, data) => (data ? key + Object.values(data) : key));
-  assert.match(html, /data-combatant="A"[\s\S]*Rolled30[\s\S]*data-combatant="B"[\s\S]*ToRoll/);
+  assert.match(html, /data-combatant="A"[\s\S]*docker-rb-note">30<[\s\S]*data-combatant="B"[\s\S]*ToRoll/);
   assert.doesNotMatch(html, /5\/10<|docker-rb-wrap/);
 });
 
