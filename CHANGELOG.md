@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.13
 
 - New Skills tab. Every action is sorted by what it is for: hinder a foe, get around, stay unseen, find out, talk, heal. One group shows at a time, so the tab is small; the last one, "All skills", has the skills themselves. Fights and exploring each remember their own.
 - Each action shows the roll you need against your target when its DC is known, otherwise your bonus.
