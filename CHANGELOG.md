@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.17
 
 - **Secret rolls**, a new window in the module's settings for the GM: tick a save, Perception, a skill or a single action, and players' rolls of it from the dock always go to the GM alone. Their roll window can't make it public, and dice thrown by hand or typed in aren't offered. A skill covers its actions.
 - Recall Knowledge rolled by Docker follows PF2e's **Show Secret Checks**: everyone sees the roll when that is on, unless the GM ticked it as secret. With Combater's Recall Knowledge it stays secret.
