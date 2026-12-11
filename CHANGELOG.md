@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0
+
+The first full release, and the first on Foundry's package list. It is the same as 0.2.17.
+
+- **The dock**: strikes, spells, skills, gear, actions, hit points and conditions in one place, with a bar for what you use most. It counts your actions and your multiple attack penalty.
+- **Around the map**: an initiative tracker, a card for any creature you click, party frames, a clock and dice.
+- **For GMs**: encounter difficulty and XP, secret checks for the whole party, and the choice of which players' rolls stay secret.
+- Works with PF2e Combater, PF2e Visioner, PF2e Guarder and Range Finder. None of them are needed.
+
 ## 0.2.17
 
 - **Secret rolls**, a new window in the module's settings for the GM: tick a save, Perception, a skill or a single action, and players' rolls of it from the dock always go to the GM alone. Their roll window can't make it public, and dice thrown by hand or typed in aren't offered. A skill covers its actions.
