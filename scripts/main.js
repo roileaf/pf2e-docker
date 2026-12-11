@@ -19,6 +19,7 @@ import { registerSecretRolls } from "./ui/secret-rolls.js";
 import { registerSecretMode } from "./foundry/secret-rolls.js";
 import { watchPictures } from "./ui/pictures.js";
 import { applyTheme } from "./ui/theme.js";
+import { quickTips } from "./ui/quick-tips.js";
 
 // Overlays by the client setting that shows or hides them.
 const overlays = {};
@@ -89,6 +90,7 @@ Hooks.once("ready", () => {
   document.addEventListener("pointerdown", (event) => {
     if (event.button !== 1 && event.target.closest?.("[data-tooltip]")?.closest("[class*='docker-']")) game.tooltip?.deactivate();
   }, { capture: true });
+  if (game.tooltip) quickTips(document.body, game.tooltip);
   watchPictures();
   const dockShows = () => setting("dockShow") && Boolean(Dock.instance?.actor);
   if (setting("dockEnabled")) registerCombaterWindow({ dockShows });
