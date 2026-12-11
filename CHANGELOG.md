@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.7
+
+- Players have a brain beside their target on the dock: Recall Knowledge about it, without opening its card.
+- The hover tag shows your target's distance again. The dock no longer does, so it was missing from both.
+
 ## 0.2.6
 
 - Clicking the button of an open menu, such as the checkboxes or the hit points, closes it instead of opening it again.
