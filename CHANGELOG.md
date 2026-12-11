@@ -15,6 +15,7 @@
 - "You're next" on the dock while the creature before you acts.
 - The dock is much smaller, with text of the same size: its slots are square pictures with the cost and the roll needed on them, and the name on hover. A slot whose picture doesn't tell it apart has its name over it. "Dock: names on the bar" in the settings brings the larger slots back.
 - The tabs stand on the dock's top edge. They open in a panel above them, only as tall as they need, and close once you use something from them. A roll you call off leaves the tab open. "Dock: close a tab after using something" in the settings turns that off.
+- Each kind of thing has its colour, the same on its tab, its panel and its slots. The turn line is gold on your turn and red while dying, and the light behind the portrait follows the hit points.
 - Conditions and effects are on the turn line, and effects show the time they have left: rounds in a fight, with the last one in amber. Hero points moved up beside the hit points.
 - A condition added for a set time shows once, with its time, instead of as two icons.
 - Quickened gives its extra action.

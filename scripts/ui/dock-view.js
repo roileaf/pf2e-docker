@@ -326,7 +326,7 @@ function weaknessRow(data, t) {
 function hero(data, t) {
   const s = data.statScale;
   const stat = (action, slug, label, short, value, grade) => `<button type="button" class="docker-def" data-action="${action}" ${slug ? `data-slug="${esc(slug)}"` : ""} title="${esc(label)}"><span>${esc(short)}</span><b${mark(grade, t)}>${value}</b></button>`;
-  return `<div class="docker-hero">
+  return `<div class="docker-hero docker-h-${data.hp.tone ?? "good"}">
     <div class="docker-hero-top">
       ${portrait(data, t)}
       <div class="docker-ident">
@@ -348,6 +348,10 @@ function hero(data, t) {
 /* ---------- the bar and the panel beside it ---------- */
 
 const KIND_ICONS = { skill: "dice-d20", perception: "eye", save: "shield-halved", shieldRaise: "shield", damage: "burst", auxiliary: "hand", reload: "rotate", strikeAny: "khanda", blastAny: "burst", consumable: "flask" };
+
+// The tab a slot belongs to, whose colour it takes.
+const KIND_OF = { strikeAny: "strikes", blastAny: "strikes", damage: "strikes", auxiliary: "strikes", reload: "strikes", spell: "spells", consumable: "inventory", skill: "skills", perception: "skills", save: "skills", exploration: "exploration" };
+const kindOf = (s) => (s.macro ? "macros" : KIND_OF[s.action] ?? (s.dataset?.statistic ? "skills" : "actions"));
 
 /** The roll that succeeds, coloured by its odds. */
 const needHtml = (need) => (need ? `<span class="docker-need" data-need="${parseInt(need, 10)}" data-odds="${oddsOf(need)}">${esc(need)}</span>` : "");
@@ -398,7 +402,7 @@ export function slotsHtml(data, t) {
     const hint = [why, t(["strikeAny", "blastAny"].includes(s.action) && !f.dim ? "StrikeSlotHint" : "HotbarHint")].filter(Boolean).join("\n");
     const state = [f.dim ? "docker-dim" : "", why && why === t("Slot.NoActions") ? "docker-spent-out" : "", next ? "docker-next" : "", f.active ? "docker-active" : "", named(i) ? "docker-hb-named" : ""].filter(Boolean).join(" ");
     const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(hint)}"` : `title="${esc(`${f.label}\n${hint}`)}"`;
-    return `<a class="docker-hb ${state}" data-hotbar="${i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(f.label)}">${key}${barPicture(s.action, s.now ?? s.dataset, s.macro && !f.img ? { ...f, icon: "code" } : f)}<span class="docker-hb-name">${breakable(f.label)}</span>${line(f, t)}</a>`;
+    return `<a class="docker-hb docker-k-${kindOf(s)} ${state}" data-hotbar="${i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(f.label)}">${key}${barPicture(s.action, s.now ?? s.dataset, s.macro && !f.img ? { ...f, icon: "code" } : f)}<span class="docker-hb-name">${breakable(f.label)}</span>${line(f, t)}</a>`;
   };
   return `<div class="docker-slots ${layout} ${["wait", "dying"].includes(data.moment) ? "docker-waiting" : ""}">${data.hotbar.map(slot).join("")}</div>`;
 }
@@ -412,7 +416,7 @@ function railButton(e, index, t, quiet = false) {
 
 function railHtml(data, t) {
   const rail = railOf(data, t);
-  return `<aside class="docker-rail docker-rail-${rail.kind}"><h4>${esc(rail.title)}</h4><div>${rail.entries.map((e, i) => railButton(e, i, t)).join("") || `<p class="docker-empty-note">${esc(t("Rail.None"))}</p>`}</div></aside>`;
+  return `<aside class="docker-rail docker-rail-${rail.kind} docker-k-${rail.kind === "explore" ? "exploration" : "reactions"}"><h4>${esc(rail.title)}</h4><div>${rail.entries.map((e, i) => railButton(e, i, t)).join("") || `<p class="docker-empty-note">${esc(t("Rail.None"))}</p>`}</div></aside>`;
 }
 
 /* ---------- drawers ---------- */
@@ -680,7 +684,7 @@ function tabsRow(data, tab, empty, t) {
     const name = esc(t(hasAbilities(data) && key === "actions" ? "Tabs.abilities" : `Tabs.${key}`));
     return empty.has(key)
       ? `<button type="button" class="docker-tab-empty" disabled title="${esc(t(`Empty.${key[0].toUpperCase()}${key.slice(1)}`))}">${name}</button>`
-      : `<button type="button" class="${key === tab ? "docker-on" : ""}" data-action="dockTab" data-tab="${key}" aria-expanded="${key === tab}">${name}</button>`;
+      : `<button type="button" class="docker-k-${key}${key === tab ? " docker-on" : ""}" data-action="dockTab" data-tab="${key}" aria-expanded="${key === tab}">${name}</button>`;
   }).join("");
   return `<nav class="docker-tabs">${tabs}
       <button type="button" class="docker-search-open" data-action="search" title="${esc(t("SearchHint"))}" aria-label="${esc(t("Find"))}"><i class="fa-solid fa-magnifying-glass"></i></button>
@@ -698,11 +702,11 @@ export function dockHtml(data, ui, t = (key) => key) {
   const empty = new Set([...(data.spells?.length ? [] : ["spells"]), ...(data.exploration?.length ? [] : ["exploration"])]);
   const tab = !ui.tab ? null : tabsOf(data).includes(ui.tab) && !empty.has(ui.tab) ? ui.tab : data.isFamiliar ? "actions" : "strikes";
   const classes = [ui.folded ? "docker-folded" : "", data.isNpc ? "docker-npc" : "", data.hotbar ? "" : "docker-no-bar"].filter(Boolean).join(" ");
-  const drawer = tab && !ui.folded ? `<div class="docker-drawer"><div class="docker-resize" title="${esc(t("ResizeHint"))}"></div><div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : "";
+  const drawer = tab && !ui.folded ? `<div class="docker-drawer docker-k-${tab}"><div class="docker-resize" title="${esc(t("ResizeHint"))}"></div><div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : "";
   const body = ui.folded ? "" : `
     <div class="docker-main">${hero(data, t)}${data.hotbar ? slotsHtml(data, t) : ""}${railHtml(data, t)}</div>`;
   return `<div class="docker-wrap ${classes}" style="--docker-scale:${Number(ui.scale) || 1}">
     ${drawer}${headsRow(data, ui.folded ? "" : tabsRow(data, tab, empty, t), t)}
-    <div class="docker-dock">${statusRow(data, ui, t)}${body}</div>
+    <div class="docker-dock docker-m-${data.moment ?? "explore"}">${statusRow(data, ui, t)}${body}</div>
   </div>`;
 }

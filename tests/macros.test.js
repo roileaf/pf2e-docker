@@ -36,7 +36,7 @@ test("several pages get headings, and no switch for Foundry's bar", () => {
 test("without the tab there is no button for it, and an open one falls back", () => {
   const html = dockHtml(dock(null), { tab: "macros" });
   assert.doesNotMatch(html, /data-tab="macros"/);
-  assert.match(html, /class="docker-on" data-action="dockTab" data-tab="strikes"/);
+  assert.match(html, /class="docker-k-strikes docker-on" data-action="dockTab" data-tab="strikes"/);
 });
 
 test("dropping: one from the tab swaps places, one from the sidebar takes the first free slot", async () => {

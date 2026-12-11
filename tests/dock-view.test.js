@@ -115,7 +115,7 @@ test("no Spells tab without spellcasting; a caster with nothing prepared keeps i
   const d = { ...data(), spells: [], caster: false };
   const html = dockHtml(d, { tab: "spells" });
   assert.doesNotMatch(html, /Tabs\.spells/);
-  assert.match(html, /class="docker-on" data-action="dockTab" data-tab="strikes"/);
+  assert.match(html, /class="docker-k-strikes docker-on" data-action="dockTab" data-tab="strikes"/);
   assert.match(dockHtml({ ...d, caster: true }, { tab: null }), /class="docker-tab-empty" disabled[^>]*>Tabs\.spells</);
 });
 
@@ -275,11 +275,28 @@ test("effects and the target are on the turn line; folded, only the target", () 
 });
 
 test("the tabs are words on the dock's top edge, with Find, the fold button and the handle; folded, only the handle", () => {
-  const edge = (ui) => { const html = dockHtml({ ...data(), macros: [], spells: [], caster: true }, ui); return html.slice(html.indexOf('class="docker-heads"'), html.indexOf('class="docker-dock"')); };
+  const edge = (ui) => { const html = dockHtml({ ...data(), macros: [], spells: [], caster: true }, ui); return html.slice(html.indexOf('class="docker-heads"'), html.indexOf('class="docker-dock ')); };
   assert.match(edge({ tab: "strikes" }), /data-tab="strikes"[^>]*>Tabs\.strikes<[\s\S]*data-action="search"[\s\S]*data-action="collapse"[\s\S]*docker-grip/);
   assert.doesNotMatch(edge({ tab: "strikes" }), /data-tab="\w+"[^>]*><i/, "no pictures to learn");
   assert.doesNotMatch(edge({ folded: true }), /docker-tabs|data-action="collapse"/);
   assert.match(edge({ folded: true }), /docker-grip/);
+});
+
+test("a tab, its panel and its slots share one colour", () => {
+  const slot = (action, dataset = {}) => ({ action, dataset, label: action, img: null, icon: null, glyph: "1" });
+  const bar = [slot("strikeAny", { index: "0" }), slot("basicAction", { slug: "stride" }), slot("basicAction", { slug: "trip", statistic: "athletics" }), slot("consumable", { id: "x" }), slot("spell", { id: "y" })];
+  const html = dockHtml({ ...data(), hotbar: [...bar, ...Array(5).fill(null)] }, { tab: "strikes" });
+  assert.match(html, /class="docker-drawer docker-k-strikes"/);
+  for (const key of ["strikes", "actions", "inventory", "skills"]) assert.match(html, new RegExp(`class="docker-k-${key}[^"]*" data-action="dockTab" data-tab="${key}"`));
+  const kinds = [...html.matchAll(/class="docker-hb docker-k-(\w+)[^"]*" data-hotbar/g)].map((m) => m[1]);
+  assert.deepEqual(kinds, ["strikes", "actions", "skills", "inventory", "spells"]);
+  assert.match(html, /docker-rail-reactions docker-k-reactions/);
+});
+
+test("the dock shows the moment and how hurt the creature is", () => {
+  const html = (d) => dockHtml({ ...data(), ...d }, {});
+  assert.match(html({ moment: "turn" }), /class="docker-dock docker-m-turn"/);
+  assert.match(html({ hp: { value: 5, max: 50, temp: 0, ratio: 0.1, tone: "bad" } }), /class="docker-hero docker-h-bad"/);
 });
 
 test("an open drawer is a panel of its own above the dock, so the bar stays put", () => {
