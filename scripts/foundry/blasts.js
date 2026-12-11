@@ -26,6 +26,13 @@ function costsOf(actor) {
 
 const variantsOf = (maps) => [maps?.map0, maps?.map1, maps?.map2].filter(Boolean).map((label, index) => ({ index, label: bonusOf(label), title: label }));
 
+/** Each gate's element. The system lists them only while the kinetic aura is up, so without it they are read from the gates. */
+function gatesOf(actor) {
+  const rules = [...(actor.items?.values?.() ?? [])].flatMap((item) => item.system?.rules ?? []);
+  const found = rules.filter((rule) => /kineticist\.elementalBlast\.\w+$/.test(rule.path ?? "") && rule.value?.element).map((rule) => rule.value);
+  return [...new Map(found.map((value) => [value.element, value])).values()].map((value) => ({ ...value, range: null, damageTypes: [], maps: null }));
+}
+
 /** The blasts of each gate, without their damage. Empty for anyone but a kineticist who has chosen an element. */
 export function readBlasts(actor) {
   const blast = blastOf(actor);
@@ -33,7 +40,8 @@ export function readBlasts(actor) {
   const aura = Boolean(actor.rollOptions?.all?.["self:effect:kinetic-aura"]);
   const channel = actor.itemTypes.action.find((item) => item.slug === "channel-elements");
   const costs = costsOf(actor);
-  return [...blast.configs].filter((config) => config.ready).map((config) => ({
+  const listed = [...blast.configs].filter((config) => config.ready);
+  return (listed.length || aura ? listed : gatesOf(actor)).map((config) => ({
     element: config.element,
     label: loc(config.label),
     img: config.img,

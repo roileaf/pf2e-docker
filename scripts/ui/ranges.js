@@ -24,7 +24,9 @@ export function rangeSource(actor, action, dataset = {}) {
   if (action !== "spell" && action !== "itemAction") return null;
   const item = (action === "spell" ? actor?.spellcasting?.collections?.get(dataset.entry)?.get(dataset.id) : null) ?? actor?.items?.get(dataset.id);
   if (!item) return null;
-  return { key: action === "spell" ? `spell:${dataset.entry}:${dataset.id}` : `item:${dataset.id}`, item };
+  const source = { key: action === "spell" ? `spell:${dataset.entry}:${dataset.id}` : `item:${dataset.id}`, item };
+  // An aura stands around its user: nobody has to be in it when it goes up.
+  return item.system?.traits?.value?.includes?.("aura") ? { ...source, around: true } : source;
 }
 
 /** Label, penalty and one line of explanation, from the range and a check per target. */
@@ -93,7 +95,7 @@ function decorate(root, actor, t) {
     if (!source) return null;
     if (!known.has(source.key)) {
       const range = rangeOf(actor, source);
-      known.set(source.key, range ? rangeStatus(range, targets.map((target) => rangeCheck(token, source, target)).filter(Boolean), t) : null);
+      known.set(source.key, range ? rangeStatus(range, (source.around ? [] : targets).map((target) => rangeCheck(token, source, target)).filter(Boolean), t) : null);
     }
     return known.get(source.key);
   };

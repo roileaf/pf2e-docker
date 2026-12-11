@@ -112,3 +112,17 @@ test("blasts are found by the search and dragged to the bar", async () => {
   const slot = slotFromElement({ dataset: { action: "blast", element: "fire", melee: "1", variant: "2" }, closest: () => row, querySelector: () => null });
   assert.deepEqual([slot.action, slot.dataset, slot.label, slot.img], ["blastAny", { element: "fire", melee: "1" }, "Fire Blast", "fire.webp"]);
 });
+
+test("the system lists no elements without the aura, so they come from the gates", async () => {
+  const { actor } = setup({ aura: false, ready: false });
+  const gate = (element, label) => ({ system: { rules: [
+    { key: "RollOption", option: "x" },
+    { key: "ActiveEffectLike", path: `flags.system.kineticist.elementalBlast.${element}`, value: { element, label, img: `${element}.webp`, range: 60, damageTypes: [element] } },
+  ] } });
+  actor.items.set("g1", gate("fire", "Fire Blast")).set("g2", gate("air", "Air Blast"));
+  const blasts = await blastList(actor);
+  assert.deepEqual(blasts.map((b) => [b.element, b.label, b.img, b.ready, b.channel.id]), [["fire", "Fire Blast", "fire.webp", false, "ce"], ["air", "Air Blast", "air.webp", false, "ce"]]);
+  const data = bare({ blasts, economy: { budget: 3, spent: 0, attacks: 0 } });
+  assert.deepEqual(defaultBar(data).slice(0, 2).map((s) => s.dataset.element), ["fire", "air"], "the bar doesn't move when the aura comes up");
+  assert.match(dockHtml(data, { tab: "strikes" }), /data-action="itemAction" data-id="ce"/);
+});

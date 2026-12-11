@@ -33,16 +33,18 @@ export function turnFor(actor) {
   return { combatant, kind: bond.kind, keeper: actor, flag: `${FLAG}-${actor.isToken ? actor.token.id : actor.id}` };
 }
 
+// Another encounter can come to the front while a use is being paid for. A use therefore looks its turn up once and
+// passes it on as `turn`; everyone else leaves it out.
+const combatOf = (turn) => turn?.combatant.combat ?? globalThis.game?.combat;
+
 /** PF2e Combater's count of the turn this creature takes or shares. It keeps none for minions. */
-export function liveTurn(actor) {
-  const turn = turnFor(actor);
+export function liveTurn(actor, turn = turnFor(actor)) {
   return turn && turn.kind !== "minion" ? combaterState(turn.combatant) : null;
 }
 
-export function budgetFor(actor) {
-  const live = liveTurn(actor);
+export function budgetFor(actor, turn = turnFor(actor)) {
+  const live = liveTurn(actor, turn);
   if (live) return live.total;
-  const turn = turnFor(actor);
   const keeper = turn?.keeper ?? actor;
   return turnBudget({
     base: turn?.kind === "minion" ? MINION_ACTIONS : 3,
@@ -58,32 +60,29 @@ export function isTracking(actor) {
 }
 
 /** Whether the running encounter is on this creature's turn, or the one it acts in. */
-export function isActing(actor) {
-  const combatant = turnFor(actor)?.combatant;
-  return Boolean(combatant) && globalThis.game.combat.combatant?.id === combatant.id;
+export function isActing(actor, turn = turnFor(actor)) {
+  return Boolean(turn) && combatOf(turn).combatant?.id === turn.combatant.id;
 }
 
 /** The turn as the dock shows it: PF2e Combater's count when it keeps one, else the dock's own. */
-export function readRecord(actor) {
-  return withCombater(ownRecord(actor), liveTurn(actor));
+export function readRecord(actor, turn = turnFor(actor)) {
+  return withCombater(ownRecord(actor, turn), liveTurn(actor, turn));
 }
 
 /** The record the dock keeps itself. */
-export function ownRecord(actor) {
-  const combat = globalThis.game?.combat;
-  const turn = turnFor(actor);
+export function ownRecord(actor, turn = turnFor(actor)) {
+  const combat = combatOf(turn);
   if (!turn) return resolveRecord(null, { inCombat: false });
   const { combatant, keeper, flag } = turn;
   const stored = combatant.isOwner ? combatant.getFlag?.(FLAG_SCOPE, flag) : local.get(keeper.uuid);
   return resolveRecord(stored ?? null, {
     inCombat: true,
-    ownTurn: isActing(actor),
+    ownTurn: isActing(actor, turn),
     lastTurn: lastTurnRound({ round: combat.round, turn: combat.turn, index: combat.turns.findIndex((entry) => entry.id === combatant.id) }),
   });
 }
 
-export async function writeRecord(actor, record) {
-  const turn = turnFor(actor);
+export async function writeRecord(actor, record, turn = turnFor(actor)) {
   if (turn?.combatant.isOwner) await turn.combatant.setFlag(FLAG_SCOPE, turn.flag, record);
   else local.set((turn?.keeper ?? actor).uuid, record);
   // Local records change no document, so nothing else would tell the dock to redraw.

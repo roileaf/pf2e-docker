@@ -19,33 +19,34 @@ const say = (key, data) => globalThis.game?.i18n?.format?.(`${I18N}.${key}`, dat
  */
 export async function pay(actor, cost, { attack = false, label = "" } = {}, run = async () => undefined) {
   if (!isTracking(actor) || !setting("actionAutoSpend")) return run();
-  const ownTurn = isActing(actor);
-  const { combatant, kind } = turnFor(actor);
-  const before = liveTurn(actor);
+  const turn = turnFor(actor);
+  const ownTurn = isActing(actor, turn);
+  const before = liveTurn(actor, turn);
   const result = await run();
   if (result === null) return result;
   if (before) {
-    await reportToCombater(actor, combatant, before, turnCharge({ ...costSpend(cost), attack }, { ownTurn, record: readRecord(actor) }), label);
+    await reportToCombater(actor, turn, before, turnCharge({ ...costSpend(cost), attack }, { ownTurn, record: readRecord(actor, turn) }), label);
     return result;
   }
-  const record = readRecord(actor);
-  const budget = budgetFor(actor);
+  const record = readRecord(actor, turn);
+  const budget = budgetFor(actor, turn);
   const charge = turnCharge({ ...costSpend(cost), attack }, { ownTurn, record });
   // A minion has no reactions.
-  const after = spend(record, kind === "minion" ? { ...charge, reaction: false } : charge, budget);
-  await writeRecord(actor, after.record);
+  const after = spend(record, turn.kind === "minion" ? { ...charge, reaction: false } : charge, budget);
+  await writeRecord(actor, after.record, turn);
   if (after.over === "reaction") ui.notifications.warn(say("Warn.OverReaction", { name: label }));
   else if (after.over) ui.notifications.warn(say("Warn.OverActions", { name: label, spent: after.record.spent, budget }));
   return result;
 }
 
 /** PF2e Combater keeps the count: add only what it didn't see for itself, and warn past the budget. */
-async function reportToCombater(actor, combatant, before, charge, label) {
-  const missing = unreported(charge, before, liveTurn(actor));
+async function reportToCombater(actor, turn, before, charge, label) {
+  const { combatant } = turn;
+  const missing = unreported(charge, before, liveTurn(actor, turn));
   if (missing.actions) await spendInCombater(combatant, missing.actions);
   if (missing.attack) {
-    const own = ownRecord(actor);
-    await writeRecord(actor, { ...own, turnKey: before.turnKey, attacks: ownAttacks(own, before.turnKey) + 1 });
+    const own = ownRecord(actor, turn);
+    await writeRecord(actor, { ...own, turnKey: before.turnKey, attacks: ownAttacks(own, before.turnKey) + 1 }, turn);
   }
   if (missing.reaction) await setCombaterReaction(combatant, true);
   const spent = before.spent + charge.actions;

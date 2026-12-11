@@ -34,6 +34,8 @@
 - Mythic characters have their mythic points where others have hero points.
 - Familiars have a dock: abilities, skills, saves and hit points. Yours is one click away from your character.
 - An eidolon shares its summoner's actions, reaction and attack penalty. Animal companions, summoned creatures and familiars have two actions of their own in their master's turn. For a companion or an eidolon, that is the character in the encounter that the same player runs.
+- With two encounters running, an attack no longer goes missing from the attack penalty.
+- An aura such as Channel Elements is no longer marked "Too far".
 - A weapon's other uses and a spell's area are named properly instead of showing a system code.
 - Innate spells show their uses left, and innate cantrips are no longer marked as spent.
 - NPC attacks that ignore the multiple attack penalty no longer raise it.
