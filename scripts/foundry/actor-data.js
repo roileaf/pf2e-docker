@@ -181,11 +181,13 @@ function versatileList(strike) {
   return options.map((option) => ({ value: option.value, label: loc(option.label), glyph: option.glyph, selected: Boolean(option.selected) }));
 }
 
+export const altUsageLabel = ({ item }) => loc(item?.isThrown ? "PF2E.TraitThrown" : item?.isRanged ? "PF2E.NPCAttackRanged" : "PF2E.NPCAttackMelee");
+
 /** Another way to use the same weapon (a thrown dagger, a melee-usable ranged weapon). */
 function altUsageList(strike) {
   return values(strike.altUsages).map((alt, index) => ({
     index,
-    label: alt.item?.isThrown ? loc("PF2E.TraitThrown") : alt.item?.isRanged ? loc("PF2E.Item.Weapon.Ranged") : loc("PF2E.Item.Weapon.Melee"),
+    label: altUsageLabel(alt),
     ranged: Boolean(alt.item?.isRanged),
     variants: variantList(alt),
     hasDamage: typeof alt.damage === "function",

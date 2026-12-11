@@ -59,12 +59,15 @@ function defenseLabel(defense, t) {
   return passive ? loc(CONFIG.PF2E?.checkDCs?.Specific?.[passive] ?? passive) : "";
 }
 
+/** "20-foot burst", as the system words it. */
+export const areaLabel = (area) => (area ? game.i18n.format("PF2E.Item.Spell.Area", { size: area.value, unit: loc("PF2E.Foot.Label"), shape: loc(`PF2E.Area.Shape.${area.type}`) }) : "");
+
 function spellMeta(spell) {
   const s = spell.system ?? {};
   const t = (key) => loc(`${I18N}.Dock.Details.${key}`);
   return [
     [t("Range"), s.range?.value],
-    [t("Area"), s.area ? `${s.area.value}-${loc("PF2E.Foot")} ${loc(CONFIG.PF2E?.areaTypes?.[s.area.type] ?? s.area.type)}` : ""],
+    [t("Area"), areaLabel(s.area)],
     [t("Targets"), s.target?.value],
     [t("Defense"), defenseLabel(s.defense, t)],
     [t("Duration"), s.duration?.value],

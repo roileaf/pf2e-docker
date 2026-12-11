@@ -45,8 +45,8 @@ export function readBlasts(actor) {
     range: config.range?.label ?? "",
     types: config.damageTypes.map(({ value, label, icon, selected }) => ({ value, label, icon, selected: Boolean(selected) })),
     ways: [
-      { ranged: true, label: loc("PF2E.Item.Weapon.Ranged"), variants: variantsOf(config.maps?.ranged) },
-      { ranged: false, label: loc("PF2E.Item.Weapon.Melee"), variants: variantsOf(config.maps?.melee) },
+      { ranged: true, label: loc("PF2E.NPCAttackRanged"), variants: variantsOf(config.maps?.ranged) },
+      { ranged: false, label: loc("PF2E.NPCAttackMelee"), variants: variantsOf(config.maps?.melee) },
     ],
   }));
 }
