@@ -13,6 +13,14 @@
         "Name": "Dock size",
         "Hint": "Make the dock larger or smaller on this client."
       },
+      "dockCardPlace": {
+        "Name": "Dock: where the info card opens",
+        "Hint": "The card about the spell, action or item you point at. Beside the dock it leaves the map in view, with the ranges shown there. Move the pointer straight to the card to scroll it or use its links.",
+        "beside": "Beside the dock, on the side with more room",
+        "left": "Left of the dock",
+        "right": "Right of the dock",
+        "above": "Above the button"
+      },
       "actionTracker": {
         "Name": "Action tracker",
         "Hint": "During encounters, show action and reaction glyphs and the multiple attack penalty in the dock. Actions reset at the start of each creature's turn; slowed, stunned and quickened change how many there are."

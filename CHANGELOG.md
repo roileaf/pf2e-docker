@@ -27,7 +27,7 @@
 - A creature's card shows players its state in a word, such as Scratched, without a health bar.
 - A bar nobody has arranged no longer starts with Stride and Step. They are still in the Actions tab, to use or to drag onto the bar.
 - Before a fight starts, the tracker shows just the initiative number under each name.
-- The dock's info card opens beside the dock instead of over the map, so the ranges it shows there stay in view.
+- The dock's info card opens beside the dock instead of over the map, so the ranges it shows there stay in view. "Dock: where the info card opens" in the settings picks the left, the right or above the button as before. The card stays open while the pointer is on its way to it, to scroll it or use its links.
 - In a fight the Exploration tab is gone, and Find leaves out its activities.
 - AC is level with the saves beside it.
 - Conditions and effects are on the turn line, and effects show the time they have left: rounds in a fight, with the last one in amber. Hero points moved up beside the hit points.

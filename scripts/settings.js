@@ -12,6 +12,7 @@ const SETTINGS = {
   dockAutoFold: { scope: "client", type: Boolean, default: true },
   dockCloseDrawer: { scope: "client", type: Boolean, default: true },
   dockSlotNames: { scope: "client", type: Boolean, default: false },
+  dockCardPlace: { scope: "client", type: String, default: "beside", choices: ["beside", "left", "right", "above"] },
   dockIconsOnly: { scope: "client", type: Boolean, default: false },
   rollNeededShared: { scope: "world", type: Boolean, default: false },
   statScaleEnabled: { scope: "world", type: Boolean, default: true },
@@ -69,6 +70,7 @@ export function registerSettings(onChange) {
       config: true,
       onChange: () => onChange?.(key),
       ...config,
+      ...(config.choices ? { choices: Object.fromEntries(config.choices.map((choice) => [choice, `${I18N}.Settings.${key}.${choice}`])) } : {}),
     });
   }
 }

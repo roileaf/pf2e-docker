@@ -516,7 +516,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-trait { font-size: 10px; color: var(--docker-muted); border: 1px solid var(--docker-line); border-radius: 3px; padding: 0 4px; margin-right: 3px; }
 
 /* hover details card */
-.docker-detail { position: fixed; z-index: 1000; width: 340px; max-height: 60vh; overflow: hidden; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; pointer-events: auto; background: var(--docker-panel); border: 1px solid var(--docker-line-hi); border-radius: 10px; box-shadow: 0 12px 32px #000a; color: var(--docker-fg); font-size: 12px; }
+.docker-detail { position: fixed; z-index: 1000; box-sizing: border-box; width: 340px; max-height: 60vh; overflow: hidden; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; pointer-events: auto; background: var(--docker-panel); border: 1px solid var(--docker-line-hi); border-radius: 10px; box-shadow: 0 12px 32px #000a; color: var(--docker-fg); font-size: 12px; }
 .docker-detail header { display: flex; align-items: center; gap: 8px; }
 .docker-detail header img { width: 28px; height: 28px; border: 0; border-radius: 5px; }
 .docker-detail header b { flex: 1; font-size: 14px; }

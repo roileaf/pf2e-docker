@@ -2,12 +2,18 @@
 // weapon, a system action or a condition. Shift-click an item opens its sheet.
 import { I18N } from "../constants.js";
 import { actionGlyph, itemCost } from "../domain/glyphs.js";
+import { setting } from "../settings.js";
 import { esc } from "./dock-view.js";
 
 const SHOW_DELAY = 450;
 const NAME_DELAY = 250; // a button without a visible name says it sooner
 const LEAVE_DELAY = 250;
 const EDGE = 8;
+const WIDTH = 340;
+const MIN_WIDTH = 280;
+// How far beside the card the pointer may aim, and how much of its path says where it is going.
+const AIM = 30;
+const PATH = 100;
 const TRAIT_GROUPS = ["actionTraits", "spellTraits", "weaponTraits", "equipmentTraits", "consumableTraits", "featTraits", "armorTraits", "shieldTraits", "effectTraits"];
 
 const loc = (key) => (key ? game.i18n.localize(key) : "");
@@ -142,23 +148,49 @@ const nameHidden = (target) => {
 };
 
 /**
- * Where the card opens: beside the dock, level with its bottom, so the map above keeps its ranges in view. Without
- * room there, above the button. `view.right`: where Foundry's sidebar begins.
+ * Where the card opens: { left, top, width }. Beside the dock and level with its bottom, so the map above keeps its
+ * ranges in view; above the button when chosen or when neither side has room. `view.right`: where Foundry's sidebar
+ * begins. `heightAt`: how tall the card is at a width.
  */
-export function detailSpot(target, dock, card, view) {
-  const before = dock.left - 2 * EDGE;
-  const after = view.right - dock.right - 2 * EDGE;
-  if (Math.max(before, after) >= card.width) {
+export function detailSpot(target, dock, view, { place = "beside", heightAt }) {
+  const room = { left: dock.left - 2 * EDGE, right: view.right - dock.right - 2 * EDGE };
+  const roomier = room.left >= room.right ? "left" : "right";
+  const first = place in room ? place : roomier;
+  const side = place === "above" ? null : [first, first === "left" ? "right" : "left"].find((way) => room[way] >= MIN_WIDTH);
+  if (side) {
+    const width = Math.min(WIDTH, room[side]);
     return {
-      left: before >= after ? dock.left - EDGE - card.width : dock.right + EDGE,
-      top: Math.max(EDGE, Math.min(dock.bottom, view.height - EDGE) - card.height),
+      left: side === "left" ? dock.left - EDGE - width : dock.right + EDGE,
+      top: Math.max(EDGE, Math.min(dock.bottom, view.height - EDGE) - heightAt(width)),
+      width,
     };
   }
-  const above = target.top - card.height - 6;
+  const height = heightAt(WIDTH);
+  const above = target.top - height - 6;
   return {
-    left: Math.max(EDGE, Math.min(view.right - card.width - EDGE, target.left + target.width / 2 - card.width / 2)),
-    top: above > EDGE ? above : Math.min(view.height - card.height - EDGE, target.bottom + 6),
+    left: Math.max(EDGE, Math.min(view.right - WIDTH - EDGE, target.left + target.width / 2 - WIDTH / 2)),
+    top: above > EDGE ? above : Math.min(view.height - height - EDGE, target.bottom + 6),
+    width: WIDTH,
   };
+}
+
+/** Whether a pointer going from one point to the next is on its way to the card, give or take. */
+export function headingTo(from, to, card) {
+  const way = { x: to.x - from.x, y: to.y - from.y };
+  if (Math.hypot(way.x, way.y) < 4) return false;
+  // Where the line onwards is between the card's edges, across and down, in steps of `way`.
+  let near = 0;
+  let far = Infinity;
+  for (const [at, step, low, high] of [[to.x, way.x, card.left, card.right], [to.y, way.y, card.top, card.bottom]]) {
+    if (!step) {
+      if (at < low - AIM || at > high + AIM) return false;
+      continue;
+    }
+    const ends = [(low - AIM - at) / step, (high + AIM - at) / step].sort((a, b) => a - b);
+    near = Math.max(near, ends[0]);
+    far = Math.min(far, ends[1]);
+  }
+  return near <= far;
 }
 
 /** Wires the hover card and shift-click-to-open onto the dock's root element. */
@@ -167,24 +199,54 @@ export function attachDetails(root, getActor) {
   let leaveTimer = null;
   let current = null;
   let card = null;
+  // A button crossed on the way to the card: its turn comes once the pointer stops there or turns away.
+  let crossed = null;
+  let path = [];
 
   const hide = () => {
     clearTimeout(timer);
     clearTimeout(leaveTimer);
+    leaveTimer = null;
     current = null;
+    crossed = null;
     card?.remove();
     card = null;
   };
   // Leaving the target gives the pointer a moment to reach the card, so the card can be scrolled and its links used.
   const hideSoon = () => {
     clearTimeout(leaveTimer);
-    leaveTimer = setTimeout(hide, LEAVE_DELAY);
+    leaveTimer = setTimeout(next, LEAVE_DELAY);
+  };
+  const stay = () => {
+    clearTimeout(leaveTimer);
+    leaveTimer = null;
+    crossed = null;
+  };
+  const begin = (target) => {
+    hide();
+    current = target;
+    timer = setTimeout(() => void show(target), nameHidden(target) ? NAME_DELAY : SHOW_DELAY);
+  };
+  const next = () => {
+    if (crossed?.isConnected) begin(crossed);
+    else hide();
+  };
+  /** Notes where the pointer is; true while it is on its way to the card. */
+  const approaching = ({ clientX: x, clientY: y }) => {
+    const now = Date.now();
+    const recent = path.filter((point) => now - point.time <= PATH);
+    path = [...(recent.length ? recent : path.slice(-1)), { x, y, time: now }];
+    return Boolean(card) && headingTo(path[0], path.at(-1), card.getBoundingClientRect());
   };
 
   const place = (target) => {
     const sidebar = document.querySelector("#sidebar")?.getBoundingClientRect();
     const view = { right: sidebar?.width ? sidebar.left : window.innerWidth, height: window.innerHeight };
-    const { left, top } = detailSpot(target.getBoundingClientRect(), root.getBoundingClientRect(), card.getBoundingClientRect(), view);
+    const heightAt = (width) => {
+      card.style.width = `${width}px`;
+      return card.getBoundingClientRect().height;
+    };
+    const { left, top } = detailSpot(target.getBoundingClientRect(), root.getBoundingClientRect(), view, { place: setting("dockCardPlace"), heightAt });
     card.style.left = `${left}px`;
     card.style.top = `${top}px`;
   };
@@ -207,7 +269,7 @@ export function attachDetails(root, getActor) {
     card = document.createElement("aside");
     card.className = "docker-detail";
     card.innerHTML = html;
-    card.addEventListener("pointerenter", () => clearTimeout(leaveTimer));
+    card.addEventListener("pointerenter", stay);
     card.addEventListener("pointerleave", hideSoon);
     document.body.append(card);
     place(target);
@@ -216,6 +278,11 @@ export function attachDetails(root, getActor) {
   root.addEventListener("pointerover", (event) => {
     const target = event.target.closest("[data-detail]");
     if (!target?.dataset.detail) return;
+    if (target !== current && approaching(event)) {
+      crossed = target;
+      hideSoon();
+      return;
+    }
     // A label with a tooltip of its own inside the tile: one of the two at a time.
     const label = event.target.closest("[data-tooltip]");
     if (label && label !== target && target.contains(label)) {
@@ -223,16 +290,21 @@ export function attachDetails(root, getActor) {
       return;
     }
     if (target === current) {
-      clearTimeout(leaveTimer);
+      stay();
       return;
     }
-    hide();
-    current = target;
-    timer = setTimeout(() => void show(target), nameHidden(target) ? NAME_DELAY : SHOW_DELAY);
+    begin(target);
+  });
+  root.addEventListener("pointermove", (event) => {
+    const coming = approaching(event);
+    if (!card || !leaveTimer) return;
+    if (coming) hideSoon();
+    else if (crossed) next();
   });
   root.addEventListener("pointerout", (event) => {
     if (!current) return;
     if (event.relatedTarget && (current.contains(event.relatedTarget) || card?.contains(event.relatedTarget))) return;
+    crossed = null;
     if (card) hideSoon();
     else hide();
   });
