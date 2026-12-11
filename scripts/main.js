@@ -11,6 +11,7 @@ import { isCardOpen, registerCreatureCard } from "./ui/creature-card.js";
 import { registerTargetCard } from "./ui/target-card.js";
 import { registerClock, registerDiceTray } from "./ui/clock.js";
 import { registerCombaterWindow } from "./ui/combater-window.js";
+import { registerTurnStartFill } from "./foundry/turn-start.js";
 import { trackLayout } from "./ui/overlay.js";
 import { registerHealthStates } from "./ui/health-states.js";
 import { watchPictures } from "./ui/pictures.js";
@@ -75,9 +76,13 @@ Hooks.once("ready", () => {
     if (event.button !== 1 && event.target.closest?.("[data-tooltip]")?.closest("[class*='docker-']")) game.tooltip?.deactivate();
   }, { capture: true });
   watchPictures();
-  if (setting("dockEnabled")) registerCombaterWindow({ dockShows: () => setting("dockShow") && Boolean(Dock.instance?.actor) });
+  const dockShows = () => setting("dockShow") && Boolean(Dock.instance?.actor);
+  if (setting("dockEnabled")) registerCombaterWindow({ dockShows });
   const dock = setting("dockEnabled") ? registerDock() : null;
-  if (dock) registerRanges(dock);
+  if (dock) {
+    registerRanges(dock);
+    registerTurnStartFill({ dockShows });
+  }
   if (setting("ribbonEnabled")) overlays.ribbon = registerRibbon();
   if (setting("partyEnabled")) overlays.party = registerParty();
   if (setting("clockEnabled")) overlays.clock = registerClock();

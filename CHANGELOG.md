@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- PF2e Combater's "Auto-fill at turn start" works with the dock. It used to need Combater's own window to open.
+- The dock follows PF2e Combater's settings as soon as you change them.
+
 ## 0.2.9
 
 - Changing a monster's bar shows at once. A slot you emptied stayed on the dock until something else redrew it.

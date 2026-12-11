@@ -77,7 +77,7 @@
       },
       "autoFillEnabled": {
         "Name": "Auto-fill in the dock (PF2e Combater)",
-        "Hint": "A button beside End turn plans the turn with PF2e Combater's Auto-fill, shows the next plan or clears it. PF2e Combater's own limits for players apply."
+        "Hint": "A button beside End turn plans the turn with PF2e Combater's Auto-fill, shows the next plan or clears it. PF2e Combater's own settings apply, also its Auto-fill at turn start and its limits for players."
       },
       "autoFillShow": {
         "Name": "Show Auto-fill",

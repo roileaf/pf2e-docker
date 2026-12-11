@@ -137,6 +137,16 @@ export const addCombaterStep = (combatant, optionId) => turnApi()?.addStep?.(com
 /** Planning buttons offered now: { autoFill, next, clear, undoClear }, or null. */
 export const combaterPlanTools = (combatant) => (combatant ? ask("autoFill", "planTools", combatant.id) : null);
 export const autoFillCombater = (combatant, options) => turnApi()?.autoFill?.(combatant.id, options);
+/** Combater's own "Auto-fill at turn start" (a setting of each user). */
+export function plansAtTurnStart() {
+  try {
+    return Boolean(setting("combaterEnabled") && turnApi() && globalThis.game.settings.get(COMBATER_ID, "autoFillOnTurnStart"));
+  } catch {
+    return false;
+  }
+}
+/** Whether the running turn has a plan, also while the dock doesn't show plans. */
+export const hasCombaterPlan = (combatant) => Boolean(turnApi()?.plan?.(combatant.id)?.length);
 export const clearCombaterPlan = (combatant) => turnApi()?.clearPlan?.(combatant.id);
 export const undoCombaterClear = (combatant) => turnApi()?.undoClear?.(combatant.id);
 
@@ -165,9 +175,13 @@ export async function recallWithCombater(actor, token) {
 /** What this user has learned about a token's creature: { facts: [{ id, label, values }], note }, or null. */
 export const combaterIntel = (token) => ask("targetIntel", "intel", token);
 
-/** Run `refresh` when Combater's count changes, or its window opens, closes or shows other parts. */
+/** Run `refresh` when Combater's count or one of its settings changes, or its window opens, closes or shows other parts. */
 export function onCombaterChange(refresh) {
   for (const hook of [`${COMBATER_ID}.turnStateChanged`, `${COMBATER_ID}.minimalPartsChanged`, `${COMBATER_ID}.componentsChanged`, "closeCombaterPanel"]) Hooks.on(hook, refresh);
+  // Who may plan, what players get and which parts are on all come from its settings.
+  const changed = (key) => { if (key?.startsWith(`${COMBATER_ID}.`)) refresh(); };
+  Hooks.on("clientSettingChanged", changed);
+  for (const hook of ["createSetting", "updateSetting"]) Hooks.on(hook, (stored) => changed(stored.key));
   // The window redraws often; only a change in what it shows matters here.
   let last = "";
   Hooks.on("renderCombaterPanel", () => {
