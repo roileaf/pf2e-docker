@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.10
 
 - PF2e Combater's "Auto-fill at turn start" works with the dock. It used to need Combater's own window to open.
 - The dock follows PF2e Combater's settings as soon as you change them.
