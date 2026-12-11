@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.6
+
+- Clicking the button of an open menu, such as the checkboxes or the hit points, closes it instead of opening it again.
+- Strikes in the Aid menu have their sword icon again, instead of an empty box.
+- A creature that carries nothing has no Inventory tab.
+- Grab an Edge and Arrest a Fall ask whether to roll Acrobatics or Reflex.
+- Attacks are named by their penalty everywhere: No penalty, MAP −5, MAP −10 (−4 and −8 for agile weapons).
+- Ready for translation: distances, the creature card's AC and large sums follow the language, and translated spell ranges and healing potions are recognised. The README says how to add a language.
+- The target beside End turn is a button that opens its creature card, instead of showing the distance and AC.
+- The GM sees which creatures' names are hidden from the players, in the initiative tracker and on the creature card.
+- Reactions are only in the panel beside the bar, no longer in the Actions or Abilities tab as well, and show how many uses are left.
+
 ## 0.2.5
 
 - "Health states" in the settings lets the GM change the words players see instead of hit points, such as Bloodied, and the percentage each one starts at. States can be added and removed, and the colour and ring follow the percentage.
