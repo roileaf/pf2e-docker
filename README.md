@@ -44,6 +44,7 @@ In the tracker and the party frames, pointing at a creature lights its token. Cl
 - Encounter difficulty and XP in the tracker.
 - Secret Perception, Stealth and other checks for the whole party at once.
 - Hide a combatant, mark it defeated or show its name from its card.
+- Show a creature's portrait or token image to the players: right-click the portrait on the dock.
 - Buttons on the clock that pass time.
 
 Players see health as a word, such as Bloodied, on creatures whose numbers they may not read.

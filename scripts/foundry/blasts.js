@@ -84,7 +84,7 @@ const typeOf = (b) => (b.types.find((x) => x.selected) ?? b.types[0])?.value;
 export async function rollBlast(actor, { element, melee }, mapIncreases, event) {
   const b = readBlasts(actor).find((x) => x.element === element);
   if (!b?.ready) return;
-  await pay(actor, { type: "action", value: b.cost }, { attack: true, label: b.label }, () => blastOf(actor).attack({ element, damageType: typeOf(b), melee: Boolean(melee), mapIncreases, event }));
+  return pay(actor, { type: "action", value: b.cost }, { attack: true, label: b.label }, () => blastOf(actor).attack({ element, damageType: typeOf(b), melee: Boolean(melee), mapIncreases, event }));
 }
 
 export async function blastDamage(actor, { element, melee }, critical, event) {

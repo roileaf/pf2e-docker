@@ -7,6 +7,7 @@ import { endRangePreview, previewRange, rangeCheck, rangeOf } from "../foundry/r
 import { setting } from "../settings.js";
 import { readSlots, resolveSlot } from "./hotbar.js";
 import { seenTargets, tokenFor } from "./overlay.js";
+import { tipHtml } from "./dock-view.js";
 
 const PREVIEW_DELAY = 250;
 // Lets a target change or the end of a move settle first.
@@ -117,7 +118,7 @@ function decorate(root, actor, t) {
     row.classList.toggle("docker-r-out", Boolean(status?.out));
     if (!status) continue;
     const label = tag(status);
-    label.title = status.note;
+    label.dataset.tooltip = tipHtml(status.note);
     row.querySelector(".docker-strike-name small")?.prepend(label);
   }
   for (const button of root.querySelectorAll(`.docker-pane :is(${RANGED})`)) {

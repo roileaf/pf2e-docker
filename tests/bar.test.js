@@ -18,14 +18,15 @@ const data = (extra = {}) => ({
 });
 const face = (slot, d = data()) => slotFace({ now: slot.dataset, ...slot }, d, tr);
 
-test("a new bar holds weapons, own actions, skill actions, moves and a healing potion, and leaves room", () => {
+test("a new bar holds weapons, own actions, skill actions and a healing potion, and leaves room", () => {
   const bar = defaultBar(data());
   assert.equal(bar.length, 10);
   assert.equal(bar[9], null, "the last slot is yours");
   const names = bar.filter(Boolean).map((s) => s.label);
   assert.deepEqual(names.slice(0, 3), ["Sword", "Javelin", "Sudden Charge"], "bare fists come after real weapons");
-  for (const name of ["Demoralize", "Stride", "Healing Potion"]) assert.ok(names.includes(name), name);
+  for (const name of ["Demoralize", "Healing Potion"]) assert.ok(names.includes(name), name);
   assert.ok(!names.some((n) => ["Reactive Strike", "Shield Block", "Oil"].includes(n)), "reactions live in the side panel");
+  assert.ok(!names.some((n) => ["Stride", "Step"].includes(n)), "everyone knows how to move");
 });
 
 test("a new bar doesn't shuffle when a weapon is sheathed or a spell is spent", () => {
@@ -182,7 +183,17 @@ test("the bar shows pictures; names on every slot and pictures alone are setting
   const bar = (extra) => drawSlots({ hotbar: [macro("A", "a.webp")], moment: "turn", ...extra }, (k) => k);
   assert.match(bar({}), /class="docker-slots docker-compact /);
   assert.match(bar({ slotNames: true }), /class="docker-slots docker-names /);
-  assert.match(bar({ slotNames: true, iconsOnly: true }), /class="docker-slots docker-icons /);
+  assert.match(bar({ slotNames: true, iconsOnly: true }), /class="docker-slots docker-compact docker-icons /, "the same small dock");
+  assert.doesNotMatch(bar({ iconsOnly: true }), /docker-hb-named/, "no names over the pictures");
+});
+
+test("a slot too small for its reason says it on hover", () => {
+  const hotbar = [{ action: "basicAction", dataset: { slug: "stride" }, now: { slug: "stride" }, label: "Stride", glyph: "1" }, { action: "skill", dataset: { slug: "gone" }, label: "Lore" }];
+  const html = drawSlots({ hotbar, moment: "turn", economy: { budget: 3, spent: 3 }, basicActions: [{ slug: "stride", name: "Stride", glyph: "1" }], skills: [] }, (k) => k);
+  const [, stride, lore] = html.split("<a ");
+  assert.match(stride, /docker-spent-out[\s\S]*data-hint="Slot\.NoActions\nHotbarHint"/, "on every slot alike, so the picture just greys");
+  assert.match(lore, /data-tooltip="Lore&lt;br&gt;Slot\.Gone&lt;br&gt;HotbarHint"/);
+  assert.doesNotMatch(lore, /docker-spent-out/);
 });
 
 test("a slot keeps its name when its picture doesn't tell it apart", () => {

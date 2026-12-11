@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.3
 
 - The Inventory tab shows everything carried, by where it is: held, worn, consumables, carried, each container, dropped. Click an item to hold, wear, stow or drop it (right-click a consumable, as a click uses it); on your turn in a fight that takes its actions. Invest with the gem, type a quantity, and see coins, Bulk and invested items on top.
 - A weapon on the bar shows its next attack's bonus and the roll needed, and a click or its number key rolls it. Right-click lists the other attacks.
@@ -13,8 +13,26 @@
 - Pointing at a creature in the tracker or the party frames lights its token on the map.
 - The tracker and the party frames take the same clicks, and their tooltips say which: click shows, Shift+click targets, double-click opens a sheet you own.
 - "You're next" on the dock while the creature before you acts.
-- The dock is smaller, with text of the same size: its slots show a picture with the cost and the roll needed, and the name on hover. A slot whose picture doesn't tell it apart keeps its name. "Dock: names on the bar" in the settings brings the larger slots back.
-- Conditions and effects have a row of their own, and effects show the time they have left: rounds in a fight, with the last one in amber. Hero points moved up beside the hit points.
+- The dock is much smaller, with text of the same size: its slots are square pictures with the cost and the roll needed on them, and the name on hover. A slot whose picture doesn't tell it apart has its name over it. "Dock: names on the bar" in the settings brings the larger slots back.
+- The tabs stand on the dock's top edge. They open in a panel above them, only as tall as they need, and close once you use something from them. A roll you call off leaves the tab open. "Dock: close a tab after using something" in the settings turns that off.
+- Each kind of thing has its colour, the same on its tab, its panel and its slots. The turn line is gold on your turn and red while dying, and the light behind the portrait follows the hit points.
+- "Dock: pictures only" keeps the dock small, with two rows of slots instead of one long one.
+- With PF2e Combater counting, the GM can use a creature's reaction or give it back on anyone's turn. Right-click the reaction to give it back.
+- A reaction that can't be used yet, or that a condition blocks, no longer reads "Reaction used". Hover over the reaction for the reason.
+- All hover texts use Foundry's tooltips instead of the browser's, one at a time, and pressing a button closes its tooltip.
+- The Inventory tab fits three things to a row, with each place's name above them, and no longer offers to add gear to PF2e Combater's plan.
+- Folded, the dock shows your reactions by name all the time, not only on hover.
+- Find (Ctrl+K) lists each strike once. Pick it to choose the 1st, 2nd or 3rd attack, its damage, or to draw, drop or sheathe it, starting on your next attack. Esc goes back.
+- The party's secret checks can use a DC by level: "Lvl" beside the DC lists every level, easier or harder, with the party's level marked.
+- A creature's card shows players its state in a word, such as Scratched, without a health bar.
+- A bar nobody has arranged no longer starts with Stride and Step. They are still in the Actions tab, to use or to drag onto the bar.
+- Before a fight starts, the tracker shows just the initiative number under each name.
+- The dock's info card opens beside the dock instead of over the map, so the ranges it shows there stay in view. "Dock: where the info card opens" in the settings picks the left, the right or above the button as before. The card stays open while the pointer is on its way to it, to scroll it or use its links.
+- In a fight the Exploration tab is gone, and Find leaves out its activities.
+- AC is level with the saves beside it.
+- The dock, the tracker and the party frames redraw only when something in them changed, and damage is worked out only while the Strikes tab is open.
+- The GM can show a creature's portrait or token image to the players: right-click the portrait on the dock. Its name goes with it only if the players may know it.
+- Conditions and effects are on the turn line, and effects show the time they have left: rounds in a fight, with the last one in amber. Hero points moved up beside the hit points.
 - A condition added for a set time shows once, with its time, instead of as two icons.
 - Quickened gives its extra action.
 - Stunned or slowed at the start of a turn, the dock says how many actions that takes.

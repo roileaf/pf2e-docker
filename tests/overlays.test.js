@@ -20,7 +20,7 @@ test("search finds strikes, skill actions and spells; every word must match", ()
     saves: [], basicActions: [], actions: [], inventory: [], exploration: [],
   }, tr);
   assert.equal(searchCommands(commands, "trip")[0].dataset.statistic, "athletics");
-  assert.equal(searchCommands(commands, "long dam")[0].action, "damage");
+  assert.equal(searchCommands(commands, "long dam")[0].label, "Longsword");
   assert.equal(searchCommands(commands, "fear")[0].dataset.entry, "e1");
   assert.deepEqual(searchCommands(commands, "fear zzz"), []);
 });
@@ -254,7 +254,7 @@ test("a long list counts who is out of sight", () => {
 test("before the start: what everyone rolled, in order", () => {
   const combat = { ...encounter(["A", "B"], null, { B: { initiative: null } }), started: false, round: 0 };
   const html = ribbonHtml(ribbonView(combat, { isGM: true }), (key, data) => (data ? key + Object.values(data) : key));
-  assert.match(html, /data-combatant="A"[\s\S]*Rolled30[\s\S]*data-combatant="B"[\s\S]*ToRoll/);
+  assert.match(html, /data-combatant="A"[\s\S]*docker-rb-note">30<[\s\S]*data-combatant="B"[\s\S]*ToRoll/);
   assert.doesNotMatch(html, /5\/10<|docker-rb-wrap/);
 });
 

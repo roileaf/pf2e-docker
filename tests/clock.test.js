@@ -33,11 +33,11 @@ test("outside a fight: short date, time, daylight and when someone can be treate
   const view = clockView(worldClock(), { waits, sun: { dawnTime: { hour: 6, minute: 0 }, duskTime: { hour: 18, minute: 0 } } });
   assert.equal(view.date, "Oathday, 12 Gozran");
   const html = clockHtml(view, tr);
-  assert.match(html, /title="Oathday, 12th of Gozran, 4710 AR/);
+  assert.match(html, /data-tooltip="Oathday, 12th of Gozran, 4710 AR/);
   assert.match(html, /08:38/);
   assert.match(html, /--dawn:25\.0%;--dusk:75\.0%/);
   assert.match(html, /left:36\.0%/);
-  assert.match(html, /title="Treat Ezren again at 09:20\nTreat Silva again at 09:38"[^>]*>Treat Ezren again at 09:20 <b>\+1<\/b>/);
+  assert.match(html, /data-tooltip="Treat Ezren again at 09:20&lt;br&gt;Treat Silva again at 09:38"[^>]*>Treat Ezren again at 09:20 <b>\+1<\/b>/);
   assert.doesNotMatch(html, /data-pass/, "only the GM passes time");
 });
 

@@ -115,7 +115,7 @@ test("no Spells tab without spellcasting; a caster with nothing prepared keeps i
   const d = { ...data(), spells: [], caster: false };
   const html = dockHtml(d, { tab: "spells" });
   assert.doesNotMatch(html, /Tabs\.spells/);
-  assert.match(html, /class="docker-on" data-action="dockTab" data-tab="strikes"/);
+  assert.match(html, /class="docker-k-strikes docker-on" data-action="dockTab" data-tab="strikes"/);
   assert.match(dockHtml({ ...d, caster: true }, { tab: null }), /class="docker-tab-empty" disabled[^>]*>Tabs\.spells</);
 });
 
@@ -125,10 +125,19 @@ test("monsters have no Exploration tab, characters without activities keep it, c
   assert.match(dockHtml({ ...d, isNpc: false }, { tab: null }), /class="docker-tab-empty" disabled[^>]*>Tabs\.exploration</);
 });
 
+test("a fight has no Exploration tab, and closes it when it was open", () => {
+  const d = (moment) => ({ ...data(), moment, exploration: [{ id: "e", name: "Search", img: "s.webp" }] });
+  for (const moment of ["turn", "wait", "dying"]) {
+    const html = dockHtml(d(moment), { tab: "exploration" });
+    assert.doesNotMatch(html, /Tabs\.exploration|docker-drawer/, moment);
+  }
+  for (const moment of ["explore", "init"]) assert.match(dockHtml(d(moment), { tab: "exploration" }), /docker-drawer docker-k-exploration/, "what you do on the way in decides how you roll initiative");
+});
+
 test("drawers start closed; the bar, the character and the side panel are always there", () => {
   const html = dockHtml({ ...data(), hotbar: Array(10).fill(null) }, { tab: null });
   assert.doesNotMatch(html, /docker-drawer|aria-expanded="true"/);
-  assert.match(html, /docker-hero[\s\S]*docker-slots[\s\S]*docker-rail[\s\S]*docker-tabs/);
+  assert.match(html, /docker-tabs[\s\S]*docker-hero[\s\S]*docker-slots[\s\S]*docker-rail/);
   assert.match(dockHtml(data(), { tab: "skills" }), /data-tab="skills" aria-expanded="true"/);
 });
 
@@ -203,10 +212,11 @@ test("folded, the line keeps the hit points and the reactions with their keys", 
   assert.match(html, /data-rail="0"[\s\S]*⇧1[\s\S]*Stand Still/);
 });
 
-test("folded off your turn, reactions are quiet pictures that still say their name to a screen reader", () => {
+test("folded off your turn, reactions still show their names", () => {
   const d = { ...data(), moment: "wait", actions: [{ id: "ss", slug: "stand-still", name: "Stand Still", glyph: "R", img: "" }] };
-  assert.match(dockHtml(d, { folded: true }), /docker-foldend docker-fold-quiet"[\s\S]*data-rail="0"[^>]*aria-label="Stand Still"/);
-  assert.doesNotMatch(dockHtml({ ...d, moment: "dying" }, { folded: true }), /docker-fold-quiet/, "a recovery check is due now");
+  const html = dockHtml(d, { folded: true });
+  assert.match(html, /docker-foldend"[\s\S]*data-rail="0"[\s\S]*docker-hb-name">Stand Still</);
+  assert.doesNotMatch(html, /docker-fold-quiet/);
 });
 
 test("whose turn it is shows only while the initiative tracker doesn't", () => {
@@ -243,10 +253,10 @@ test("a turn that starts stunned says how many actions that takes", () => {
   const words = { LostOne: "{name}: 1 action lost", LostSome: "{name}: {n} actions lost", LostAll: "{name}: no actions this turn" };
   const t = (key) => words[key] ?? key;
   const at = (value, budget, moment = "turn", slug = "stunned") => dockHtml({ ...data(), moment, economy: { budget, spent: 0, reactionUsed: false, attacks: 0 }, conditions: [{ slug, label: "Stunned", value, img: "s.webp" }] }, {}, t);
-  assert.match(at(1, 2), /docker-lost-note"[^>]*title="LostStunned"[^>]*>Stunned 1: 1 action lost</);
+  assert.match(at(1, 2), /docker-lost-note"[^>]*data-tooltip="LostStunned"[^>]*>Stunned 1: 1 action lost</);
   assert.match(at(2, 1), /Stunned 2: 2 actions lost</);
   assert.match(at(3, 0), /Stunned 3: no actions this turn</);
-  assert.match(at(1, 2, "turn", "slowed"), /title="LostSlowed"/);
+  assert.match(at(1, 2, "turn", "slowed"), /data-tooltip="LostSlowed"/);
   assert.doesNotMatch(at(2, 1, "wait"), /docker-lost-note/);
 });
 
@@ -261,15 +271,69 @@ test("an effect shows how long it lasts, beside its counter", () => {
   assert.doesNotMatch(html({}), /docker-cond-left/);
 });
 
-test("conditions and effects are a row across the dock, above the character and the bar", () => {
-  const html = dockHtml({ ...data(), effects: [] }, {});
-  assert.ok(html.indexOf("docker-state") < html.indexOf("docker-main"), "outside the character's column");
+test("effects and the target are on the turn line; folded, only the target", () => {
+  const d = { ...data(), effects: [], target: { name: "Ogre" } };
+  const html = dockHtml(d, {});
+  const line = html.slice(html.indexOf('class="docker-status"'), html.indexOf('class="docker-main"'));
+  assert.match(line, /docker-conds"[^>]*aria-label="EffectsRow"[\s\S]*data-action="addCondition"[\s\S]*docker-aim/);
+  assert.match(dockHtml({ ...d, endTurn: true }, {}), /<div class="docker-end"><div class="docker-aim">[\s\S]*?<\/div><button[^>]*data-action="endTurn"/, "End turn never wraps away from the target");
+  assert.equal(html.split("docker-aim").length, 2, "once");
   assert.match(html, /docker-corner"[\s\S]*docker-hero-points/);
-  assert.doesNotMatch(dockHtml(data(), { folded: true }), /docker-state/);
+  const folded = dockHtml(d, { folded: true });
+  assert.doesNotMatch(folded, /docker-conds/);
+  assert.match(folded.slice(folded.indexOf('class="docker-status"')), /docker-aim/);
+});
+
+test("the tabs are words on the dock's top edge, with Find, the fold button and the handle; folded, only the handle", () => {
+  const edge = (ui) => { const html = dockHtml({ ...data(), macros: [], spells: [], caster: true }, ui); return html.slice(html.indexOf('class="docker-heads"'), html.indexOf('class="docker-dock ')); };
+  assert.match(edge({ tab: "strikes" }), /data-tab="strikes"[^>]*>Tabs\.strikes<[\s\S]*data-action="search"[\s\S]*data-action="collapse"[\s\S]*docker-grip/);
+  assert.doesNotMatch(edge({ tab: "strikes" }), /data-tab="\w+"[^>]*><i/, "no pictures to learn");
+  assert.doesNotMatch(edge({ folded: true }), /docker-tabs|data-action="collapse"/);
+  assert.match(edge({ folded: true }), /docker-grip/);
+});
+
+test("a tab, its panel and its slots share one colour", () => {
+  const slot = (action, dataset = {}) => ({ action, dataset, label: action, img: null, icon: null, glyph: "1" });
+  const bar = [slot("strikeAny", { index: "0" }), slot("basicAction", { slug: "stride" }), slot("basicAction", { slug: "trip", statistic: "athletics" }), slot("consumable", { id: "x" }), slot("spell", { id: "y" })];
+  const html = dockHtml({ ...data(), hotbar: [...bar, ...Array(5).fill(null)] }, { tab: "strikes" });
+  assert.match(html, /class="docker-drawer docker-k-strikes"/);
+  for (const key of ["strikes", "actions", "inventory", "skills"]) assert.match(html, new RegExp(`class="docker-k-${key}[^"]*" data-action="dockTab" data-tab="${key}"`));
+  const kinds = [...html.matchAll(/class="docker-hb docker-k-(\w+)[^"]*" data-hotbar/g)].map((m) => m[1]);
+  assert.deepEqual(kinds, ["strikes", "actions", "skills", "inventory", "spells"]);
+  assert.match(html, /docker-rail-reactions docker-k-reactions/);
+});
+
+test("the dock shows the moment and how hurt the creature is", () => {
+  const html = (d) => dockHtml({ ...data(), ...d }, {});
+  assert.match(html({ moment: "turn" }), /class="docker-dock docker-m-turn"/);
+  assert.match(html({ hp: { value: 5, max: 50, temp: 0, ratio: 0.1, tone: "bad" } }), /class="docker-hero docker-h-bad"/);
+});
+
+test("a reaction that is blocked, not used, says so", () => {
+  const actions = [{ id: "r", name: "Shield Block", slug: "shield-block", glyph: "R" }];
+  const html = (economy) => dockHtml({ ...data(), actions, moment: "wait", economy: { budget: 3, spent: 0, attacks: 0, reactionUsed: true, ...economy } }, {});
+  assert.match(html({ reactionBlocked: "No reaction until its first turn" }), /Slot\.ReactionBlocked/);
+  assert.match(html({ reactionBlocked: "No reaction until its first turn" }), /data-action="reaction" data-tooltip="No reaction until its first turn"/);
+  assert.match(html({}), /Slot\.ReactionUsed/);
+});
+
+test("off the creature's turn the GM can change its reaction, not its actions", () => {
+  const html = (reactionReadOnly) => dockHtml({ ...data(), moment: "wait", economy: { budget: 3, spent: 0, attacks: 0, reactionUsed: true, readOnly: true, reactionReadOnly } }, {});
+  assert.match(html(false), /docker-actions docker-readonly/);
+  assert.match(html(false), /class="docker-react docker-spent" data-action="reaction" data-tooltip="Reaction"/);
+  assert.match(html(true), /class="docker-react docker-spent docker-readonly" data-action="reaction" data-tooltip="ReactionCombater"/);
+});
+
+test("an open drawer is a panel of its own above the dock, so the bar stays put", () => {
+  const html = dockHtml(data(), { tab: "strikes" });
+  assert.ok(html.indexOf("docker-drawer") < html.indexOf("docker-heads"));
+  const main = (x) => x.slice(x.indexOf('class="docker-main"'));
+  assert.equal(main(html), main(dockHtml(data(), { tab: null })));
+  assert.doesNotMatch(dockHtml(data(), { tab: "strikes", folded: true }), /docker-drawer/);
 });
 
 test("a lone list of rituals still has its name, and mythic points theirs", () => {
   const html = dockHtml({ ...data(), heroPoints: { key: "mythicPoints", value: 2, max: 3 }, spells: [{ id: "rituals", ritual: true, name: "Rituals", groups: [{ id: "6", label: "6th", spells: [{ id: "r", name: "Commune", glyph: "1 day" }] }] }] }, { tab: "spells" });
   assert.match(html, /<h4>Rituals<\/h4>[\s\S]*Commune[\s\S]*1 day/);
-  assert.match(html, /docker-hero-points" title="MythicPointsHint">Mythic /);
+  assert.match(html, /docker-hero-points" data-tooltip="MythicPointsHint">Mythic /);
 });

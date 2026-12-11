@@ -13,6 +13,14 @@
         "Name": "Dock size",
         "Hint": "Make the dock larger or smaller on this client."
       },
+      "dockCardPlace": {
+        "Name": "Dock: where the info card opens",
+        "Hint": "The card about the spell, action or item you point at. Beside the dock it leaves the map in view, with the ranges shown there. Move the pointer straight to the card to scroll it or use its links.",
+        "beside": "Beside the dock, on the side with more room",
+        "left": "Left of the dock",
+        "right": "Right of the dock",
+        "above": "Above the button"
+      },
       "actionTracker": {
         "Name": "Action tracker",
         "Hint": "During encounters, show action and reaction glyphs and the multiple attack penalty in the dock. Actions reset at the start of each creature's turn; slowed, stunned and quickened change how many there are."
@@ -161,13 +169,17 @@
         "Name": "Dock: fold while others act",
         "Hint": "In a fight, the dock shrinks to one line with hit points and reactions when it is not this creature's turn, and opens again on its turn. The arrow opens it in between."
       },
+      "dockCloseDrawer": {
+        "Name": "Dock: close a tab after using something",
+        "Hint": "Strikes, Actions, Spells and the other tabs close once you use something from them. A roll you call off leaves the tab open. Turn this off to close tabs yourself."
+      },
       "dockSlotNames": {
         "Name": "Dock: names on the bar",
         "Hint": "Every slot shows its name, on a wider and taller dock. Off, slots show a picture with the cost and the roll needed, and the name on hover; a slot whose picture doesn't tell it apart keeps its name."
       },
       "dockIconsOnly": {
         "Name": "Dock: pictures only",
-        "Hint": "The bar shows its ten slots in one row, as pictures without names. Names and details show on hover."
+        "Hint": "The slots are pictures with nothing written on them: no names, costs or rolls. Those show on hover, and an amber dot marks a slot you can't use now."
       },
       "rollNeededShared": {
         "Name": "Dock: share the roll needed with players",
@@ -247,6 +259,7 @@
       "SlotsHint": "Slots left. Click a slot to set how many remain; right-click to spend one.",
       "HeroPointsHint": "Hero points. Click a point to set how many you have; right-click to remove one.",
       "Reaction": "Reaction. Click to use it, right-click to get it back.",
+      "ReactionCombater": "Reaction, counted by PF2e Combater. The GM can correct it.",
       "ActionsCombater": "Actions left, counted by PF2e Combater. The GM can correct the count.",
       "ActionsHint": "Actions this turn. Click to spend one, right-click to get one back.",
       "OverHint": "More actions spent than this turn has. Right-click to give one back.",
@@ -318,6 +331,7 @@
         "Used": "Used up",
         "Gone": "Not available",
         "ReactionUsed": "Reaction used",
+        "ReactionBlocked": "Can't react now",
         "NotRaised": "Shield not raised",
         "ChannelFirst": "Channel first",
         "Remove": "Remove from the bar"
@@ -375,6 +389,12 @@
       "Collapse": "Fold the dock to one line",
       "Expand": "Unfold the dock",
       "OpenSheet": "Open the character sheet",
+      "ShowImageHint": "Right-click to show its image to the players",
+      "ShowImage": {
+        "Title": "Show to players",
+        "portrait": "Portrait",
+        "token": "Token image"
+      },
       "MovementHint": "Click to switch movement type.",
       "Shield": {
         "Raise": "Raise",
@@ -500,6 +520,8 @@
       "SearchHint": "Search everything you can do (Ctrl+K)",
       "SearchPlaceholder": "Search {name}'s strikes, spells, actions, items…",
       "SearchNone": "Nothing matches.",
+      "SearchChoice": "Pick one, or type to narrow it down",
+      "SearchBack": "Back to the results",
       "Save": "Saving throw",
       "ScaleTitle": "{grade} for level {level} (table: {ref})",
       "EffectHint": "Click: raise a counter · Right-click: lower or remove",
@@ -642,7 +664,6 @@
       "ToStart": "Back to who acts now",
       "Targeted": "targeted",
       "Down": "Down",
-      "Rolled": "Rolled {n}",
       "ToRoll": "To roll",
       "InitiativeOf": "initiative {n}",
       "ReactionUsed": "Reaction spent",
@@ -672,6 +693,9 @@
       "Will": "Will",
       "DC": "DC",
       "DcHint": "Optional DC: the results show degrees of success",
+      "LevelShort": "Lvl",
+      "LevelDC": "DC by level",
+      "PartyLevel": "The party's level",
       "SecretHint": "Roll a secret check for the whole party; only GMs see the results",
       "OtherCheck": "Another check",
       "Hint": {

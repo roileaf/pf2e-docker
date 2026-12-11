@@ -48,8 +48,8 @@ function startingSpells(data) {
 }
 
 /**
- * The bar of a creature nobody has arranged yet: elemental blasts, weapons, its own actions, spells, a skill action, moves and a
- * healing potion. Reactions and Raise a Shield have places of their own. The last slot stays empty.
+ * The bar of a creature nobody has arranged yet: elemental blasts, weapons, its own actions, spells, a skill action and a
+ * healing potion. Reactions and Raise a Shield have places of their own, and nobody needs a button to Stride or Step. The last slot stays empty.
  */
 export function defaultBar(data) {
   const strikes = [...(data.strikes ?? [])].sort((a, b) => Number(a.slug === "fist") - Number(b.slug === "fist"));
@@ -59,7 +59,6 @@ export function defaultBar(data) {
     const action = found?.actions?.find((a) => a.slug === slug);
     return action ? [{ action: "basicAction", dataset: { slug, statistic: skill }, label: action.name, img: action.img ?? null, icon: null, glyph: action.glyph }] : [];
   };
-  const basic = (slug) => (data.basicActions ?? []).filter((a) => a.slug === slug).map((a) => ({ action: "basicAction", dataset: { slug }, label: a.name, img: a.img ?? null, icon: null, glyph: a.glyph }));
   const seek = (data.perceptionActions ?? []).filter((a) => a.slug === "seek").map((a) => ({ action: "basicAction", dataset: { slug: "seek", statistic: "perception" }, label: a.name, img: a.img ?? null, icon: null, glyph: a.glyph }));
   const blasts = (data.blasts ?? []).slice(0, 2);
   const own = ownActions(data).filter((a) => a.glyph && !["R", "F"].includes(a.glyph));
@@ -70,10 +69,8 @@ export function defaultBar(data) {
     ...own.slice(0, spells.length ? 2 : 3).map((a) => ({ action: "itemAction", dataset: { id: a.id }, label: a.name, img: a.img, icon: null, glyph: a.glyph })),
     ...spells,
     ...skillAction("intimidation", "demoralize"),
-    ...basic("stride"),
     ...healing.map((i) => ({ action: "consumable", dataset: { id: i.id }, label: i.name, img: i.img, icon: null, glyph: i.glyph })),
     ...(spells.length ? [] : skillAction("athletics", "trip")),
-    ...basic("step"),
     ...seek,
   ].slice(0, SIZE - 1);
   return Array.from({ length: SIZE }, (_, i) => filled[i] ?? null);
@@ -86,6 +83,9 @@ export function isNextStep(label, plan) {
   const name = String(label ?? "").toLowerCase();
   return Boolean(name) && (step === name || step.startsWith(`${name} `));
 }
+
+/** Whether a fight is on for this creature: no time for what takes minutes. Rolling initiative still counts as before it. */
+export const inFight = (data) => ["turn", "wait", "dying"].includes(data.moment);
 
 const attacks = (data) => Math.min(2, data.economy?.attacks ?? 0);
 
@@ -220,7 +220,7 @@ function reactions(data, tr) {
   const weapon = data.strikes?.find((s) => s.ready !== false && s.slug !== "fist") ?? data.strikes?.[0];
   return (data.actions ?? []).filter((a) => a.glyph === "R").map((a) => {
     const entry = { action: "itemAction", dataset: { id: a.id }, label: a.name, img: a.img, icon: null, glyph: "R", mod: "", need: "", text: "", good: false, dim: false, active: false };
-    if (used) return { ...entry, dim: true, text: tr("Slot.ReactionUsed") };
+    if (used) return { ...entry, dim: true, text: tr(data.economy.reactionBlocked ? "Slot.ReactionBlocked" : "Slot.ReactionUsed") };
     if (a.slug === "shield-block" && !data.shieldRaised) return { ...entry, dim: true, text: tr("Slot.NotRaised") };
     if (!REACTIVE.test(a.slug ?? "") || !weapon) return entry;
     // Off your turn there is no multiple attack penalty.

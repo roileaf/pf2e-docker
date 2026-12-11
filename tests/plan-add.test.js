@@ -29,3 +29,9 @@ test("a bar slot plans its strike, or drawing the weapon first; its damage roll 
   assert.deepEqual(planKey(slot("strikeAny"), worn), { kind: "weapon", itemId: "d1", slug: "draw" });
   assert.equal(planKey(slot("damage"), actor), null);
 });
+
+test("the Inventory tab is for handling gear: nothing there goes into the plan", () => {
+  const item = (inside) => ({ matches: () => false, closest: (q) => (inside && q === ".docker-item" ? {} : null), dataset: { detail: "item:potion", action: "consumable" } });
+  assert.equal(planKey(item(true), {}), null);
+  assert.equal(planKey(item(false), {})?.itemId, "potion", "from the bar it still does");
+});

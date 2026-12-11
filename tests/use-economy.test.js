@@ -2,7 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { castSpell, rollStrike, useBasicAction, useConsumable, useItemAction } from "../scripts/foundry/use.js";
-import { isTracking, readRecord } from "../scripts/foundry/economy-store.js";
+import { changeReaction, isTracking, readRecord } from "../scripts/foundry/economy-store.js";
+import { reactionBlock } from "../scripts/foundry/combater.js";
 
 function setup({ started = true, round = 1, turn = 0, others = 1 } = {}) {
   const warnings = [];
@@ -155,4 +156,48 @@ test("points are set where the character has them; a ritual is cast without a sl
   items.set("r", { name: "Commune", rank: 6, atWill: true, system: { time: { value: "1 day" }, ritual: {} } });
   await castSpell(actor, "rituals", "r", "6", "0");
   assert.deepEqual([casts, readRecord(actor).spent, entry.slots], [["Commune"], 0, 1]);
+});
+
+test("a use says when it was called off, so the drawer it came from stays open", async () => {
+  const { actor, entry, items } = setup();
+  items.set("feat", { uuid: "u", name: "Feat", system: { actionType: { value: "action" }, actions: { value: 1 }, traits: { value: [] } } });
+  game.pf2e.rollItemMacro = async () => null;
+  assert.equal(await useItemAction(actor, "feat"), null);
+  actor.system.actions[0].variants[0].roll = async () => null;
+  assert.equal(await rollStrike(actor, 0, 0), null);
+  game.pf2e.actions = new Map([["trip", { name: "Trip", cost: 1, traits: ["attack"], use: async () => [] }]]);
+  assert.equal(await useBasicAction(actor, "trip"), null);
+  entry.slots = 0;
+  items.set("ray", { name: "Ray", rank: 1, atWill: false, system: { time: { value: "2" }, traits: { value: [] } } });
+  assert.equal(await castSpell(actor, "e", "ray", "1", "0"), null);
+  items.set("scroll", { name: "Scroll", quantity: 1, uses: { value: 1, max: 1 }, consume: async () => undefined });
+  assert.equal(await useConsumable(actor, "scroll"), null);
+});
+
+test("with Combater counting, the GM can give a reaction back or take it off the creature's turn; a player can't", async () => {
+  const run = async (used, { isGM = true, ownTurn = false, reaction = {} } = {}) => {
+    const { actor } = setup();
+    const calls = [];
+    const state = { ownTurn, turnKey: "t1", total: 3, spent: 0, attacks: 0, canAdjust: isGM && ownTurn, reaction: { used: !used, blocked: false, guardian: false, ...reaction } };
+    const module = { active: true, api: { turn: { state: () => state, setReaction: async (...args) => { calls.push(args); } } } };
+    Object.assign(globalThis.game, { modules: new Map([["pf2e-combater", module]]), user: { isGM }, settings: { get: () => true } });
+    await changeReaction(actor, used);
+    return calls;
+  };
+  assert.deepEqual(await run(false), [["c-hero", false]]);
+  assert.deepEqual(await run(true), [["c-hero", true]]);
+  assert.deepEqual(await run(false, { ownTurn: true }), [["c-hero", false]]);
+  assert.deepEqual(await run(false, { isGM: false }), []);
+  assert.deepEqual(await run(false, { reaction: { used: false } }), [], "nothing to give back");
+  assert.deepEqual(await run(false, { reaction: { blocked: true } }), [["c-hero", false]], "a condition stops using it, not giving it back");
+  assert.deepEqual(await run(true, { reaction: { blocked: true } }), []);
+  assert.deepEqual(await run(false, { reaction: { used: false, guardian: true } }), [["c-hero", false]], "a guardian has several");
+});
+
+test("what blocks a reaction counts only while it is unspent", () => {
+  const live = (used, blocked) => ({ reaction: { used, blocked, label: "Can't use reactions (Stunned)" } });
+  assert.equal(reactionBlock(live(false, true)), "Can't use reactions (Stunned)");
+  assert.equal(reactionBlock(live(true, true)), null);
+  assert.equal(reactionBlock(live(false, false)), null);
+  assert.equal(reactionBlock(null), null);
 });

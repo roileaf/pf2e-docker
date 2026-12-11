@@ -3,6 +3,7 @@
 import { addCombaterStep, canPlanFromDock, combaterAddOptions } from "../foundry/combater.js";
 import { drawIndex } from "../foundry/use.js";
 import { openMenu } from "./menu.js";
+import { tipHtml } from "./dock-view.js";
 
 const PLANNABLE = [
   ".docker-pane .docker-strike .docker-variants",
@@ -34,6 +35,8 @@ export function planKey(element, actor) {
     const slug = WEAPON_STEPS[strike?.auxiliaryActions?.[Number(element.dataset.aux)]?.annotation];
     return slug && strike.item?.id ? { kind: "weapon", itemId: strike.item.id, slug } : null;
   }
+  // The Inventory tab is for handling gear; what can be used in a turn is planned from the bar.
+  if (element.closest?.(".docker-item")) return null;
   const [kind, id] = String(element.dataset.detail ?? "").split(":");
   if (kind === "item" && id) return { kind, itemId: id, rank: Number(element.dataset.group) || null };
   // A bar slot: its strike, or drawing the weapon while it isn't in hand.
@@ -51,7 +54,7 @@ export function attachPlanAdd(root, { actor, combatant, t }) {
   plus.type = "button";
   plus.className = "docker-plan-add";
   plus.innerHTML = `<i class="fa-solid fa-plus"></i>`;
-  plus.title = t("Plan.AddHint");
+  plus.dataset.tooltip = tipHtml(t("Plan.AddHint"));
   plus.setAttribute("aria-label", t("Plan.AddHint"));
   let current = null;
   let timer = null;

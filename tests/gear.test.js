@@ -214,3 +214,10 @@ test("too much bulk is marked; nothing carried says so", () => {
   assert.match(pane({ coins: [], bulk: null, invested: null, groups: [] }), /Empty\.Inventory/);
   assert.match(pane(undefined), /Empty\.Inventory/);
 });
+
+test("a group takes as many columns as it has things, so small ones share a row", () => {
+  const thing = (id) => ({ id, name: id, carry: "worn", hands: 0, uses: null, bulk: "L", invested: null, countable: false, usable: false, quantity: 1 });
+  const html = pane({ coins: [], groups: [{ kind: "held", items: [thing("a")] }, { kind: "container", name: "Backpack", capacity: "8L / 4", items: ["b", "c", "d", "e"].map(thing) }] });
+  assert.deepEqual([...html.matchAll(/class="docker-gear-group" style="--n: (\d+)"/g)].map((m) => m[1]), ["1", "4"]);
+  assert.match(html, /<header><h4>Backpack<\/h4><small>8L \/ 4<\/small><\/header>/, "the name is above them, not in a column of its own");
+});

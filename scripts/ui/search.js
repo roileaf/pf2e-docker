@@ -1,8 +1,10 @@
 // Ctrl+K: type to find anything the dock can do (a strike, a spell, a skill action, an item) and press Enter.
 import { I18N } from "../constants.js";
-import { ownActions } from "../domain/bar.js";
+import { acAgainst, attackChoices, inFight, ownActions } from "../domain/bar.js";
+import { readyingIndex } from "../domain/weapon.js";
 import { dockData } from "../foundry/actor-data.js";
 import { budgetFor, readRecord } from "../foundry/economy-store.js";
+import { momentOf } from "../foundry/moment.js";
 import { esc } from "./dock-view.js";
 import { detailCard } from "./details.js";
 
@@ -14,26 +16,48 @@ const ICONS = {
 };
 const t = (key) => game.i18n.localize(`${I18N}.Dock.${key}`);
 
-/** Everything in the dock as runnable commands. Pure, so it can be tested. */
+/** A weapon's attacks as choices, the turn's next one marked, each with the roll that hits the target. */
+function attacks(variants, ranged, data, tr, action, dataset, extra) {
+  return attackChoices(variants, { ac: acAgainst(data.target, ranged), attacks: data.economy?.attacks ?? null }, tr)
+    .map((choice, i) => ({ label: choice.label, action, dataset: { ...dataset, variant: variants[i].index }, next: Boolean(choice.cls), ...extra }));
+}
+
+/** What can be done with a strike. One that isn't in hand has to get there first. */
+function strikeChoices(s, data, tr) {
+  const extra = { img: s.img, detail: `strike:${s.index}` };
+  const at = { index: s.index, alt: "" };
+  const unready = s.ready === false && s.auxiliary?.length;
+  const ready = unready ? readyingIndex(s.auxiliary, s.hands) : -1;
+  return [
+    ...(unready ? [] : attacks(s.variants, s.ranged, data, tr, "strike", at, { ...extra, glyph: "1" })),
+    ...(unready || !s.hasDamage ? [] : [
+      { label: tr("Damage"), action: "damage", dataset: at, ...extra },
+      { label: tr("Critical"), action: "damage", dataset: { ...at, critical: "1" }, ...extra },
+    ]),
+    ...(s.auxiliary ?? []).map((a, i) => ({ label: a.label, action: "auxiliary", dataset: { index: s.index, aux: a.index, selection: "" }, next: i === ready, ...extra, glyph: a.glyph })),
+  ];
+}
+
+function blastChoices(b, data, tr) {
+  return b.ways.flatMap((way) => {
+    const at = { element: b.element, melee: way.ranged ? "" : "1" };
+    return [
+      ...attacks(way.variants, way.ranged, data, tr, "blast", at, { img: b.img, glyph: b.glyph }),
+      { label: tr("Damage"), action: "blastDamage", dataset: at, img: b.img },
+      { label: tr("Critical"), action: "blastDamage", dataset: { ...at, critical: "1" }, img: b.img },
+    ].map((choice) => ({ ...choice, label: `${way.label}: ${choice.label}` }));
+  });
+}
+
+/**
+ * Everything in the dock as runnable commands. One with `choices` (a strike, a blast) is a single result whose
+ * choices are offered once it is picked. Pure, so it can be tested.
+ */
 export function buildCommands(data, tr = (key) => key) {
   const out = [];
   const add = (label, sub, action, dataset = {}, extra = {}) => out.push({ label, sub, action, dataset, ...extra });
-  for (const s of data.strikes ?? []) {
-    for (const v of s.variants) add(`${s.label} ${v.label}`, tr("Tabs.strikes"), "strike", { index: s.index, variant: v.index, alt: "" }, { img: s.img, glyph: "1", detail: `strike:${s.index}` });
-    if (s.hasDamage) {
-      add(`${s.label} ${tr("Damage")}`, tr("Tabs.strikes"), "damage", { index: s.index, alt: "" }, { img: s.img, detail: `strike:${s.index}` });
-      add(`${s.label} ${tr("Critical")}`, tr("Tabs.strikes"), "damage", { index: s.index, alt: "", critical: "1" }, { img: s.img });
-    }
-    for (const a of s.auxiliary ?? []) add(`${s.label}: ${a.label}`, tr("Tabs.strikes"), "auxiliary", { index: s.index, aux: a.index, selection: "" }, { img: s.img, glyph: a.glyph });
-  }
-  for (const b of (data.blasts ?? []).filter((x) => x.ready)) {
-    for (const way of b.ways) {
-      const at = { element: b.element, melee: way.ranged ? "" : "1" };
-      for (const v of way.variants) add(`${b.label} (${way.label}) ${v.label}`, tr("Tabs.strikes"), "blast", { ...at, variant: v.index }, { img: b.img, glyph: b.glyph });
-      add(`${b.label} (${way.label}) ${tr("Damage")}`, tr("Tabs.strikes"), "blastDamage", at, { img: b.img });
-      add(`${b.label} (${way.label}) ${tr("Critical")}`, tr("Tabs.strikes"), "blastDamage", { ...at, critical: "1" }, { img: b.img });
-    }
-  }
+  for (const s of data.strikes ?? []) add(s.label, tr("Tabs.strikes"), "strike", {}, { img: s.img, detail: `strike:${s.index}`, choices: strikeChoices(s, data, tr) });
+  for (const b of (data.blasts ?? []).filter((x) => x.ready)) add(b.label, tr("Tabs.strikes"), "blast", {}, { img: b.img, choices: blastChoices(b, data, tr) });
   for (const a of ownActions(data)) add(a.name, tr("YourActions"), "itemAction", { id: a.id }, { img: a.img, glyph: a.glyph, detail: `item:${a.id}` });
   for (const a of data.basicActions ?? []) add(a.name, tr("BasicActions"), "basicAction", { slug: a.slug }, { glyph: a.glyph, detail: `action:${a.slug}` });
   add(tr("Perception"), tr("Tabs.skills"), "perception");
@@ -54,24 +78,36 @@ export function buildCommands(data, tr = (key) => key) {
     }
   }
   for (const i of data.inventory ?? []) add(i.name, tr("Tabs.inventory"), "consumable", { id: i.id }, { img: i.img, glyph: i.glyph, detail: `item:${i.id}` });
-  for (const e of data.exploration ?? []) add(e.name, tr("Tabs.exploration"), "exploration", { id: e.id }, { img: e.img, detail: `item:${e.id}` });
+  for (const e of inFight(data) ? [] : data.exploration ?? []) add(e.name, tr("Tabs.exploration"), "exploration", { id: e.id }, { img: e.img, detail: `item:${e.id}` });
   if (data.endTurn) add(tr("EndTurn"), "", "endTurn");
   add(tr("OpenSheet"), "", "openSheet");
   return out;
 }
 
+const wordsOf = (query) => query.toLowerCase().split(/\s+/).filter(Boolean);
+
+/** The choice to start on: the one the query names beyond the strike ("kris dam"), else the turn's next attack. */
+export function firstChoice(command, query) {
+  const name = `${command.label} ${command.sub}`.toLowerCase();
+  const rest = wordsOf(query).filter((word) => !name.includes(word));
+  const named = rest.length ? command.choices.findIndex((c) => rest.every((word) => c.label.toLowerCase().includes(word))) : -1;
+  return Math.max(0, named >= 0 ? named : command.choices.findIndex((c) => c.next));
+}
+
 /** Matches every word of the query; names that start with it rank first. */
 export function searchCommands(commands, query, limit = MAX_RESULTS) {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = wordsOf(query);
   if (!words.length) return [];
   return commands
     .map((command) => {
-      const hay = `${command.label} ${command.sub}`.toLowerCase();
-      if (!words.every((word) => hay.includes(word))) return null;
+      const hay = `${command.label} ${command.sub ?? ""}`.toLowerCase();
+      const rest = words.filter((word) => !hay.includes(word));
+      const inside = rest.length > 0 && (command.choices ?? []).some((c) => rest.every((word) => c.label.toLowerCase().includes(word)));
+      if (rest.length && !inside) return null;
       // Name starts with it, then a word of the name, then a word of the subtitle ("Athletics"), then mid-word.
       const label = command.label.toLowerCase();
       const startsWord = (text) => text.split(/[\s:(),·-]+/).some((w) => w.startsWith(words[0]));
-      const rank = label.startsWith(words[0]) ? 0 : startsWord(label) ? 1 : startsWord(command.sub.toLowerCase()) ? 2 : label.includes(words[0]) ? 3 : 4;
+      const rank = label.startsWith(words[0]) ? 0 : startsWord(label) ? 1 : startsWord((command.sub ?? "").toLowerCase()) || inside ? 2 : label.includes(words[0]) ? 3 : 4;
       const score = rank + label.length / 1000;
       return { command, score };
     })
@@ -108,12 +144,13 @@ export const openSearch = once(async (dock) => {
   }
   const actor = dock.actor;
   const data = await dockData(actor, { record: readRecord(actor), budget: budgetFor(actor), trackActions: true });
+  data.moment = momentOf(actor);
   const commands = buildCommands(data, t);
 
   const root = document.createElement("div");
   root.className = "docker-search";
   root.innerHTML = `<div class="docker-search-wrap"><aside class="docker-detail docker-search-detail" hidden></aside><div class="docker-search-box">
-    <div class="docker-search-head"><i class="fa-solid fa-magnifying-glass"></i><input type="text" placeholder="${esc(game.i18n.format(`${I18N}.Dock.SearchPlaceholder`, { name: actor.name }))}" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div>
+    <div class="docker-search-head"><i class="fa-solid fa-magnifying-glass"></i><button type="button" class="docker-search-back" aria-label="${esc(t("SearchBack"))}" hidden></button><input type="text" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div>
     <ol class="docker-search-results"></ol>
   </div></div>`;
   document.body.append(root);
@@ -141,12 +178,38 @@ export const openSearch = once(async (dock) => {
   };
   let results = [];
   let active = 0;
+  // The strike whose choices are on show, with the query that led to it; null for the results.
+  let picked = null;
+  const back = root.querySelector(".docker-search-back");
+
+  const listChoices = () => {
+    const typed = input.value.trim();
+    results = typed ? searchCommands(picked.command.choices, typed) : picked.command.choices;
+    active = typed ? 0 : firstChoice(picked.command, picked.query);
+  };
+  const show = (command, query) => {
+    picked = command && { command, query, active };
+    back.hidden = !command;
+    back.innerHTML = command ? `<i class="fa-solid fa-chevron-left"></i>${esc(command.label)}` : "";
+    root.querySelector(".docker-search-head > i").hidden = Boolean(command);
+    input.placeholder = command ? t("SearchChoice") : game.i18n.format(`${I18N}.Dock.SearchPlaceholder`, { name: actor.name });
+    input.value = command ? "" : query;
+    if (command) listChoices();
+    else results = searchCommands(commands, query);
+  };
+  const goBack = () => {
+    const { query, active: from } = picked;
+    show(null, query);
+    active = from;
+    draw();
+    input.focus();
+  };
 
   const draw = () => {
     list.innerHTML = results.map((c, i) => `<li class="${i === active ? "docker-on" : ""}" data-index="${i}">
       ${c.img ? `<img src="${esc(c.img)}" alt="">` : `<i class="fa-solid fa-${ICONS[c.action] ?? "bolt"}"></i>`}
       <span><b>${esc(c.label)}</b>${c.sub ? `<small>${esc(c.sub)}</small>` : ""}</span>
-      ${c.glyph ? `<span class="action-glyph">${esc(c.glyph)}</span>` : ""}</li>`).join("")
+      ${c.choices ? `<i class="docker-search-more fa-solid fa-chevron-right"></i>` : c.glyph ? `<span class="action-glyph">${esc(c.glyph)}</span>` : ""}</li>`).join("")
       || (input.value.trim() ? `<li class="docker-search-none">${esc(t("SearchNone"))}</li>` : "");
     void showDetail();
   };
@@ -161,18 +224,33 @@ export const openSearch = once(async (dock) => {
   };
   const run = (index, event) => {
     const command = results[index];
+    // Nothing under the cursor: the box stays.
+    if (!command) return;
+    if (command.choices?.length > 1) {
+      active = index;
+      show(command, input.value);
+      draw();
+      list.querySelector(".docker-on")?.scrollIntoView({ block: "nearest" });
+      input.focus();
+      return;
+    }
     close();
-    if (command) dock.runAction(command.action, Object.fromEntries(Object.entries(command.dataset).map(([k, v]) => [k, String(v)])), event);
+    const { action, dataset } = command.choices?.[0] ?? command;
+    dock.runAction(action, Object.fromEntries(Object.entries(dataset).map(([k, v]) => [k, String(v)])), event);
   };
 
   input.addEventListener("input", () => {
-    results = searchCommands(commands, input.value);
-    active = 0;
+    if (picked) listChoices();
+    else {
+      results = searchCommands(commands, input.value);
+      active = 0;
+    }
     draw();
   });
   input.addEventListener("keydown", (event) => {
     event.stopPropagation();
-    if (event.key === "Escape") close();
+    if (picked && (event.key === "Escape" || (event.key === "Backspace" && !input.value))) { goBack(); event.preventDefault(); }
+    else if (event.key === "Escape") close();
     else if (event.key === "ArrowDown") { step(active + 1); event.preventDefault(); }
     else if (event.key === "ArrowUp") { step(active - 1); event.preventDefault(); }
     else if (event.key === "Enter") run(active, event);
@@ -193,6 +271,8 @@ export const openSearch = once(async (dock) => {
   root.addEventListener("pointerdown", (event) => {
     if (event.target === root || event.target.classList.contains("docker-search-wrap")) close();
   });
+  back.addEventListener("click", goBack);
   open = { root, input };
+  show(null, "");
   input.focus();
 });

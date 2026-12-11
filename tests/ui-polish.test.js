@@ -109,7 +109,7 @@ test("after a click with the mouse the keys stay Foundry's: Space pauses, Tab cy
 });
 
 test("folded, the dock still says how close the creature is to dying", () => {
-  const data = { name: "Kael", img: "k.webp", hp: { value: 5, max: 50, temp: 0, ratio: 0.1, tone: "bad" }, life: { dying: 0, maxDying: 4, wounded: 2, doomed: 1 }, moment: "turn", actions: [], plan: [] };
+  const data = { name: "Kael", img: "k.webp", hp: { value: 5, max: 50, temp: 0, ratio: 0.1, tone: "bad" }, life: { dying: 0, maxDying: 4, wounded: 2, doomed: 1 }, moment: "turn", actions: [], plan: [], conditions: [] };
   const html = statusRow(data, { folded: true }, tr);
   assert.match(html, /docker-wounds" data-detail="condition:wounded"[^>]*>WoundedShort <b>2<\/b>/);
   assert.match(html, /data-detail="condition:doomed"[^>]*>DoomedShort <b>1<\/b>/);
