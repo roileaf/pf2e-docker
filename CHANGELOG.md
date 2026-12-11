@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.8
 
 - The bar has up to five pages of ten slots. Change them with the numbers beside it, the mouse wheel or Alt+1–5; drop something on a number to put it on that page.
 - Anything can be a shortcut: every button of the dock (gear, End turn, rest, your target's card…), conditions, effects, the sheet's checkboxes, and whatever you can drag from a sheet, the sidebar or a compendium, such as journals, roll tables and scenes.
