@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.11
+
+- Ten more colour themes under **Colours**: Crimson, Verdant, Midnight, Ember, Arcane, Glacier, Starfield, Abyssal, Parchment (light, for bright maps) and High contrast. Each is checked for easy-to-read text.
+
 ## 1.3.10
 
 - Showing players a button (Alt+L) works on the whole dock: bar slots with strikes, spells, items, skills or saves lead players to where those live in their own drawer, and mode tabs, pages, side panel rows, action glyphs, hero points and the skill filters can be shown too.
