@@ -7,7 +7,8 @@ import { setting } from "../settings.js";
 import { creatureConditions, creatureHealth, mayRead, ringOf } from "../foundry/creature.js";
 import { stateLabel } from "../domain/health.js";
 import { DC_STEPS, levelDC, MAX_DC_LEVEL, partyLevel } from "../domain/dc.js";
-import { rollPartyCheck, statisticFor } from "../foundry/gm.js";
+import { encounterRating, rollPartyCheck, statisticFor } from "../foundry/gm.js";
+import { awardOnCombatEnd } from "../domain/xp.js";
 import { Dock } from "./dock.js";
 import { esc, face, tip, tipName } from "./dock-view.js";
 import { attachKeyboard } from "./keys.js";
@@ -15,6 +16,7 @@ import { openMenu } from "./menu.js";
 import { dockArea } from "./dock-place.js";
 import { Overlay, besideDock, tokenFor } from "./overlay.js";
 import { attachRows, rowHint, rowTitle } from "./rows.js";
+import { openXpAward } from "./xp-award.js";
 
 const MAX_CONDITIONS = 4;
 const QUICK_CHECKS = ["perception", "stealth"];
@@ -68,14 +70,15 @@ export function partyView(members, { activeActor = null, gm = false, skip = null
   });
 }
 
-/** The GM's strip above the frames: quick secret checks, any other check from a menu, an optional DC. */
-function checksHtml(tr, labels) {
+/** The GM's strip above the frames: quick secret checks, any other check from a menu, an optional DC, then XP. */
+function checksHtml(tr, labels, xp = "xp") {
   return `<div class="docker-pc">
     <i class="fa-solid fa-eye-slash" ${tip(tr("SecretHint"))}></i>
     ${QUICK_CHECKS.map((slug) => `<button type="button" data-check="${slug}" ${tip(tr("SecretHint"))}>${esc(labels[slug] ?? slug)}</button>`).join("")}
     <button type="button" data-check-menu ${tipName(tr("OtherCheck"))}><i class="fa-solid fa-ellipsis"></i></button>
     <input type="number" class="docker-pc-dc" min="0" max="60" placeholder="${esc(tr("DC"))}" ${tipName(tr("DcHint"))}>
     <button type="button" data-dc-menu ${tipName(tr("LevelDC"))}>${esc(tr("LevelShort"))}</button>
+    <button type="button" class="docker-pc-xp" data-xp-award-open>${xp === "milestone" ? `<i class="fa-solid fa-angles-up"></i>${esc(tr("XP.LevelUpShort"))}` : `<i class="fa-solid fa-star"></i>${esc(tr("XP.Short"))}`}</button>
   </div>`;
 }
 
@@ -87,10 +90,10 @@ export function dcMenuHtml({ party = null, step = "normal", pwol = false, names 
   return `<div class="docker-dc-steps">${steps}<em class="docker-dc-step-name">${esc(name(step))}</em></div><div class="docker-dc-levels">${levels}</div>`;
 }
 
-export function partyHtml(view, tr = (key) => key, { checks = false, labels = {}, compact = false, hidden = false } = {}) {
-  if (hidden) return checks ? checksHtml(tr, labels) : "";
+export function partyHtml(view, tr = (key) => key, { checks = false, labels = {}, compact = false, hidden = false, xp = "xp" } = {}) {
+  if (hidden) return checks ? checksHtml(tr, labels, xp) : "";
   if (!view.length) return "";
-  return `${checks ? checksHtml(tr, labels) : ""}<ol class="docker-party">${view.map((m) => {
+  return `${checks ? checksHtml(tr, labels, xp) : ""}<ol class="docker-party">${view.map((m) => {
     const h = m.health;
     const conds = m.conditions.slice(0, MAX_CONDITIONS).map((c) => `<img src="${esc(c.img)}" alt="" ${tip(c.label)}>`).join("")
       + (m.conditions.length > MAX_CONDITIONS ? `<small>+${m.conditions.length - MAX_CONDITIONS}</small>` : "");
@@ -126,7 +129,7 @@ export class Party extends Overlay {
     const docked = Dock.instance?.actor ?? null;
     // Players have one creature in the dock; the GM's changes with every click, and the frames would jump about.
     const skip = docked && !game.user?.isGM && setting("dockShow") && setting("hideDuplicates") ? docked : null;
-    return partyHtml(partyView(partyMembers(), { activeActor: active, gm, skip, from: tokenFor(docked), fighting: Boolean(game.combat?.started) }), t, { checks: gm, labels, compact: setting("partyCompact"), hidden: setting("partyHideInCombat") && ribbonUp });
+    return partyHtml(partyView(partyMembers(), { activeActor: active, gm, skip, from: tokenFor(docked), fighting: Boolean(game.combat?.started) }), t, { checks: gm, labels, compact: setting("partyCompact"), hidden: setting("partyHideInCombat") && ribbonUp, xp: setting("partyXpMode") });
   }
 
   /** Every check a party member has: Perception, saves, skills and lores, for the "other check" menu. */
@@ -185,6 +188,8 @@ export class Party extends Overlay {
     this.element.addEventListener("click", (event) => {
       const check = event.target.closest("[data-check]");
       if (check) return void this.#roll(check.dataset.check);
+      const award = event.target.closest("[data-xp-award-open]");
+      if (award) return void openXpAward(award, partyMembers(), { mode: setting("partyXpMode"), tr: t });
       const levels = event.target.closest("[data-dc-menu]");
       if (levels) return this.#dcMenu(levels);
       const menu = event.target.closest("[data-check-menu]");
@@ -246,6 +251,13 @@ export function registerParty() {
   });
   // The dock follows the selected token a moment later; the frames leave out who it shows.
   Hooks.on("controlToken", () => setTimeout(refresh, 0));
+  // A fight over: the GM who asked for it gets the award, filled with what the encounter was worth.
+  Hooks.on("deleteCombat", (combat) => {
+    const amount = awardOnCombatEnd({ wanted: setting("partyXpOnCombatEnd"), gm: Boolean(game.user?.isGM), mode: setting("partyXpMode"), started: Boolean(combat?.started), encounterXp: encounterRating(combat)?.xp });
+    if (amount === null) return;
+    // Once the frames have been drawn again without the fight.
+    setTimeout(() => void openXpAward(party.element?.querySelector("[data-xp-award-open]") ?? null, partyMembers(), { mode: "xp", tr: t, amount }), 400);
+  });
   // Pinned to the dock: follow it wherever it goes, once the page has settled.
   let frame = null;
   const pin = () => {

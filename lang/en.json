@@ -269,6 +269,16 @@
         "Name": "Open the sidebar on load",
         "Hint": "Foundry's sidebar opens on the chat when the game loads, for you only."
       },
+      "partyXpMode": {
+        "Name": "Party: levelling",
+        "Hint": "The GM's party strip awards experience points, or, with milestones, takes members up a level.",
+        "xp": "Experience points",
+        "milestone": "Milestones"
+      },
+      "partyXpOnCombatEnd": {
+        "Name": "Party: award XP when a fight ends",
+        "Hint": "For the GM: the XP award opens when an encounter ends, filled with what it was worth."
+      },
       "partyBesideDock": {
         "Name": "Party frames: beside the dock",
         "Hint": "Pinned to the dock's left edge (on top of it when the dock is in the corner); they move and scale with it."
@@ -840,6 +850,23 @@
       "DC": "DC",
       "DcHint": "Optional DC: the results show degrees of success",
       "LevelShort": "Lvl",
+      "XP": {
+        "Short": "XP",
+        "LevelUpShort": "Level up",
+        "Title": "Award XP",
+        "LevelTitle": "Level up",
+        "Everyone": "Everyone",
+        "trivial": "Trivial",
+        "low": "Low",
+        "moderate": "Moderate",
+        "severe": "Severe",
+        "extreme": "Extreme",
+        "Award": "Award",
+        "LevelUp": "level up!",
+        "LevelUpAll": "Level up",
+        "Awarded": "XP awarded: {names}",
+        "Leveled": "New level: {names}"
+      },
       "LevelDC": "DC by level",
       "PartyLevel": "The party's level",
       "SecretHint": "Roll a secret check for the whole party; only GMs see the results",

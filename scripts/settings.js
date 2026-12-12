@@ -43,6 +43,8 @@ const SETTINGS = {
   partyCompact: { scope: "client", type: Boolean, default: true },
   partyHideInCombat: { scope: "client", type: Boolean, default: true },
   partyBesideDock: { scope: "client", type: Boolean, default: false },
+  partyXpMode: { scope: "world", type: String, default: "xp", choices: ["xp", "milestone"] },
+  partyXpOnCombatEnd: { scope: "client", type: Boolean, default: false },
   openSidebarOnLoad: { scope: "client", type: Boolean, default: false },
   targetCardEnabled: { scope: "world", type: Boolean, default: true, requiresReload: true },
   targetCardShow: { scope: "client", type: Boolean, default: true },
