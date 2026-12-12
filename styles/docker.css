@@ -78,10 +78,8 @@
 #pf2e-docker-dock:has(.docker-paged) { --docker-max: 754px; }
 #pf2e-docker-dock:has(.docker-folded) { --docker-max: 980px; }
 #pf2e-docker-dock:has(.docker-names) { --docker-max: 1160px; --docker-hero-w: 282px; --docker-rail-w: 186px; }
-/* no side panel: the dock is that much narrower */
-#pf2e-docker-dock:has(.docker-no-rail) { --docker-spare: 170px; }
-/* with names, as narrow as still has them beside their pictures */
-#pf2e-docker-dock:has(.docker-no-rail):has(.docker-names) { --docker-spare: 98px; }
+/* no side panel and no bar either: only then is the dock narrower. With a bar it keeps its width from creature to creature, the bar taking the panel's room */
+#pf2e-docker-dock:has(.docker-no-rail):has(.docker-no-bar) { --docker-spare: 170px; }
 body.docker-hide-hotbar #hotbar { display: none; }
 /* In the bottom-left corner: from the left edge, with the players list moved up above it. */
 body.docker-dock-left #pf2e-docker-dock {
@@ -90,6 +88,15 @@ body.docker-dock-left #pf2e-docker-dock {
 }
 body.docker-dock-left #ui-left-column-1 { padding-bottom: var(--docker-corner-lift, 0px); }
 .docker-unfilled .docker-empty-note { display: flex; align-items: center; gap: 6px; }
+/* the GM's party, to fill the dock with a click */
+.docker-unfilled .docker-status:has(.docker-pick) { padding-block: 8px; }
+.docker-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.docker-wrap .docker-pick-pm { display: grid; justify-items: center; gap: 2px; width: 58px; height: auto; min-height: 0; margin: 0; padding: 2px; font: inherit; color: var(--docker-muted); background: none; border: 1px solid transparent; border-radius: 8px; box-shadow: none; cursor: pointer; }
+.docker-wrap .docker-pick-pm:hover { color: var(--docker-fg); border-color: var(--docker-line-hi); background: var(--docker-panel-2); }
+.docker-wrap .docker-pick-pm:focus-visible { outline: 2px solid var(--docker-arcane); outline-offset: 1px; }
+.docker-pick-pm .docker-face { width: 40px; height: 40px; }
+.docker-pick-pm small { max-width: 54px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.docker-pick-away { opacity: 0.5; }
 
 .docker-wrap { width: var(--docker-w); transform: scale(var(--docker-scale, 1)); transform-origin: bottom center; font-size: 14px; line-height: 1.35; container: docker / inline-size; }
 .docker-wrap.docker-folded { width: max-content; max-width: var(--docker-w); container-type: normal; margin: 0 auto; }
@@ -313,6 +320,9 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 /* the pages, in a column of their own beside the two rows */
 .docker-slots.docker-paged { grid-template-columns: repeat(5, minmax(0, 1fr)) 18px; }
 .docker-slots.docker-compact.docker-paged { grid-template-columns: repeat(5, 50px) 18px; }
+/* without a side panel the slots widen into its room; their height stays */
+.docker-no-rail .docker-compact { grid-template-columns: repeat(5, minmax(50px, 1fr)); }
+.docker-no-rail .docker-compact.docker-paged { grid-template-columns: repeat(5, minmax(50px, 1fr)) 18px; }
 .docker-pages { grid-column: 6; grid-row: 1 / span 2; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
 .docker-wrap .docker-page { display: grid; place-items: center; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; border: 1px solid transparent; border-radius: 5px; background: none; color: var(--docker-muted); font-size: 12px; line-height: 1; cursor: pointer; }
 .docker-wrap .docker-page:hover { border-color: var(--docker-line-hi); color: var(--docker-fg); }
@@ -810,6 +820,11 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 /* party frames */
 #pf2e-docker-party { top: calc(var(--docker-top, 0px) + 6px); left: var(--docker-party-left, var(--docker-left, 72px)); width: 212px; }
 .docker-party { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+/* put low on the screen: the GM's checks at the bottom, the first member just above them, the rest going up */
+#pf2e-docker-party.docker-from-bottom { display: flex; flex-direction: column-reverse; }
+#pf2e-docker-party.docker-from-bottom .docker-party { display: flex; flex-direction: column-reverse; }
+#pf2e-docker-party.docker-from-bottom .docker-pc { margin-top: 5px; margin-bottom: 0; }
+#pf2e-docker-party.docker-from-bottom .docker-scale-grip { top: 2px; bottom: auto; }
 .docker-pm { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 8px; margin: 0; padding: 5px 10px 5px 6px; background: var(--docker-panel); border: 1px solid var(--docker-line); border-radius: 8px; cursor: pointer; }
 .docker-pm:hover { border-color: var(--docker-line-hi); }
 .docker-pm.docker-pm-active { background: var(--docker-panel-2); border-color: var(--docker-line-hi); }
@@ -922,6 +937,9 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-in-chat .docker-clock-tags { max-width: none; }
 .docker-clock-tag { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; border-radius: 8px; background: var(--docker-veil); color: var(--docker-fg); font-size: 11px; line-height: 17px; white-space: nowrap; }
 .docker-clock-tag i { font-size: 10px; color: var(--docker-arcane); }
+/* the GM's weather tag opens Calendaria's weather window */
+.docker-clock button.docker-clock-tag { padding: 0 6px; font-size: 11px; line-height: 17px; color: var(--docker-fg); background: var(--docker-veil); border: 1px solid transparent; border-radius: 8px; }
+.docker-clock button.docker-clock-tag:hover { border-color: var(--docker-line-hi); background: var(--docker-veil); }
 .docker-clock-festival { color: var(--docker-warn); }
 .docker-clock-festival i { color: var(--docker-warn); }
 .docker-clock-slim .docker-clock-tag { margin-left: 2px; }

@@ -88,6 +88,68 @@ test("a moved panel comes back on screen when the window shrinks, and goes home 
   assert.deepEqual(at(), [1500, 900]);
 });
 
+// A panel that grows: dropped in the lower half it hangs from its bottom edge, so it grows upward and reads from the bottom.
+function growing(rect, stored = {}) {
+  const listeners = {};
+  const on = (type, fn) => { (listeners[type] ??= []).push(fn); };
+  const classes = new Set();
+  const style = { removeProperty(key) { delete this[key]; } };
+  const element = { id: "party", style, addEventListener: on, classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) }, getBoundingClientRect: () => rect };
+  globalThis.localStorage = { getItem: (k) => stored[k] ?? null, setItem: (k, v) => { stored[k] = v; }, removeItem: (k) => { delete stored[k]; } };
+  globalThis.window = { innerWidth: 1920, innerHeight: 1080, addEventListener: on };
+  const fire = (type, event = {}) => listeners[type].forEach((fn) => fn({ button: 0, preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {}, target: { closest: () => null }, ...event }));
+  return { element, style, classes, stored, fire };
+}
+
+test("dropped in the lower half, a growing panel keeps its bottom edge and reads from the bottom", () => {
+  const rect = { left: 100, top: 700, width: 212, height: 300, bottom: 1000 };
+  const { element, style, classes, stored, fire } = growing(rect);
+  makeDraggable(element, { grows: true });
+  fire("pointerdown", { clientX: 120, clientY: 710 });
+  fire("pointermove", { clientX: 130, clientY: 720 });
+  assert.ok(classes.has("docker-from-bottom"), "while it is dragged there too");
+  fire("pointerup");
+  assert.deepEqual(JSON.parse(stored["pf2e-docker.position.party"]), { x: 100, b: 80 });
+  assert.equal(style.bottom, "calc(80px / var(--docker-zoom, 1))");
+  assert.equal(style.top, "auto");
+});
+
+test("in the upper half it hangs from its top as before; a panel that doesn't grow never flips", () => {
+  const top = growing({ left: 100, top: 100, width: 212, height: 300, bottom: 400 });
+  makeDraggable(top.element, { grows: true });
+  top.fire("pointerdown", { clientX: 120, clientY: 110 });
+  top.fire("pointermove", { clientX: 130, clientY: 120 });
+  top.fire("pointerup");
+  assert.deepEqual(JSON.parse(top.stored["pf2e-docker.position.party"]), { x: 100, y: 100 });
+  assert.ok(!top.classes.has("docker-from-bottom"));
+  const plain = growing({ left: 100, top: 700, width: 212, height: 300, bottom: 1000 });
+  makeDraggable(plain.element);
+  plain.fire("pointerdown", { clientX: 120, clientY: 710 });
+  plain.fire("pointermove", { clientX: 130, clientY: 720 });
+  plain.fire("pointerup");
+  assert.deepEqual(JSON.parse(plain.stored["pf2e-docker.position.party"]), { x: 100, y: 700 });
+});
+
+test("a stored bottom spot is put back from the bottom, on screen", () => {
+  const { element, style, classes } = growing({ width: 212, height: 300 }, { "pf2e-docker.position.party": JSON.stringify({ x: 100, b: 80 }) });
+  makeDraggable(element, { grows: true });
+  assert.equal(style.bottom, "calc(80px / var(--docker-zoom, 1))");
+  assert.ok(classes.has("docker-from-bottom"));
+});
+
+test("the party frames grow, and read from the bottom when they hang from it", () => {
+  const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
+  assert.match(css, /#pf2e-docker-party\.docker-from-bottom[^{]*\{[^}]*flex-direction: column-reverse/);
+  assert.match(readFileSync(new URL("../scripts/ui/party.js", import.meta.url), "utf8"), /static GROWS = true/);
+});
+
+test("the dock keeps its width from creature to creature: without a side panel the bar takes its room", () => {
+  const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
+  assert.doesNotMatch(css, /#pf2e-docker-dock:has\(\.docker-no-rail\)(:has\(\.docker-names\))? \{ --docker-spare/, "no narrower dock for a creature without reactions");
+  assert.match(css, /\.docker-no-rail \.docker-compact \{[^}]*grid-template-columns: repeat\(5, minmax\(50px, 1fr\)\)/);
+  assert.match(css, /\.docker-no-rail \.docker-compact\.docker-paged \{[^}]*grid-template-columns: repeat\(5, minmax\(50px, 1fr\)\) 18px/);
+});
+
 test("a panel nobody moved stays where the styles put it", () => {
   globalThis.localStorage = { getItem: () => null };
   const heard = {};

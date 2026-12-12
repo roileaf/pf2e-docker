@@ -132,6 +132,25 @@ test("running: a live dot by the time; stopped: a pause mark; both named on hove
   assert.doesNotMatch(clockHtml(clockView(worldClock, { cal: readCalendaria(timed(true), 24) }), tr), /docker-clock-run|docker-clock-live/);
 });
 
+test("for the GM the weather tag is a button to Calendaria's weather window; for players it stays a tag", () => {
+  const cal = readCalendaria(calendaria(), 24);
+  const gm = clockHtml(clockView(worldClock, { cal, setsWeather: true }), tr);
+  assert.match(gm, /<button type="button" class="docker-clock-tag docker-clock-weather" data-action="openWeather" data-tooltip="Clock\.Weather"><i class="fa-solid fa-cloud-rain"><\/i>Light Rain 18°C<\/button>/);
+  assert.match(gm, /<span class="docker-clock-tag docker-clock-season">/, "only the weather");
+  const player = clockHtml(clockView(worldClock, { cal }), tr);
+  assert.doesNotMatch(player, /openWeather/);
+  assert.match(player, /<span class="docker-clock-tag docker-clock-weather">/);
+  assert.match(clockHtml(clockView(worldClock, { cal, setsWeather: true, fighting: true }), tr), /data-action="openWeather"/);
+});
+
+test("+1 day passes a day of the calendar Calendaria has, which need not be 24 hours", () => {
+  const day = (days) => readCalendaria(calendaria({ api: { getActiveCalendar: () => ({ days }) } }), 24);
+  const passes = (cal) => [...clockHtml(clockView(worldClock, { cal, passes: true }), tr).matchAll(/data-pass="(\d+)"/g)].map((m) => Number(m[1])).at(-1);
+  assert.equal(passes(day({ hoursPerDay: 20, minutesPerHour: 60, secondsPerMinute: 60 })), 72000);
+  assert.equal(passes(day({ hoursPerDay: 24 })), 86400);
+  assert.equal(passes(null), 86400);
+});
+
 test("a name Calendaria gives as a key is shown translated, and markup in it is escaped", () => {
   const cal = readCalendaria(calendaria({ api: { getCurrentFestival: () => ({ name: "<b>Fest</b>" }) } }), 24);
   assert.doesNotMatch(clockHtml(clockView(worldClock, { cal }), tr), /<b>Fest/);

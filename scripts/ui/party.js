@@ -112,6 +112,9 @@ export class Party extends Overlay {
 
   static RESIZABLE = true;
 
+  // Put low on the screen, it grows upward and reads from the bottom.
+  static GROWS = true;
+
   static DEFAULT_OPTIONS = { id: `${MODULE_ID}-party` };
 
   build() {

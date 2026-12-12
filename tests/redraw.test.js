@@ -93,6 +93,51 @@ test("a tab that isn't scrolled is not asked to scroll: that lays the page out o
   assert.equal(asked, 1);
 });
 
+test("a redraw while the tab is briefly shorter doesn't lose where it was scrolled to", (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  const dock = dockOf({});
+  dock.ui.tab = "spells";
+  dock.lastTab = "spells";
+  const listeners = {};
+  let at = 0;
+  const pane = { matches: (s) => s === ".docker-pane", get scrollTop() { return at; }, set scrollTop(to) { at = to; } };
+  const content = Object.assign(page(), { querySelector: (s) => (s === ".docker-pane" ? pane : null), addEventListener: (type, fn) => { listeners[type] = fn; } });
+  dock._replaceHTML("a", content);
+  context.mock.timers.tick(150);
+  // The user scrolls down the spells.
+  at = 300;
+  listeners.scroll({ target: pane });
+  // A spell is undone: a first redraw has a shorter list, and the browser clamps the scroll.
+  at = 0;
+  dock._replaceHTML("b", content);
+  listeners.scroll({ target: pane });
+  context.mock.timers.tick(150);
+  dock._replaceHTML("c", content);
+  assert.equal(at, 300);
+  // Another tab starts at its top.
+  dock.ui.tab = "skills";
+  at = 0;
+  dock._replaceHTML("d", content);
+  assert.equal(at, 0);
+});
+
+test("the scroll is put back once more after the drawer gets its size", () => {
+  const dock = dockOf({});
+  dock.ui.tab = "spells";
+  dock.lastTab = "spells";
+  dock.paneScroll = { tab: "spells", top: 300 };
+  let room = 0;
+  let at = 0;
+  const pane = { get scrollTop() { return at; }, set scrollTop(to) { at = Math.min(to, room); } };
+  const content = Object.assign(page(), { querySelector: (s) => (s === ".docker-pane" ? pane : null) });
+  dock._replaceHTML("a", content);
+  assert.equal(at, 0, "before its saved size the drawer has no room to scroll");
+  room = 500;
+  dock.element = content;
+  dock.restoreScroll();
+  assert.equal(at, 300);
+});
+
 test("damage formulas are worked out only when asked for", async () => {
   let rolled = 0;
   const damage = async () => { rolled += 1; return "1d8 slashing"; };

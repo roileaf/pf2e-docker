@@ -165,15 +165,20 @@ const storeKey = (id) => `${MODULE_ID}.position.${id}`;
 /**
  * Drag an overlay by any part that isn't a control (Alt-drag works anywhere, controls included). The spot is
  * kept per browser; double-click with Alt puts it back. `owner` may have onLift(), onDragOver(event) and
- * onDrop(event), which is true when the drop puts it somewhere that is no spot on the screen.
+ * onDrop(event), which is true when the drop puts it somewhere that is no spot on the screen. An owner that grows
+ * (`grows`, or its class's GROWS) hangs from its bottom edge when put in the lower half of the screen, so it grows
+ * upward, and has the class docker-from-bottom: `{ x, b }` is then stored, b being the room below it.
  */
 export function makeDraggable(element, owner = {}) {
   const key = storeKey(element.id);
+  const grows = Boolean(owner.grows ?? owner.constructor?.GROWS);
+  const flip = (low) => element.classList?.toggle?.("docker-from-bottom", grows && low);
   // The spot it was put at; a small window only shows it nearer.
   let spot = null;
-  const apply = (pos) => {
+  const apply = (pos, moving = false) => {
     spot = pos;
     if (!pos) {
+      flip(false);
       element.style.removeProperty("left");
       element.style.removeProperty("top");
       element.style.removeProperty("right");
@@ -184,9 +189,17 @@ export function makeDraggable(element, owner = {}) {
     // All of it on screen; while it has nothing to show, at least a corner.
     const { width = 0, height = 0 } = element.getBoundingClientRect();
     const x = Math.max(0, Math.min(window.innerWidth - Math.max(40, width), pos.x));
-    const y = Math.max(0, Math.min(window.innerHeight - Math.max(30, height), pos.y));
     // The element's own zoom multiplies its left and top too.
     const at = (length) => `calc(${length}px / var(--docker-zoom, 1))`;
+    if (grows && Number.isFinite(pos.b)) {
+      const b = Math.max(0, Math.min(window.innerHeight - Math.max(30, height), pos.b));
+      flip(true);
+      Object.assign(element.style, { left: at(x), bottom: at(b), right: "auto", top: "auto", transform: "none" });
+      return;
+    }
+    const y = Math.max(0, Math.min(window.innerHeight - Math.max(30, height), pos.y));
+    // Being dragged, it shows how it will read where it is dropped.
+    flip(moving && y + height / 2 > window.innerHeight / 2);
     Object.assign(element.style, { left: at(x), top: at(y), right: "auto", bottom: "auto", transform: "none" });
   };
   try {
@@ -215,7 +228,7 @@ export function makeDraggable(element, owner = {}) {
     moved = true;
     owner.onDragOver?.(event);
     element.classList.add("docker-moving");
-    apply({ x: event.clientX - drag.dx, y: event.clientY - drag.dy });
+    apply({ x: event.clientX - drag.dx, y: event.clientY - drag.dy }, true);
   });
   const forget = () => {
     try {
@@ -235,7 +248,9 @@ export function makeDraggable(element, owner = {}) {
       return;
     }
     const rect = element.getBoundingClientRect();
-    spot = { x: Math.round(rect.left), y: Math.round(rect.top) };
+    const low = grows && rect.top + rect.height / 2 > window.innerHeight / 2;
+    spot = low ? { x: Math.round(rect.left), b: Math.round(window.innerHeight - (rect.bottom ?? rect.top + rect.height)) } : { x: Math.round(rect.left), y: Math.round(rect.top) };
+    apply(spot);
     try {
       localStorage.setItem(key, JSON.stringify(spot));
     } catch {

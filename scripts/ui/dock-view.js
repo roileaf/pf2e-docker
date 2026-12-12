@@ -813,11 +813,14 @@ export function dockHtml(data, ui, t = (key) => key) {
  * how to fill it. `ui` = { tab, scale }.
  */
 export function emptyDockHtml(data, ui, t = (key) => key) {
+  // The GM's party, to fill the dock with a click: a health ring and the first word of the name; dimmed when not on the scene.
+  const members = (data.party ?? []).map(({ id, name, img, ring, away, hint }) => `<button type="button" class="docker-pick-pm${away ? " docker-pick-away" : ""}" data-action="pickMember" data-actor="${esc(id)}" ${tip(hint || name)}>${face(img, ring)}<small>${esc(String(name).split(/\s+/)[0])}</small></button>`).join("");
+  const pick = members ? `<span class="docker-pick">${members}</span>` : "";
   const tab = data.macros && ui.tab === "macros" ? "macros" : null;
   const drawer = tab ? `<div class="docker-drawer docker-k-macros">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}" ${tip(t("ResizeHint"))}></div>`).join("")}<div class="docker-pane">${macros(data, t)}</div></div>` : "";
   const tabs = data.macros ? `<nav class="docker-tabs"><button type="button" class="docker-k-macros${tab ? " docker-on" : ""}" data-action="dockTab" data-tab="macros" aria-expanded="${Boolean(tab)}">${esc(t("Tabs.macros"))}</button></nav>` : "";
   return `<div class="docker-wrap docker-unfilled" style="--docker-scale:${Number(ui.scale) || 1}">
     ${drawer}${headsRow({}, tabs, t)}
-    <div class="docker-dock docker-m-explore"><div class="docker-status"><span class="docker-empty-note"><i class="fa-solid fa-arrow-pointer"></i>${esc(t("NoCreature"))}</span></div></div>
+    <div class="docker-dock docker-m-explore"><div class="docker-status"><span class="docker-empty-note"><i class="fa-solid fa-arrow-pointer"></i>${esc(t(pick ? "NoCreaturePick" : "NoCreature"))}</span>${pick}</div></div>
   </div>`;
 }

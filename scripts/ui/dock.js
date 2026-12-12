@@ -37,6 +37,8 @@ import { decorateVerdicts, verdictIndex } from "./verdicts.js";
 import { openHpPopover } from "./hp-popover.js";
 import { CLOSES, closeAfter, closing, drawerOf } from "./drawer.js";
 import { closeLostHints, layoutChanged, seenTargets, tokenFor } from "./overlay.js";
+import { partyMembers, partyView } from "./party.js";
+import { ringOf } from "../foundry/creature.js";
 import { imageMenu } from "./show-image.js";
 import { cardOn, targetView } from "./target-card.js";
 import { halfTyped, refocus, typedField } from "./typing.js";
@@ -47,12 +49,33 @@ const t = (key) => game.i18n.localize(`${I18N}.Dock.${key}`);
 const altIndex = (target) => (target.dataset.alt === "" || target.dataset.alt === undefined ? undefined : Number(target.dataset.alt));
 const slotTarget = (target) => ({ entryId: target.dataset.entry, kind: target.dataset.kind, rank: Number(target.dataset.rank) });
 
-/** The actor the dock follows: the first controlled token this user owns, else their assigned character. */
+// A party member the GM picked from the empty dock, shown until a token is selected.
+let picked = null;
+export const pickActor = (actor) => { picked = actor ?? null; };
+
+/** The actor the dock follows: the first controlled token this user owns, else one the GM picked, else their assigned character. */
 export function dockActor() {
   const token = canvas?.tokens?.controlled?.find((entry) => entry.actor?.isOwner && DOCK_TYPES.includes(entry.actor.type));
   if (token) return token.actor;
+  if (picked && game.user?.isGM) return picked;
   const character = game.user?.character;
   return character?.isOwner ? character : null;
+}
+
+/** Whether the dock stays with nothing in it: when pinned, or for the GM, who can pick from a party. */
+export const emptyStays = ({ pinned, gm, party }) => Boolean(pinned) || (Boolean(gm) && party > 0);
+const staysEmpty = () => emptyStays({ pinned: dockPinned(), gm: game.user?.isGM, party: game.user?.isGM ? partyMembers().length : 0 });
+
+/** The party for the GM's empty dock: who they are, how hurt, whether on this scene. */
+function pickableParty() {
+  return partyView(partyMembers(), { gm: true }).map((m) => ({
+    id: m.id,
+    name: m.name,
+    img: m.img,
+    ring: ringOf(m.health),
+    away: !m.onScene,
+    hint: [m.name, [m.health?.reveal ? `${t("Pick.HP")} ${m.health.value}/${m.health.max}` : "", m.stats?.ac !== null && m.stats?.ac !== undefined ? `${t("Pick.AC")} ${m.stats.ac}` : ""].filter(Boolean).join(" · "), m.onScene ? "" : t("Pick.Away")].filter(Boolean).join("\n"),
+  }));
 }
 
 /** The first creature this user targets, as far as they may know it; null without a target. */
@@ -76,6 +99,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     actions: {
       // Not "tab": ApplicationV2 reserves that action name for its own tab groups.
       dockTab: Dock.#tab,
+      pickMember: Dock.#pickMember,
       collapse: Dock.#collapse,
       macro: (event, target) => runSlot(Dock.instance, { macro: target.dataset.uuid }, event),
       newMacro: () => newMacro(),
@@ -305,7 +329,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   }
 
   async _renderHTML() {
-    if (!this.actor) return dockPinned() ? emptyDockHtml({ macros: macrosInDock() ? { pages: macroPages(game.user) } : null }, { tab: this.ui.tab, scale: setting("dockScale") }, t) : "";
+    if (!this.actor) return staysEmpty() ? emptyDockHtml({ macros: macrosInDock() ? { pages: macroPages(game.user) } : null, party: game.user?.isGM ? pickableParty() : [] }, { tab: this.ui.tab, scale: setting("dockScale") }, t) : "";
     const record = readRecord(this.actor);
     const { actor } = this;
     const data = await dockData(actor, { record, budget: budgetFor(this.actor), trackActions: isTracking(this.actor), hotbar: slotsShown(this.actor), formulas: this.ui.tab === "strikes" });
@@ -379,6 +403,11 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     super._onRender?.(context, options);
     this.element.style.setProperty("--docker-scale", String(Number(setting("dockScale")) || 1));
     this.place?.apply();
+    this.restoreScroll();
+    requestAnimationFrame(() => {
+      this.restoreScroll();
+      this.wantScroll = 0;
+    });
     if (setting("dockCorner") === "left") requestAnimationFrame(() => this.liftAboveHotbar());
     fitSkills(this);
     guide(this);
@@ -403,8 +432,14 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     this.drawn = this.actor;
     this.shown = { html: result, content };
     this.hidePlanAdd?.();
+    this.watchScroll(content);
     const pane = content.querySelector(".docker-pane");
-    const scroll = pane?.scrollTop ?? 0;
+    // Where the user scrolled this tab to: what the pane says now may be clamped by a redraw that was briefly shorter.
+    const scroll = this.paneScroll?.tab === this.ui.tab ? this.paneScroll.top : (pane?.scrollTop ?? 0);
+    // The scrolling that the redraw itself causes isn't the user's.
+    this.settling = true;
+    clearTimeout(this.settled);
+    this.settled = setTimeout(() => { this.settling = false; }, 100);
     const held = this.keys?.held();
     content.innerHTML = result;
     closeLostHints(() => this.hideDetails?.ifGone());
@@ -413,11 +448,29 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     // The hovered step may be gone or no longer under the pointer.
     if (this.previewing && content.querySelector(".docker-plan-step:hover")?.dataset.step !== this.previewing) this.previewStep(null);
     const next = content.querySelector(".docker-pane");
-    if (next && scroll && this.lastTab === this.ui.tab) next.scrollTop = scroll;
+    // Put back again once the drawer has its saved size: until then the browser may cut the scroll short.
+    this.wantScroll = next && scroll && this.lastTab === this.ui.tab ? scroll : 0;
+    if (this.wantScroll) next.scrollTop = scroll;
     this.keys?.mark();
     this.keys?.restore(held);
     refocus(content, field);
     this.lastTab = this.ui.tab;
+  }
+
+  /** The scroll a redraw wanted, put back after layout; then it is the user's again. */
+  restoreScroll() {
+    const pane = this.element?.querySelector?.(".docker-pane");
+    if (pane && this.wantScroll && pane.scrollTop !== this.wantScroll) pane.scrollTop = this.wantScroll;
+  }
+
+  /** Remembers how far the user scrolled the tab, once per element. */
+  watchScroll(content) {
+    if (!content.addEventListener || this.scrollWatched === content) return;
+    this.scrollWatched = content;
+    content.addEventListener("scroll", (event) => {
+      if (this.settling || !event.target?.matches?.(".docker-pane")) return;
+      this.paneScroll = { tab: this.ui.tab, top: event.target.scrollTop };
+    }, { capture: true, passive: true });
   }
 
   /** Filter the Skills tab, or show everything again when that filter is on. */
@@ -709,7 +762,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
    * bottom-left corner it is the players list (and what other modules put with it) that moves up, above the dock.
    */
   liftAboveHotbar() {
-    const open = Boolean(this.actor) || dockPinned();
+    const open = Boolean(this.actor) || staysEmpty();
     const corner = setting("dockCorner") === "left";
     document.body.classList.toggle("docker-dock-left", corner);
     const bar = document.getElementById("hotbar");
@@ -720,6 +773,20 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const box = open && corner && this.rendered ? (this.element?.querySelector(".docker-heads") ?? this.element?.querySelector(".docker-dock"))?.getBoundingClientRect() : null;
     document.body.style.setProperty("--docker-corner-lift", box?.height ? `${Math.round(window.innerHeight - box.top + 8)}px` : "0px");
     layoutChanged();
+  }
+
+  /** A party member from the empty dock: their token selected and in view, or, off this scene, them in the dock. */
+  static #pickMember(_event, target) {
+    const actor = game.actors?.get(target.dataset.actor);
+    if (!actor) return;
+    const token = tokenFor(actor);
+    if (token?.control) {
+      token.control({ releaseOthers: true });
+      void canvas.animatePan?.({ x: token.center.x, y: token.center.y });
+      return;
+    }
+    pickActor(actor);
+    this.follow(actor);
   }
 
   /** Follow a new actor, or hide when there is none. */
@@ -734,7 +801,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       this.ui.openStrike = null;
     }
     if (actor) this.verdictsSoon();
-    const open = Boolean(actor) || dockPinned();
+    const open = Boolean(actor) || staysEmpty();
     document.body.classList.toggle("docker-hide-hotbar", (open && macrosInDock()) || Boolean(setting("hideMacroBar")));
     requestAnimationFrame(() => this.liftAboveHotbar());
     if (!open) {
@@ -838,7 +905,11 @@ export function registerDock() {
   const update = () => follow();
   const follow = () => dock.follow(setting("dockShow") ? dockActor() : null);
 
-  Hooks.on("controlToken", () => setTimeout(update, 0));
+  // Selecting a token ends a pick from the empty dock.
+  Hooks.on("controlToken", (_token, controlled) => {
+    if (controlled) pickActor(null);
+    setTimeout(update, 0);
+  });
   Hooks.on("updateActor", (actor) => refreshFor(actor));
   Hooks.on(`${MODULE_ID}.recordChanged`, (actor) => refreshFor(actor));
   onCombaterChange(() => dock.scheduleRefresh());

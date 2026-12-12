@@ -46,7 +46,7 @@ test("outside a fight: short date, time, daylight and when someone can be treate
 
 test("the GM passes time outside a fight", () => {
   const html = clockHtml(clockView(worldClock(), { passes: true }), tr);
-  assert.deepEqual([...html.matchAll(/data-action="passTime" data-pass="(\d+)"/g)].map((m) => Number(m[1])), [600, 3600, 28800]);
+  assert.deepEqual([...html.matchAll(/data-action="passTime" data-pass="(\d+)"/g)].map((m) => Number(m[1])), [600, 3600, 28800, 86400]);
 });
 
 test("in a fight it is one line", () => {

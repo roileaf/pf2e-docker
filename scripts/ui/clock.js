@@ -10,7 +10,7 @@ import { Overlay, trayLift } from "./overlay.js";
 const t = (key) => game.i18n.localize(`${I18N}.${key}`);
 
 // Seconds the GM's buttons pass.
-const STEPS = [[600, "Clock.TenMinutes"], [3600, "Clock.Hour"], [28800, "Clock.EightHours"]];
+const STEPS = [[600, "Clock.TenMinutes"], [3600, "Clock.Hour"], [28800, "Clock.EightHours"], ["day", "Clock.Day"]];
 
 /** Hurt party members still immune to Treat Wounds (the system's effect), the soonest to be treated first. */
 export function treatWaits(members) {
@@ -48,6 +48,7 @@ export function readCalendaria(calendaria, convention = 24, { sync = false } = {
   const calendar = api?.getActiveCalendar?.();
   if (!calendar) return null;
   const perDay = Number(calendar.days?.hoursPerDay) || 24;
+  const daySeconds = perDay * (Number(calendar.days?.minutesPerHour) || 60) * (Number(calendar.days?.secondsPerMinute) || 60);
   const weekday = loc(api.getCurrentWeekday?.()?.name);
   const day = api.formatDate?.(null, "ordinal") ?? "";
   // Number(null) is 0, a sunrise at midnight: nothing stays nothing.
@@ -66,6 +67,7 @@ export function readCalendaria(calendaria, convention = 24, { sync = false } = {
     date: [weekday, day].filter(Boolean).join(", "),
     // With its pause sync on, Calendaria's clock runs while the game does: say whether it is running.
     run: sync ? (calendaria.managers?.TimeClock?.running ? "live" : "held") : null,
+    daySeconds,
     fullDate: api.formatDate?.(null, "dateFull") ?? "",
     year: api.formatDate?.(null, "yearEra") ?? "",
     sunrise: sun ? hours(sun.rise, convention) : "",
@@ -93,7 +95,7 @@ export function readCalendaria(calendaria, convention = 24, { sync = false } = {
  * gives the date, the daylight and the tags. `waits`: from treatWaits; `sun`: the
  * system's { dawnTime, duskTime }; `passes`: whether this user passes time.
  */
-export function clockView(worldClock, { fighting = false, waits = [], passes = false, sun = null, cal = null } = {}) {
+export function clockView(worldClock, { fighting = false, waits = [], passes = false, sun = null, cal = null, setsWeather = false } = {}) {
   const now = worldClock?.worldTime;
   if (!now) return null;
   const format = (at) => at.toFormat(worldClock.timeConvention === 12 ? "h:mm a" : "HH:mm");
@@ -108,6 +110,10 @@ export function clockView(worldClock, { fighting = false, waits = [], passes = f
     tags: (cal?.tags ?? []).filter((tag) => !fighting || tag.kind === "weather"),
     fullDate: cal?.fullDate || worldClock.dateAsString,
     run: cal?.run ?? null,
+    // A day of Calendaria's calendar, which need not be 24 hours.
+    daySeconds: cal?.daySeconds || 86400,
+    // The GM can open Calendaria's weather window from the weather tag.
+    setsWeather: Boolean(cal && setsWeather),
     // A click opens Calendaria's calendar when it is on.
     opens: cal ? "Clock.OpenCalendar" : "Clock.Open",
     time: format(now),
@@ -152,7 +158,12 @@ export function clockHtml(view, tr = t) {
   const time = view.passes && !view.slim
     ? `<button type="button" class="docker-clock-time docker-clock-edit" data-action="setTime" ${tip(tr("Clock.SetHint"))}>${esc(view.time)}</button>`
     : `<b class="docker-clock-time">${esc(view.time)}</b>`;
-  const tags = (view.tags ?? []).map(({ kind, icon, text }) => `<span class="docker-clock-tag docker-clock-${kind}"><i class="fa-solid ${esc(icon)}"></i>${esc(view.slim && kind === "weather" ? text.split(" ").pop() : text)}</span>`).join("");
+  const tags = (view.tags ?? []).map(({ kind, icon, text }) => {
+    const inner = `<i class="fa-solid ${esc(icon)}"></i>${esc(view.slim && kind === "weather" ? text.split(" ").pop() : text)}`;
+    return kind === "weather" && view.setsWeather
+      ? `<button type="button" class="docker-clock-tag docker-clock-${kind}" data-action="openWeather" ${tip(tr("Clock.Weather"))}>${inner}</button>`
+      : `<span class="docker-clock-tag docker-clock-${kind}">${inner}</span>`;
+  }).join("");
   const run = view.run ? `<span class="docker-clock-run" ${tip(tr(view.run === "live" ? "Clock.Live" : "Clock.Held"))}>${view.run === "live" ? '<i class="docker-clock-dot"></i>' : '<i class="fa-solid fa-pause"></i>'}</span>` : "";
   const head = `<span class="docker-clock-date">${esc(view.date)}</span>${run ? `<span class="docker-clock-at">${run}${time}</span>` : time}`;
   const state = view.run ? ` docker-clock-${view.run}` : "";
@@ -171,7 +182,7 @@ export function clockHtml(view, tr = t) {
     ${tags ? `<div class="docker-clock-tags">${tags}</div>` : ""}
     ${shown ? `<div class="docker-clock-notes">${shown}${rest}</div>` : ""}
     ${waits.length ? `<small class="docker-clock-treat" ${tip(waits.join("\n"))}>${esc(waits[0])}${more}</small>` : ""}
-    ${view.passes ? `<div class="docker-clock-pass">${STEPS.map(([seconds, label]) => `<button type="button" data-action="passTime" data-pass="${seconds}" ${tip(tr("Clock.PassHint"))}>${esc(tr(label))}</button>`).join("")}</div>` : ""}
+    ${view.passes ? `<div class="docker-clock-pass">${STEPS.map(([seconds, label]) => `<button type="button" data-action="passTime" data-pass="${seconds === "day" ? view.daySeconds ?? 86400 : seconds}" ${tip(tr("Clock.PassHint"))}>${esc(tr(label))}</button>`).join("")}</div>` : ""}
   </div>`;
 }
 
@@ -203,6 +214,12 @@ export class Clock extends Overlay {
       openClock: () => (calendaria()?.api?.showBigCal ? calendaria().api.showBigCal() : game.pf2e?.worldClock?.render(true)),
       passTime: (_event, target) => passTime(target, 1),
       openNote: (_event, target) => calendaria()?.api?.openNote?.(target.dataset.note),
+      // Calendaria has no public call for its weather window; its big calendar opens it. Without that, the calendar.
+      openWeather: () => {
+        const apps = calendaria()?.apps;
+        if (apps?.BigCal?._onOpenWeatherPicker) void apps.BigCal._onOpenWeatherPicker();
+        else calendaria()?.api?.showBigCal?.();
+      },
       setTime: function (_event, target) {
         this.#editTime(target);
       },
@@ -217,6 +234,7 @@ export class Clock extends Overlay {
       passes: Boolean(game.user?.isGM) && setting("clockPassTime"),
       sun: game.pf2e?.settings?.worldClock,
       cal: readCalendaria(calendaria(), game.pf2e?.worldClock?.timeConvention, { sync: calendariaSync() }),
+      setsWeather: Boolean(game.user?.isGM),
     }));
   }
 
