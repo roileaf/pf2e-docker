@@ -55,3 +55,16 @@ test("a member picked without a token fills the GM's dock until a token is selec
   pickActor(null);
   delete globalThis.canvas;
 });
+
+test("each member shows their hit points under the name, in their health's colour", () => {
+  const withHp = [{ ...party[0], hp: { value: 63, max: 63, tone: "good" } }, { ...party[1], hp: null }];
+  const html = emptyDockHtml({ macros: null, party: withHp }, { tab: null }, tr);
+  assert.match(html, /<small>Celdar<\/small><b class="docker-pick-hp docker-tone-text-good">63\/63<\/b><\/button>/);
+  assert.match(html, /<small>Silva<\/small><\/button>/, "nothing for hit points the GM can't read");
+});
+
+test("the GM's party checks sit under the prompt, on the left of the empty dock", () => {
+  const html = emptyDockHtml({ macros: null, party, partyStrip: '<div class="docker-pc">checks</div>' }, { tab: null }, tr);
+  assert.match(html, /<span class="docker-empty-left"><span class="docker-empty-note">[\s\S]*?NoCreaturePick<\/span><div class="docker-pc">checks<\/div><\/span><span class="docker-pick">/);
+  assert.doesNotMatch(emptyDockHtml({ macros: null, party }, { tab: null }, tr), /docker-pc/);
+});

@@ -1,51 +1,73 @@
 // The GM's popup from the party strip: award XP to the party, or, with milestones, take members up a level.
 import { DEFAULT_AWARD, MAX_LEVEL, XP_PRESETS, levelUps, xpPreview, xpUpdates } from "../domain/xp.js";
-import { esc } from "./dock-view.js";
+import { esc, face } from "./dock-view.js";
+import { creatureHealth, ringOf } from "../foundry/creature.js";
 
 const noteOf = (m, tr) => {
   const { value, up } = xpPreview(m.xp, m.max, m.add);
-  return { text: up ? `${value} · ${tr("XP.LevelUp")}` : String(value), up };
+  if (up) return `<em class="docker-xp-tag">${esc(tr("XP.Level"))} ${m.level + 1}</em>`;
+  return m.add ? `→ ${value}` : String(value);
 };
 
-const totalOf = (members) => members.reduce((sum, m) => sum + Math.max(0, Number(m.add) || 0), 0);
+/** The line by the award button: how many get XP, and how much in all. */
+export function xpSum(members, tr = (key) => key) {
+  const given = members.filter((m) => Number(m.add) > 0);
+  return tr("XP.Sum").replace("{n}", given.length).replace("{xp}", given.reduce((sum, m) => sum + Number(m.add), 0));
+}
+
+/** Which preset is lit: the one picked, while everyone still has its amount; else the first with that amount. */
+function litKey(members, chosen) {
+  const all = members.length && members.every((m) => m.add === members[0].add) ? members[0].add : null;
+  const presets = XP_PRESETS.flatMap(([, list]) => list);
+  if (presets.some(([key, value]) => key === chosen && value === all)) return chosen;
+  return presets.find(([, value]) => value === all)?.[0] ?? null;
+}
+
+/** The presets, a row each for encounters and accomplishments, a word under each amount. */
+function presetsHtml(members, chosen, tr) {
+  const lit = litKey(members, chosen);
+  return XP_PRESETS.map(([group, list]) => `<div class="docker-xp-group"><span class="docker-xp-group-name">${esc(tr(`XP.${group}`))}</span>`
+    + `<div class="docker-xp-presets">${list.map(([key, value]) => `<button type="button" class="${key === lit ? "docker-on" : ""}" data-xp-preset="${value}" data-xp-key="${key}" aria-label="${esc(tr(`XP.${key}`))}">${value}</button>`).join("")}</div>`
+    + `<div class="docker-xp-scale">${list.map(([key]) => `<span>${esc(tr(`XP.${key}`))}</span>`).join("")}</div></div>`).join("");
+}
+
+const row = (m, inner) => `<label class="docker-xp-row" data-xp-row="${esc(m.id)}">${inner}</label>`;
 
 /**
- * The popup's insides. `mode`: "xp" or "milestone". `members`: { id, name, xp, max, level, add } for XP,
- * { id, name, level, picked } for milestones.
+ * The popup's insides, in the dock's style. `mode`: "xp" or "milestone". `encounter`: what the fight was worth, when
+ * it opened after one. `members`: { id, name, img, ring, xp, max, level, add } for XP, { id, name, img, ring, level,
+ * picked } for milestones.
  */
-export function xpAwardHtml({ mode, members }, tr = (key) => key) {
+export function xpAwardHtml({ mode, members, encounter = null, chosen = null }, tr = (key) => key) {
   if (mode === "milestone") {
     const rows = members.map((m) => {
       const top = m.level >= MAX_LEVEL;
-      return `<label class="docker-xp-row"><input type="checkbox" data-xp-pick="${esc(m.id)}"${m.picked && !top ? " checked" : ""}${top ? " disabled" : ""}><span>${esc(m.name)}</span><small>${top ? m.level : `${m.level} → ${m.level + 1}`}</small></label>`;
+      return row(m, `<input type="checkbox" data-xp-pick="${esc(m.id)}"${m.picked && !top ? " checked" : ""}${top ? " disabled" : ""}>${face(m.img, m.ring)}<span class="docker-xp-name">${esc(m.name)}</span><small>${top ? m.level : `<em class="docker-xp-tag">${esc(tr("XP.Level"))} ${m.level} → ${m.level + 1}</em>`}</small>`);
     }).join("");
-    return `<header>${esc(tr("XP.LevelTitle"))}</header><div class="docker-xp-rows">${rows}</div><button type="button" class="docker-xp-go" data-xp-award>${esc(tr("XP.LevelUpAll"))}</button>`;
+    return `<header>${esc(tr("XP.LevelTitle"))}</header><div class="docker-xp-rows docker-xp-picks">${rows}</div><footer><span></span><button type="button" class="docker-xp-go" data-xp-award>${esc(tr("XP.LevelUpAll"))}</button></footer>`;
   }
   const all = members.length && members.every((m) => m.add === members[0].add) ? members[0].add : "";
-  const presets = XP_PRESETS.map(([key, value]) => `<button type="button" class="${value === all ? "docker-on" : ""}" data-xp-preset="${value}">${esc(tr(`XP.${key}`))} <b>${value}</b></button>`).join("");
-  const rows = members.map((m) => {
-    const note = noteOf(m, tr);
-    return `<label class="docker-xp-row"><span>${esc(m.name)}</span><input type="number" step="1" data-xp-id="${esc(m.id)}" value="${m.add}"><small data-xp-note="${esc(m.id)}"${note.up ? ' class="docker-xp-up"' : ""}>${esc(note.text)}</small></label>`;
-  }).join("");
-  return `<header>${esc(tr("XP.Title"))}</header><div class="docker-xp-presets">${presets}</div>`
-    + `<label class="docker-xp-row docker-xp-everyone"><span>${esc(tr("XP.Everyone"))}</span><input type="number" step="1" class="docker-xp-all" value="${all}"><small></small></label>`
-    + `<div class="docker-xp-rows">${rows}</div><button type="button" class="docker-xp-go" data-xp-award>${esc(tr("XP.Award"))} ${totalOf(members)}</button>`;
+  const rows = members.map((m) => row(m, `${face(m.img, m.ring)}<span class="docker-xp-name">${esc(m.name)}</span><input type="number" step="1" data-xp-id="${esc(m.id)}" value="${m.add}" aria-label="${esc(tr("XP.Amount"))}: ${esc(m.name)}"><small data-xp-note="${esc(m.id)}">${noteOf(m, tr)}</small>`)).join("");
+  return `<header>${esc(tr("XP.Title"))}${encounter ? `<b>${esc(tr("XP.Encounter"))} ${encounter}</b>` : ""}</header>`
+    + presetsHtml(members, chosen, tr)
+    + `<label class="docker-xp-row docker-xp-everyone"><span class="docker-xp-all-mark"><i class="fa-solid fa-users"></i></span><span class="docker-xp-name">${esc(tr("XP.Everyone"))}</span><input type="number" step="1" class="docker-xp-all" value="${all}" aria-label="${esc(tr("XP.Everyone"))}"><small></small></label>`
+    + `<div class="docker-xp-rows">${rows}</div><footer><span data-xp-sum>${esc(xpSum(members, tr))}</span><button type="button" class="docker-xp-go" data-xp-award>${esc(tr("XP.Award"))}</button></footer>`;
 }
 
 /**
  * Opens the popup above `anchor` (the middle of the screen without one) for `actors`, each down for `amount`.
  * Awarding writes each member's XP (or level), then says so. Enter awards, Escape or a click elsewhere closes.
  */
-export function openXpAward(anchor, actors, { mode = "xp", tr, amount = DEFAULT_AWARD }) {
+export function openXpAward(anchor, actors, { mode = "xp", tr, amount = DEFAULT_AWARD, encounter = null }) {
   document.querySelector(".docker-menu")?.remove();
   const members = actors.map((actor) => {
     const xp = actor.system?.details?.xp ?? {};
     const level = Number(actor.level ?? actor.system?.details?.level?.value) || 0;
-    return { id: actor.id, name: actor.name, xp: Number(xp.value) || 0, max: Number(xp.max) || 1000, level, add: amount, picked: true };
+    return { id: actor.id, name: actor.name, img: actor.img, ring: ringOf(creatureHealth(actor, { reveal: true })), xp: Number(xp.value) || 0, max: Number(xp.max) || 1000, level, add: amount, picked: true };
   });
   const box = document.createElement("div");
   box.className = "docker-menu docker-xp";
-  box.innerHTML = xpAwardHtml({ mode, members }, tr);
+  box.innerHTML = xpAwardHtml({ mode, members, encounter }, tr);
   document.body.append(box);
   const size = box.getBoundingClientRect();
   const rect = anchor?.isConnected ? anchor.getBoundingClientRect() : null;
@@ -57,18 +79,18 @@ export function openXpAward(anchor, actors, { mode = "xp", tr, amount = DEFAULT_
     controller.abort();
   };
   const find = (id) => members.find((m) => m.id === id);
+  // The preset picked last, which stays lit while its amount stands (80 is in both rows).
+  let chosen = null;
   // The notes and the total follow what is typed, without drawing the boxes again.
   const refresh = () => {
     for (const m of members) {
       const small = box.querySelector(`[data-xp-note="${CSS.escape(m.id)}"]`);
-      if (!small) continue;
-      const note = noteOf(m, tr);
-      small.textContent = note.text;
-      small.classList.toggle("docker-xp-up", note.up);
+      if (small) small.innerHTML = noteOf(m, tr);
     }
-    const go = box.querySelector("[data-xp-award]");
-    if (mode !== "milestone" && go) go.textContent = `${tr("XP.Award")} ${totalOf(members)}`;
-    for (const preset of box.querySelectorAll("[data-xp-preset]")) preset.classList.toggle("docker-on", members.every((m) => m.add === Number(preset.dataset.xpPreset)));
+    const sum = box.querySelector("[data-xp-sum]");
+    if (sum) sum.textContent = xpSum(members, tr);
+    const lit = litKey(members, chosen);
+    for (const preset of box.querySelectorAll("[data-xp-preset]")) preset.classList.toggle("docker-on", preset.dataset.xpKey === lit);
   };
   const setAll = (value) => {
     for (const m of members) m.add = value;
@@ -92,7 +114,10 @@ export function openXpAward(anchor, actors, { mode = "xp", tr, amount = DEFAULT_
   };
   box.addEventListener("click", (event) => {
     const preset = event.target.closest("[data-xp-preset]");
-    if (preset) return setAll(Number(preset.dataset.xpPreset));
+    if (preset) {
+      chosen = preset.dataset.xpKey;
+      return setAll(Number(preset.dataset.xpPreset));
+    }
     if (event.target.closest("[data-xp-award]")) void award();
   }, { signal: controller.signal });
   box.addEventListener("input", (event) => {

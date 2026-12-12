@@ -182,7 +182,8 @@ test("party frames beside the dock: left of it, bottom-aligned; above it when th
   const dock = { left: 700, right: 1300, top: 800, bottom: 980 };
   assert.deepEqual(besideDock(dock, { width: 200, height: 150 }, view, 70), { x: 700 - 6 - 200, b: 20 }, "left of the dock, same bottom");
   const corner = { left: 80, right: 680, top: 800, bottom: 980 };
-  assert.deepEqual(besideDock(corner, { width: 200, height: 150 }, view, 70), { x: 80, b: 1000 - 800 + 6 }, "in the corner: on top of it, same left");
+  assert.deepEqual(besideDock(corner, { width: 200, height: 150 }, view, 70), { x: 680 + 6, b: 20 }, "in the corner: right of it, same bottom");
+  assert.deepEqual(besideDock(corner, { width: 200, height: 150 }, view, 70, 800), { x: 80, b: 1000 - 800 + 6 }, "no room either side: on top of it, same left");
   assert.equal(besideDock(null, { width: 200, height: 150 }, view, 70), null, "no dock, nothing to pin to");
 });
 
@@ -192,4 +193,18 @@ test("a pinned overlay can't be dragged or moved back by a window resize", () =>
   const owner = { pinned: true };
   const place = makeDraggable(element, owner);
   assert.equal(typeof place.reapply, "function", "gives back a way to return to its own spot");
+});
+
+test("the room the party frames take is their widest part: the GM's strip can be wider than the frames", async () => {
+  const { spanOf } = await import("../scripts/ui/overlay.js");
+  const parts = [{ left: 22, right: 290, top: 40, bottom: 260 }, { left: 22, right: 372, top: 262, bottom: 298 }];
+  assert.deepEqual(spanOf(parts), { width: 350, height: 258 });
+  assert.deepEqual(spanOf([]), { width: 0, height: 0 });
+});
+
+test("the dock's top edge stays one line: word tabs give way before the grip and corner wrap under", () => {
+  const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
+  assert.match(css, /\.docker-heads \{ display: flex; flex-wrap: nowrap;/);
+  assert.match(css, /\.docker-wrap \.docker-tabs > button \{[^}]*min-width: 0;[^}]*text-overflow: ellipsis;/);
+  assert.match(css, /\.docker-mode-tabs, \.docker-grip, \.docker-zoom, \.docker-wrap \.docker-tabs > button:has\(> i:only-child\) \{ flex-shrink: 0; \}/);
 });

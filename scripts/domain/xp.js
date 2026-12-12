@@ -1,15 +1,18 @@
 // Experience for the party: what an award comes to, and the milestone way of going up a level.
 
-/** The awards the GM picks from, trivial to extreme. */
-export const XP_PRESETS = [["trivial", 10], ["low", 20], ["moderate", 40], ["severe", 80], ["extreme", 120]];
+/** The awards the GM picks from, PF2e's own: an encounter by its threat (for four), and an accomplishment. */
+export const XP_PRESETS = [
+  ["encounter", [["trivial", 40], ["low", 60], ["moderate", 80], ["severe", 120], ["extreme", 160]]],
+  ["accomplishment", [["minor", 10], ["accModerate", 30], ["major", 80]]],
+];
 
 export const MAX_LEVEL = 20;
 
 /** What the award starts at with nothing else to go by. */
-export const DEFAULT_AWARD = 40;
+export const DEFAULT_AWARD = 80;
 
 /**
- * When a fight ends: the amount the award opens with (the encounter's XP, else the moderate award), or null when it
+ * When a fight ends: the amount the award opens with (the encounter's XP, else a moderate encounter's), or null when it
  * stays shut: not asked for, not the GM, milestones, or a fight that never began.
  */
 export function awardOnCombatEnd({ wanted, gm, mode, started, encounterXp }) {
@@ -26,6 +29,11 @@ export function xpPreview(xp, max, add) {
 /** What to write: the members who get something, with their new XP. `rows`: { id, xp, add }. */
 export function xpUpdates(rows) {
   return rows.filter((row) => Number.isFinite(row.add) && row.add !== 0).map((row) => ({ id: row.id, value: xpPreview(row.xp, Infinity, row.add).value }));
+}
+
+/** A hero point to everyone (`step` 1) or one taken back (-1), within each one's limit. `points`: { id, value, max }. */
+export function heroChanges(points, step) {
+  return points.map((p) => ({ id: p.id, value: Math.max(0, Math.min(p.max, p.value + step)) })).filter((p, i) => p.value !== points[i].value);
 }
 
 /** Milestones: each ticked member up a level, none past the last. `rows`: { id, level, picked }. */

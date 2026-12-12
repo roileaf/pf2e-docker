@@ -37,7 +37,7 @@ import { decorateVerdicts, verdictIndex } from "./verdicts.js";
 import { openHpPopover } from "./hp-popover.js";
 import { CLOSES, closeAfter, closing, drawerOf } from "./drawer.js";
 import { closeLostHints, layoutChanged, seenTargets, tokenFor } from "./overlay.js";
-import { partyMembers, partyView } from "./party.js";
+import { Party, dockStripHtml, partyMembers, partyView, stripClick, stripContext } from "./party.js";
 import { ringOf } from "../foundry/creature.js";
 import { imageMenu } from "./show-image.js";
 import { cardOn, targetView } from "./target-card.js";
@@ -73,6 +73,7 @@ function pickableParty() {
     name: m.name,
     img: m.img,
     ring: ringOf(m.health),
+    hp: m.health?.reveal ? { value: m.health.value, max: m.health.max, tone: m.health.tone } : null,
     away: !m.onScene,
     hint: [m.name, [m.health?.reveal ? `${t("Pick.HP")} ${m.health.value}/${m.health.max}` : "", m.stats?.ac !== null && m.stats?.ac !== undefined ? `${t("Pick.AC")} ${m.stats.ac}` : ""].filter(Boolean).join(" · "), m.onScene ? "" : t("Pick.Away")].filter(Boolean).join("\n"),
   }));
@@ -333,7 +334,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   }
 
   async _renderHTML() {
-    if (!this.actor) return staysEmpty() ? emptyDockHtml({ macros: macrosInDock() ? { pages: macroPages(game.user) } : null, party: game.user?.isGM ? pickableParty() : [] }, { tab: this.ui.tab, scale: setting("dockScale") }, t) : "";
+    if (!this.actor) return staysEmpty() ? emptyDockHtml({ macros: macrosInDock() ? { pages: macroPages(game.user) } : null, party: game.user?.isGM ? pickableParty() : [], partyStrip: dockStripHtml() }, { tab: this.ui.tab, scale: setting("dockScale") }, t) : "";
     const record = readRecord(this.actor);
     const { actor } = this;
     // Fighting, exploring or downtime brings up that mode's bar, unless the user turns bars by hand.
@@ -410,6 +411,11 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   }
 
   _onRender(context, options) {
+    // Empty or filled: the party frames show the GM's strip only while the dock doesn't.
+    if (!this.actor !== this.wasEmpty) {
+      this.wasEmpty = !this.actor;
+      Party.instance?.scheduleRefresh();
+    }
     super._onRender?.(context, options);
     this.element.style.setProperty("--docker-scale", String(Number(setting("dockScale")) || 1));
     this.place?.apply();
@@ -566,8 +572,13 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         void setRollToggle(this.actor, { domain: d.domain, option: d.option, itemId: d.item, value: true, suboption: event.target.value });
       }
     });
+    // The GM's party strip, in the empty dock.
+    this.element.addEventListener("click", stripClick);
+    this.element.addEventListener("contextmenu", stripContext);
     // Enter commits a number (shield HP, a quantity) without the dock grabbing other keys.
     this.element.addEventListener("keydown", (event) => {
+      // The strip's DC box keeps its keys (Foundry would read digits as hotbar keys).
+      if (event.target.matches?.(".docker-pc-dc")) event.stopPropagation();
       if (event.target.matches?.(".docker-shield-hp, .docker-qty-input") && event.key === "Enter") event.target.blur();
     });
     this.attachPlan();

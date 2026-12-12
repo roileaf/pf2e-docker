@@ -307,14 +307,26 @@ export function clearOfEffects(column, height, windowWidth) {
 
 const BESIDE_GAP = 6;
 
+/** How much room some boxes take together: the GM's strip can be wider than the frames under it. */
+export function spanOf(boxes) {
+  if (!boxes.length) return { width: 0, height: 0 };
+  const left = Math.min(...boxes.map((b) => b.left));
+  const top = Math.min(...boxes.map((b) => b.top));
+  return { width: Math.max(...boxes.map((b) => b.right)) - left, height: Math.max(...boxes.map((b) => b.bottom)) - top };
+}
+
 /**
  * Where the party frames go pinned to the dock, as { x, b } (b: the room below): left of it, bottoms level; with no
- * room there (`minLeft`: the scene controls' edge), on top of it, left edges level. Null without a dock.
+ * room there (`minLeft`: the scene controls' edge), right of it (`maxRight`: the sidebar's edge); with room on neither
+ * side, on top of it, left edges level. Null without a dock.
  */
-export function besideDock(dock, frames, view, minLeft = 0) {
+export function besideDock(dock, frames, view, minLeft = 0, maxRight = view.width) {
   if (!dock) return null;
   const x = dock.left - BESIDE_GAP - frames.width;
   if (x >= minLeft) return { x: Math.round(x), b: Math.round(view.height - dock.bottom) };
+  // In the corner: to its right, while that leaves the sidebar clear.
+  const right = dock.right + BESIDE_GAP;
+  if (right + frames.width <= maxRight) return { x: Math.round(right), b: Math.round(view.height - dock.bottom) };
   return { x: Math.round(dock.left), b: Math.round(view.height - dock.top + BESIDE_GAP) };
 }
 

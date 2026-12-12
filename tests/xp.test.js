@@ -2,8 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { XP_PRESETS, levelUps, xpPreview, xpUpdates } from "../scripts/domain/xp.js";
 
-test("the presets the GM can pick from, trivial to extreme", () => {
-  assert.deepEqual(XP_PRESETS, [["trivial", 10], ["low", 20], ["moderate", 40], ["severe", 80], ["extreme", 120]]);
+test("the presets are PF2e's own: encounters trivial to extreme, and accomplishments", () => {
+  assert.deepEqual(XP_PRESETS, [
+    ["encounter", [["trivial", 40], ["low", 60], ["moderate", 80], ["severe", 120], ["extreme", 160]]],
+    ["accomplishment", [["minor", 10], ["accModerate", 30], ["major", 80]]],
+  ]);
 });
 
 test("a member's XP after the award, and whether that is a level", () => {
@@ -22,26 +25,45 @@ test("milestone: each ticked member goes up a level, none past 20", () => {
   assert.deepEqual(levelUps(rows), [{ id: "a", level: 4 }]);
 });
 
-test("the popup: presets, an Everyone box, a row per member with what they will have, and the award button", async () => {
+test("the popup in the dock's style: a row of amounts, each member with portrait, amount and new total, then the award", async () => {
   const { xpAwardHtml } = await import("../scripts/ui/xp-award.js");
   const tr = (key) => key;
-  const html = xpAwardHtml({ mode: "xp", members: [{ id: "a", name: "Dae", xp: 720, max: 1000, level: 3, add: 40 }, { id: "b", name: "Vera", xp: 990, max: 1000, level: 3, add: 40 }] }, tr);
-  assert.equal(html.match(/data-xp-preset="/g).length, 5);
-  assert.match(html, /data-xp-preset="40"[^>]*>XP\.moderate <b>40<\/b>/);
-  assert.match(html, /class="docker-xp-all"[^>]*value="40"/);
-  assert.match(html, /data-xp-id="a"[^>]*value="40"/);
-  assert.match(html, /<small data-xp-note="b" class="docker-xp-up">1030 · XP\.LevelUp<\/small>/, "a level coming is flagged");
-  assert.match(html, /data-xp-award[^>]*>XP\.Award 80</);
+  const ring = { ratio: 1, tone: "good" };
+  const html = xpAwardHtml({ mode: "xp", encounter: 80, members: [
+    { id: "a", name: "Dae", img: "d.webp", ring, xp: 720, max: 1000, level: 3, add: 40 },
+    { id: "b", name: "Vera", img: "v.webp", ring, xp: 990, max: 1000, level: 3, add: 40 },
+    { id: "c", name: "Rat", img: "r.webp", ring, xp: 340, max: 1000, level: 3, add: 0 },
+  ] }, tr);
+  assert.match(html, /<header>XP\.Title<b>XP\.Encounter 80<\/b><\/header>/, "what the encounter was worth, when it opened after one");
+  assert.match(html, /<div class="docker-xp-group"><span class="docker-xp-group-name">XP\.encounter<\/span><div class="docker-xp-presets">(<button type="button"[^>]*data-xp-preset="\d+"[^>]*>\d+<\/button>){5}<\/div><div class="docker-xp-scale">(<span>XP\.(trivial|low|moderate|severe|extreme)<\/span>){5}<\/div><\/div>/, "encounters, a word under each amount");
+  assert.match(html, /<span class="docker-xp-group-name">XP\.accomplishment<\/span><div class="docker-xp-presets">(<button type="button"[^>]*data-xp-preset="\d+"[^>]*>\d+<\/button>){3}<\/div>/, "then accomplishments");
+  assert.equal(html.match(/docker-on/g)?.length, undefined, "40 is no preset now: none lit");
+  const eighty = xpAwardHtml({ mode: "xp", members: [{ id: "a", name: "Dae", img: "d.webp", ring, xp: 0, max: 1000, level: 1, add: 80 }] }, tr);
+  assert.equal(eighty.match(/class="docker-on"/g).length, 1, "80 is in both rows: only the first is lit");
+  assert.match(eighty, /class="docker-on" data-xp-preset="80" data-xp-key="moderate"/);
+  assert.match(xpAwardHtml({ mode: "xp", chosen: "major", members: [{ id: "a", name: "Dae", img: "d.webp", ring, xp: 0, max: 1000, level: 1, add: 80 }] }, tr), /class="docker-on" data-xp-preset="80" data-xp-key="major"/, "the one picked stays lit");
+  assert.match(html, /class="docker-xp-row" data-xp-row="a"><span class="docker-face">[\s\S]*?<\/span><span class="docker-xp-name">Dae<\/span><input type="number" step="1" data-xp-id="a" value="40" aria-label="XP\.Amount: Dae"><small data-xp-note="a">→ 760<\/small>/);
+  assert.match(html, /<small data-xp-note="b"><em class="docker-xp-tag">XP\.Level 4<\/em><\/small>/, "a level coming is a tag");
+  assert.match(html, /<small data-xp-note="c">340<\/small>/, "nothing given: what they have");
+  assert.match(html, /<footer><span data-xp-sum>XP\.Sum<\/span><button type="button" class="docker-xp-go" data-xp-award>XP\.Award<\/button><\/footer>/);
+  assert.doesNotMatch(xpAwardHtml({ mode: "xp", members: [] }, tr), /XP\.Encounter/);
 });
 
-test("the popup for milestones: a box per member, and the level-up button", async () => {
+test("the sum line: how many get XP, and how much in all", async () => {
+  const { xpSum } = await import("../scripts/ui/xp-award.js");
+  const tr = (key) => ({ "XP.Sum": "{n} members · {xp} XP" })[key] ?? key;
+  assert.equal(xpSum([{ add: 40 }, { add: 40 }, { add: 0 }], tr), "2 members · 80 XP");
+});
+
+test("the popup for milestones: a box per member, the level each goes to, and the level-up button", async () => {
   const { xpAwardHtml } = await import("../scripts/ui/xp-award.js");
-  const html = xpAwardHtml({ mode: "milestone", members: [{ id: "a", name: "Dae", level: 3, picked: true }, { id: "b", name: "Max", level: 20, picked: false }] }, (key) => key);
+  const ring = { ratio: 1, tone: "good" };
+  const html = xpAwardHtml({ mode: "milestone", members: [{ id: "a", name: "Dae", img: "d.webp", ring, level: 3, picked: true }, { id: "b", name: "Max", img: "m.webp", ring, level: 20, picked: false }] }, (key) => key);
   assert.doesNotMatch(html, /data-xp-preset/);
   assert.match(html, /<input type="checkbox" data-xp-pick="a" checked>/);
   assert.match(html, /<input type="checkbox" data-xp-pick="b" disabled>/, "no level past 20");
-  assert.match(html, /3 → 4/);
-  assert.match(html, /data-xp-award[^>]*>XP\.LevelUpAll</);
+  assert.match(html, /<em class="docker-xp-tag">XP\.Level 3 → 4<\/em>/);
+  assert.match(html, /data-xp-award>XP\.LevelUpAll</);
 });
 
 test("the GM's strip gets the XP button, or Level up with milestones", async () => {
@@ -58,9 +80,31 @@ test("when a fight ends, the award opens for the GM who asked for it, filled wit
   const { awardOnCombatEnd } = await import("../scripts/domain/xp.js");
   const base = { wanted: true, gm: true, mode: "xp", started: true, encounterXp: 80 };
   assert.equal(awardOnCombatEnd(base), 80);
-  assert.equal(awardOnCombatEnd({ ...base, encounterXp: null }), 40, "no rating: the moderate award");
+  assert.equal(awardOnCombatEnd({ ...base, encounterXp: null }), 80, "no rating: a moderate encounter");
   assert.equal(awardOnCombatEnd({ ...base, wanted: false }), null);
   assert.equal(awardOnCombatEnd({ ...base, gm: false }), null);
   assert.equal(awardOnCombatEnd({ ...base, started: false }), null, "a fight that never began earns nothing");
   assert.equal(awardOnCombatEnd({ ...base, mode: "milestone" }), null, "milestones level up when the GM says");
+});
+
+test("the GM's strip takes two rows, the checks over the DC and XP, so it is no wider than the frames", async () => {
+  globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } } };
+  const { partyHtml } = await import("../scripts/ui/party.js");
+  const ed = [{ id: "1", name: "Ed", img: "e.webp", onScene: true, active: false, conditions: [], health: null, stats: null }];
+  assert.match(partyHtml(ed, (key) => key, { checks: true }), /data-check-menu[^>]*>[\s\S]*?<\/button>\s*<span class="docker-pc-row"><\/span>\s*<input type="number" class="docker-pc-dc"/);
+});
+
+test("a hero point to everyone, or one taken back: no one past their limit or below none", async () => {
+  const { heroChanges } = await import("../scripts/domain/xp.js");
+  const points = [{ id: "a", value: 1, max: 3 }, { id: "b", value: 3, max: 3 }, { id: "c", value: 0, max: 3 }];
+  assert.deepEqual(heroChanges(points, 1), [{ id: "a", value: 2 }, { id: "c", value: 1 }]);
+  assert.deepEqual(heroChanges(points, -1), [{ id: "a", value: 0 }, { id: "b", value: 2 }]);
+});
+
+test("the strip's bottom row: DC, its level, then hero points, rest and XP", async () => {
+  globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } } };
+  const { partyHtml } = await import("../scripts/ui/party.js");
+  const ed = [{ id: "1", name: "Ed", img: "e.webp", onScene: true, active: false, conditions: [], health: null, stats: null }];
+  const html = partyHtml(ed, (key) => key, { checks: true });
+  assert.match(html, /data-dc-menu[\s\S]*?<button type="button" class="docker-pc-hero" data-party-hero data-tooltip="[^"]*HeroAll[^"]*"[^>]*><i class="fa-solid fa-hand-sparkles"><\/i><\/button>\s*<button type="button" class="docker-pc-rest" data-party-rest data-tooltip="[^"]*RestAll[^"]*"[^>]*><i class="fa-solid fa-bed"><\/i><\/button>\s*<button type="button" class="docker-pc-xp"/);
 });
