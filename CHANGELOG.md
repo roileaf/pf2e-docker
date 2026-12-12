@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.8
+
+- The dock follows the bar on show: with the combat or downtime bar up while exploring, the panel beside it has your reactions instead of "Exploring as", and the Exploration tab steps aside.
+- Two settings say what they do now: "Party frames: beside the dock" goes right of a corner dock, and "Dock: bar follows the mode" points to the mode tabs on the dock's top edge.
+
 ## 1.3.7
 
 - The Health States colour row has a full colour picker beside the presets and the hex box, all three kept in step.
