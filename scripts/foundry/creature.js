@@ -9,7 +9,7 @@ export const mayRead = (actor, user = globalThis.game?.user) => Boolean(user?.is
 export function ringOf(health) {
   if (!health) return { ratio: 0, tone: "good", temp: 0 };
   if (health.reveal) return { ratio: health.ratio, tone: health.tone, temp: health.temp ? health.temp / Math.max(1, health.max) : 0 };
-  return { ratio: health.state.ring, tone: health.state.tone, temp: 0 };
+  return { ratio: health.state.ring, tone: health.state.tone, temp: 0, ...(health.state.color ? { color: health.state.color } : {}) };
 }
 
 export function creatureHealth(actor, { reveal = actor?.isOwner || globalThis.game?.user?.isGM } = {}) {

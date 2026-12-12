@@ -305,6 +305,8 @@
       "Remove": "Remove this state",
       "Reset": "Use the defaults",
       "Save": "Save",
+      "Colour": "Colour",
+      "UsualColour": "Usual",
       "Twice": "Another state starts at this percentage."
     },
     "SecretRolls": {

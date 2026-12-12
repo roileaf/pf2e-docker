@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } }, data: { operators: {} } };
-const { DEFAULT_STATES, healthState, healthStates, newFrom, stateLabel, statesToSave } = await import("../scripts/domain/health.js");
+const { DEFAULT_COLOURS, DEFAULT_STATES, healthState, healthStates, newFrom, stateLabel, statesToSave, textShade } = await import("../scripts/domain/health.js");
 const { creatureHealth, ringOf } = await import("../scripts/foundry/creature.js");
 const { statesHtml } = await import("../scripts/ui/health-states.js");
 const { healthText } = await import("../scripts/ui/target-card.js");
@@ -77,6 +77,59 @@ test("saving: states as typed, and nothing at all when they are the usual ones",
   assert.deepEqual(statesToSave(renamed, tr).map((s) => s.label), ["Band.unharmed", "Band.scratched", "Band.hurt", "Bloody", "Band.nearDeath", "Band.down"]);
 });
 
+test("full, nearly dead and down have colours of their own; the rest follow the ring", () => {
+  assert.deepEqual(DEFAULT_COLOURS, { 100: "#1f7a3a", 1: "#8f1d1d", 0: "#141414" });
+  const colours = healthStates([]).map((s) => s.color ?? null);
+  assert.deepEqual(colours, ["#1f7a3a", null, null, null, "#8f1d1d", "#141414"]);
+  assert.equal(healthState({ value: 100, max: 100 }).color, "#1f7a3a");
+  assert.equal(healthState({ value: 50, max: 100 }).color, undefined);
+  assert.equal(healthState({ value: 0, max: 100 }).color, "#141414");
+});
+
+test("the GM's own colour for a state; anything that isn't a colour is ignored", () => {
+  const saved = [{ from: 90, label: "Fresh", color: "#00AAFF" }, { from: 50, label: "Winded", color: "red; background:url(x)" }, { from: 1, label: "Low" }, { from: 0, label: "Out", color: "#222222" }];
+  assert.deepEqual(healthStates(saved).map((s) => s.color ?? null), ["#00aaff", null, "#8f1d1d", "#222222"], "a 1% state gets the usual deep red");
+  assert.equal(ringOf({ reveal: false, state: healthState({ value: 95, max: 100 }, healthStates(saved)) }).color, "#00aaff", "the ring takes it");
+});
+
+test("a dark colour is drawn lighter as a word, to read on the dark panel", () => {
+  assert.equal(textShade("#1f7a3a").toLowerCase() === "#1f7a3a", false, "deep green lightens");
+  assert.equal(textShade("#f0b34e"), "#f0b34e", "a light one stays");
+  const lum = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  for (const dark of ["#141414", "#8f1d1d", "#1f7a3a"]) assert.ok(lum(textShade(dark)) >= 0.3, dark);
+});
+
+test("the word and the ring wear the state's colour", () => {
+  world([{ from: 90, label: "Fresh", color: "#00aaff" }, { from: 0, label: "Out" }]);
+  assert.match(healthText(creatureHealth(foe(95), { reveal: false }), tr), /style="color: ?#00aaff"/);
+});
+
+test("saving colours: only the ones that differ from the usual", () => {
+  const usual = DEFAULT_STATES.map((s) => ({ from: s.from, label: `Band.${s.key}`, color: s.color }));
+  assert.deepEqual(statesToSave(usual, tr), [], "the usual colours count as usual");
+  const blue = usual.map((s) => (s.from === 50 ? { ...s, color: "#0000ff" } : s));
+  assert.deepEqual(statesToSave(blue, tr).find((s) => s.from === 50), { from: 50, label: "Band.hurt", color: "#0000ff" });
+  assert.equal("color" in statesToSave(blue, tr).find((s) => s.from === 100), false, "a usual colour isn't written");
+});
+
+test("the window: a swatch per state, presets, a hex box and the usual colour back", () => {
+  const html = statesHtml([{ from: 100, label: "Up", color: "#1f7a3a" }, { from: 50, label: "Mid" }, { from: 0, label: "Down", color: "#141414" }], tr);
+  const rows = html.split("data-state-row").slice(1);
+  assert.match(rows[0], /<button type="button" class="docker-state-swatch" data-action="pickColour" style="background: #1f7a3a" aria-label="Colour"><\/button>/);
+  assert.match(rows[1], /class="docker-state-swatch docker-tone-warn" data-action="pickColour" aria-label="Colour">/, "no colour: the ring's");
+  assert.match(rows[0], /<input type="hidden" data-colour value="#1f7a3a">/);
+  assert.match(rows[1], /<input type="hidden" data-colour value="">/);
+});
+
+test("the colour picker: six presets, a hex box, and back to the usual", async () => {
+  const { colourPickerHtml } = await import("../scripts/ui/health-states.js");
+  const html = colourPickerHtml("#8f1d1d", tr);
+  assert.equal(html.match(/data-action="setColour"/g).length, 6);
+  assert.match(html, /class="docker-on" data-action="setColour" data-colour-pick="#8f1d1d"/);
+  assert.match(html, /<input type="text" data-colour-hex value="#8f1d1d" maxlength="7" pattern="#\[0-9a-fA-F\]\{6\}"/);
+  assert.match(html, /data-action="usualColour"/);
+});
+
 test("a new state goes where there is the most room", () => {
   assert.equal(newFrom([100, 75, 50, 25, 1]), 88);
   assert.equal(newFrom([100, 90, 10, 0]), 50);
@@ -108,5 +161,5 @@ test("only the GM sets them, for everyone, in a window of their own", () => {
   const source = readFileSync(new URL("../scripts/ui/health-states.js", import.meta.url), "utf8");
   assert.match(source, /registerMenu\([\s\S]*restricted: true/);
   const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8")).PF2E_DOCKER;
-  for (const key of ["Name", "Hint", "Edit", "Title", "Note", "From", "Zero", "Label", "Add", "Remove", "Reset", "Save", "Twice"]) assert.equal(typeof lang.HealthStates[key], "string", key);
+  for (const key of ["Name", "Hint", "Edit", "Title", "Note", "From", "Zero", "Label", "Add", "Remove", "Reset", "Save", "Twice", "Colour", "UsualColour"]) assert.equal(typeof lang.HealthStates[key], "string", key);
 });

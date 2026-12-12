@@ -1189,11 +1189,17 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 
 /* ---------- the GM's health states ---------- A window with Foundry's own look. */
 .docker-state-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.docker-state { display: grid; grid-template-columns: 12px 56px 82px minmax(0, 1fr) 32px; align-items: center; gap: 8px; margin: 0; }
+.docker-state { display: grid; grid-template-columns: 20px 56px 82px minmax(0, 1fr) 32px; align-items: center; gap: 8px; margin: 0; }
 .docker-state-zero { grid-column: 2 / 4; }
-.docker-state-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--docker-good); }
-.docker-state-dot.docker-tone-warn { background: var(--docker-warn); }
-.docker-state-dot.docker-tone-bad { background: var(--docker-bad); }
+.docker-states .docker-state-swatch { width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; border: 1px solid var(--docker-line-hi); border-radius: 5px; background: var(--docker-good); cursor: pointer; }
+.docker-states .docker-state-swatch.docker-tone-warn { background: var(--docker-warn); }
+.docker-states .docker-state-swatch.docker-tone-bad { background: var(--docker-bad); }
+.docker-state-colours { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 4px 28px; padding: 8px; border: 1px solid var(--docker-line); border-radius: 6px; background: var(--docker-panel-2); }
+.docker-state-presets { display: flex; gap: 4px; }
+.docker-states .docker-state-presets button { width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; border: 1px solid var(--docker-line); border-radius: 4px; cursor: pointer; }
+.docker-states .docker-state-presets button.docker-on { outline: 2px solid var(--docker-fg); outline-offset: 1px; }
+.docker-states .docker-state-colours input[data-colour-hex] { width: 84px; font-family: monospace; }
+.docker-states .docker-state-colours [data-action="usualColour"] { width: auto; flex: none; }
 
 /* The GM's window for secret rolls */
 .docker-secrets .window-content { overflow: hidden; }

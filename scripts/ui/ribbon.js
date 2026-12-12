@@ -5,7 +5,7 @@
 import { I18N, MODULE_ID } from "../constants.js";
 import { setting } from "../settings.js";
 import { creatureConditions, creatureHealth, mayRead, namesakeNumbers, ringOf, tokensSetNames } from "../foundry/creature.js";
-import { healthStates, stateLabel } from "../domain/health.js";
+import { healthStates, stateLabel, stateStyle } from "../domain/health.js";
 import { combaterShows, onCombaterChange } from "../foundry/combater.js";
 import { isTracking, readRecord, turnFor } from "../foundry/economy-store.js";
 import { healthHidden, onVisionerChange } from "../foundry/visioner.js";
@@ -88,7 +88,7 @@ const shortName = (name) => String(name).trim().split(/\s+/)[0] ?? "";
 
 /** The one line under a name: its initiative before the start, then how hurt it is. The order says when it acts. */
 function entryNote(e, started, tr) {
-  const line = (text, cls = "") => `<small class="docker-rb-note${cls && ` ${cls}`}">${text}</small>`;
+  const line = (text, cls = "", style = "") => `<small class="docker-rb-note${cls && ` ${cls}`}"${style}>${text}</small>`;
   if (e.initiative === null) return line(esc(tr("ToRoll")));
   if (!started) return line(esc(e.initiative));
   if (e.defeated) return line(esc(healthStates(setting("healthStates")).at(-1).label ?? tr("Down")));
@@ -96,7 +96,7 @@ function entryNote(e, started, tr) {
   if (!h) return line("");
   // A full green ring needs no words: they stand out on those who are hurt.
   if (!h.reveal && h.state.full) return line("");
-  if (!h.reveal) return line(esc(stateLabel(h.state, tr)), `docker-tone-text-${h.state.tone}`);
+  if (!h.reveal) return line(esc(stateLabel(h.state, tr)), `docker-tone-text-${h.state.tone}`, stateStyle(h.state));
   return line(`${h.value}/${h.max}${h.temp ? ` <span class="docker-temp">+${h.temp}</span>` : ""}`, `docker-tone-text-${h.tone}`);
 }
 

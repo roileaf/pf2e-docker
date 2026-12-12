@@ -83,9 +83,11 @@ function art({ img, icon = null, slug = "" }) {
 }
 
 /** A portrait in a ring that shows how hurt it is. */
-export function face(src, { ratio = 0, tone = "good", temp = 0 } = {}, extra = "") {
-  const arc = (share, cls) => (share > 0 ? `<circle class="docker-ring ${cls}" cx="59" cy="59" r="54" transform="rotate(-90 59 59)" stroke-dasharray="${(RING * Math.min(1, share)).toFixed(1)} 400"/>` : "");
-  return `<span class="docker-face"><svg viewBox="0 0 118 118" aria-hidden="true"><circle class="docker-ring-bg" cx="59" cy="59" r="54"/>${arc(ratio, `docker-tone-${tone}`)}${arc(temp, "docker-ring-temp")}</svg><img src="${esc(src)}" alt="" ${extra}></span>`;
+export function face(src, { ratio = 0, tone = "good", temp = 0, color = null } = {}, extra = "") {
+  const arc = (share, cls, paint = "") => (share > 0 ? `<circle class="docker-ring ${cls}" cx="59" cy="59" r="54" transform="rotate(-90 59 59)" stroke-dasharray="${(RING * Math.min(1, share)).toFixed(1)} 400"${paint}/>` : "");
+  // A health state's own colour, as set by the GM (already a checked "#rrggbb").
+  const paint = color ? ` style="stroke: ${esc(color)}"` : "";
+  return `<span class="docker-face"><svg viewBox="0 0 118 118" aria-hidden="true"><circle class="docker-ring-bg" cx="59" cy="59" r="54"/>${arc(ratio, `docker-tone-${tone}`, paint)}${arc(temp, "docker-ring-temp")}</svg><img src="${esc(src)}" alt="" ${extra}></span>`;
 }
 
 /* ---------- the creatures one click away, and the handle ---------- */
