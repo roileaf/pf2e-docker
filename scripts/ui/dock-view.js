@@ -60,7 +60,7 @@ const TINTS = {
   life: "kit-medical heart-pulse",
 };
 const tint = (icon) => Object.keys(TINTS).find((key) => TINTS[key].split(" ").includes(icon)) ?? "steel";
-const DEFAULT_IMG = /(?:^|\/)(?:icons\/svg\/(?:mystery-man|item-bag)|icons\/sundries\/books\/book-red-exclamation|default-icons\/[^/]+|actions\/(?:OneAction|TwoActions|ThreeActions|FreeAction|Reaction|Passive))\.(?:svg|webp)$/;
+const DEFAULT_IMG = /(?:^|\/)(?:icons\/svg\/(?:mystery-man|item-bag)|default-icons\/[^/]+|actions\/(?:OneAction|TwoActions|ThreeActions|FreeAction|Reaction|Passive))\.(?:svg|webp)$/;
 
 const iconTile = (name, extra = "") => `<i class="docker-art docker-card-icon docker-tint-${tint(name)} fa-solid fa-${esc(name)}" ${extra}></i>`;
 
@@ -216,7 +216,7 @@ export function endTurnButton(data, t) {
   return `<span class="docker-turn-group">${end}<button type="button" class="docker-end-turn docker-turn-more" data-action="turnMenu" ${tip(t("TurnMenu"))} aria-label="${esc(t("TurnMenu"))}"><i class="fa-solid fa-caret-up"></i></button></span>`;
 }
 
-const foldButton = (folded, t) => `<button type="button" class="docker-collapse" data-action="collapse" ${tip(t(folded ? "Expand" : "Collapse"))} aria-label="${esc(t(folded ? "Expand" : "Collapse"))}"><i class="fa-solid fa-chevron-${folded ? "up" : "down"}"></i></button>`;
+const foldButton = (folded, t) => `<button type="button" class="docker-collapse" data-action="collapse" aria-label="${esc(t(folded ? "Expand" : "Collapse"))}"><i class="fa-solid fa-chevron-${folded ? "up" : "down"}"></i></button>`;
 
 const portrait = (data, t, title = t("OpenSheet")) => face(data.img, { ratio: data.hp.ratio, tone: data.hp.tone, temp: data.hp.temp ? data.hp.temp / Math.max(1, data.hp.max) : 0 }, `class="docker-sheet-link" data-action="openSheet" ${tip(data.showsImages ? `${title}\n${t("ShowImageHint")}` : title)}`);
 
@@ -424,11 +424,25 @@ function pictureKey(action, d, f) {
   return f.icon ?? ACTION_ICONS[d?.slug] ?? OWN_ICONS[action] ?? null;
 }
 
-/** The bar's pages: their numbers, and a plus for one more. */
+const BAR_MODE_ORDER = ["explore", "combat", "downtime"];
+export const BAR_MODE_ICONS = { explore: "compass", combat: "swords", downtime: "mug-hot" };
+
+/** Tabs on the dock's top edge, by the grip, one per mode, the one on show lit: a click shows that mode's bar. */
+function modesHtml(pages, t) {
+  if (!pages) return "";
+  const shown = pages.mode ?? "explore";
+  return `<nav class="docker-tabs docker-mode-tabs">${BAR_MODE_ORDER.map((mode) => `<button type="button" class="docker-bar-mode docker-mode-${mode}${mode === shown ? " docker-on" : ""}" data-action="barMode" data-mode="${mode}" aria-pressed="${mode === shown}" ${tip(t(`BarMode.${mode}`))} aria-label="${esc(t(`BarMode.${mode}`))}"><i class="fa-solid fa-${BAR_MODE_ICONS[mode]}"></i></button>`).join("")}</nav>`;
+}
+
+/** Down its right edge, the pages: the one on show with arrows either side, and a plus for one more. */
 function pagesHtml(pages, t) {
   if (!pages) return "";
   const button = (i, text, hint, on = false) => `<button type="button" class="docker-page${on ? " docker-on" : ""}" data-action="barPage" data-page="${i}" aria-pressed="${on}" ${tip(hint.replace("{n}", i + 1))} aria-label="${esc(t("Page.Name").replace("{n}", i + 1))}">${text}</button>`;
-  const numbers = pages.count > 1 ? Array.from({ length: pages.count }, (_, i) => button(i, i + 1, t("Page.Hint"), i === pages.page)).join("") : "";
+  // One button for the pages: the one on show, a click for the next, round and round (right-click goes back).
+  const next = (pages.page + 1) % pages.count;
+  const back = (pages.page - 1 + pages.count) % pages.count;
+  const arrow = (to, icon, hint) => `<button type="button" class="docker-page-arrow" data-action="barPage" data-page="${to}" aria-label="${esc(t(hint))}"><i class="fa-solid fa-chevron-${icon}"></i></button>`;
+  const numbers = pages.count > 1 ? `${arrow(back, "up", "Page.Back")}<button type="button" class="docker-page docker-page-turn" data-action="barPage" data-page="${next}" ${tip(t("Page.Turn").replace("{n}", pages.page + 1).replace("{count}", pages.count))} aria-label="${esc(t("Page.Name").replace("{n}", pages.page + 1))}">${pages.page + 1}</button>${arrow(next, "down", "Page.Next")}` : "";
   return `<div class="docker-pages">${numbers}${pages.more ? button(pages.count, `<i class="fa-solid fa-plus"></i>`, t("Page.New")) : ""}</div>`;
 }
 
@@ -444,7 +458,7 @@ export function slotsHtml(data, t) {
   const from = (data.pages?.page ?? 0) * 10;
   const slot = (s, i) => {
     const key = data.slotKeys === false ? "" : `<kbd>${(i + 1) % 10}</kbd>`;
-    if (!s) return `<a class="docker-hb docker-hb-empty" data-hotbar="${from + i}" ${tip(t("HotbarEmpty"))}>${key}<span>${esc(t("DragHere"))}</span></a>`;
+    if (!s) return `<a class="docker-hb docker-hb-empty" data-hotbar="${from + i}">${key}<span>${esc(t("DragHere"))}</span></a>`;
     const f = faces[i];
     const next = !f.dim && data.moment !== "wait" && isNextStep(f.label, data.plan);
     const detail = detailOf(s.action, s.now);
@@ -527,7 +541,7 @@ function blastRow(b, next, t, ui) {
   const rolls = (way) => {
     const at = `${element} data-melee="${way.ranged ? "" : 1}"`;
     const f = way.formulas ?? {};
-    return `<div class="docker-variants">${way.variants.map((v) => `<button type="button" class="${v.index === next ? "docker-next" : ""}" data-action="blast" ${at} data-variant="${v.index}" ${tip(v.title ?? v.label)}>${esc(v.label)}</button>`).join("")}</div><div class="docker-damage"><button type="button" data-action="blastDamage" ${at} aria-label="${esc(t("Damage"))}"${formulaTip(f.damage)}>${esc(f.damage ?? t("Damage"))}</button><button type="button" class="docker-crit" data-action="blastDamage" ${at} data-critical="1"${formulaTip(f.critical)}>${esc(t("Critical"))}</button></div>`;
+    return `<div class="docker-variants">${way.variants.map((v) => `<button type="button" class="${v.index === next ? "docker-next" : ""}" data-action="blast" ${at} data-variant="${v.index}" ${v.title ? tip(v.title) : ""}>${esc(v.label)}</button>`).join("")}</div><div class="docker-damage"><button type="button" data-action="blastDamage" ${at} aria-label="${esc(t("Damage"))}"${formulaTip(f.damage)}>${esc(f.damage ?? t("Damage"))}</button><button type="button" class="docker-crit" data-action="blastDamage" ${at} data-critical="1"${formulaTip(f.critical)}>${esc(t("Critical"))}</button></div>`;
   };
   const row = (label, html) => (html ? `<div><span>${esc(label)}</span>${html}</div>` : "");
   const pick = (buttons) => (buttons.length > 1 ? `<span class="docker-versatile">${buttons.join("")}</span>` : "");
@@ -592,7 +606,10 @@ function actions(data, t, ui = {}) {
   const place = (x) => (x.glyph ? order.indexOf(x.glyph) + 1 || order.length : order.length + 1);
   // Reactions are beside the bar, except while that panel shows something else.
   const elsewhere = railOf(data, t).kind === "reactions";
-  const own = section(t(hasAbilities(data) ? "Tabs.abilities" : "YourActions"), ownActions(data).filter((a) => !elsewhere || a.glyph !== "R").sort((x, y) => place(x) - place(y)).map(ownCard));
+  const passiveCard = (p) => card({ action: "itemAction", attrs: `data-id="${esc(p.id)}"`, detail: `item:${p.id}`, img: p.img, name: p.name, sub: p.radius ? `${p.radius} ft` : "", cls: `docker-passive${p.aura ? " docker-aura" : ""}` });
+  // Always on: under the actions, so the tab still shows what a monster can do at a glance.
+  const own = section(t(hasAbilities(data) ? "Tabs.abilities" : "YourActions"), ownActions(data).filter((a) => !elsewhere || a.glyph !== "R").sort((x, y) => place(x) - place(y)).map(ownCard))
+    + section(t("Groups.Passives"), (data.passives ?? []).map(passiveCard));
 
   // System actions by what they are for.
   // Delay and Ready are in the menu beside End turn when Combater offers it.
@@ -612,7 +629,7 @@ function spells(data, t) {
     const f = spellFace(s, rank, data, t);
     const plain = s.uses && !s.save && !f.dim; // the bar's "1 left", which the count beside it says
     const does = f.mod ? `<b>${esc(f.mod)}</b> ${needHtml(f.need)}` : f.text && !plain ? `<span class="${f.good ? "docker-good" : ""}">${esc(f.text)}</span>` : "";
-    const sub = [does, s.uses ? `<span class="docker-uses" ${tip(t("UsesHint"))}>${s.uses.value}/${s.uses.max}</span>` : ""].filter(Boolean).join(" · ");
+    const sub = [does, s.uses ? `<span class="docker-uses">${s.uses.value}/${s.uses.max}</span>` : ""].filter(Boolean).join(" · ");
     return card({
       action: "spell",
       attrs: `data-entry="${esc(entry.id)}" data-id="${esc(s.id)}" data-rank="${esc(s.rank ?? "")}" data-group="${esc(rank.id)}" data-slot="${s.slot}" data-prepared="${s.prepared ? 1 : ""}" data-expended="${s.expended ? 1 : ""}" ${s.prepared ? `data-hint="${esc(t("PreparedHint"))}"` : ""}`,
@@ -667,7 +684,7 @@ function skillStrip(data, t, ui, by) {
     ...best(data.skills.filter((s) => !isUntrained(s, data))).map(ofSkill),
     ...other.filter((s) => open || s.slug === by).map(ofSkill),
   ].join("");
-  const rest = `<button type="button" class="docker-skill-rest" data-action="untrained" data-more="${other.length}" aria-expanded="${open}"${open || other.length ? "" : " hidden"} ${tip(t(open ? "ShowFewerSkills" : "ShowRestSkills"))}>${open ? esc(t("ShowFewerSkills")) : `+${other.length}`}</button>`;
+  const rest = `<button type="button" class="docker-skill-rest" data-action="untrained" data-more="${other.length}" aria-expanded="${open}"${open || other.length ? "" : " hidden"} ${open ? "" : tip(t("ShowRestSkills"))}>${open ? esc(t("ShowFewerSkills")) : `+${other.length}`}</button>`;
   return `<div class="docker-skill-strip${open ? " docker-open" : ""}"><div class="docker-skill-line">${line}</div>${rest}<button type="button" class="docker-skill-away" data-action="skillStrip" ${tipName(t("HideSkillStrip"))}><i class="fa-solid fa-caret-up"></i></button></div>`;
 }
 
@@ -717,14 +734,24 @@ const carryIcon = (i) => (i.carry === "held" ? "hand-back-fist" : CARRY_ICONS[i.
 
 /** One thing carried: a click uses a consumable and moves anything else; the small buttons stand beside it. */
 function gearItem(i, group, t) {
-  const sub = [i.broken ? `<span class="docker-bad">${esc(t("Gear.Broken"))}</span>` : "", i.carry === "held" && i.hands === 2 ? esc(t("Gear.TwoHands")) : "", i.uses ? `${i.uses.value}/${i.uses.max}` : "", i.bulk ? `${esc(t("Gear.Bulk"))} ${esc(i.bulk)}` : ""].filter(Boolean).join(" · ");
+  const sub = [i.broken ? `<span class="docker-bad">${esc(t("Gear.Broken"))}</span>` : "", i.carry === "held" && i.hands === 2 ? esc(t("Gear.TwoHands")) : "", i.uses ? `${i.uses.value}/${i.uses.max}` : ""].filter(Boolean).join(" · ");
+  // Bulk beside the amount, so a long name still fits in two rows and the picture stays whole.
+  // On the weight when it fits there (L, 1, 4L); a longer one, a container's, beside it.
+  const on = String(i.bulk ?? "").length <= 2;
+  const label = `aria-label="${esc(`${t("Gear.Bulk")} ${i.bulk}`)}"`;
+  // With an amount, a badge on its corner; alone, on a small weight (beside it when too long for it).
+  const bulk = !i.bulk ? ""
+    : i.countable ? `<span class="docker-bulk docker-bulk-badge" ${label}>${esc(i.bulk)}</span>`
+      : `<span class="docker-bulk${on ? " docker-bulk-on" : ""}" ${label}><i class="fa-solid fa-weight-hanging"></i>${on ? `<b>${esc(i.bulk)}</b>` : esc(i.bulk)}</span>`;
   const id = `data-id="${esc(i.id)}"`;
   const main = card({ action: i.usable ? "consumable" : "carry", attrs: `${id} data-hint="${esc(t(i.usable ? "Gear.UseHint" : "Gear.MoveHint"))}"`, detail: `item:${i.id}`, img: i.img, icon: i.usable ? KIND_ICONS.consumable : "suitcase", name: i.name, sub, cls: i.usable && !i.quantity ? "docker-expended" : "", cost: glyph(i.glyph) });
   const invest = i.invested === null ? "" : `<button type="button" class="docker-gear-btn ${i.invested ? "docker-on" : ""}" data-action="invest" ${id} aria-pressed="${i.invested}" ${tip(t(i.invested ? "Gear.Uninvest" : "Gear.Invest"))} aria-label="${esc(t(i.invested ? "Gear.Uninvest" : "Gear.Invest"))}: ${esc(i.name)}"><i class="fa-${i.invested ? "solid" : "regular"} fa-gem"></i></button>`;
-  const quantity = i.countable ? `<input type="number" class="docker-qty-input" min="0" step="1" value="${i.quantity}" ${id} ${tip(t("Gear.QuantityHint"))} aria-label="${esc(t("Details.Quantity"))}: ${esc(i.name)}">` : "";
+  const quantity = i.countable ? `<input type="number" class="docker-qty-input" min="0" step="1" value="${i.quantity}" ${id} aria-label="${esc(t("Details.Quantity"))}: ${esc(i.name)}">` : "";
   // Everything else opens the same menu with a click on its name; for a consumable this is the way there.
   const move = i.usable ? `<button type="button" class="docker-gear-btn" data-action="carry" ${id} ${tip(t("Gear.Move"))} aria-label="${esc(t("Gear.Move"))}: ${esc(i.name)}"><i class="fa-solid fa-${group.kind === "container" ? "box" : carryIcon(i)}"></i></button>` : "";
-  return `<div class="docker-item">${main}${invest}${quantity}${move}</div>`;
+  // Without an amount the bulk keeps the same corner, as if one were there.
+  const amount = quantity || bulk ? `<span class="docker-amount${quantity ? "" : " docker-no-qty"}">${quantity}${bulk}</span>` : "";
+  return `<div class="docker-item">${main}${invest}${amount}${move}</div>`;
 }
 
 /** A number the way the language writes it. Some language modules use codes the browser doesn't accept. */
@@ -749,8 +776,8 @@ function inventory(data, t) {
 /** This user's macro bar (ui/macros.js), all pages. Foundry's own is hidden while the dock has this tab. */
 function macros(data, t) {
   const { pages } = data.macros;
-  const tile = (m) => `<button type="button" class="docker-card docker-macro" draggable="true" data-action="macro" data-uuid="${esc(m.uuid)}" data-slot="${m.slot}" ${tip(`${m.name}\n${t("Macros.Hint")}`)}><img src="${esc(m.img)}" alt=""><span class="docker-card-name"><b>${breakable(m.name)}</b></span></button>`;
-  const add = `<button type="button" class="docker-card docker-macro docker-macro-new" data-action="newMacro" ${tip(t("Macros.NewHint"))}><i class="fa-solid fa-plus"></i><span class="docker-card-name">${esc(t("Macros.New"))}</span></button>`;
+  const tile = (m) => `<button type="button" class="docker-card docker-macro" draggable="true" data-action="macro" data-uuid="${esc(m.uuid)}" data-slot="${m.slot}" ${tip(t("Macros.Hint"))}><img src="${esc(m.img)}" alt=""><span class="docker-card-name"><b>${breakable(m.name)}</b></span></button>`;
+  const add = `<button type="button" class="docker-card docker-macro docker-macro-new" data-action="newMacro"><i class="fa-solid fa-plus"></i><span class="docker-card-name">${esc(t("Macros.New"))}</span></button>`;
   const last = pages.length - 1;
   const tiles = (p, i) => [...p.macros.map(tile), ...(i >= last ? [add] : [])];
   const groups = (pages.length ? pages : [{ page: 1, macros: [] }]).map((p, i) => (pages.length > 1
@@ -797,13 +824,13 @@ export function dockHtml(data, ui, t = (key) => key) {
   const empty = new Set([...(data.spells?.length ? [] : ["spells"]), ...(data.exploration?.length ? [] : ["exploration"])]);
   const tab = !ui.tab || (ui.tab === "exploration" && inFight(data)) ? null : tabsOf(data).includes(ui.tab) && !empty.has(ui.tab) ? ui.tab : data.isFamiliar ? "actions" : "strikes";
   const classes = [ui.folded ? "docker-folded" : "", data.isNpc ? "docker-npc" : "", data.hotbar ? "" : "docker-no-bar"].filter(Boolean).join(" ");
-  const drawer = tab && !ui.folded ? `<div class="docker-drawer docker-k-${tab}">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}" ${tip(t("ResizeHint"))}></div>`).join("")}<div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : "";
+  const drawer = tab && !ui.folded ? `<div class="docker-drawer docker-k-${tab}">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}"></div>`).join("")}<div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : "";
   const filters = drawer && tab === "skills" ? skillFilters(data, t, ui) : "";
   const rail = ui.folded ? "" : railHtml(data, t);
   const body = ui.folded ? "" : `
     <div class="docker-main${rail ? "" : " docker-no-rail"}">${hero(data, t)}${data.hotbar ? slotsHtml(data, t) : ""}${rail}</div>`;
   return `<div class="docker-wrap ${classes}" style="--docker-scale:${Number(ui.scale) || 1}">
-    ${drawer}${filters}${headsRow(data, ui.folded ? "" : tabsRow(data, tab, empty, t), t)}
+    ${drawer}${filters}${headsRow(data, ui.folded ? "" : tabsRow(data, tab, empty, t) + modesHtml(data.pages, t), t)}
     <div class="docker-dock docker-m-${data.moment ?? "explore"}">${statusRow(data, ui, t)}${body}</div>
   </div>`;
 }
@@ -817,7 +844,7 @@ export function emptyDockHtml(data, ui, t = (key) => key) {
   const members = (data.party ?? []).map(({ id, name, img, ring, away, hint }) => `<button type="button" class="docker-pick-pm${away ? " docker-pick-away" : ""}" data-action="pickMember" data-actor="${esc(id)}" ${tip(hint || name)}>${face(img, ring)}<small>${esc(String(name).split(/\s+/)[0])}</small></button>`).join("");
   const pick = members ? `<span class="docker-pick">${members}</span>` : "";
   const tab = data.macros && ui.tab === "macros" ? "macros" : null;
-  const drawer = tab ? `<div class="docker-drawer docker-k-macros">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}" ${tip(t("ResizeHint"))}></div>`).join("")}<div class="docker-pane">${macros(data, t)}</div></div>` : "";
+  const drawer = tab ? `<div class="docker-drawer docker-k-macros">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}"></div>`).join("")}<div class="docker-pane">${macros(data, t)}</div></div>` : "";
   const tabs = data.macros ? `<nav class="docker-tabs"><button type="button" class="docker-k-macros${tab ? " docker-on" : ""}" data-action="dockTab" data-tab="macros" aria-expanded="${Boolean(tab)}">${esc(t("Tabs.macros"))}</button></nav>` : "";
   return `<div class="docker-wrap docker-unfilled" style="--docker-scale:${Number(ui.scale) || 1}">
     ${drawer}${headsRow({}, tabs, t)}

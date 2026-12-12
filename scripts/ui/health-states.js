@@ -2,7 +2,7 @@
 import { I18N, MODULE_ID } from "../constants.js";
 import { healthStates, MAX_LABEL, newFrom, ringFor, stateLabel, statesToSave, toneOf } from "../domain/health.js";
 import { setting } from "../settings.js";
-import { esc, tip } from "./dock-view.js";
+import { esc } from "./dock-view.js";
 
 // The usual words are the ones the party frames have.
 const t = (key) => game.i18n.localize(`${I18N}.${key.startsWith("Band.") ? "Party" : "HealthStates"}.${key}`);
@@ -17,7 +17,7 @@ export function statesHtml(states, tr = t) {
     <i class="docker-state-dot docker-tone-${toneAt(from, all)}"></i>
     ${from > 0 ? `<input type="number" min="1" max="100" step="1" value="${esc(from)}" required aria-label="${esc(tr("From"))}"><span>${esc(tr("From"))}</span>` : `<span class="docker-state-zero">${esc(tr("Zero"))}</span>`}
     <input type="text" maxlength="${MAX_LABEL}" value="${esc(label)}" required aria-label="${esc(tr("Label"))}">
-    ${from > 0 && living > 1 ? `<button type="button" class="icon fa-solid fa-trash" data-action="removeState" ${tip(tr("Remove"))} aria-label="${esc(tr("Remove"))}"></button>` : "<span></span>"}</li>`;
+    ${from > 0 && living > 1 ? `<button type="button" class="icon fa-solid fa-trash" data-action="removeState" aria-label="${esc(tr("Remove"))}"></button>` : "<span></span>"}</li>`;
   return `<p class="hint">${esc(tr("Note"))}</p>
     <ol class="docker-state-list">${states.map(row).join("")}</ol>
     <button type="button" data-action="addState"${newFrom(all) === null ? " disabled" : ""}><i class="fa-solid fa-plus"></i> ${esc(tr("Add"))}</button>

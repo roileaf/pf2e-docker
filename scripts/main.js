@@ -15,6 +15,7 @@ import { registerClock, registerDiceTray } from "./ui/clock.js";
 import { registerCombaterWindow } from "./ui/combater-window.js";
 import { registerTurnStartFill } from "./foundry/turn-start.js";
 import { trackLayout } from "./ui/overlay.js";
+import { openSidebar } from "./foundry/sidebar.js";
 import { registerHealthStates } from "./ui/health-states.js";
 import { registerSecretRolls } from "./ui/secret-rolls.js";
 import { registerSecretMode } from "./foundry/secret-rolls.js";
@@ -40,8 +41,15 @@ Hooks.once("init", () => {
       card?.refresh();
       return;
     }
+    // The GM's downtime switch: the clock says so, and every dock brings up its downtime bar.
+    if (key === "downtime") {
+      overlays.clock?.scheduleRefresh();
+      Dock.instance?.scheduleRefresh();
+      return;
+    }
     if (key === "combaterEnabled" || key === "hideDuplicates" || key === "dockShow" || key === "actionTracker") overlays.ribbon?.scheduleRefresh();
     if (key === "hideDuplicates" || key === "dockShow") overlays.party?.scheduleRefresh();
+    if (key === "partyBesideDock") return void overlays.party?.pin();
     const overlay = { ribbonShow: "ribbon", partyShow: "party", clockShow: "clock", clockPlace: "clock", clockPassTime: "clock", clockTreat: "clock", diceShow: "dice", partyChecksEnabled: "party", partyChecksShow: "party", encounterInfoEnabled: "ribbon", encounterInfoShow: "ribbon", partyCompact: "party", partyHideInCombat: "party" }[key];
     if (overlay) {
       overlays[overlay]?.scheduleRefresh();
@@ -85,6 +93,7 @@ Hooks.once("init", () => {
 });
 
 Hooks.once("ready", () => {
+  openSidebar(ui.sidebar, setting("openSidebarOnLoad"));
   if (game.system.id !== "pf2e" && game.system.id !== "sf2e") return;
   applyTheme();
   trackLayout();

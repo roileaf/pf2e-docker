@@ -210,10 +210,10 @@ test("slots show no number while Foundry's macro bar has the keys", () => {
   assert.doesNotMatch(dockHtml({ ...d, slotKeys: false }, {}), /data-hotbar="0"[^>]*><kbd>/);
 });
 
-test("the stock feat picture gives way to the dock's own icon", () => {
+test("a feat with only the stock picture shows that picture, as its sheet does", () => {
   const d = data();
   d.actions = [{ id: "x", slug: "stand-still", name: "Stand Still", glyph: "R", img: "icons/sundries/books/book-red-exclamation.webp" }];
-  assert.doesNotMatch(dockHtml(d, {}), /book-red-exclamation/);
+  assert.match(dockHtml(d, {}), /book-red-exclamation/);
 });
 
 test("strikes don't say they are attacks", () => {
@@ -422,4 +422,37 @@ test("Area Fire shows its DC and its two actions, and isn't the next attack in l
   assert.match(html, /data-action="strike" data-index="0" data-variant="0" data-alt=""[^>]*>DC 20<span class="action-glyph docker-cost[^"]*">2<\/span><\/button>/);
   assert.doesNotMatch(html, /class="docker-next"[^>]*data-index="0" data-variant="0" data-alt=""/);
   assert.match(html, /class="docker-next" data-action="strike" data-index="0" data-variant="0" data-alt="0"/, "its plain Strike still is");
+});
+
+test("passives are listed under the actions, an aura tinted with its radius; a click posts it", () => {
+  const passives = [{ id: "p1", name: "Frightful Presence", img: "p.webp", aura: true, radius: 90 }, { id: "p2", name: "Darkvision", img: "d.webp", aura: false, radius: null }];
+  const html = dockHtml({ ...data(), isNpc: true, passives }, { tab: "actions" });
+  assert.match(html, /Groups\.Passives/);
+  assert.match(html, /class="docker-card docker-passive docker-aura" data-action="itemAction" data-detail="item:p1" data-id="p1">.*Frightful Presence.*<small>90 ft<\/small>/s);
+  assert.match(html, /class="docker-card docker-passive" data-action="itemAction" data-detail="item:p2" data-id="p2">/);
+  assert.ok(html.indexOf("Sudden Charge") < html.indexOf("Frightful Presence"));
+  assert.doesNotMatch(dockHtml({ ...data(), passives: [] }, { tab: "actions" }), /Groups\.Passives/);
+});
+
+test("an item's bulk is a small weight mark on its amount's lower edge, not a line of its own", () => {
+  const gear = { coins: [], bulk: null, invested: null, groups: [{ kind: "carried", label: "Carried", items: [{ id: "e1", name: "Elixir of Life (Minor)", img: "e.webp", usable: true, quantity: 4, countable: true, bulk: "L", invested: null, glyph: "1" }] }] };
+  const html = dockHtml({ ...data(), gear }, { tab: "inventory" });
+  assert.match(html, /<span class="docker-amount"><input type="number" class="docker-qty-input"[^>]*><span class="docker-bulk docker-bulk-badge" aria-label="Gear\.Bulk L">L<\/span><\/span>/, "a badge on the amount's corner");
+  assert.doesNotMatch(html, /<small>[^<]*Gear\.Bulk/);
+});
+
+test("without an amount, the bulk still sits where an amount's corner would be", () => {
+  const gear = { coins: [], bulk: null, invested: null, groups: [{ kind: "carried", label: "Carried", items: [{ id: "w1", name: "Fiddle", img: "f.webp", usable: false, countable: false, bulk: "1", invested: null }] }] };
+  const html = dockHtml({ ...data(), gear }, { tab: "inventory" });
+  assert.match(html, /<span class="docker-amount docker-no-qty"><span class="docker-bulk docker-bulk-on"[^>]*><i class="fa-solid fa-weight-hanging"><\/i><b>1<\/b><\/span><\/span>/);
+  const long = dockHtml({ ...data(), gear: { ...gear, groups: [{ ...gear.groups[0], items: [{ ...gear.groups[0].items[0], bulk: "5; 8L" }] }] } }, { tab: "inventory" });
+  assert.match(long, /<span class="docker-bulk"[^>]*><i class="fa-solid fa-weight-hanging"><\/i>5; 8L<\/span>/, "too long for the weight: beside it");
+});
+
+test("no hover text that only says what is on show, or what a click plainly does", () => {
+  const html = dockHtml({ ...data(), hotbar: [null], pages: { page: 0, count: 1, more: false, mode: "explore" } }, { tab: "actions" });
+  assert.doesNotMatch(html, /data-tooltip="HotbarEmpty"/, "an empty slot says Drag here already");
+  assert.doesNotMatch(html, /data-action="collapse" data-tooltip/, "the chevron folds");
+  assert.doesNotMatch(html, /data-tooltip="ResizeHint"/, "the cursor shows a drawer edge resizes");
+  assert.doesNotMatch(html, /BarMode\.Hint/, "the mode buttons say only which bar");
 });

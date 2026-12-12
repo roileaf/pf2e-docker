@@ -185,6 +185,10 @@
         "Name": "Clock: change the time (GM)",
         "Hint": "Outside encounters, buttons on the clock pass 10 minutes, 1 hour or 8 hours (right-click one to go back), and clicking the time lets you type a new one."
       },
+      "dockBarFollowsMode": {
+        "Name": "Dock: bar follows the mode",
+        "Hint": "Each mode (exploring, combat, downtime) has a bar of its own, five pages each. With this on, the bar changes to the mode's own when a fight starts or ends, or the GM starts downtime; with it off it changes only when you click the mode button beside the page numbers."
+      },
       "clockTreat": {
         "Name": "Clock: Treat Wounds waits",
         "Hint": "Outside encounters the clock shows when a hurt party member can have their wounds treated again, from the system's Treat Wounds Immunity effect."
@@ -261,6 +265,14 @@
         "Name": "Dock: leave the number keys to Foundry's macro bar",
         "Hint": "While Foundry's macro bar is visible, keys 1–0 run its macros and the dock's slots work by clicking. Turn this off to use the keys for the dock's slots."
       },
+      "openSidebarOnLoad": {
+        "Name": "Open the sidebar on load",
+        "Hint": "Foundry's sidebar opens on the chat when the game loads, for you only."
+      },
+      "partyBesideDock": {
+        "Name": "Party frames: beside the dock",
+        "Hint": "Pinned to the dock's left edge (on top of it when the dock is in the corner); they move and scale with it."
+      },
       "partyCompact": {
         "Name": "Party frames: one line each",
         "Hint": "Name and health only; AC, Perception, Stealth and Will show on hover."
@@ -323,7 +335,6 @@
       "VersatileHint": "Damage type for this weapon",
       "MapApplies": "Multiple attack penalty applies to this attack action",
       "PreparedHint": "Click to cast. Right-click to mark this prepared slot expended or ready again.",
-      "UsesHint": "Uses left",
       "SlotsHint": "Slots left. Click a slot to set how many remain; right-click to spend one.",
       "HeroPointsHint": "Hero points. Click a point to set how many you have; right-click to remove one.",
       "Reaction": "Reaction. Click to use it, right-click to get it back.",
@@ -518,7 +529,8 @@
         "Movement": "Movement",
         "Combat": "Combat",
         "Hands": "Hands, magic",
-        "OtherBasic": "Other",
+        "Passives": "Passives",
+      "OtherBasic": "Other",
         "Exploration": "Exploration activities"
       },
       "Reload": "Reload",
@@ -566,7 +578,6 @@
         "BarFull": "Your macro bar is full. Remove a macro first.",
         "BarLocked": "Your macro bar is locked. Unlock it to change it.",
         "New": "New macro",
-        "NewHint": "Click to write a new macro, or drop one here from the Macros sidebar",
         "Page": "Page {n}",
         "Edit": "Edit",
         "Remove": "Remove from the bar"
@@ -589,7 +600,6 @@
         "Uninvest": "Stop investing",
         "Broken": "Broken",
         "TwoHands": "Two hands",
-        "QuantityHint": "How many. Type a number to change it.",
         "Move": "Move",
         "UseHint": "Click to use. Right-click to move it. Shift-click to open its sheet.",
         "MoveHint": "Click to move it. Shift-click to open its sheet.",
@@ -620,11 +630,18 @@
         }
       },
       "AddCondition": "Add a condition",
-      "HotbarEmpty": "Drag anything here: a dock button, a condition, a macro, or something from a sheet, the sidebar or a compendium",
       "Page": {
         "Name": "Page {n}",
         "Hint": "Page {n}\nAlt+{n} or the mouse wheel. Drop something here to put it on this page.",
+        "Back": "The page before",
+        "Next": "The next page",
+        "Turn": "Page {n} of {count}\nClick for the next, right-click for the one before; Alt+1–5 or the mouse wheel also turn them. Rest here while dragging to turn the page.",
         "New": "New page\nClick, or drop something here to start it."
+      },
+      "BarMode": {
+        "explore": "Exploring bar",
+        "combat": "Combat bar",
+        "downtime": "Downtime bar"
       },
       "HotbarHint": "Click or press its number to use. Drag to move, or right-click to remove.",
       "StrikeSlotHint": "Click or press its number to roll this attack. Right-click to pick another, or to remove.",
@@ -673,7 +690,6 @@
       "SpellAttack": "Spell attack",
       "SpellShort": "Spell",
       "Toggles": "Toggles",
-      "ResizeHint": "Drag to resize · Double-click to fit",
       "NoCreature": "Select a token to fill the dock",
       "NoCreaturePick": "Select a token, or pick:",
       "Pick": {
@@ -896,14 +912,15 @@
       "Hour": "+1 hour",
       "EightHours": "+8 h",
       "Day": "+1 day",
+      "Downtime": "Downtime",
+      "DowntimeHint": "Downtime: while it is on, everyone's dock shows their downtime bar outside fights. Click to switch.",
       "PassHint": "Pass this much time. Right-click to go back.",
       "Set": "Set the time",
       "SetHint": "Set the time: type one, such as 14:30 or 2:30 pm, and press Enter. Goes forward to the next such time.",
       "Sunrise": "Sunrise",
       "Sunset": "Sunset",
       "AllDay": "All day",
-      "More": "+{n} more",
-      "OpenNote": "Open the note"
+      "More": "+{n} more"
     },
     "Dice": {
       "Hint": "Click to roll. Shift-click to add it to a pool.",

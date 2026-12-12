@@ -48,7 +48,7 @@ function setup(documents = {}) {
 
 test("a bar from before pages is page 1, and there is a place for one more page", () => {
   const actor = owner({ 0: save("will") });
-  assert.deepEqual(barPages(actor), { page: 0, count: 1, more: true });
+  assert.deepEqual(barPages(actor), { page: 0, count: 1, more: true, mode: "explore" });
   assert.equal(readSlots(actor).length, 50);
   assert.equal(barFor(actor, bare).length, 10);
 });
@@ -62,18 +62,18 @@ test("each page has ten places of its own", async () => {
   showPage(actor, 0);
   assert.equal(barFor(actor, bare)[0].label, "will");
   assert.equal(barFor(actor, bare)[2], null);
-  assert.deepEqual(barPages(actor), { page: 0, count: 2, more: true });
+  assert.deepEqual(barPages(actor), { page: 0, count: 2, more: true, mode: "explore" });
 });
 
 test("no page after an empty one, and never more than five", () => {
   const actor = owner({ 0: save("will") });
   showPage(actor, 1);
-  assert.deepEqual(barPages(actor), { page: 1, count: 2, more: false });
+  assert.deepEqual(barPages(actor), { page: 1, count: 2, more: false, mode: "explore" });
   assert.equal(showPage(actor, 2), false);
   showPage(actor, 0);
   assert.equal(barPages(actor).count, 1, "a page left empty is gone again");
   const full = owner({ 41: save("will") });
-  assert.deepEqual(barPages(full), { page: 0, count: 5, more: false });
+  assert.deepEqual(barPages(full), { page: 0, count: 5, more: false, mode: "explore" });
   assert.equal(showPage(full, 5), false);
 });
 
@@ -115,8 +115,13 @@ test("the bar draws its pages, each place with its own number", () => {
   const t = (key) => key;
   const html = slotsHtml({ ...bare, hotbar: [null, null], pages: { page: 1, count: 2, more: true } }, t);
   assert.match(html, /data-hotbar="10"[\s\S]*data-hotbar="11"/);
-  assert.match(html, /class="docker-page docker-on"[^>]*data-page="1"/);
+  // One button for the pages, showing the one on show: a click turns to the next, round and round.
+  assert.equal(html.match(/docker-page-turn/g).length, 1);
+  assert.match(html, /class="docker-page docker-page-turn" data-action="barPage" data-page="0"[^>]*>2<\/button>/, "the count is in its hover text");
+  assert.match(html, /<button type="button" class="docker-page-arrow" data-action="barPage" data-page="0"[^>]*><i class="fa-solid fa-chevron-up"><\/i><\/button><button type="button" class="docker-page docker-page-turn"/, "an arrow up for the page before");
+  assert.match(html, />2<\/button><button type="button" class="docker-page-arrow" data-action="barPage" data-page="0"[^>]*><i class="fa-solid fa-chevron-down"><\/i><\/button>/, "and down for the next");
   assert.match(html, /data-page="2"[^>]*>[^<]*<i class="fa-solid fa-plus">/);
+  assert.doesNotMatch(slotsHtml({ ...bare, hotbar: [null], pages: { page: 0, count: 1, more: true } }, t), /docker-page-turn/, "no turning with one page");
   assert.doesNotMatch(slotsHtml({ ...bare, hotbar: [null] }, t), /docker-page/);
 });
 

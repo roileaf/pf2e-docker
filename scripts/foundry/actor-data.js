@@ -357,6 +357,27 @@ export function actionList(actor) {
     }));
 }
 
+/** A monster's abilities that are always on, auras first (with how far they reach), then by name. A familiar lists them among its abilities; a character's are its feats. */
+export function passiveList(actor) {
+  if (actor.type !== "npc") return [];
+  return values(actor.itemTypes?.action)
+    // Exploration and downtime activities have no cost either, but aren't always on.
+    .filter((item) => !itemCost(item) && !values(item.system?.traits?.value).some((trait) => trait === "exploration" || trait === "downtime"))
+    .map((item) => {
+      const aura = values(item.system?.traits?.value).includes("aura");
+      const radius = Number(values(item.system?.rules).find((rule) => rule?.key === "Aura")?.radius);
+      return {
+        id: item.id,
+        slug: item.slug ?? item.system?.slug ?? null,
+        name: item.name,
+        img: isStockArt(item.img) ? abilityArt({ slug: item.slug ?? item.system?.slug, name: item.name }, abilityPictures) ?? item.img : item.img,
+        aura,
+        radius: aura && Number.isFinite(radius) && radius > 0 ? radius : null,
+      };
+    })
+    .sort((a, b) => Number(b.aura) - Number(a.aura) || a.name.localeCompare(b.name));
+}
+
 const SAVE_STATS = ["fortitude", "reflex", "will", "unarmed"];
 
 /** The skills (and perception) an action rolls, from the system's action registry. */
@@ -550,6 +571,7 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
     strikes: formulas ? await addDamageFormulas(actor, strikeList(actor)) : strikeList(actor),
     blasts: formulas ? await blastList(actor) : readBlasts(actor),
     actions: actionList(actor),
+    passives: passiveList(actor),
     basicActions: movesWith(basicActionList(), actor),
     exploration: explorationList(actor),
     endTurn: isOwnTurn(actor),

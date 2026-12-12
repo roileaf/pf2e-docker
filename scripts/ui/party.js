@@ -12,7 +12,8 @@ import { Dock } from "./dock.js";
 import { esc, face, tip, tipName } from "./dock-view.js";
 import { attachKeyboard } from "./keys.js";
 import { openMenu } from "./menu.js";
-import { Overlay, tokenFor } from "./overlay.js";
+import { dockArea } from "./dock-place.js";
+import { Overlay, besideDock, tokenFor } from "./overlay.js";
 import { attachRows, rowHint, rowTitle } from "./rows.js";
 
 const MAX_CONDITIONS = 4;
@@ -195,6 +196,33 @@ export class Party extends Overlay {
     });
   }
 
+  /**
+   * With "beside the dock" on and the dock on screen, the frames hang off its left edge (or sit on it, in the corner),
+   * at its size, and can't be dragged; otherwise back to their own spot and size.
+   */
+  pin() {
+    if (!this.rendered || !this.element) return;
+    const dock = document.getElementById(`${MODULE_ID}-dock`);
+    const area = setting("partyBesideDock") && dock && !dock.hidden ? dockArea(dock) : null;
+    const style = this.element.style;
+    if (!area) {
+      if (!this.pinned) return;
+      this.pinned = false;
+      this.element.classList.remove("docker-beside-dock");
+      this.size?.reapply();
+      this.spot?.reapply();
+      return;
+    }
+    this.pinned = true;
+    this.element.classList.add("docker-beside-dock", "docker-from-bottom");
+    const scale = Number(setting("dockScale")) || 1;
+    for (const property of ["zoom", "--docker-zoom"]) style.setProperty(property, String(scale));
+    const { width, height } = this.element.getBoundingClientRect();
+    const minLeft = parseFloat(document.body.style.getPropertyValue("--docker-left")) || 0;
+    const spot = besideDock(area, { width, height }, { width: window.innerWidth, height: window.innerHeight }, minLeft);
+    Object.assign(style, { left: `${spot.x / scale}px`, bottom: `${spot.b / scale}px`, right: "auto", top: "auto", transform: "none" });
+  }
+
   /** The DC typed in survives the frames redrawing (an HP change re-renders them). */
   replace(result, content) {
     const old = content.querySelector?.(".docker-pc-dc");
@@ -204,6 +232,8 @@ export class Party extends Overlay {
     const box = content.querySelector?.(".docker-pc-dc");
     if (box && dc) box.value = dc;
     if (typing) box?.focus({ preventScroll: true });
+    // Another width: back off the dock's edge by as much.
+    if (this.pinned || setting("partyBesideDock")) requestAnimationFrame(() => this.pin());
   }
 }
 
@@ -216,6 +246,16 @@ export function registerParty() {
   });
   // The dock follows the selected token a moment later; the frames leave out who it shows.
   Hooks.on("controlToken", () => setTimeout(refresh, 0));
+  // Pinned to the dock: follow it wherever it goes, once the page has settled.
+  let frame = null;
+  const pin = () => {
+    frame ??= requestAnimationFrame(() => {
+      frame = null;
+      party.pin();
+    });
+  };
+  Hooks.on(`${MODULE_ID}.layout`, pin);
+  window.addEventListener("resize", pin);
   void party.render({ force: true });
   return party;
 }

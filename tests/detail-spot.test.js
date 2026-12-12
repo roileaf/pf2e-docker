@@ -104,7 +104,7 @@ async function opened(context) {
     await tick(20);
   };
   over("a", 1000);
-  await tick(500);
+  await tick(260);
   const showing = () => cards.map((c) => c.innerHTML.match(/about (\w)/)[1]).join("");
   assert.equal(showing(), "a");
   return { cards, tiles, hide, over, out, move, tick, showing };
@@ -190,4 +190,13 @@ test("the line a small slot hides is told on hover, unless the reason says it al
   assert.equal(hiddenLine(slot({ shown: true })), "");
   assert.equal(hiddenLine(slot({ dim: true })), "");
   assert.equal(hiddenLine({ classList: { contains: () => false }, querySelector: () => null }), "");
+});
+
+test("the first card comes after a short rest; the next one, while cards are up, at once", async (context) => {
+  const { over, out, move, tick, showing } = await opened(context);
+  for (const x of [1010, 1030]) await move(x);
+  out("a");
+  over("b", 1050);
+  await tick(80);
+  assert.equal(showing(), "b", "one card open already: the next one doesn't wait");
 });

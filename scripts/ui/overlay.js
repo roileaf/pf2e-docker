@@ -86,8 +86,8 @@ export class Overlay extends foundry.applications.api.ApplicationV2 {
 
   _onFirstRender(context, options) {
     super._onFirstRender?.(context, options);
-    makeDraggable(this.element, this);
-    if (this.constructor.RESIZABLE) makeScalable(this.element);
+    this.spot = makeDraggable(this.element, this);
+    if (this.constructor.RESIZABLE) this.size = makeScalable(this.element);
   }
 }
 
@@ -156,6 +156,7 @@ export function makeScalable(element) {
     save(1);
     apply(1);
   }, { capture: true });
+  return { reapply: () => apply(read()) };
 }
 
 const DRAG_THRESHOLD = 5;
@@ -207,12 +208,12 @@ export function makeDraggable(element, owner = {}) {
   } catch {
     // no stored spot
   }
-  window.addEventListener("resize", () => spot && apply(spot));
+  window.addEventListener("resize", () => spot && !owner.pinned && apply(spot));
 
   let drag = null;
   let moved = false;
   element.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0 || (!event.altKey && event.target.closest(INTERACTIVE))) return;
+    if (owner.pinned || event.button !== 0 || (!event.altKey && event.target.closest(INTERACTIVE))) return;
     const rect = element.getBoundingClientRect();
     drag = { dx: event.clientX - rect.left, dy: event.clientY - rect.top, x: event.clientX, y: event.clientY, width: rect.width };
     moved = false;
@@ -265,8 +266,10 @@ export function makeDraggable(element, owner = {}) {
     event.preventDefault();
   }, { capture: true });
   element.addEventListener("dblclick", (event) => {
-    if (event.altKey) forget();
+    if (event.altKey && !owner.pinned) forget();
   });
+  // Back to its own spot, after being pinned somewhere else.
+  return { reapply: () => apply(spot) };
 }
 
 /** The token on the current scene for an actor: a controlled one first, else any this user can see. */
@@ -300,6 +303,19 @@ export function clearOfEffects(column, height, windowWidth) {
   if (!column) return null;
   const scale = column.height && height ? column.height / height : 1;
   return Math.round(windowWidth - column.right + EFFECT_ICON * scale + 10);
+}
+
+const BESIDE_GAP = 6;
+
+/**
+ * Where the party frames go pinned to the dock, as { x, b } (b: the room below): left of it, bottoms level; with no
+ * room there (`minLeft`: the scene controls' edge), on top of it, left edges level. Null without a dock.
+ */
+export function besideDock(dock, frames, view, minLeft = 0) {
+  if (!dock) return null;
+  const x = dock.left - BESIDE_GAP - frames.width;
+  if (x >= minLeft) return { x: Math.round(x), b: Math.round(view.height - dock.bottom) };
+  return { x: Math.round(dock.left), b: Math.round(view.height - dock.top + BESIDE_GAP) };
 }
 
 /** Something at the edges of the screen moved or changed its size: what makes room for it looks again. */

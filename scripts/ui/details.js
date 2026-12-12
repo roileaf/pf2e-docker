@@ -7,8 +7,11 @@ import { setting } from "../settings.js";
 import { dockArea } from "./dock-place.js";
 import { esc } from "./dock-view.js";
 
-const SHOW_DELAY = 450;
-const NAME_DELAY = 250; // a button without a visible name says it sooner
+const SHOW_DELAY = 250;
+const NAME_DELAY = 150; // a button without a visible name says it sooner
+// Right after a card was up, the next one comes at once: the user is reading along the row.
+const WARM_DELAY = 50;
+const WARM_FOR = 800;
 const LEAVE_DELAY = 250;
 const EDGE = 8;
 const WIDTH = 340;
@@ -228,6 +231,7 @@ export function attachDetails(root, getActor, extraHint = () => "") {
   // A button crossed on the way to the card: its turn comes once the pointer stops there or turns away.
   let crossed = null;
   let path = [];
+  let warmUntil = 0;
 
   const hide = () => {
     clearTimeout(timer);
@@ -235,6 +239,7 @@ export function attachDetails(root, getActor, extraHint = () => "") {
     leaveTimer = null;
     current = null;
     crossed = null;
+    if (card) warmUntil = Date.now() + WARM_FOR;
     card?.remove();
     card = null;
   };
@@ -251,7 +256,8 @@ export function attachDetails(root, getActor, extraHint = () => "") {
   const begin = (target) => {
     hide();
     current = target;
-    timer = setTimeout(() => void show(target), nameHidden(target) ? NAME_DELAY : SHOW_DELAY);
+    const delay = Date.now() < warmUntil ? WARM_DELAY : nameHidden(target) ? NAME_DELAY : SHOW_DELAY;
+    timer = setTimeout(() => void show(target), delay);
   };
   const next = () => {
     if (crossed?.isConnected) begin(crossed);

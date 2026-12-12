@@ -229,3 +229,21 @@ test("only the GM can click the time to set it, and not during a fight", () => {
   assert.doesNotMatch(html({}), /setTime/);
   assert.doesNotMatch(html({ passes: true, fighting: true }), /setTime/);
 });
+
+test("downtime on wins over the tag buttons' own border: it comes after them", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
+  const on = css.indexOf(".docker-clock .docker-clock-downtime.docker-on");
+  assert.ok(on > css.indexOf(".docker-clock button.docker-clock-tag {"), "after the tag buttons");
+  assert.match(css.slice(on, css.indexOf("}", on)), /border: 1px solid var\(--docker-good\)/);
+});
+
+test("downtime: the GM switches it on the clock, and everyone sees it is on", () => {
+  const clock = { worldTime: { day: 1, hour: 10, minute: 0, toFormat: () => "10:00", plus: () => ({ toFormat: () => "" }) }, weekday: "Moonday", month: "Abadius", timeConvention: 24 };
+  const gm = clockHtml(clockView(clock, { downtime: false, setsDowntime: true }), (key) => key);
+  assert.match(gm, /<button type="button" class="docker-clock-tag docker-clock-downtime" data-action="toggleDowntime" aria-pressed="false"[^>]*><i class="fa-solid fa-mug-hot"><\/i>Clock\.Downtime<\/button>/);
+  assert.match(clockHtml(clockView(clock, { downtime: true, setsDowntime: true }), (key) => key), /docker-clock-downtime docker-on" data-action="toggleDowntime" aria-pressed="true"/);
+  assert.match(clockHtml(clockView(clock, { downtime: true }), (key) => key), /<span class="docker-clock-tag docker-clock-downtime docker-on"><i class="fa-solid fa-mug-hot"><\/i>Clock\.Downtime<\/span>/);
+  assert.doesNotMatch(clockHtml(clockView(clock, { downtime: false }), (key) => key), /Clock\.Downtime/, "players don't see it while it is off");
+  assert.doesNotMatch(clockHtml(clockView(clock, { fighting: true, downtime: true, setsDowntime: true }), (key) => key), /Clock\.Downtime/, "not in a fight");
+});

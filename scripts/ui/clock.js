@@ -95,7 +95,7 @@ export function readCalendaria(calendaria, convention = 24, { sync = false } = {
  * gives the date, the daylight and the tags. `waits`: from treatWaits; `sun`: the
  * system's { dawnTime, duskTime }; `passes`: whether this user passes time.
  */
-export function clockView(worldClock, { fighting = false, waits = [], passes = false, sun = null, cal = null, setsWeather = false } = {}) {
+export function clockView(worldClock, { fighting = false, waits = [], passes = false, sun = null, cal = null, setsWeather = false, downtime = false, setsDowntime = false } = {}) {
   const now = worldClock?.worldTime;
   if (!now) return null;
   const format = (at) => at.toFormat(worldClock.timeConvention === 12 ? "h:mm a" : "HH:mm");
@@ -114,6 +114,9 @@ export function clockView(worldClock, { fighting = false, waits = [], passes = f
     daySeconds: cal?.daySeconds || 86400,
     // The GM can open Calendaria's weather window from the weather tag.
     setsWeather: Boolean(cal && setsWeather),
+    // Downtime, which brings up everyone's downtime bar: the GM's switch; the others see it only while it is on.
+    downtime: !fighting && Boolean(downtime),
+    setsDowntime: !fighting && Boolean(setsDowntime),
     // A click opens Calendaria's calendar when it is on.
     opens: cal ? "Clock.OpenCalendar" : "Clock.Open",
     time: format(now),
@@ -164,6 +167,10 @@ export function clockHtml(view, tr = t) {
       ? `<button type="button" class="docker-clock-tag docker-clock-${kind}" data-action="openWeather" ${tip(tr("Clock.Weather"))}>${inner}</button>`
       : `<span class="docker-clock-tag docker-clock-${kind}">${inner}</span>`;
   }).join("");
+  const downtimeTag = `<i class="fa-solid fa-mug-hot"></i>${esc(tr("Clock.Downtime"))}`;
+  const downtime = view.setsDowntime
+    ? `<button type="button" class="docker-clock-tag docker-clock-downtime${view.downtime ? " docker-on" : ""}" data-action="toggleDowntime" aria-pressed="${Boolean(view.downtime)}" ${tip(tr("Clock.DowntimeHint"))}>${downtimeTag}</button>`
+    : view.downtime ? `<span class="docker-clock-tag docker-clock-downtime docker-on">${downtimeTag}</span>` : "";
   const run = view.run ? `<span class="docker-clock-run" ${tip(tr(view.run === "live" ? "Clock.Live" : "Clock.Held"))}>${view.run === "live" ? '<i class="docker-clock-dot"></i>' : '<i class="fa-solid fa-pause"></i>'}</span>` : "";
   const head = `<span class="docker-clock-date">${esc(view.date)}</span>${run ? `<span class="docker-clock-at">${run}${time}</span>` : time}`;
   const state = view.run ? ` docker-clock-${view.run}` : "";
@@ -171,15 +178,15 @@ export function clockHtml(view, tr = t) {
   const notes = view.notes ?? [];
   const count = notes.length ? `<span class="docker-clock-count" ${tip(notes.map(({ time, name }) => `${time || tr("Clock.AllDay")} ${name}`).join("\n"))}><i class="fa-solid fa-note-sticky"></i>${notes.length}</span>` : "";
   if (view.slim) return `<div class="docker-clock docker-clock-slim${state}" ${open}>${head}${tags}${count}</div>`;
-  const shown = notes.slice(0, NOTES_SHOWN).map(({ id, name, time, icon, color }) => `<button type="button" class="docker-clock-note" data-action="openNote" data-note="${esc(id)}" ${tip(tr("Clock.OpenNote"))}><i class="fa-solid ${esc(icon)}"${color ? ` style="color:${color}"` : ""}></i><b>${esc(time || tr("Clock.AllDay"))}</b><span>${esc(name)}</span></button>`).join("");
-  const rest = notes.length > NOTES_SHOWN ? `<button type="button" data-action="openClock" ${tip(tr(view.opens ?? "Clock.Open"))} class="docker-clock-more">${esc(tr("Clock.More").replace("{n}", notes.length - NOTES_SHOWN))}</button>` : "";
+  const shown = notes.slice(0, NOTES_SHOWN).map(({ id, name, time, icon, color }) => `<button type="button" class="docker-clock-note" data-action="openNote" data-note="${esc(id)}"><i class="fa-solid ${esc(icon)}"${color ? ` style="color:${color}"` : ""}></i><b>${esc(time || tr("Clock.AllDay"))}</b><span>${esc(name)}</span></button>`).join("");
+  const rest = notes.length > NOTES_SHOWN ? `<button type="button" data-action="openClock" class="docker-clock-more">${esc(tr("Clock.More").replace("{n}", notes.length - NOTES_SHOWN))}</button>` : "";
   const waits = view.waits.map(({ name, time }) => tr("Clock.Treat").replace("{name}", name).replace("{time}", time));
   const more = waits.length > 1 ? ` <b>+${waits.length - 1}</b>` : "";
   return `<div class="docker-clock${state}" ${open}>
     <div class="docker-clock-now">${head}</div>
     ${view.year || view.sunrise ? `<small class="docker-clock-sub">${esc(view.year)}${view.sunrise ? sunTime("sunrise", view.sunrise, tr("Clock.Sunrise")) + sunTime("sunset", view.sunset, tr("Clock.Sunset")) : ""}</small>` : ""}
     <div class="docker-clock-day" style="--dawn:${percent(view.dawn)};--dusk:${percent(view.dusk)}"><i style="left:${percent(view.day)}"></i></div>
-    ${tags ? `<div class="docker-clock-tags">${tags}</div>` : ""}
+    ${tags || downtime ? `<div class="docker-clock-tags">${downtime}${tags}</div>` : ""}
     ${shown ? `<div class="docker-clock-notes">${shown}${rest}</div>` : ""}
     ${waits.length ? `<small class="docker-clock-treat" ${tip(waits.join("\n"))}>${esc(waits[0])}${more}</small>` : ""}
     ${view.passes ? `<div class="docker-clock-pass">${STEPS.map(([seconds, label]) => `<button type="button" data-action="passTime" data-pass="${seconds === "day" ? view.daySeconds ?? 86400 : seconds}" ${tip(tr("Clock.PassHint"))}>${esc(tr(label))}</button>`).join("")}</div>` : ""}
@@ -220,6 +227,7 @@ export class Clock extends Overlay {
         if (apps?.BigCal?._onOpenWeatherPicker) void apps.BigCal._onOpenWeatherPicker();
         else calendaria()?.api?.showBigCal?.();
       },
+      toggleDowntime: () => game.settings.set(MODULE_ID, "downtime", !setting("downtime")),
       setTime: function (_event, target) {
         this.#editTime(target);
       },
@@ -235,6 +243,8 @@ export class Clock extends Overlay {
       sun: game.pf2e?.settings?.worldClock,
       cal: readCalendaria(calendaria(), game.pf2e?.worldClock?.timeConvention, { sync: calendariaSync() }),
       setsWeather: Boolean(game.user?.isGM),
+      downtime: setting("downtime"),
+      setsDowntime: Boolean(game.user?.isGM),
     }));
   }
 

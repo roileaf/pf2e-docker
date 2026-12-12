@@ -25,7 +25,7 @@ import { attachDetails } from "./details.js";
 import { attachKeyboard } from "./keys.js";
 import { toggleCard } from "./creature-card.js";
 import { attachMacros, macroPages, newMacro } from "./macros.js";
-import { DRAGGABLE, attachHotbar, barOwner, barPages, canUndoBar, dragShortcut, runSlot, showPage, slotKeysShown, slotsShown, undoBar } from "./hotbar.js";
+import { DRAGGABLE, attachHotbar, barMode, barOwner, barPages, barTurn, canUndoBar, dragShortcut, followMode, runSlot, showPage, slotKeysShown, slotsShown, turnPage, undoBar, viewMode } from "./hotbar.js";
 import { openDurationInput, openMenu } from "./menu.js";
 import { attachPlanAdd } from "./plan-add.js";
 import { recallMenu } from "./recall-menu.js";
@@ -152,6 +152,10 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       conditionSlot: (event, target) => stepCondition(Dock.instance?.actor, target.dataset.slug, event.shiftKey),
       toggle: (_event, target) => flipToggle(Dock.instance?.actor, target.dataset),
       undoBar: () => undoBar(Dock.instance?.actor).then(() => Dock.instance?.scheduleRefresh()),
+      barMode: (_event, target) => {
+        viewMode(Dock.instance?.actor, target.dataset.mode);
+        Dock.instance?.scheduleRefresh();
+      },
       lookAt: function (_event, target) {
         return this.lookAt(target.dataset.uuid);
       },
@@ -332,6 +336,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     if (!this.actor) return staysEmpty() ? emptyDockHtml({ macros: macrosInDock() ? { pages: macroPages(game.user) } : null, party: game.user?.isGM ? pickableParty() : [] }, { tab: this.ui.tab, scale: setting("dockScale") }, t) : "";
     const record = readRecord(this.actor);
     const { actor } = this;
+    // Fighting, exploring or downtime brings up that mode's bar, unless the user turns bars by hand.
+    if (setting("dockBarFollowsMode")) followMode(actor, barMode(momentOf(actor), setting("downtime")));
     const data = await dockData(actor, { record, budget: budgetFor(this.actor), trackActions: isTracking(this.actor), hotbar: slotsShown(this.actor), formulas: this.ui.tab === "strikes" });
     data.moment = momentOf(actor);
     data.skillLayout = skillLayout(actor);
@@ -351,6 +357,10 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     data.macros = macrosInDock() ? { pages: macroPages(game.user) } : null;
     data.barUndo = Boolean(data.hotbar) && canUndoBar(actor);
     data.pages = data.hotbar ? barPages(actor) : null;
+    // Another mode's bar or another page: the slots animate in once drawn. Not when the dock shows someone else.
+    const spot = data.pages ? { actor, ...data.pages } : null;
+    this.barTurning = this.barSpot?.actor === actor ? barTurn(this.barSpot, spot) : null;
+    this.barSpot = spot;
     const turn = turnFor(actor);
     const owner = turn?.kind ? bondOf(actor)?.owner : null;
     data.bond = owner ? { kind: turn.kind, owner: owner.name } : null;
@@ -404,6 +414,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     this.element.style.setProperty("--docker-scale", String(Number(setting("dockScale")) || 1));
     this.place?.apply();
     this.restoreScroll();
+    if (this.barTurning) this.element.querySelector(".docker-slots")?.classList.add(`docker-turn-${this.barTurning}`);
+    this.barTurning = null;
     requestAnimationFrame(() => {
       this.restoreScroll();
       this.wantScroll = 0;
@@ -571,6 +583,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       else if (kind === "consumable" || kind === "carry") this.carryMenu(target);
       else if (kind === "openSheet" && imageMenu(target, this.actor)) this.hideDetails?.();
       else if (kind === "ammoLoaded") void unloadWeapon(this.actor, Number(target.dataset.index));
+      else if (kind === "barPage" && turnPage(this.actor, -1)) void this.render();
       else if (kind === "nextPlan") void autoFillCombater(combatantFor(this.actor), { cycle: -1 });
       else if (kind === "planStep") void this.stepMenu(target);
       else if (kind === "autoFill") void this.planMenu(target);

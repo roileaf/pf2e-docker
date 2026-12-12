@@ -42,6 +42,8 @@ const SETTINGS = {
   partyShow: { scope: "client", type: Boolean, default: true },
   partyCompact: { scope: "client", type: Boolean, default: true },
   partyHideInCombat: { scope: "client", type: Boolean, default: true },
+  partyBesideDock: { scope: "client", type: Boolean, default: false },
+  openSidebarOnLoad: { scope: "client", type: Boolean, default: false },
   targetCardEnabled: { scope: "world", type: Boolean, default: true, requiresReload: true },
   targetCardShow: { scope: "client", type: Boolean, default: true },
   creatureCardEnabled: { scope: "world", type: Boolean, default: true },
@@ -51,6 +53,9 @@ const SETTINGS = {
   clockPlace: { scope: "client", type: String, default: "corner", choices: ["corner", "chat"] },
   clockPassTime: { scope: "client", type: Boolean, default: true },
   clockTreat: { scope: "client", type: Boolean, default: true },
+  // The GM's switch on the clock: while exploring, everyone's bar is the downtime one.
+  downtime: { scope: "world", config: false, type: Boolean, default: false },
+  dockBarFollowsMode: { scope: "client", type: Boolean, default: true },
   diceEnabled: { scope: "world", type: Boolean, default: true, requiresReload: true },
   diceShow: { scope: "client", type: Boolean, default: true },
   actionTracker: { scope: "world", type: Boolean, default: true },

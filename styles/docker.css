@@ -22,6 +22,7 @@
   --docker-warn: #f0b34e;
   --docker-bad: #f07a6c;
   --docker-arcane: #8fb2ff;
+  --docker-aura: #c99bf0;
   /* Foundry's and PF2e's dark colors for links and secret rolls in descriptions: these cards sit outside Foundry's windows */
   --content-link-background: var(--color-cool-5-90);
   --content-link-border-color: var(--color-light-6);
@@ -323,12 +324,43 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 /* without a side panel the slots widen into its room; their height stays */
 .docker-no-rail .docker-compact { grid-template-columns: repeat(5, minmax(50px, 1fr)); }
 .docker-no-rail .docker-compact.docker-paged { grid-template-columns: repeat(5, minmax(50px, 1fr)) 18px; }
-.docker-pages { grid-column: 6; grid-row: 1 / span 2; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+.docker-pages { grid-column: 6; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
 .docker-wrap .docker-page { display: grid; place-items: center; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; border: 1px solid transparent; border-radius: 5px; background: none; color: var(--docker-muted); font-size: 12px; line-height: 1; cursor: pointer; }
 .docker-wrap .docker-page:hover { border-color: var(--docker-line-hi); color: var(--docker-fg); }
 .docker-wrap .docker-page.docker-on { border-color: var(--docker-brass); background: var(--docker-brass-lo); color: var(--docker-brass-hi); font-weight: 700; }
 .docker-wrap .docker-page i { font-size: 10px; }
 .docker-dragging .docker-page { border-color: var(--docker-line-hi); }
+/* party frames pinned to the dock: its size, no grip, no dragging */
+.docker-beside-dock .docker-scale-grip { display: none; }
+/* the bar changing: another mode's pops in, another page slides in from its side, a column at a time */
+@keyframes docker-bar-pop { from { opacity: 0; transform: scale(0.82); } }
+@keyframes docker-bar-next { from { opacity: 0; transform: translateY(14px); } }
+@keyframes docker-bar-back { from { opacity: 0; transform: translateY(-14px); } }
+.docker-turn-mode > .docker-hb { animation: docker-bar-pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.docker-turn-next > .docker-hb { animation: docker-bar-next 0.18s ease-out both; }
+.docker-turn-back > .docker-hb { animation: docker-bar-back 0.18s ease-out both; }
+.docker-slots > .docker-hb:nth-child(5n + 2) { animation-delay: 20ms; }
+.docker-slots > .docker-hb:nth-child(5n + 3) { animation-delay: 40ms; }
+.docker-slots > .docker-hb:nth-child(5n + 4) { animation-delay: 60ms; }
+.docker-slots > .docker-hb:nth-child(5n) { animation-delay: 80ms; }
+.docker-turn-mode .docker-bar-mode.docker-on { animation: docker-bar-pop 0.22s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .docker-slots[class*="docker-turn-"] > .docker-hb, .docker-turn-mode .docker-bar-mode.docker-on { animation: none; } }
+.docker-wrap .docker-page-arrow { display: grid; place-items: center; width: 18px; height: 12px; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: var(--docker-muted); font-size: 9px; line-height: 1; cursor: pointer; }
+.docker-wrap .docker-page-arrow:hover { color: var(--docker-brass-hi); }
+.docker-wrap .docker-page.docker-page-turn { width: 18px; height: 20px; border-color: var(--docker-brass); background: var(--docker-brass-lo); color: var(--docker-brass-hi); font-weight: 700; line-height: 1; }
+/* the mode whose bar this is, above the page numbers: a click goes to the next mode's bar */
+/* the bar's modes: tabs on the top edge by the grip, lit in the mode's colour */
+.docker-mode-tabs { margin-left: auto; }
+.docker-mode-tabs + .docker-grip { margin-left: 0; }
+.docker-wrap .docker-mode-tabs > .docker-bar-mode { --k: var(--m); width: 32px; padding: 0; font-size: 13px; }
+.docker-wrap .docker-mode-tabs > .docker-bar-mode:not(.docker-on) { color: var(--docker-dim); }
+.docker-wrap .docker-mode-tabs > .docker-bar-mode:not(.docker-on):hover { color: var(--m); }
+.docker-wrap .docker-mode-tabs > .docker-bar-mode.docker-on { color: var(--m); }
+.docker-bar-mode.docker-mode-explore { --m: var(--docker-good); }
+.docker-bar-mode.docker-mode-combat { --m: var(--docker-bad); }
+.docker-bar-mode.docker-mode-downtime { --m: var(--docker-arcane); }
+.docker-clock-downtime { cursor: pointer; }
+/* off: muted; on: lit up */
 /* a square picture: its key and cost in the corners, the roll along the bottom; a name over it where the picture doesn't say enough */
 .docker-compact { grid-template-columns: repeat(5, 50px); grid-auto-rows: 50px; align-content: center; justify-content: center; padding: 6px 10px; }
 .docker-wrap .docker-compact .docker-hb { grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding: 0; font-size: 12px; }
@@ -446,6 +478,8 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(142px, 100%), 1fr)); gap: 5px; min-width: 0; }
 .docker-grid-wide { grid-template-columns: repeat(auto-fill, minmax(min(178px, 100%), 1fr)); }
 .docker-group { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 6px; }
+/* "3rd Rank" and its slot marks need less room than "Other basic" */
+.docker-k-spells .docker-group { grid-template-columns: 66px minmax(0, 1fr); }
 .docker-group + .docker-group { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--docker-line); }
 .docker-group-name { padding-top: 9px; font-size: 12px; line-height: 1.25; color: var(--docker-muted); }
 .docker-wrap .docker-group-name h4 { margin: 0; line-height: 1.25; }
@@ -456,11 +490,27 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-card > .docker-art { width: 28px; height: 28px; }
 .docker-card-name { flex: 1; min-width: 0; font-size: 13px; line-height: 1.15; }
 .docker-card-name b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; font-weight: 600; }
-.docker-card-name:has(small) b:first-child { display: block; white-space: nowrap; text-overflow: ellipsis; }
+.docker-card-name:has(small) > b:first-child { display: block; white-space: nowrap; text-overflow: ellipsis; }
 .docker-card-name small { margin-right: 6px; font-size: 12px; color: var(--docker-muted); }
 .docker-card-name small b { display: inline; color: var(--docker-fg); }
 .docker-wrap .docker-card.docker-expended { background: none; border: 1px dashed var(--docker-line); color: var(--docker-dim); }
 .docker-expended > .docker-art { filter: grayscale(0.85) brightness(0.62); }
+/* always on: no cost; an aura tinted, with how far it reaches */
+.docker-wrap .docker-card.docker-aura { border-color: color-mix(in srgb, var(--docker-aura) 45%, #0000); background: color-mix(in srgb, var(--docker-aura) 12%, #0000); }
+.docker-card.docker-aura small { color: var(--docker-aura); }
+/* an item's bulk, on the lower edge of its amount (on its own without one) */
+/* the amount with the item's bulk beside it; the bulk alone where there is no amount */
+.docker-amount { position: relative; display: flex; flex: none; align-items: center; justify-content: flex-end; }
+/* on the amount's top-right corner, like a badge */
+.docker-bulk.docker-bulk-badge { position: absolute; top: -4px; right: -6px; min-width: 13px; height: 13px; padding: 0 3px; justify-content: center; border-radius: 7px; background: color-mix(in srgb, var(--docker-pale) 78%, var(--docker-panel)); box-shadow: 0 0 0 2px var(--docker-panel); color: var(--docker-panel); font-size: 9px; font-weight: 800; line-height: 13px; pointer-events: auto; }
+
+.docker-bulk { display: inline-flex; align-items: center; gap: 2px; color: var(--docker-muted); font-size: 10px; line-height: 11px; white-space: nowrap; }
+.docker-bulk i { font-size: 7px; color: var(--docker-dim); }
+/* the value written on a small weight: light weight, dark bold figures */
+.docker-bulk.docker-bulk-on { display: grid; place-items: center; }
+.docker-bulk-on > * { grid-area: 1 / 1; }
+.docker-bulk-on i { font-size: 19px; color: var(--docker-muted); }
+.docker-bulk-on b { align-self: end; padding-bottom: 2px; color: var(--docker-panel); font-size: 9px; font-weight: 800; line-height: 1; letter-spacing: -0.3px; }
 .docker-wrap .docker-card.docker-active { border-color: var(--docker-good); }
 .docker-card.docker-active > i:last-child { color: var(--docker-good); }
 .docker-cost-text { flex: none; font-size: 12px; color: var(--docker-muted); }
@@ -479,7 +529,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-item { display: flex; align-items: center; gap: 2px; min-width: 0; padding-right: 4px; border-radius: 6px; background: var(--docker-panel-2); }
 .docker-item > .docker-card { flex: 1; }
 /* "(Moderate)" is what tells two potions apart: a long name takes a second line */
-.docker-item .docker-card-name:has(small) b:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: anywhere; }
+.docker-item .docker-card-name:has(small) > b:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: anywhere; }
 .docker-wrap .docker-gear-btn { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 5px; font-size: 13px; color: var(--docker-dim); }
 .docker-wrap .docker-gear-btn:hover { color: var(--docker-fg); background: var(--docker-panel); }
 .docker-wrap .docker-gear-btn.docker-on { color: var(--docker-good); }
@@ -654,7 +704,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 @container docker (max-width: 640px) {
   .docker-main { grid-template-columns: minmax(0, 1fr); }
   .docker-hero { border-right: 0; border-bottom: 1px solid var(--docker-line); }
-  .docker-group { grid-template-columns: minmax(0, 1fr); }
+  .docker-group, .docker-k-spells .docker-group { grid-template-columns: minmax(0, 1fr); }
   .docker-group { gap: 3px; }
   .docker-group-name { padding-top: 0; }
   .docker-rail > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -940,6 +990,9 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 /* the GM's weather tag opens Calendaria's weather window */
 .docker-clock button.docker-clock-tag { padding: 0 6px; font-size: 11px; line-height: 17px; color: var(--docker-fg); background: var(--docker-veil); border: 1px solid transparent; border-radius: 8px; }
 .docker-clock button.docker-clock-tag:hover { border-color: var(--docker-line-hi); background: var(--docker-veil); }
+/* Downtime, after the tag buttons' own look: muted while off, lit with a green edge while on */
+.docker-clock .docker-clock-downtime:not(.docker-on), .docker-clock .docker-clock-downtime:not(.docker-on) i { color: var(--docker-dim); }
+.docker-clock .docker-clock-downtime.docker-on, .docker-clock button.docker-clock-downtime.docker-on:hover { border: 1px solid var(--docker-good); background: color-mix(in srgb, var(--docker-arcane) 22%, #0000); color: var(--docker-arcane); }
 .docker-clock-festival { color: var(--docker-warn); }
 .docker-clock-festival i { color: var(--docker-warn); }
 .docker-clock-slim .docker-clock-tag { margin-left: 2px; }

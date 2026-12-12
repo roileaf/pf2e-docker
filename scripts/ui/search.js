@@ -61,6 +61,7 @@ export function buildCommands(data, tr = (key) => key) {
   for (const s of data.strikes ?? []) add(s.label, tr("Tabs.strikes"), "strike", {}, { img: s.img, detail: `strike:${s.index}`, choices: strikeChoices(s, data, tr) });
   for (const b of (data.blasts ?? []).filter((x) => x.ready)) add(b.label, tr("Tabs.strikes"), "blast", {}, { img: b.img, choices: blastChoices(b, data, tr) });
   for (const a of ownActions(data)) add(a.name, tr("YourActions"), "itemAction", { id: a.id }, { img: a.img, glyph: a.glyph, detail: `item:${a.id}` });
+  for (const p of data.passives ?? []) add(p.name, tr("Groups.Passives"), "itemAction", { id: p.id }, { img: p.img, detail: `item:${p.id}` });
   for (const a of data.basicActions ?? []) add(a.name, tr("BasicActions"), "basicAction", { slug: a.slug }, { glyph: a.glyph, detail: `action:${a.slug}` });
   add(tr("Perception"), tr("Tabs.skills"), "perception");
   for (const a of data.perceptionActions ?? []) add(a.name, tr("Perception"), "basicAction", { slug: a.slug, statistic: "perception" }, { glyph: a.glyph, detail: `action:${a.slug}` });

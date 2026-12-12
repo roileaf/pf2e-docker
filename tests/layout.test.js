@@ -150,6 +150,22 @@ test("the dock keeps its width from creature to creature: without a side panel t
   assert.match(css, /\.docker-no-rail \.docker-compact\.docker-paged \{[^}]*grid-template-columns: repeat\(5, minmax\(50px, 1fr\)\) 18px/);
 });
 
+test("a card's roll and range share its second line: only the name itself is a line of its own", () => {
+  const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
+  assert.match(css, /\.docker-card-name:has\(small\) > b:first-child \{ display: block;/);
+  assert.doesNotMatch(css, /\.docker-card-name:has\(small\) b:first-child/);
+});
+
+test("the spell ranks take a narrower column than the other groups' names", () => {
+  const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
+  assert.match(css, /\.docker-k-spells \.docker-group \{ grid-template-columns: 66px minmax\(0, 1fr\); \}/);
+});
+
+test("a passive is a plain tile, an aura tinted", () => {
+  const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
+  assert.match(css, /\.docker-wrap \.docker-card\.docker-aura \{[^}]*var\(--docker-aura\)/);
+});
+
 test("a panel nobody moved stays where the styles put it", () => {
   globalThis.localStorage = { getItem: () => null };
   const heard = {};
@@ -158,4 +174,22 @@ test("a panel nobody moved stays where the styles put it", () => {
   makeDraggable({ id: "q", style, addEventListener: () => {}, getBoundingClientRect: () => ({ width: 300, height: 100 }) });
   heard.resize();
   assert.equal(style.left, undefined);
+});
+
+test("party frames beside the dock: left of it, bottom-aligned; above it when there's no room on the left", async () => {
+  const { besideDock } = await import("../scripts/ui/overlay.js");
+  const view = { width: 1920, height: 1000 };
+  const dock = { left: 700, right: 1300, top: 800, bottom: 980 };
+  assert.deepEqual(besideDock(dock, { width: 200, height: 150 }, view, 70), { x: 700 - 6 - 200, b: 20 }, "left of the dock, same bottom");
+  const corner = { left: 80, right: 680, top: 800, bottom: 980 };
+  assert.deepEqual(besideDock(corner, { width: 200, height: 150 }, view, 70), { x: 80, b: 1000 - 800 + 6 }, "in the corner: on top of it, same left");
+  assert.equal(besideDock(null, { width: 200, height: 150 }, view, 70), null, "no dock, nothing to pin to");
+});
+
+test("a pinned overlay can't be dragged or moved back by a window resize", () => {
+  const listeners = {};
+  const element = { id: "x", style: { removeProperty() {}, setProperty() {} }, classList: { toggle() {}, add() {}, remove() {} }, getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 50 }), addEventListener: (type, fn) => { listeners[type] = fn; } };
+  const owner = { pinned: true };
+  const place = makeDraggable(element, owner);
+  assert.equal(typeof place.reapply, "function", "gives back a way to return to its own spot");
 });

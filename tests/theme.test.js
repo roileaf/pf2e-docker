@@ -28,7 +28,7 @@ test("text is easy to read in both", () => {
 
 test("charcoal is grey, and replaces every blue-grey of slate", () => {
   const blue = (hex) => parseInt(hex.slice(5, 7), 16) - parseInt(hex.slice(1, 3), 16);
-  const greys = Object.entries(slate.colours).filter(([name, hex]) => !["arcane", "good"].includes(name) && blue(hex) > 5).map(([name]) => name);
+  const greys = Object.entries(slate.colours).filter(([name, hex]) => !["arcane", "aura", "good"].includes(name) && blue(hex) > 5).map(([name]) => name);
   assert.ok(greys.length >= 10);
   for (const name of greys) {
     assert.ok(charcoal.colours[name], name);

@@ -13,8 +13,11 @@ export const SLOT_COUNT = 10;
 export const PAGE_COUNT = 5;
 const PLACES = SLOT_COUNT * PAGE_COUNT;
 const WHEEL_PAUSE = 150;
+const PAGE_REST = 600;
 export const RAIL_KEYS = 4;
-const FLAG = "hotbar";
+// Each mode has a bar of its own: exploring keeps the first one, as bars were before there were modes.
+export const BAR_MODES = ["explore", "combat", "downtime"];
+const FLAGS = { explore: "hotbar", combat: "hotbarCombat", downtime: "hotbarDowntime" };
 const DRAG_TYPE = `${MODULE_ID}.slot`;
 
 // Every dock control that does something. Not what only moves around the dock (tabs, folding, the creatures on top),
@@ -37,8 +40,11 @@ const SKIP_KEYS = new Set(["action", "detail", "hint", "tooltip", "tooltipDirect
 
 // The bars of creatures nobody has arranged, worked out on each redraw. Nothing is saved until someone changes one.
 const started = new WeakMap();
-// The page each bar is on, until reload.
+// The page each bar is on, per mode, until reload.
 const shown = new WeakMap();
+// The mode whose bar is on show, and the one the moment last called for: a bar picked by hand stays until that changes.
+const viewing = new WeakMap();
+const followed = new WeakMap();
 // The bar as it was before its last change, for this session only.
 const before = new WeakMap();
 
@@ -47,7 +53,41 @@ export function barOwner(actor) {
   return (actor?.isToken ? actor.token?.baseActor : null) ?? actor;
 }
 
-const storedBar = (actor) => barOwner(actor)?.getFlag?.(MODULE_ID, FLAG);
+/** Fighting (also while dying or waiting for a turn), or exploring, which is downtime while the GM says so. */
+export const barMode = (moment, downtime) => (moment === "explore" ? (downtime ? "downtime" : "explore") : "combat");
+
+/**
+ * How the bar changed between two drawings, for its animation: "mode", "next", "back" or null.
+ * Going round from the last page to the first counts as next, and the other way as back.
+ */
+export function barTurn(before, now) {
+  if (!before || !now) return null;
+  if (before.mode !== now.mode) return "mode";
+  if (before.page === now.page) return null;
+  const count = Math.max(now.count ?? 1, 1);
+  if (count > 2 && before.page === count - 1 && now.page === 0) return "next";
+  if (count > 2 && before.page === 0 && now.page === count - 1) return "back";
+  return now.page > before.page ? "next" : "back";
+}
+
+/** The mode whose bar is on show. */
+export const viewedMode = (actor) => viewing.get(barOwner(actor)) ?? "explore";
+
+/** The moment calls for a mode: its bar comes up when that changes, not on every redraw. */
+export function followMode(actor, mode) {
+  const owner = barOwner(actor);
+  if (!owner || followed.get(owner) === mode) return;
+  followed.set(owner, mode);
+  viewing.set(owner, mode);
+}
+
+/** Show another mode's bar, to see or arrange it ahead of time. */
+export function viewMode(actor, mode) {
+  const owner = barOwner(actor);
+  if (owner && BAR_MODES.includes(mode)) viewing.set(owner, mode);
+}
+
+const storedBar = (actor, mode = viewedMode(actor)) => barOwner(actor)?.getFlag?.(MODULE_ID, FLAGS[mode]);
 
 /** A slot is a whole strike; older bars saved one of its attacks. */
 function wholeStrike(slot) {
@@ -57,25 +97,27 @@ function wholeStrike(slot) {
 }
 
 export function readSlots(actor) {
-  const stored = storedBar(actor) ?? (actor && started.get(actor)) ?? {};
+  // A mode nobody has arranged yet shows the exploring bar; its first change copies that over.
+  const stored = storedBar(actor) ?? storedBar(actor, "explore") ?? (actor && started.get(actor)) ?? {};
   return Array.from({ length: PLACES }, (_, i) => wholeStrike(stored[i] ?? null));
 }
 
-const pageOf = (actor) => shown.get(barOwner(actor)) ?? 0;
+const pageOf = (actor) => shown.get(barOwner(actor))?.[viewedMode(actor)] ?? 0;
 
 /** { page, count, more }: the page on show, how many there are, and whether another can be started. Pages after the last one in use are gone. */
 export function barPages(actor) {
   const used = Math.ceil((readSlots(actor).findLastIndex(Boolean) + 1) / SLOT_COUNT);
   const page = pageOf(actor);
   const count = Math.max(1, used, page + 1);
-  return { page, count, more: count < PAGE_COUNT && count === used && Boolean(barOwner(actor)?.isOwner) };
+  return { page, count, more: count < PAGE_COUNT && count === used && Boolean(barOwner(actor)?.isOwner), mode: viewedMode(actor) };
 }
 
 /** Show a page, or start the next one. False when there is no such page. */
 export function showPage(actor, page) {
   const { count, more } = barPages(actor);
   if (!(page >= 0 && page < count + Number(more))) return false;
-  shown.set(barOwner(actor), page);
+  const owner = barOwner(actor);
+  shown.set(owner, { ...shown.get(owner), [viewedMode(actor)]: page });
   return true;
 }
 
@@ -94,7 +136,7 @@ export function freePlace(slots, page) {
 
 /** The page to draw: each slot with `now`, its dataset brought up to date (null when its thing isn't there). */
 export function barFor(actor, data) {
-  if (!storedBar(actor)) started.set(actor, defaultBar(data).map((slot) => slot && rememberStrike(actor, slot)));
+  if (!storedBar(actor, "explore")) started.set(actor, defaultBar(data).map((slot) => slot && rememberStrike(actor, slot)));
   const from = pageOf(actor) * SLOT_COUNT;
   const now = (slot) => (slot.macro ? {} : slot.doc ? { on: Boolean(effectFrom(actor, slot.doc)) } : resolveSlot(actor, slot));
   return readSlots(actor).slice(from, from + SLOT_COUNT).map((slot) => slot && { ...slot, now: now(slot) });
@@ -113,7 +155,7 @@ export function slotKeysShown() {
 async function saveSlots(actor, changes) {
   const { ForcedDeletion, ForcedReplacement } = foundry.data.operators;
   const slots = Object.fromEntries(Object.entries(changes).map(([index, slot]) => [index, slot ? ForcedReplacement.create(slot) : new ForcedDeletion()]));
-  await barOwner(actor).update({ flags: { [MODULE_ID]: { [FLAG]: slots } } });
+  await barOwner(actor).update({ flags: { [MODULE_ID]: { [FLAGS[viewedMode(actor)]]: slots } } });
 }
 
 /**
@@ -125,17 +167,17 @@ export async function writeSlots(actor, changes) {
   if (!owner?.isOwner) return;
   const old = readSlots(actor);
   const first = storedBar(actor) ? {} : Object.fromEntries(old.flatMap((slot, i) => (slot ? [[i, slot]] : [])));
-  before.set(owner, old);
+  before.set(owner, { mode: viewedMode(actor), old });
   await saveSlots(actor, { ...first, ...changes });
 }
 
-export const canUndoBar = (actor) => Boolean(actor) && before.has(barOwner(actor));
+export const canUndoBar = (actor) => Boolean(actor) && before.get(barOwner(actor))?.mode === viewedMode(actor);
 
 /** Put the bar back as it was before its last change. */
 export async function undoBar(actor) {
   const owner = barOwner(actor);
-  const old = owner && before.get(owner);
-  if (!old) return;
+  if (!canUndoBar(actor)) return;
+  const { old } = before.get(owner);
   before.delete(owner);
   const now = readSlots(actor);
   await saveSlots(actor, Object.fromEntries(old.flatMap((slot, i) => (slot || now[i] ? [[i, slot]] : []))));
@@ -319,7 +361,21 @@ export function attachHotbar(dock) {
     if (index === null || !dock.actor || document.elementFromPoint(event.clientX, event.clientY)?.closest?.(".docker-slots")) return;
     void writeSlots(dock.actor, { [index]: null });
   });
-  const PLACE = "[data-hotbar], .docker-page";
+  const PLACE = "[data-hotbar], .docker-page:not(.docker-page-turn)";
+  // Dragging something onto the page button and resting there turns to the next page, to drop it on.
+  let resting = null;
+  root.addEventListener("dragenter", (event) => {
+    if (!event.target.closest?.(".docker-page-turn") || resting) return;
+    resting = setTimeout(() => {
+      resting = null;
+      if (dock.actor && turnPage(dock.actor, 1)) void dock.render();
+    }, PAGE_REST);
+  });
+  root.addEventListener("dragleave", (event) => {
+    if (!event.target.closest?.(".docker-page-turn")) return;
+    clearTimeout(resting);
+    resting = null;
+  });
   root.addEventListener("dragover", (event) => {
     if (event.target.closest?.(PLACE)) event.preventDefault();
   });

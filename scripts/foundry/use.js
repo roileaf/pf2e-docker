@@ -199,6 +199,8 @@ export async function useItemAction(actor, itemId, event) {
   if (!item) return;
   const cost = itemCost(item);
   const attack = (item.system?.traits?.value ?? []).includes("attack");
+  // Always on: shown in chat, no action spent.
+  if (!cost) return game.pf2e.rollItemMacro(item.uuid, event);
   // The system's own "use", as from the sheet or a macro: counts down the frequency, crafts, applies effects.
   return pay(actor, cost, { attack, label: item.name }, () => game.pf2e.rollItemMacro(item.uuid, event));
 }
