@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.4
+
+- A weapon's hover card says how many actions it takes to reload (a bow 0, a crossbow 1; a creature's attack from its reload trait).
+- The hover card no longer repeats a weapon's range or reach while the range line against the target says it.
+
 ## 1.3.3
 
 - Party check results in chat use PF2e's own colours for each degree of success, and for natural 20s and 1s.
