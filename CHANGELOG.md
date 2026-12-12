@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.10
+
+- Showing players a button (Alt+L) works on the whole dock: bar slots with strikes, spells, items, skills or saves lead players to where those live in their own drawer, and mode tabs, pages, side panel rows, action glyphs, hero points and the skill filters can be shown too.
+- The strike choices chevron has no tooltip.
+
 ## 1.3.9
 
 - Initiative ribbon settings, each person's own: token image or portrait, how solid the background is (0 to 100), whose turn it is shown highlighted, larger or both, and the GM's turn buttons in a row or a column.
