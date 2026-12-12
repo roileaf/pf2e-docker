@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.9
+
+- Initiative ribbon settings, each person's own: token image or portrait, how solid the background is (0 to 100), whose turn it is shown highlighted, larger or both, and the GM's turn buttons in a row or a column.
+- Rolling initiative from the dock offers Perception, Stealth and "Other skill…", with the sheet's own initiative skill first when it is something else.
+- In a fight the bar is the combat one: the Exploring and Downtime tabs can't be picked until it ends.
+- Fewer tooltips: the ones that repeated what is on screen or explained a click are gone, and the long ones say just the name. Mouse gestures are on the wiki's Keyboard and mouse page.
+
 ## 1.3.8
 
 - The dock follows the bar on show: with the combat or downtime bar up while exploring, the panel beside it has your reactions instead of "Exploring as", and the Exploration tab steps aside.
