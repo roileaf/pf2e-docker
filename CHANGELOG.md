@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.6
+
+- **A colour for each health state**: full health is deep green, nearly dead deep red and down near-black, standing out from their neighbours. The GM can pick any state's colour in the Health States window: six presets, a hex code, or back to the usual. Rings wear the colour; words are drawn a shade lighter so they read on the dark panel.
+
 ## 1.3.5
 
 - A slot added to the exploring bar no longer turns up in combat and downtime: modes nobody arranged keep the bar they showed before the change.
