@@ -1,6 +1,10 @@
 import { setting } from "../settings.js";
 
-/** Puts the chosen colours on the page: docker.css has both sets. */
+/** The colours there are besides slate, the usual one: docker.css has a set for each, under its class. */
+export const THEMES = Object.freeze(["charcoal", "crimson", "verdant", "midnight", "ember", "arcane", "glacier", "starfield", "abyssal", "parchment", "contrast"]);
+
+/** Puts the chosen colours on the page. */
 export function applyTheme(body = document.body) {
-  body.classList.toggle("docker-charcoal", setting("dockTheme") === "charcoal");
+  const chosen = setting("dockTheme");
+  for (const theme of THEMES) body.classList.toggle(`docker-${theme}`, theme === chosen);
 }

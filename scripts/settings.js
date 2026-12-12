@@ -11,7 +11,7 @@ const SETTINGS = {
   dockPinned: { scope: "client", type: Boolean, default: false },
   dockCorner: { scope: "client", type: String, default: "middle", choices: ["middle", "left"] },
   dockScale: { scope: "client", type: Number, default: 1, range: DOCK_SCALE },
-  dockTheme: { scope: "client", type: String, default: "slate", choices: ["slate", "charcoal"] },
+  dockTheme: { scope: "client", type: String, default: "slate", choices: ["slate", "charcoal", "crimson", "verdant", "midnight", "ember", "arcane", "glacier", "starfield", "abyssal", "parchment", "contrast"] },
   dockHotbar: { scope: "client", type: Boolean, default: true },
   dockMacros: { scope: "client", type: Boolean, default: true },
   hideMacroBar: { scope: "client", type: Boolean, default: false },

@@ -1,13 +1,14 @@
-// The colours everything is drawn in: slate, or charcoal to go with Foundry's own dark interface.
+// The colours everything is drawn in: slate, charcoal to go with Foundry's own dark interface, or one of ten more.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { registerSettings } from "../scripts/settings.js";
-import { applyTheme } from "../scripts/ui/theme.js";
+import { THEMES, applyTheme } from "../scripts/ui/theme.js";
 
 const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 const blocks = [...css.matchAll(/([^{}]+)\{([^{}]*--docker-ink:[^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector.trim(), colours: Object.fromEntries([...body.matchAll(/--docker-([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()])) }));
 const [slate, charcoal] = blocks;
+const ALL = ["slate", "charcoal", "crimson", "verdant", "midnight", "ember", "arcane", "glacier", "starfield", "abyssal", "parchment", "contrast"];
 
 const light = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -15,8 +16,8 @@ const light = (hex) => {
 };
 const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 
-test("text is easy to read in both", () => {
-  assert.equal(blocks.length, 2);
+test("text is easy to read in every one", () => {
+  assert.equal(blocks.length, ALL.length);
   for (const { selector, colours } of blocks) {
     const all = { ...slate.colours, ...colours };
     for (const text of ["fg", "pale", "muted", "dim", "brass", "good", "warn", "bad", "arcane"]) {
@@ -44,25 +45,32 @@ test("no colour of slate is written anywhere else", () => {
   }
 });
 
-test("both reach everything that floats over the page", () => {
-  const names = (selector) => [...selector.matchAll(/[.#][\w-]+/g)].map((m) => m[0]).filter((name) => name !== ".docker-charcoal").sort();
-  assert.deepEqual(names(charcoal.selector), names(slate.selector));
-  assert.match(charcoal.selector, /\.docker-charcoal/);
+test("each reaches everything that floats over the page, under its own class, with every colour", () => {
+  const names = (selector) => [...selector.matchAll(/[.#][\w-]+/g)].map((m) => m[0]).filter((name) => !THEMES.includes(name.replace(".docker-", ""))).sort();
+  blocks.slice(1).forEach(({ selector }, i) => {
+    assert.deepEqual(names(selector), names(slate.selector), THEMES[i]);
+    assert.match(selector, new RegExp(`\\.docker-${THEMES[i]} `));
+  });
+  for (const { selector, colours } of blocks.slice(2)) assert.deepEqual(Object.keys(colours).sort(), Object.keys(slate.colours).sort(), selector.slice(0, 30));
 });
 
 test("the setting offers both by name, starts with slate and marks the page", () => {
   const registered = {};
-  let chosen = "charcoal";
+  let chosen = "parchment";
   globalThis.game = { settings: { register: (_m, key, config) => { registered[key] = config; }, get: () => chosen } };
   registerSettings();
   const { choices, default: first, scope } = registered.dockTheme;
-  assert.deepEqual([Object.keys(choices), first, scope], [["slate", "charcoal"], "slate", "client"]);
+  assert.deepEqual([Object.keys(choices), first, scope], [ALL, "slate", "client"]);
+  assert.deepEqual(THEMES, ALL.slice(1));
   const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
   for (const key of [...Object.values(choices), registered.dockTheme.name, registered.dockTheme.hint]) assert.equal(typeof key.split(".").reduce((o, part) => o?.[part], lang), "string", key);
   const on = new Set();
   const body = { classList: { toggle: (name, yes) => (yes ? on.add(name) : on.delete(name)) } };
   applyTheme(body);
-  assert.deepEqual([...on], ["docker-charcoal"]);
+  assert.deepEqual([...on], ["docker-parchment"]);
+  chosen = "charcoal";
+  applyTheme(body);
+  assert.deepEqual([...on], ["docker-charcoal"], "one at a time");
   chosen = "slate";
   applyTheme(body);
   assert.equal(on.size, 0);

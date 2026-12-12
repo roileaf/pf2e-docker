@@ -27,7 +27,17 @@
         "Name": "Colours",
         "Hint": "The look of the dock, the tracker and everything else from this module, on this client.",
         "slate": "Slate (blue-grey)",
-        "charcoal": "Charcoal (plain grey, like Foundry's dark interface)"
+        "charcoal": "Charcoal (plain grey, like Foundry's dark interface)",
+        "crimson": "Crimson (Pathfinder red)",
+        "verdant": "Verdant (forest green)",
+        "midnight": "Midnight (deep indigo)",
+        "ember": "Ember (forge brown and orange)",
+        "arcane": "Arcane (wizard violet)",
+        "glacier": "Glacier (icy teal)",
+        "starfield": "Starfield (Starfinder cyan)",
+        "abyssal": "Abyssal (near-black with sea green)",
+        "parchment": "Parchment (light, for bright maps)",
+        "contrast": "High contrast (black, white and yellow)"
       },
       "dockCardPlace": {
         "Name": "Dock: where the info card opens",

@@ -51,6 +51,294 @@
   --docker-veil: #0e0e10d9;
 }
 
+/* crimson: Pathfinder red */
+.docker-crimson :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) {
+  --docker-ink: #140b0b;
+  --docker-panel: #1f1112;
+  --docker-panel-2: #2b1719;
+  --docker-line: #4d2a2d;
+  --docker-line-hi: #9c7a7c;
+  --docker-fg: #f1e6dc;
+  --docker-pale: #e0cfc9;
+  --docker-muted: #c9aca7;
+  --docker-dim: #b0928d;
+  --docker-track: #4a2c2f;
+  --docker-raise: #4a2226;
+  --docker-raise-hi: #5c2c31;
+  --docker-spent: #6e4a4d;
+  --docker-off: #866466;
+  --docker-veil: #140b0bd9;
+  --docker-brass: #f0c36a;
+  --docker-brass-hi: #f0c36a;
+  --docker-brass-lo: #3d2a12;
+  --docker-good: #6fcf8f;
+  --docker-warn: #f2b552;
+  --docker-bad: #ff8a7a;
+  --docker-arcane: #9fb8ff;
+  --docker-aura: #d6a6f5;
+}
+
+/* verdant: forest green */
+.docker-verdant :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) {
+  --docker-ink: #0b120d;
+  --docker-panel: #132017;
+  --docker-panel-2: #1c2c21;
+  --docker-line: #33503a;
+  --docker-line-hi: #7f9c86;
+  --docker-fg: #e8eedf;
+  --docker-pale: #d2dccd;
+  --docker-muted: #b1c0ad;
+  --docker-dim: #96a893;
+  --docker-track: #2f4434;
+  --docker-raise: #2c4733;
+  --docker-raise-hi: #38573f;
+  --docker-spent: #52665a;
+  --docker-off: #6b7f70;
+  --docker-veil: #0b120dd9;
+  --docker-brass: #d9c27a;
+  --docker-brass-hi: #d9c27a;
+  --docker-brass-lo: #33301a;
+  --docker-good: #7ad69a;
+  --docker-warn: #eebc5a;
+  --docker-bad: #f4867a;
+  --docker-arcane: #93b6ff;
+  --docker-aura: #cfa2f0;
+}
+
+/* midnight: deep indigo */
+.docker-midnight :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) {
+  --docker-ink: #090b1a;
+  --docker-panel: #10142b;
+  --docker-panel-2: #191e3b;
+  --docker-line: #2f3768;
+  --docker-line-hi: #7d86bf;
+  --docker-fg: #e6e8f5;
+  --docker-pale: #ced2ea;
+  --docker-muted: #aeb3d4;
+  --docker-dim: #959bc2;
+  --docker-track: #2b3160;
+  --docker-raise: #2a3264;
+  --docker-raise-hi: #353e78;
+  --docker-spent: #525a88;
+  --docker-off: #6c74a0;
+  --docker-veil: #090b1ad9;
+  --docker-brass: #e2c47e;
+  --docker-brass-hi: #e2c47e;
+  --docker-brass-lo: #34301e;
+  --docker-good: #62d0a0;
+  --docker-warn: #f0b65a;
+  --docker-bad: #f68a96;
+  --docker-arcane: #9bb4ff;
+  --docker-aura: #c9b6ff;
+}
+
+/* ember: forge brown */
+.docker-ember :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) {
+  --docker-ink: #140d07;
+  --docker-panel: #20160d;
+  --docker-panel-2: #2c1f13;
+  --docker-line: #55391d;
+  --docker-line-hi: #a8876a;
+  --docker-fg: #f3e7d6;
+  --docker-pale: #e2d2bf;
+  --docker-muted: #c8ae8f;
+  --docker-dim: #ae9476;
+  --docker-track: #4a3420;
+  --docker-raise: #4b3218;
+  --docker-raise-hi: #5c3e1f;
+  --docker-spent: #6e5640;
+  --docker-off: #87705a;
+  --docker-veil: #140d07d9;
+  --docker-brass: #ffb05e;
+  --docker-brass-hi: #ffb05e;
+  --docker-brass-lo: #3e2810;
+  --docker-good: #86d17f;
+  --docker-warn: #f5c14e;
+  --docker-bad: #ff8a6c;
+  --docker-arcane: #9fb7ff;
+  --docker-aura: #d7a6ef;
+}
+
+/* arcane: wizard violet */
+.docker-arcane :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) {
+  --docker-ink: #110a17;
+  --docker-panel: #1b1124;
+  --docker-panel-2: #261932;
+  --docker-line: #432c59;
+  --docker-line-hi: #9a85b0;
+  --docker-fg: #eee6f5;
+  --docker-pale: #dacfe6;
+  --docker-muted: #bba8cc;
+  --docker-dim: #a28fb5;
+  --docker-track: #3b2950;
+  --docker-raise: #3d2752;
+  --docker-raise-hi: #4b3164;
+  --docker-spent: #63507a;
+  --docker-off: #7c6a92;
+  --docker-veil: #110a17d9;
+  --docker-brass: #e9c77e;
+  --docker-brass-hi: #e9c77e;
+  --docker-brass-lo: #3a2c1a;
+  --docker-good: #6fd3a5;
+  --docker-warn: #f2b85a;
+  --docker-bad: #ff8a96;
+  --docker-arcane: #9fb8ff;
+  --docker-aura: #e3a8ff;
+}
+
+/* glacier: icy teal */
+.docker-glacier :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) {
+  --docker-ink: #081216;
+  --docker-panel: #0f1d22;
+  --docker-panel-2: #172930;
+  --docker-line: #27505b;
+  --docker-line-hi: #78a6b0;
+  --docker-fg: #e4f2f4;
+  --docker-pale: #cce1e4;
+  --docker-muted: #a6c4c9;
+  --docker-dim: #8badb3;
+  --docker-track: #24444c;
+  --docker-raise: #22434d;
+  --docker-raise-hi: #2b525d;
+  --docker-spent: #4a6870;
+  --docker-off: #648188;
+  --docker-veil: #081216d9;
+  --docker-brass: #e8cf86;
+  --docker-brass-hi: #e8cf86;
+  --docker-brass-lo: #2f2e1c;
+  --docker-good: #7ae0b0;
+  --docker-warn: #f2c060;
+  --docker-bad: #ff8f86;
+  --docker-arcane: #9cc3ff;
+  --docker-aura: #c9a6f2;
+}
+
+/* starfield: Starfinder cyan */
+.docker-starfield :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) {
+  --docker-ink: #05080d;
+  --docker-panel: #0b1119;
+  --docker-panel-2: #121b27;
+  --docker-line: #1f3a55;
+  --docker-line-hi: #6f95b8;
+  --docker-fg: #dff1ff;
+  --docker-pale: #c5dcee;
+  --docker-muted: #9dbbd2;
+  --docker-dim: #84a5bf;
+  --docker-track: #1c3048;
+  --docker-raise: #1a2c40;
+  --docker-raise-hi: #22384f;
+  --docker-spent: #3f5670;
+  --docker-off: #5a7088;
+  --docker-veil: #05080dd9;
+  --docker-brass: #3fd7ff;
+  --docker-brass-hi: #3fd7ff;
+  --docker-brass-lo: #0d3240;
+  --docker-good: #4fe3a0;
+  --docker-warn: #ffc24d;
+  --docker-bad: #ff6b7a;
+  --docker-arcane: #8fb2ff;
+  --docker-aura: #c99bf0;
+}
+
+/* abyssal: near-black sea */
+.docker-abyssal :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) {
+  --docker-ink: #050606;
+  --docker-panel: #0b0d0d;
+  --docker-panel-2: #131717;
+  --docker-line: #223030;
+  --docker-line-hi: #6c8a85;
+  --docker-fg: #d9e6e2;
+  --docker-pale: #c4d4d0;
+  --docker-muted: #9fb3ae;
+  --docker-dim: #869a95;
+  --docker-track: #1f2a2a;
+  --docker-raise: #1b2424;
+  --docker-raise-hi: #243030;
+  --docker-spent: #3e4c4a;
+  --docker-off: #586866;
+  --docker-veil: #050606d9;
+  --docker-brass: #5fe0c0;
+  --docker-brass-hi: #5fe0c0;
+  --docker-brass-lo: #123a32;
+  --docker-good: #7ee08a;
+  --docker-warn: #f0bd58;
+  --docker-bad: #ff7a6c;
+  --docker-arcane: #8fb2ff;
+  --docker-aura: #c99bf0;
+}
+
+/* parchment: light, for bright maps */
+.docker-parchment :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) {
+  --docker-ink: #e4d6b6;
+  --docker-panel: #f1e6cc;
+  --docker-panel-2: #e8dab9;
+  --docker-line: #b89f6e;
+  --docker-line-hi: #6b5838;
+  --docker-fg: #2e2416;
+  --docker-pale: #3e3220;
+  --docker-muted: #5a4a30;
+  --docker-dim: #6b5838;
+  --docker-track: #cdbb93;
+  --docker-raise: #e2d1aa;
+  --docker-raise-hi: #d6c296;
+  --docker-spent: #a8987a;
+  --docker-off: #8f7e60;
+  --docker-veil: #f1e6ccd9;
+  --docker-brass: #8a2b1c;
+  --docker-brass-hi: #8a2b1c;
+  --docker-brass-lo: #ecd3b8;
+  --docker-good: #285f32;
+  --docker-warn: #7a4f00;
+  --docker-bad: #a32d2d;
+  --docker-arcane: #2c4fa3;
+  --docker-aura: #6b3aa0;
+}
+
+/* contrast: black and white, easiest to read */
+.docker-contrast :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) {
+  --docker-ink: #000000;
+  --docker-panel: #000000;
+  --docker-panel-2: #141414;
+  --docker-line: #ffffff;
+  --docker-line-hi: #ffffff;
+  --docker-fg: #ffffff;
+  --docker-pale: #ffffff;
+  --docker-muted: #e6e6e6;
+  --docker-dim: #d0d0d0;
+  --docker-track: #555555;
+  --docker-raise: #1f1f1f;
+  --docker-raise-hi: #333333;
+  --docker-spent: #6a6a6a;
+  --docker-off: #9a9a9a;
+  --docker-veil: #000000e6;
+  --docker-brass: #ffd400;
+  --docker-brass-hi: #ffd400;
+  --docker-brass-lo: #3d3300;
+  --docker-good: #4dff88;
+  --docker-warn: #ffb000;
+  --docker-bad: #ff6b6b;
+  --docker-arcane: #7fb0ff;
+  --docker-aura: #e0a0ff;
+}
+
+/* parchment is light: the kinds' own colours and a few dark-only touches go deeper to read on it */
+.docker-parchment :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) .docker-k-strikes, .docker-parchment .docker-k-strikes { --k: #a3263a; }
+.docker-parchment .docker-k-actions { --k: #136b80; }
+.docker-parchment .docker-k-spells { --k: #7a2fa0; }
+.docker-parchment .docker-k-inventory { --k: #8a4b14; }
+.docker-parchment .docker-k-skills { --k: #3a4bb0; }
+.docker-parchment .docker-k-exploration { --k: #4a6b14; }
+.docker-parchment .docker-k-macros { --k: #a02d6e; }
+.docker-parchment .docker-k-reactions { --k: #2c4fa3; }
+.docker-parchment .docker-rb-opposition .docker-rb-name { color: #9a2a1e; }
+.docker-parchment .docker-range { color: #2c4f7a; }
+.docker-parchment .docker-note > i { color: #8a5a00; }
+.docker-parchment :is(.docker-menu .docker-menu-danger, .docker-menu .docker-aid-strike i) { color: #a32d2d; }
+.docker-parchment .docker-hp-row [data-hp="damage"] { background: #f3d2cc; border-color: #a33b33; color: #7a1f17; }
+.docker-parchment .docker-hp-row [data-hp="heal"] { background: #d3ecd6; border-color: #3b7a45; color: #1f5a2a; }
+.docker-parchment :is(.docker-search-head kbd, .docker-search kbd) { background: #0000000d; border-color: #00000026; }
+.docker-parchment .docker-wrap .docker-tabs > button.docker-on { color: #fff; }
+
 /* One colour for each kind of thing: its tab, the panel that opens and its slots. Green, amber and red stay for how well things go. */
 .docker-k-strikes { --k: #f0788a; }
 .docker-k-actions { --k: #52bdd8; }
