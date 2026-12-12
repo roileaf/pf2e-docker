@@ -8,15 +8,15 @@ const { dockActor, pickActor } = await import("../scripts/ui/dock.js");
 
 const tr = (key) => key;
 const party = [
-  { id: "c", name: "Celdar Stoneplow", img: "c.webp", ring: { ratio: 1, tone: "good" }, away: false, hint: "Celdar Stoneplow\nHP 63/63 · AC 22" },
-  { id: "s", name: "Silva of the <Woods>", img: "s.webp", ring: { ratio: 0.5, tone: "warn" }, away: true, hint: "Silva" },
+  { id: "c", name: "Celdar Stoneplow", img: "c.webp", ring: { ratio: 1, tone: "good" }, away: false, hint: "" },
+  { id: "s", name: "Silva of the <Woods>", img: "s.webp", ring: { ratio: 0.5, tone: "warn" }, away: true, hint: "Away" },
 ];
 
 test("the empty dock shows the party, each a button with a health ring and a short name", () => {
   const html = emptyDockHtml({ macros: null, party }, { tab: null }, tr);
   assert.match(html, /NoCreaturePick/);
   assert.equal(html.match(/data-action="pickMember"/g).length, 2);
-  assert.match(html, /<button type="button" class="docker-pick-pm" data-action="pickMember" data-actor="c" data-tooltip="Celdar Stoneplow&lt;br&gt;HP 63\/63 · AC 22">.*docker-tone-good.*<small>Celdar<\/small><\/button>/s);
+  assert.match(html, /<button type="button" class="docker-pick-pm" data-action="pickMember" data-actor="c" aria-label="Celdar Stoneplow">.*docker-tone-good.*<small>Celdar<\/small><\/button>/s);
   assert.match(html, /class="docker-pick-pm docker-pick-away" data-action="pickMember" data-actor="s"/);
   assert.match(html, /<small>Silva<\/small>/, "the first word of the name");
   assert.doesNotMatch(html, /<Woods>/);

@@ -75,7 +75,8 @@ function pickableParty() {
     ring: ringOf(m.health),
     hp: m.health?.reveal ? { value: m.health.value, max: m.health.max, tone: m.health.tone } : null,
     away: !m.onScene,
-    hint: [m.name, [m.health?.reveal ? `${t("Pick.HP")} ${m.health.value}/${m.health.max}` : "", m.stats?.ac !== null && m.stats?.ac !== undefined ? `${t("Pick.AC")} ${m.stats.ac}` : ""].filter(Boolean).join(" · "), m.onScene ? "" : t("Pick.Away")].filter(Boolean).join("\n"),
+    // Name and hit points are on show; only being off the scene needs saying.
+    hint: m.onScene ? "" : t("Pick.Away"),
   }));
 }
 

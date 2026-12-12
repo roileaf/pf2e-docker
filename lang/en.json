@@ -703,8 +703,6 @@
       "NoCreature": "Select a token to fill the dock",
       "NoCreaturePick": "Select a token, or pick:",
       "Pick": {
-        "HP": "HP",
-        "AC": "AC",
         "Away": "Not on this scene"
       },
       "PerceptionShort": "Perc",

@@ -841,7 +841,7 @@ export function dockHtml(data, ui, t = (key) => key) {
  */
 export function emptyDockHtml(data, ui, t = (key) => key) {
   // The GM's party, to fill the dock with a click: a health ring and the first word of the name; dimmed when not on the scene.
-  const members = (data.party ?? []).map(({ id, name, img, ring, away, hint, hp }) => `<button type="button" class="docker-pick-pm${away ? " docker-pick-away" : ""}" data-action="pickMember" data-actor="${esc(id)}" ${tip(hint || name)}>${face(img, ring)}<small>${esc(String(name).split(/\s+/)[0])}</small>${hp ? `<b class="docker-pick-hp docker-tone-text-${esc(hp.tone)}">${hp.value}/${hp.max}</b>` : ""}</button>`).join("");
+  const members = (data.party ?? []).map(({ id, name, img, ring, away, hint, hp }) => `<button type="button" class="docker-pick-pm${away ? " docker-pick-away" : ""}" data-action="pickMember" data-actor="${esc(id)}" ${hint ? tip(hint) : `aria-label="${esc(name)}"`}>${face(img, ring)}<small>${esc(String(name).split(/\s+/)[0])}</small>${hp ? `<b class="docker-pick-hp docker-tone-text-${esc(hp.tone)}">${hp.value}/${hp.max}</b>` : ""}</button>`).join("");
   const pick = members ? `<span class="docker-pick">${members}</span>` : "";
   const tab = data.macros && ui.tab === "macros" ? "macros" : null;
   const drawer = tab ? `<div class="docker-drawer docker-k-macros">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}"></div>`).join("")}<div class="docker-pane">${macros(data, t)}</div></div>` : "";

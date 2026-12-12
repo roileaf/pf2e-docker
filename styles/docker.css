@@ -1109,11 +1109,11 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-party-check table { width: 100%; margin: 0; border-collapse: collapse; font-size: 12px; }
 .docker-party-check td { padding: 1px 4px; border: 0; }
 .docker-party-check td:nth-child(2) { font-weight: 700; text-align: right; }
-.docker-party-check .docker-nat20 { color: #2e8b3c; } .docker-party-check .docker-nat1 { color: #b33a2e; }
-.docker-party-check .docker-criticalSuccess td:last-child { color: #2e8b3c; font-weight: 700; }
-.docker-party-check .docker-success td:last-child { color: #2e6b8b; }
-.docker-party-check .docker-failure td:last-child { color: #a06a1c; }
-.docker-party-check .docker-criticalFailure td:last-child { color: #b33a2e; font-weight: 700; }
+.docker-party-check .docker-nat20 { color: var(--color-pf-text-critical-success, #2e8b3c); } .docker-party-check .docker-nat1 { color: var(--color-pf-text-critical-failure, #b33a2e); }
+.docker-party-check .docker-criticalSuccess td:last-child { color: var(--color-pf-text-critical-success, #2e8b3c); font-weight: 700; }
+.docker-party-check .docker-success td:last-child { color: var(--color-pf-text-success, #2e6b8b); }
+.docker-party-check .docker-failure td:last-child { color: var(--color-pf-text-failure, #a06a1c); }
+.docker-party-check .docker-criticalFailure td:last-child { color: var(--color-pf-text-critical-failure, #b33a2e); font-weight: 700; }
 
 .docker-hp-pop { position: fixed; z-index: 1003; display: grid; gap: 5px; width: 220px; padding: 7px 8px; background: var(--docker-panel); border: 1px solid var(--docker-line-hi); border-radius: 9px; box-shadow: 0 10px 28px #000a; color: var(--docker-fg); font-size: 12px; }
 .docker-hp-pop header { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
