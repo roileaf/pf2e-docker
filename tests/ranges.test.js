@@ -88,6 +88,13 @@ test("the status picks the best target and explains the rest", () => {
   assert.equal(rangeStatus(null, [], tr), null);
 });
 
+test("a bare distance says it is a range; Range Finder's own words stay", () => {
+  const words = (key) => ({ Range: "Range" })[key] ?? tr(key);
+  assert.equal(rangeStatus({ label: "60/360 ft" }, [], words).note, "Range 60/360 ft");
+  assert.equal(rangeStatus({ label: "Reach 5 ft" }, [], words).note, "Reach 5 ft");
+  assert.equal(rangeStatus({ label: "60/360 ft" }, [], words).label, "60/360 ft", "the slot's own label stays short");
+});
+
 test("hover preview: waits, survives a redraw, ends on leaving", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const root = new EventTarget();

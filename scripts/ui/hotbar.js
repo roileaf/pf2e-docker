@@ -155,7 +155,17 @@ export function slotKeysShown() {
 async function saveSlots(actor, changes) {
   const { ForcedDeletion, ForcedReplacement } = foundry.data.operators;
   const slots = Object.fromEntries(Object.entries(changes).map(([index, slot]) => [index, slot ? ForcedReplacement.create(slot) : new ForcedDeletion()]));
-  await barOwner(actor).update({ flags: { [MODULE_ID]: { [FLAGS[viewedMode(actor)]]: slots } } });
+  const mode = viewedMode(actor);
+  const flags = { [FLAGS[mode]]: slots };
+  // The other modes show the exploring bar until arranged: a change to it would turn up there too, so they keep
+  // what they showed before it.
+  if (mode === "explore") {
+    const shownBefore = storedBar(actor, "explore") ?? started.get(actor) ?? {};
+    for (const other of BAR_MODES) {
+      if (other !== "explore" && !storedBar(actor, other)) flags[FLAGS[other]] = Object.fromEntries(Object.entries(shownBefore).filter(([, slot]) => slot).map(([index, slot]) => [index, ForcedReplacement.create(slot)]));
+    }
+  }
+  await barOwner(actor).update({ flags: { [MODULE_ID]: flags } });
 }
 
 /**

@@ -43,7 +43,9 @@ export function rangeStatus(range, checks, t) {
     : best.inRange ? (best.inReach === false ? t("ThrowOnly") : "")
       : best.needs ? fill("Needs", { name: best.needs })
         : fill("Out", { distance: Math.round(best.distance), units: best.units });
-  return { label: range.label, out, penalty, note: [range.label, penalty, why].filter(Boolean).join(" · ") };
+  // Range Finder names a reach; a bare distance gets the word too, so the line reads on its own.
+  const named = /^\d/.test(range.label) && t("Range") ? `${t("Range")} ${range.label}` : range.label;
+  return { label: range.label, out, penalty, note: [named, penalty, why].filter(Boolean).join(" · ") };
 }
 
 /** The source under an element of the dock: a button, a strike row or a filled slot. */

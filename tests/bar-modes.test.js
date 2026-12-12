@@ -53,6 +53,24 @@ test("a mode's bar starts as the exploring one and is its own from its first cha
   assert.equal(canUndoBar(actor), false, "undo belongs to the bar it changed");
 });
 
+test("a change to the exploring bar stays there: the modes nobody arranged keep what they showed", async () => {
+  const flags = { hotbar: { 0: { action: "strikeAny" }, 1: { action: "seek" } } };
+  const actor = actorWith(flags);
+  followMode(actor, "explore");
+  await writeSlots(actor, { 2: { action: "refocus" } });
+  assert.equal(readSlots(actor)[2].action, "refocus");
+  followMode(actor, "combat");
+  assert.equal(readSlots(actor)[2], null, "fighting doesn't get the new slot");
+  assert.equal(readSlots(actor)[0].action, "strikeAny", "and keeps what it showed before");
+  viewMode(actor, "downtime");
+  assert.equal(readSlots(actor)[2], null, "nor does downtime");
+  // A mode already arranged is left alone.
+  followMode(actor, "explore");
+  flags.hotbarCombat = { 0: { action: "trip" } };
+  await writeSlots(actor, { 3: { action: "hide" } });
+  assert.deepEqual(flags.hotbarCombat, { 0: { action: "trip" } });
+});
+
 test("each mode keeps its page; a bar picked by hand stays until the mode changes", () => {
   const actor = actorWith({ hotbar: { 0: { action: "a" }, 10: { action: "b" } } });
   followMode(actor, "explore");

@@ -409,6 +409,7 @@
         "Needs": "Only with {name}",
         "ThrowOnly": "Throw only",
         "TooFar": "Too far",
+        "Range": "Range",
         "Unit": "ft",
         "FeetWords": "feet, foot, ft",
         "TouchWords": "touch"
