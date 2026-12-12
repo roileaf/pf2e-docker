@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.2
+
+- **The party in the GM's empty dock**: with nothing selected, each member shows their hit points under the name, and the GM's party strip sits under "Select a token, or pick". The party frames step aside meanwhile.
+- **Hero points and rest for the party**: the GM's strip gives everyone a hero point (right-click takes one back) and runs Rest for the Night for the whole party.
+- **XP award, in the dock's style**: each member with portrait and new total, a Level tag when one is reached, and PF2e's own presets in two rows: encounters (Trivial 40 to Extreme 160) and accomplishments (Minor 10, Moderate 30, Major 80).
+- The GM's strip takes two rows, so it is no wider than the frames, and spells out Perception; its hover text opens above the buttons.
+- Party frames beside the dock go to its right when the dock is in the corner, and leave room for the GM's strip.
+- The dock's top edge stays on one line: long tab names give way before the grip and resize corner wrap under.
+
 ## 1.3.1
 
 - **Award XP**: an XP button on the GM's party strip opens an award with presets (Trivial 10, Low 20, Moderate 40, Severe 80, Extreme 120), an amount for everyone or for each member, and each member's new total, flagged when it reaches a level.
