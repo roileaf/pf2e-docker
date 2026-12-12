@@ -2,6 +2,7 @@
 // weapon, a system action or a condition. Shift-click an item opens its sheet.
 import { I18N } from "../constants.js";
 import { actionGlyph, itemCost } from "../domain/glyphs.js";
+import { reachRow } from "../domain/strike-art.js";
 import { setting } from "../settings.js";
 import { dockArea } from "./dock-place.js";
 import { esc } from "./dock-view.js";
@@ -86,6 +87,12 @@ function itemMeta(item) {
   const t = (key) => loc(`${I18N}.Dock.Details.${key}`);
   if (item.type === "spell") return spellMeta(item);
   const meta = [];
+  // How far a weapon reaches: the strike slots leave it to this card.
+  if (item.type === "weapon" || item.type === "melee") {
+    const words = (key) => (key === "Range.Unit" ? loc(`${I18N}.Dock.Range.Unit`) : t(key));
+    const row = reachRow(item, item.actor?.getReach?.({ action: "attack", weapon: item }), words);
+    if (row) meta.push(row);
+  }
   const uses = item.system?.uses;
   if (uses?.max) meta.push([t("Uses"), `${uses.value}/${uses.max}`]);
   if (item.system?.quantity > 1) meta.push([t("Quantity"), item.system.quantity]);

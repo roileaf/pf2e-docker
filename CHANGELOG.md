@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0
+
+- **Calendaria**: with Calendaria on, the clock shows its date, the year, sunrise and sunset, and a daylight bar that follows them. Tags show the weather and temperature, season, moon phase and today's festival. Up to three of today's notes are listed (click one to open it); a click on the clock opens Calendaria's calendar. In a fight the clock stays one line, with the temperature and how many notes the day has.
+- **Strikes on the bar say what they are**: a sword, bow or throwing mark tells melee, ranged and thrown apart, and a count shows the ammunition or thrown weapons left.
+- **Pictures for NPC strikes and abilities**: strikes and abilities that come with only the system's stock picture take the art of the same weapon, feat, action or monster ability from the system's compendiums, or a picture for a natural attack such as jaws, claws or a tail.
+- An ability's uses left are a small count in the slot's corner instead of a line of text.
+- Long names on the bar break at a syllable with a hyphen, from 8 letters on.
+- The hover card of a weapon shows its reach, or its range for a ranged one.
+- Fixed: secret rolls and links in hover card descriptions showed light text on a pale box.
+
 ## 1.1.0
 
 - **Starfinder 2e**: Docker now runs in Starfinder Second Edition worlds. Condition icons come from the running system, and the Skills tab groups Hack, Operate Device, Drive and the other vehicle actions under "Machines".

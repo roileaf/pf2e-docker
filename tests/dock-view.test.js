@@ -336,7 +336,7 @@ test("a brain beside the target recalls knowledge about it, where the card offer
 
 test("reactions are beside the bar, not in the tab as well", () => {
   const d = { ...data(), actions: [{ id: "bw", slug: "breath-weapon", name: "Breath Weapon", glyph: "2", img: "" }, { id: "wd", slug: "wing-deflection", name: "Wing Deflection", glyph: "R", img: "" }] };
-  const drawer = (extra) => { const html = dockHtml({ ...d, ...extra }, { tab: "actions" }); return html.slice(html.indexOf("docker-drawer"), html.indexOf('class="docker-heads"')); };
+  const drawer = (extra) => { const html = dockHtml({ ...d, ...extra }, { tab: "actions" }); return html.slice(html.indexOf("docker-drawer"), html.indexOf('class="docker-heads"')).replaceAll("­", ""); };
   assert.match(drawer({ moment: "turn" }), /Breath Weapon/);
   assert.doesNotMatch(drawer({ moment: "turn" }), /Wing Deflection/);
   // While exploring the panel beside the bar shows activities instead.

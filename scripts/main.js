@@ -3,6 +3,7 @@ import { registerSettings, setting } from "./settings.js";
 import { Dock, dockActor, registerDock } from "./ui/dock.js";
 import { registerHotbarKeys } from "./ui/hotbar.js";
 import { registerRanges } from "./ui/ranges.js";
+import { loadWeaponArt } from "./foundry/weapon-art.js";
 import { openSearch } from "./ui/search.js";
 import { registerShown, showPointed } from "./ui/show-players.js";
 import { nextPanel } from "./ui/keys.js";
@@ -100,6 +101,7 @@ Hooks.once("ready", () => {
   const dock = setting("dockEnabled") ? registerDock() : null;
   if (dock) {
     registerRanges(dock);
+    loadWeaponArt(dock);
     registerTurnStartFill({ dockShows });
   }
   if (setting("ribbonEnabled")) overlays.ribbon = registerRibbon();

@@ -22,6 +22,14 @@
   --docker-warn: #f0b34e;
   --docker-bad: #f07a6c;
   --docker-arcane: #8fb2ff;
+  /* Foundry's and PF2e's dark colors for links and secret rolls in descriptions: these cards sit outside Foundry's windows */
+  --content-link-background: var(--color-cool-5-90);
+  --content-link-border-color: var(--color-light-6);
+  --content-link-icon-color: var(--color-light-4);
+  --content-link-text-color: var(--color-light-2);
+  --visibility-gm-bg: var(--color-cool-4);
+  --color-blind-roll-background: #2b122be6;
+  --color-whisper-roll-background: #12122be6;
 }
 
 /* the same in plain greys */
@@ -328,6 +336,21 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-compact .docker-hb-named > .docker-art { filter: brightness(0.38) saturate(0.7); }
 .docker-compact .docker-hb-named > .docker-hb-name { grid-column: 1; align-self: start; display: -webkit-box; margin-top: 14px; text-align: center; line-height: 1; letter-spacing: -0.2px; text-shadow: 0 0 3px #000, 0 0 3px #000; }
 .docker-compact .docker-hb-empty span { display: none; }
+/* a strike's kind in its corner: a sword for melee, a bow for ranged, a throw for a weapon that can be thrown; the mark itself where there is no art.
+   What it has left to shoot in the other corner. */
+.docker-kind-melee { --a: #b9823c; --b: #4a2e12; --kind: var(--docker-warn); }
+.docker-kind-ranged { --a: #4f86c9; --b: #1c3556; --kind: var(--docker-arcane); }
+.docker-kind-thrown { --a: #3f9a72; --b: #163d2c; --kind: var(--docker-good); }
+.docker-hb-kind, .docker-hb-count { position: absolute; z-index: 1; bottom: 4px; pointer-events: none; }
+.docker-hb-kind { left: 4px; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; background: var(--docker-veil); color: var(--kind); font-size: 10px; }
+.docker-hb-count { right: 4px; padding: 0 3px; border-radius: 4px; background: var(--docker-veil); color: var(--docker-fg); font-size: 11px; font-weight: 600; line-height: 15px; white-space: nowrap; }
+.docker-compact .docker-hb-kind { left: 2px; bottom: 17px; }
+.docker-compact .docker-hb-count { right: 2px; bottom: 17px; }
+/* with nothing along the bottom (an ability: its cost is in the top corner), the count sits in the bottom corner */
+.docker-compact .docker-hb:not(:has(> .docker-hb-sub > :not(.docker-cost))) > .docker-hb-count { bottom: 2px; }
+/* a name over the picture, two lines at most, a little smaller so a long word fits */
+.docker-compact .docker-hb-named > .docker-hb-name { font-size: 11px; }
+.docker-compact .docker-hb > .docker-art.docker-kind-melee, .docker-compact .docker-hb > .docker-art.docker-kind-ranged { padding-bottom: 6px; box-sizing: border-box; }
 .docker-main:has(.docker-compact) .docker-rail .docker-hb { grid-template-columns: 28px minmax(0, 1fr); min-height: 40px; gap: 0 7px; padding: 2px 5px; }
 .docker-main:has(.docker-compact) .docker-rail .docker-hb > .docker-art { width: 28px; height: 28px; }
 .docker-main:has(.docker-compact) .docker-rail .docker-hb .docker-hb-name { -webkit-line-clamp: 1; font-size: 13px; }
@@ -891,6 +914,28 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-clock-treat { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--docker-warn); }
 .docker-drop::before { content: ""; flex: none; box-sizing: border-box; height: 34px; width: calc(100% - 8px); max-width: calc(var(--sidebar-width, 100%) - 8px); margin: 0 4px 6px; border: 2px dashed #8fb2ff; border-radius: 8px; }
 .docker-in-chat .docker-clock-treat { max-width: none; }
+/* Calendaria: the year and sun times under the date, then its weather, season, moon and festival */
+.docker-clock-sub { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--docker-muted); }
+.docker-clock-sun { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.docker-clock-sun i { font-size: 11px; color: var(--docker-warn); }
+.docker-clock-tags { display: flex; flex-wrap: wrap; gap: 4px; max-width: 240px; }
+.docker-in-chat .docker-clock-tags { max-width: none; }
+.docker-clock-tag { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; border-radius: 8px; background: var(--docker-veil); color: var(--docker-fg); font-size: 11px; line-height: 17px; white-space: nowrap; }
+.docker-clock-tag i { font-size: 10px; color: var(--docker-arcane); }
+.docker-clock-festival { color: var(--docker-warn); }
+.docker-clock-festival i { color: var(--docker-warn); }
+.docker-clock-slim .docker-clock-tag { margin-left: 2px; }
+/* the day's notes from Calendaria */
+.docker-clock-notes { display: grid; gap: 1px; max-width: 240px; padding-top: 4px; border-top: 1px solid var(--docker-line); }
+.docker-in-chat .docker-clock-notes { max-width: none; }
+.docker-clock .docker-clock-note, .docker-clock .docker-clock-more { display: flex; align-items: center; gap: 6px; width: 100%; padding: 1px 3px; border-color: transparent; text-align: left; color: var(--docker-fg); }
+.docker-clock .docker-clock-note:hover, .docker-clock .docker-clock-more:hover { border-color: transparent; }
+.docker-clock-note i { width: 12px; text-align: center; font-size: 11px; color: var(--docker-arcane); }
+.docker-clock-note b { min-width: 38px; font-size: 11px; font-weight: 600; color: var(--docker-muted); font-variant-numeric: tabular-nums; }
+.docker-clock-note span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.docker-clock .docker-clock-more { font-size: 11px; color: var(--docker-arcane); }
+.docker-clock-count { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; border-radius: 8px; background: var(--docker-veil); font-size: 11px; line-height: 17px; }
+.docker-clock-count i { font-size: 10px; color: var(--docker-warn); }
 .docker-clock-pass { display: flex; gap: 4px; }
 .docker-clock-pass button { flex: 1; justify-content: center; text-align: center; }
 

@@ -533,6 +533,7 @@
       "MapAgileThird": "MAP −8 (agile)",
       "Details": {
         "Range": "Range",
+        "Reach": "Reach",
         "Area": "Area",
         "Targets": "Targets",
         "Defense": "Defense",
@@ -886,7 +887,12 @@
       "EightHours": "+8 h",
       "PassHint": "Pass this much time. Right-click to go back.",
       "Set": "Set the time",
-      "SetHint": "Set the time: type one, such as 14:30 or 2:30 pm, and press Enter. Goes forward to the next such time."
+      "SetHint": "Set the time: type one, such as 14:30 or 2:30 pm, and press Enter. Goes forward to the next such time.",
+      "Sunrise": "Sunrise",
+      "Sunset": "Sunset",
+      "AllDay": "All day",
+      "More": "+{n} more",
+      "OpenNote": "Open the note"
     },
     "Dice": {
       "Hint": "Click to roll. Shift-click to add it to a pool.",

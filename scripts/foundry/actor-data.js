@@ -2,6 +2,7 @@
 import { VALUED_CONDITIONS } from "../constants.js";
 import { actionGlyph, consumableGlyph, itemCost, spellCost } from "../domain/glyphs.js";
 import { healthTone, hpRatio } from "../domain/health.js";
+import { abilityArt, isStockArt, strikeArt } from "../domain/strike-art.js";
 import { barFor } from "../ui/hotbar.js";
 import { blastList, readBlasts } from "./blasts.js";
 import { ownConditions } from "./creature.js";
@@ -194,14 +195,42 @@ function versatileList(strike) {
 
 export const altUsageLabel = ({ item }) => loc(item?.isThrown ? "PF2E.TraitThrown" : item?.isRanged ? "PF2E.NPCAttackRanged" : "PF2E.NPCAttackMelee");
 
+// The pictures of the system's weapons by slug, read from its equipment compendium once the world is ready (weapon-art.js).
+let weaponArt = new Map();
+export const setWeaponArt = (art) => { weaponArt = art; };
+// The same for feats, actions and bestiary abilities.
+let abilityPictures = new Map();
+export const setAbilityArt = (art) => { abilityPictures = art; };
+
+/** A strike's picture: its own, or art found for it when it only has a stock one. */
+function strikeImage(strike) {
+  const img = strike.item?.img ?? strike.imageUrl ?? "icons/svg/sword.svg";
+  return isStockArt(img) ? strikeArt({ slug: strike.slug, label: strike.label }, weaponArt) ?? img : img;
+}
+
+/** What is left to shoot or throw: "20" arrows in it, "×3" daggers. "" when it doesn't count. */
+function countOf(item, thrown) {
+  const ammo = item?.ammo;
+  if (ammo && ammo !== item) return String(ammo.isOfType?.("ammo") && num(ammo.uses?.max, 0) > 1 ? num(ammo.uses.value, 0) : num(ammo.quantity, 0));
+  return thrown && num(item?.quantity, 0) > 1 ? `×${num(item.quantity, 0)}` : "";
+}
+
+/** How far a strike reaches, in feet: a ranged weapon's range increment, a melee one's reach. */
+function reachOf(item, actor) {
+  if (item?.isRanged) return num(item.range?.increment, 0) || null;
+  return num(actor?.getReach?.({ action: "attack", weapon: item }), 5) || 5;
+}
+
 /** Another way to use the same weapon (a thrown dagger, a melee-usable ranged weapon). */
-function altUsageList(strike) {
+function altUsageList(strike, actor) {
   return values(strike.altUsages).map((alt, index) => {
     const area = areaOf(alt);
     return {
       index,
       label: area ? area.label : altUsageLabel(alt),
       ranged: Boolean(alt.item?.isRanged),
+      thrown: Boolean(alt.item?.isThrown),
+      reach: reachOf(alt.item, actor),
       variants: variantList(alt),
       // An area attack's damage comes with its own chat card.
       hasDamage: !area && typeof alt.damage === "function",
@@ -274,15 +303,19 @@ export function strikeList(actor) {
   return values(actor.system?.actions)
     .map((strike, index) => ({ strike, index }))
     .filter(({ strike }) => (strike?.type === "strike" || AREA_KINDS.has(strike?.type)) && strike.visible !== false)
-    .map(({ strike, index }) => ({
+    .map(({ strike, index }) => ({ strike, index, thrown: Boolean(strike.item?.isThrown) || values(strike.altUsages).some((alt) => alt.item?.isThrown) }))
+    .map(({ strike, index, thrown }) => ({
       index,
       slug: strike.slug ?? null,
       label: strike.label,
       mod: num(strike.totalModifier),
-      img: strike.item?.img ?? strike.imageUrl ?? "icons/svg/sword.svg",
+      img: strikeImage(strike),
+      thrown,
+      count: countOf(strike.item, thrown),
       ready: strike.ready !== false,
       hands: num(strike.item?.system?.usage?.hands, 1),
       ranged: Boolean(strike.item?.isRanged),
+      reach: reachOf(strike.item, actor),
       agile: values(strike.traits).some((trait) => (trait.name ?? trait) === "agile"),
       traits: values(strike.traits).map((trait) => ({ slug: trait.name ?? String(trait), label: trait.label ?? trait.name ?? String(trait), description: loc(trait.description ?? "") })),
       variants: variantList(strike),
@@ -290,7 +323,7 @@ export function strikeList(actor) {
       area: areaOf(strike),
       auxiliary: auxiliaryList(strike),
       versatile: versatileList(strike),
-      altUsages: altUsageList(strike),
+      altUsages: altUsageList(strike, actor),
       ammo: ammoInfo(strike),
     }));
 }
@@ -306,7 +339,7 @@ function explorationList(actor) {
 }
 
 /** What it can do. A familiar's abilities are all here, also those that are always on. */
-function actionList(actor) {
+export function actionList(actor) {
   return values(actor.itemTypes?.action)
     .concat(values(actor.itemTypes?.feat).filter((feat) => itemCost(feat)))
     .map((item) => ({ item, cost: itemCost(item) }))
@@ -316,7 +349,7 @@ function actionList(actor) {
       id: item.id,
       slug: item.slug ?? item.system?.slug ?? null,
       name: item.name,
-      img: item.img,
+      img: isStockArt(item.img) ? abilityArt({ slug: item.slug ?? item.system?.slug, name: item.name }, abilityPictures) ?? item.img : item.img,
       glyph: actionGlyph(cost),
       cost,
       frequency: item.system?.frequency?.max ? { value: num(item.system.frequency.value), max: num(item.system.frequency.max) } : null,

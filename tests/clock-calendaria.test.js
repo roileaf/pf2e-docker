@@ -1,0 +1,112 @@
+﻿// With Calendaria on, the clock takes its date, daylight, weather, season, moon and festival from Calendaria's API.
+import test from "node:test";
+import assert from "node:assert/strict";
+globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } } };
+globalThis.game ??= { i18n: { localize: (key) => key } };
+const { clockHtml, clockView, readCalendaria } = await import("../scripts/ui/clock.js");
+
+const tr = (key) => key;
+const time = (minutes) => ({ day: 8, hour: Math.floor(minutes / 60), minute: minutes % 60, plus: () => time(minutes), toFormat: () => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}` });
+const worldClock = { worldTime: time(529), weekday: "Oathday", month: "Erastus", dateAsString: "Oathday, 8th of Erastus, 4724 AR", timeConvention: 24 };
+
+// What Calendaria's API and weather manager give.
+const calendaria = (over = {}) => ({
+  api: {
+    getActiveCalendar: () => ({ days: { hoursPerDay: 24 } }),
+    formatDate: (_date, format) => ({ ordinal: "8th of Erastus", yearEra: "4724 AR" })[format],
+    getCurrentWeekday: () => ({ name: "Oathday" }),
+    getSunrise: () => 5.2,
+    getSunset: () => 20.5,
+    getCurrentSeason: () => ({ name: "Summer", icon: "fas fa-sun" }),
+    getMoonPhase: () => ({ name: "Waxing Gibbous", icon: "modules/calendaria/moon.svg" }),
+    getCurrentFestival: () => ({ name: "Burning Blades", icon: "fa-fire" }),
+    ...over.api,
+  },
+  managers: { WeatherManager: {
+    getCurrentWeather: () => ({ label: "Light Rain", icon: "fas fa-cloud-rain" }),
+    getTemperature: () => 18,
+    formatTemperature: (c) => `${c}°C`,
+    ...over.weather,
+  } },
+});
+
+test("Calendaria's date, year and sun times; its sunrise and sunset mark the daylight bar", () => {
+  const cal = readCalendaria(calendaria(), 24);
+  assert.equal(cal.date, "Oathday, 8th of Erastus");
+  assert.deepEqual([cal.year, cal.sunrise, cal.sunset], ["4724 AR", "05:12", "20:30"]);
+  const view = clockView(worldClock, { cal });
+  assert.equal(view.date, "Oathday, 8th of Erastus");
+  assert.ok(Math.abs(view.dawn - 5.2 / 24) < 1e-9 && Math.abs(view.dusk - 20.5 / 24) < 1e-9);
+});
+
+test("weather, season, moon and festival are tags; one Calendaria has nothing for is left out", () => {
+  const tags = readCalendaria(calendaria(), 24).tags;
+  assert.deepEqual(tags.map((tag) => tag.text), ["Light Rain 18°C", "Summer", "Waxing Gibbous", "Burning Blades"]);
+  assert.deepEqual(tags.map((tag) => tag.icon), ["fa-cloud-rain", "fa-sun", "fa-moon", "fa-fire"]);
+  const bare = readCalendaria(calendaria({ api: { getCurrentFestival: () => null, getCurrentSeason: () => null }, weather: { getCurrentWeather: () => null } }), 24);
+  assert.deepEqual(bare.tags.map((tag) => tag.text), ["Waxing Gibbous"]);
+});
+
+test("without Calendaria or its calendar, nothing changes", () => {
+  assert.equal(readCalendaria(undefined), null);
+  assert.equal(readCalendaria(calendaria({ api: { getActiveCalendar: () => null } })), null);
+  const plain = clockView(worldClock, {});
+  assert.equal(plain.date, "Oathday, 8 Erastus");
+  assert.doesNotMatch(clockHtml(plain, tr), /docker-clock-tags|docker-clock-sub/);
+});
+
+test("the clock shows the year, sunrise and sunset with their icons, and the tags; in a fight only the weather", () => {
+  const cal = readCalendaria(calendaria(), 24);
+  const html = clockHtml(clockView(worldClock, { cal }), tr);
+  assert.match(html, /<small class="docker-clock-sub">4724 AR<span class="docker-clock-sun" data-tooltip="Clock\.Sunrise"><i class="fa-solid fa-sunrise"><\/i>05:12<\/span><span class="docker-clock-sun" data-tooltip="Clock\.Sunset"><i class="fa-solid fa-sunset"><\/i>20:30<\/span><\/small>/);
+  assert.match(html, /docker-clock-tags.*fa-cloud-rain.*Light Rain 18°C.*Burning Blades/s);
+  const slim = clockHtml(clockView(worldClock, { cal, fighting: true }), tr);
+  assert.match(slim, /Oathday/);
+  assert.match(slim, /docker-clock-tag[^s].*18°C/s);
+  assert.doesNotMatch(slim, /Summer|Burning Blades|docker-clock-sub/);
+});
+
+test("with no sun times, the line is only the year", () => {
+  const cal = readCalendaria(calendaria({ api: { getSunrise: () => null } }), 24);
+  assert.match(clockHtml(clockView(worldClock, { cal }), tr), /<small class="docker-clock-sub">4724 AR<\/small>/);
+});
+
+const note = (id, name, at = null, over = {}) => ({ id, name, flagData: { allDay: !at, startDate: at ? { hour: at[0], minute: at[1] } : {}, icon: "fas fa-flag", color: "#e07a5f", ...over } });
+const withNotes = (notes) => calendaria({ api: { getCurrentDateTime: () => ({ year: 4710, month: 6, day: 8 }), getNotesForDate: (y, m, d) => (y === 4710 && m === 6 && d === 8 ? notes : []) } });
+
+test("the day's notes the user may see, in Calendaria's order: time or all day, icon and colour", () => {
+  const cal = readCalendaria(withNotes([note("a", "Market day"), note("b", "Wagon arrives", [10, 0]), note("c", "<i>Raid</i>", [22, 5], { icon: "x.webp" })]), 24);
+  assert.deepEqual(cal.notes.map((n) => [n.id, n.name, n.time, n.icon, n.color]), [
+    ["a", "Market day", "", "fa-flag", "#e07a5f"],
+    ["b", "Wagon arrives", "10:00", "fa-flag", "#e07a5f"],
+    ["c", "<i>Raid</i>", "22:05", "fa-note-sticky", "#e07a5f"],
+  ]);
+});
+
+test("three notes show, the rest are a link to the calendar; the time of an all-day one says so", () => {
+  const notes = ["A", "B", "C", "D", "E"].map((name, i) => note(name.toLowerCase(), name, i ? [8 + i, 0] : null));
+  const html = clockHtml(clockView(worldClock, { cal: readCalendaria(withNotes(notes), 24) }), tr);
+  assert.equal(html.match(/data-action="openNote"/g).length, 3);
+  assert.match(html, /data-action="openNote" data-note="a"[^>]*><i class="fa-solid fa-flag" style="color:#e07a5f"><\/i><b>Clock\.AllDay<\/b><span>A<\/span>/);
+  assert.match(html, /data-action="openClock"[^>]*class="docker-clock-more">Clock\.More/);
+  assert.doesNotMatch(html, /<span>D<\/span>/);
+});
+
+test("in a fight only how many notes there are; none, no notes part at all", () => {
+  const cal = readCalendaria(withNotes([note("a", "A"), note("b", "B")]), 24);
+  const slim = clockHtml(clockView(worldClock, { cal, fighting: true }), tr);
+  assert.match(slim, /docker-clock-count[^>]*><i class="fa-solid fa-note-sticky"><\/i>2</);
+  assert.doesNotMatch(slim, /openNote/);
+  const none = clockHtml(clockView(worldClock, { cal: readCalendaria(withNotes([]), 24) }), tr);
+  assert.doesNotMatch(none, /docker-clock-notes|docker-clock-count/);
+});
+
+test("a colour that isn't one is not written into the page", () => {
+  const cal = readCalendaria(withNotes([note("a", "A", null, { color: "red;background:url(x)" })]), 24);
+  assert.doesNotMatch(clockHtml(clockView(worldClock, { cal }), tr), /url\(x\)/);
+});
+
+test("a name Calendaria gives as a key is shown translated, and markup in it is escaped", () => {
+  const cal = readCalendaria(calendaria({ api: { getCurrentFestival: () => ({ name: "<b>Fest</b>" }) } }), 24);
+  assert.doesNotMatch(clockHtml(clockView(worldClock, { cal }), tr), /<b>Fest/);
+});

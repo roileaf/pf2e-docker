@@ -100,11 +100,14 @@ const attacks = (data) => Math.min(2, data.economy?.attacks ?? 0);
 /** Which of a strike's attacks comes next after `made` this turn; the last one repeats. */
 export const nextAttack = (variants, made = 0) => Math.max(0, Math.min((variants?.length ?? 0) - 1, made));
 
+/** A strike's kind: thrown for a weapon that can be thrown, else ranged or melee. */
+const kindOf = (strike, usage) => (usage ? (usage.thrown ? "thrown" : usage.ranged ? "ranged" : "melee") : strike.thrown ? "thrown" : strike.ranged ? "ranged" : "melee");
+
 /** A strike's slot: the weapon (or one way to use it) and its next attack, which is what a click rolls. */
 function strikeFace(strike, alt, data, tr) {
   if (!strike) return null;
   const usage = alt === undefined ? null : strike.altUsages?.[Number(alt)];
-  const face = { label: usage?.label ? `${strike.label} (${usage.label})` : strike.label, img: strike.img };
+  const face = { label: usage?.label ? `${strike.label} (${usage.label})` : strike.label, img: strike.img, kind: kindOf(strike, usage), count: strike.count ?? "" };
   if (strike.ready === false) {
     const first = strike.auxiliary?.[readyingIndex(strike.auxiliary, strike.hands)];
     return { ...face, dim: true, glyph: first?.glyph, text: tr(`Slot.${READY_FIRST[first?.annotation] ?? "Gone"}`) };
@@ -187,7 +190,8 @@ function liveFace(slot, data, tr) {
       // A feat or feature that isn't an action: a click shows it in the chat.
       if (!a) return {};
       const face = { label: a.name, img: a.img };
-      if (a.frequency?.max) return a.frequency.value > 0 ? { ...face, text: fill(tr("Slot.Left"), { n: a.frequency.value }) } : { ...face, dim: true, text: tr("Slot.Used") };
+      // Uses left in the corner; the line below keeps the cost.
+      if (a.frequency?.max) return a.frequency.value > 0 ? { ...face, count: String(a.frequency.value) } : { ...face, dim: true, text: tr("Slot.Used") };
       return face;
     }
     case "basicAction": return actionFace(now, data, tr);

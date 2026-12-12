@@ -27,9 +27,9 @@ export const tip = (text) => `data-tooltip="${esc(tipHtml(text))}"`;
 /** The same for something without words on it, named for a screen reader too. */
 export const tipName = (text) => `${tip(text)} aria-label="${esc(text)}"`;
 
-/** A name for a narrow tile: words of 12 letters or more get soft hyphens between syllables, away from their ends. */
+/** A name for a narrow tile: words of 8 letters or more get soft hyphens between syllables, away from their ends. */
 export function breakable(name) {
-  return esc(String(name ?? "").replace(/\p{L}{12,}/gu, (word) => word.slice(0, 4)
+  return esc(String(name ?? "").replace(/\p{L}{8,}/gu, (word) => word.slice(0, 4)
     + word.slice(4, -3).replace(/([aeiouy][^aeiouy]?)(?=[^aeiouy])/gi, "$1\u00ad") + word.slice(-3)));
 }
 
@@ -405,9 +405,22 @@ function detailOf(action, d) {
 
 const barPicture = (action, d, f) => art({ img: f.img, icon: f.icon ?? ACTION_ICONS[d?.slug] ?? OWN_ICONS[action] ?? KIND_ICONS[action] ?? null });
 
+const ownPicture = (f) => Boolean(f.img && !DEFAULT_IMG.test(f.img) && !failed.has(f.img));
+
+// A strike's kind: a sword for melee, a bow for ranged.
+const KIND_MARKS = { melee: "sword", ranged: "bow-arrow", thrown: "reply" };
+
+/** A strike slot's picture: its art with a small mark in the corner, or the mark itself where it has none. */
+function strikePicture(f) {
+  const mark = KIND_MARKS[f.kind];
+  if (ownPicture(f)) return `${art({ img: f.img })}<span class="docker-hb-kind docker-kind-${f.kind}"><i class="fa-solid fa-${mark}"></i></span>`;
+  return `<i class="docker-art docker-card-icon docker-kind-${f.kind} fa-solid fa-${mark}"></i>`;
+}
+
 /** What tells a slot's picture apart from the others; null for a stock picture or an icon many things share. */
 function pictureKey(action, d, f) {
-  if (f.img && !DEFAULT_IMG.test(f.img) && !failed.has(f.img)) return f.img;
+  if (ownPicture(f)) return f.img;
+  if (KIND_MARKS[f.kind]) return `kind:${f.kind}`;
   return f.icon ?? ACTION_ICONS[d?.slug] ?? OWN_ICONS[action] ?? null;
 }
 
@@ -442,7 +455,7 @@ export function slotsHtml(data, t) {
     const hint = [why, t(["strikeAny", "blastAny"].includes(s.action) && !f.dim ? "StrikeSlotHint" : "HotbarHint")].filter(Boolean).join("\n");
     const state = [f.dim ? "docker-dim" : "", why && why === t("Slot.NoActions") ? "docker-spent-out" : "", next ? "docker-next" : "", f.active ? "docker-active" : "", !data.iconsOnly && named(i) ? "docker-hb-named" : ""].filter(Boolean).join(" ");
     const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(hint)}"` : tip([f.label, roll, hint].filter(Boolean).join("\n"));
-    return `<a class="docker-hb docker-k-${kindOf(s)} ${state}" data-hotbar="${from + i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(f.label)}">${key}${barPicture(s.action, s.now ?? s.dataset, (s.macro || s.doc) && !f.img ? { ...f, icon: s.doc ? "book-open" : "code" } : f)}<span class="docker-hb-name">${breakable(f.label)}</span>${line(f, t)}</a>`;
+    return `<a class="docker-hb docker-k-${kindOf(s)} ${state}" data-hotbar="${from + i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(f.label)}">${key}${KIND_MARKS[f.kind] ? strikePicture(f) : barPicture(s.action, s.now ?? s.dataset, (s.macro || s.doc) && !f.img ? { ...f, icon: s.doc ? "book-open" : "code" } : f)}<span class="docker-hb-name">${breakable(f.label)}</span>${f.count && !f.dim ? `<span class="docker-hb-count">${esc(f.count)}</span>` : ""}${line(f, t)}</a>`;
   };
   return `<div class="docker-slots ${layout} ${["wait", "dying"].includes(data.moment) ? "docker-waiting" : ""}${data.pages ? " docker-paged" : ""}">${data.hotbar.map(slot).join("")}${pagesHtml(data.pages, t)}</div>`;
 }

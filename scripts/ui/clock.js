@@ -27,23 +27,87 @@ export function treatWaits(members) {
     .sort((a, b) => a.seconds - b.seconds);
 }
 
+const loc = (text) => (text ? game.i18n.localize(String(text)) : "");
+/** A Font Awesome icon's own class out of Calendaria's ("fas fa-sun" → "fa-sun"); null for a picture or nothing. */
+const faIcon = (icon) => /(?:^|\s)(fa-[a-z0-9-]+)/.exec(String(icon ?? ""))?.[1] ?? null;
+/** Decimal hours → "05:12" or "5:12 am". */
+function hours(value, convention) {
+  const total = Math.round(value * 60);
+  const hour = Math.floor(total / 60) % 24;
+  const minute = String(total % 60).padStart(2, "0");
+  return convention === 12 ? `${hour % 12 || 12}:${minute} ${hour < 12 ? "am" : "pm"}` : `${String(hour).padStart(2, "0")}:${minute}`;
+}
+
 /**
- * What the clock shows, from the system's world clock; null without one. `waits`: from treatWaits; `sun`: the
+ * What Calendaria adds to the clock, from its global (`globalThis.CALENDARIA`): its date, the year and sun times,
+ * where its sunrise and sunset are in the day, and tags for the weather, season, moon and festival it has.
+ * Null without Calendaria or an active calendar.
+ */
+export function readCalendaria(calendaria, convention = 24) {
+  const api = calendaria?.api;
+  const calendar = api?.getActiveCalendar?.();
+  if (!calendar) return null;
+  const perDay = Number(calendar.days?.hoursPerDay) || 24;
+  const weekday = loc(api.getCurrentWeekday?.()?.name);
+  const day = api.formatDate?.(null, "ordinal") ?? "";
+  // Number(null) is 0, a sunrise at midnight: nothing stays nothing.
+  const rise = Number(api.getSunrise?.() ?? NaN);
+  const set = Number(api.getSunset?.() ?? NaN);
+  const sun = Number.isFinite(rise) && Number.isFinite(set) && rise < set ? { rise, set } : null;
+  const weatherManager = calendaria.managers?.WeatherManager;
+  const weather = weatherManager?.getCurrentWeather?.(null, globalThis.game?.scenes?.active);
+  const temperature = weather ? weatherManager.formatTemperature?.(weatherManager.getTemperature?.()) : "";
+  // Calendaria gives each user only the notes they may see, in the order of the day.
+  const today = api.getCurrentDateTime?.();
+  const notes = today ? (api.getNotesForDate?.(today.year, today.month, today.day) ?? []) : [];
+  const tag = (kind, item, fallback, text = loc(item?.name)) => (item && text ? { kind, icon: faIcon(item.icon) ?? fallback, text } : null);
+  return {
+    weekday,
+    date: [weekday, day].filter(Boolean).join(", "),
+    year: api.formatDate?.(null, "yearEra") ?? "",
+    sunrise: sun ? hours(sun.rise, convention) : "",
+    sunset: sun ? hours(sun.set, convention) : "",
+    dawn: sun ? sun.rise / perDay : null,
+    dusk: sun ? sun.set / perDay : null,
+    notes: notes.map(({ id, name, flagData = {} }) => ({
+      id,
+      name: name ?? "",
+      time: flagData.allDay || !Number.isFinite(flagData.startDate?.hour) ? "" : hours(flagData.startDate.hour + (flagData.startDate.minute ?? 0) / 60, convention),
+      icon: faIcon(flagData.icon) ?? "fa-note-sticky",
+      color: /^#[0-9a-f]{3,8}$/i.test(flagData.color ?? "") ? flagData.color : "",
+    })),
+    tags: [
+      tag("weather", weather, "fa-cloud", [loc(weather?.label), temperature].filter(Boolean).join(" ")),
+      tag("season", api.getCurrentSeason?.(), "fa-leaf"),
+      tag("moon", api.getMoonPhase?.(), "fa-moon"),
+      tag("festival", api.getCurrentFestival?.(), "fa-star"),
+    ].filter(Boolean),
+  };
+}
+
+/**
+ * What the clock shows, from the system's world clock; null without one. `cal`: from readCalendaria, which then
+ * gives the date, the daylight and the tags. `waits`: from treatWaits; `sun`: the
  * system's { dawnTime, duskTime }; `passes`: whether this user passes time.
  */
-export function clockView(worldClock, { fighting = false, waits = [], passes = false, sun = null } = {}) {
+export function clockView(worldClock, { fighting = false, waits = [], passes = false, sun = null, cal = null } = {}) {
   const now = worldClock?.worldTime;
   if (!now) return null;
   const format = (at) => at.toFormat(worldClock.timeConvention === 12 ? "h:mm a" : "HH:mm");
   const ofDay = ({ hour, minute }) => (hour * 60 + minute) / 1440;
   return {
     slim: fighting,
-    date: fighting ? worldClock.weekday : `${worldClock.weekday}, ${now.day} ${worldClock.month}`,
+    date: fighting ? (cal?.weekday || worldClock.weekday) : cal?.date || `${worldClock.weekday}, ${now.day} ${worldClock.month}`,
+    year: cal?.year ?? "",
+    sunrise: cal?.sunrise ?? "",
+    sunset: cal?.sunset ?? "",
+    notes: cal?.notes ?? [],
+    tags: (cal?.tags ?? []).filter((tag) => !fighting || tag.kind === "weather"),
     fullDate: worldClock.dateAsString,
     time: format(now),
     day: ofDay(now),
-    dawn: ofDay(sun?.dawnTime ?? { hour: 5, minute: 0 }),
-    dusk: ofDay(sun?.duskTime ?? { hour: 19, minute: 0 }),
+    dawn: cal?.dawn ?? ofDay(sun?.dawnTime ?? { hour: 5, minute: 0 }),
+    dusk: cal?.dusk ?? ofDay(sun?.duskTime ?? { hour: 19, minute: 0 }),
     waits: waits.map(({ name, seconds }) => ({ name, time: format(now.plus({ seconds })) })),
     passes,
   };
@@ -69,6 +133,12 @@ export function secondsUntil(now, to) {
   return (to.hour * 3600 + to.minute * 60 - passed + 86400) % 86400;
 }
 
+/** Sunrise or sunset: its icon and time, named on hover. */
+const sunTime = (icon, time, name) => `<span class="docker-clock-sun" ${tip(name)}><i class="fa-solid fa-${icon}"></i>${esc(time)}</span>`;
+
+// The day's notes listed in the clock; the rest are in the calendar.
+const NOTES_SHOWN = 3;
+
 const percent = (fraction) => `${(fraction * 100).toFixed(1)}%`;
 
 export function clockHtml(view, tr = t) {
@@ -76,14 +146,22 @@ export function clockHtml(view, tr = t) {
   const time = view.passes && !view.slim
     ? `<button type="button" class="docker-clock-time docker-clock-edit" data-action="setTime" ${tip(tr("Clock.SetHint"))}>${esc(view.time)}</button>`
     : `<b class="docker-clock-time">${esc(view.time)}</b>`;
+  const tags = (view.tags ?? []).map(({ kind, icon, text }) => `<span class="docker-clock-tag docker-clock-${kind}"><i class="fa-solid ${esc(icon)}"></i>${esc(view.slim && kind === "weather" ? text.split(" ").pop() : text)}</span>`).join("");
   const head = `<span class="docker-clock-date">${esc(view.date)}</span>${time}`;
   const open = `data-action="openClock" ${tip(`${view.fullDate}\n${tr("Clock.Open")}`)}`;
-  if (view.slim) return `<div class="docker-clock docker-clock-slim" ${open}>${head}</div>`;
+  const notes = view.notes ?? [];
+  const count = notes.length ? `<span class="docker-clock-count" ${tip(notes.map(({ time, name }) => `${time || tr("Clock.AllDay")} ${name}`).join("\n"))}><i class="fa-solid fa-note-sticky"></i>${notes.length}</span>` : "";
+  if (view.slim) return `<div class="docker-clock docker-clock-slim" ${open}>${head}${tags}${count}</div>`;
+  const shown = notes.slice(0, NOTES_SHOWN).map(({ id, name, time, icon, color }) => `<button type="button" class="docker-clock-note" data-action="openNote" data-note="${esc(id)}" ${tip(tr("Clock.OpenNote"))}><i class="fa-solid ${esc(icon)}"${color ? ` style="color:${color}"` : ""}></i><b>${esc(time || tr("Clock.AllDay"))}</b><span>${esc(name)}</span></button>`).join("");
+  const rest = notes.length > NOTES_SHOWN ? `<button type="button" data-action="openClock" ${tip(tr("Clock.Open"))} class="docker-clock-more">${esc(tr("Clock.More").replace("{n}", notes.length - NOTES_SHOWN))}</button>` : "";
   const waits = view.waits.map(({ name, time }) => tr("Clock.Treat").replace("{name}", name).replace("{time}", time));
   const more = waits.length > 1 ? ` <b>+${waits.length - 1}</b>` : "";
   return `<div class="docker-clock" ${open}>
     <div class="docker-clock-now">${head}</div>
+    ${view.year || view.sunrise ? `<small class="docker-clock-sub">${esc(view.year)}${view.sunrise ? sunTime("sunrise", view.sunrise, tr("Clock.Sunrise")) + sunTime("sunset", view.sunset, tr("Clock.Sunset")) : ""}</small>` : ""}
     <div class="docker-clock-day" style="--dawn:${percent(view.dawn)};--dusk:${percent(view.dusk)}"><i style="left:${percent(view.day)}"></i></div>
+    ${tags ? `<div class="docker-clock-tags">${tags}</div>` : ""}
+    ${shown ? `<div class="docker-clock-notes">${shown}${rest}</div>` : ""}
     ${waits.length ? `<small class="docker-clock-treat" ${tip(waits.join("\n"))}>${esc(waits[0])}${more}</small>` : ""}
     ${view.passes ? `<div class="docker-clock-pass">${STEPS.map(([seconds, label]) => `<button type="button" data-action="passTime" data-pass="${seconds}" ${tip(tr("Clock.PassHint"))}>${esc(tr(label))}</button>`).join("")}</div>` : ""}
   </div>`;
@@ -95,14 +173,19 @@ function overChat({ clientX, clientY }) {
   return Boolean(rect && clientX > rect.left && clientX < rect.right && clientY > rect.top && clientY < rect.bottom);
 }
 
+/** Calendaria, while it is on. */
+const calendaria = () => (game.modules?.get("calendaria")?.active ? globalThis.CALENDARIA : null);
+
 export class Clock extends Overlay {
   static SHOW = "clockShow";
 
   static DEFAULT_OPTIONS = {
     id: `${MODULE_ID}-clock`,
     actions: {
-      openClock: () => game.pf2e?.worldClock?.render(true),
+      // Calendaria's own calendar when it is on, else the system's world clock.
+      openClock: () => (calendaria()?.api?.showBigCal ? calendaria().api.showBigCal() : game.pf2e?.worldClock?.render(true)),
       passTime: (_event, target) => passTime(target, 1),
+      openNote: (_event, target) => calendaria()?.api?.openNote?.(target.dataset.note),
       setTime: function (_event, target) {
         this.#editTime(target);
       },
@@ -116,6 +199,7 @@ export class Clock extends Overlay {
       waits,
       passes: Boolean(game.user?.isGM) && setting("clockPassTime"),
       sun: game.pf2e?.settings?.worldClock,
+      cal: readCalendaria(calendaria(), game.pf2e?.worldClock?.timeConvention),
     }));
   }
 
@@ -318,6 +402,8 @@ export function registerClock() {
   // Time, a fight starting or ending, and the party's health and effects.
   for (const hook of ["updateWorldTime", "updateCombat", "deleteCombat", "combatStart", "canvasReady", "updateActor", "createItem", "updateItem", "deleteItem"]) Hooks.on(hook, () => clock.scheduleRefresh());
   Hooks.on("collapseSidebar", () => clock.scheduleRefresh());
+  // Calendaria's weather, calendar and day.
+  for (const hook of ["ready", "calendarSwitched", "calendarUpdated", "weatherChange", "dayChange", "seasonChange", "moonPhaseChange", "noteCreated", "noteUpdated", "noteDeleted"]) Hooks.on(`calendaria.${hook}`, () => clock.scheduleRefresh());
   void clock.render({ force: true });
   return clock;
 }
