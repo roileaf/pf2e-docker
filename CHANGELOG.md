@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.3
+
+- **Pick a party member**: with nothing selected, the GM's dock shows the party, each with a health ring. A click selects that member's token and pans to it; a member who isn't on this scene is shown in the dock until a token is selected.
+- The dock keeps its width from creature to creature: without reactions, the bar's slots take the side panel's room.
+- The spell list keeps where it was scrolled to through redraws, such as undoing a spell use.
+- With Calendaria on, the GM's click on the weather tag opens Calendaria's weather picker.
+- The clock's time steps gain +1 day.
+- Party frames moved to the lower half of the screen grow upward, the first member at the bottom.
+
 ## 1.2.2
 
 - With Calendaria's "sync clock with pause" on, the clock shows whether time is running: a green edge and a live dot while it runs with the game, an amber edge and a pause mark while it is stopped. In a fight too.
