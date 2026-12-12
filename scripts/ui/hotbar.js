@@ -3,7 +3,7 @@
 // while the dock is showing, Alt+1–5 change the page, Shift+1–4 use the panel beside them.
 import { I18N, MODULE_ID } from "../constants.js";
 import { defaultBar } from "../domain/bar.js";
-import { setting } from "../settings.js";
+import { macrosInDock, setting } from "../settings.js";
 import { rollBlast } from "../foundry/blasts.js";
 import { rollStrike } from "../foundry/use.js";
 import { openMenu } from "./menu.js";
@@ -107,7 +107,7 @@ export function slotsShown(actor) {
 
 /** Whether 1–0 use the slots: not while Foundry's macro bar shows and keeps those keys. */
 export function slotKeysShown() {
-  return !(setting("dockHotbarYield") && !setting("dockMacros"));
+  return !(setting("dockHotbarYield") && !macrosInDock());
 }
 
 async function saveSlots(actor, changes) {

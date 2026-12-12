@@ -35,6 +35,24 @@ test("persistent damage always adds more: there can be several", () => {
   assert.match(html, /data-value="lower:persistent-damage"/);
 });
 
+test("Starfinder's conditions stay out of a Pathfinder world, unless the creature already has one", () => {
+  const all = { ...types, glitching: "Glitching", suppressed: "Suppressed", untethered: "Untethered" };
+  const slugs = (rows) => rows.map((r) => r.slug);
+  assert.deepEqual(slugs(conditionRows(all, [])), ["clumsy", "persistent-damage", "prone"]);
+  assert.deepEqual(slugs(conditionRows(all, [{ slug: "suppressed", value: null }])), ["clumsy", "persistent-damage", "prone", "suppressed"]);
+  assert.deepEqual(slugs(conditionRows(all, [], { starfinder: true })), ["clumsy", "glitching", "persistent-damage", "prone", "suppressed", "untethered"]);
+});
+
+test("glitching has a value to raise and lower", () => {
+  const html = conditionMenuHtml(conditionRows({ glitching: "Glitching" }, [{ slug: "glitching", value: 1 }], { starfinder: true }), tr);
+  assert.match(html, /data-value="raise:glitching"[\s\S]*data-value="lower:glitching"[\s\S]*data-value="raise:glitching"/);
+});
+
+test("condition icons come from the system the world runs", () => {
+  assert.match(conditionMenuHtml(conditionRows(types, []), tr), /src="systems\/pf2e\/icons\/conditions\/prone\.webp"/);
+  assert.match(conditionMenuHtml(conditionRows(types, []), tr, "sf2e"), /src="systems\/sf2e\/icons\/conditions\/prone\.webp"/);
+});
+
 test("hit points as people write them: a number is damage, + heals, = sets", () => {
   assert.deepEqual(parseHp("12"), { kind: "damage", amount: 12 });
   assert.deepEqual(parseHp(" -12 "), { kind: "damage", amount: 12 });

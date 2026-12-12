@@ -6,6 +6,7 @@ import { isOwnTurn, spellEntries, toggleList } from "../foundry/actor-data.js";
 import { readBlasts } from "../foundry/blasts.js";
 import { momentOf } from "../foundry/moment.js";
 import { changeCondition, setRollToggle } from "../foundry/use.js";
+import { systemFile } from "../foundry/system.js";
 import { rememberStrike, slotFromElement } from "./hotbar.js";
 
 const warn = (key, data = {}) => {
@@ -15,7 +16,7 @@ const warn = (key, data = {}) => {
 const sourceOf = (item) => item.sourceId ?? item._stats?.compendiumSource ?? null;
 const documentSlot = (doc, uuid = doc.uuid) => ({ doc: uuid, label: doc.name, img: doc.img ?? doc.thumb ?? null });
 
-export const conditionShortcut = (slug, label, img = `systems/pf2e/icons/conditions/${slug}.webp`) => ({ action: "conditionSlot", dataset: { slug }, label, img, icon: null, glyph: "" });
+export const conditionShortcut = (slug, label, img = systemFile(`icons/conditions/${slug}.webp`)) => ({ action: "conditionSlot", dataset: { slug }, label, img, icon: null, glyph: "" });
 export const toggleShortcut = ({ domain, option, itemId }, label, sub = "") => ({ action: "toggle", dataset: { domain, option, item: itemId ?? "", sub }, label, img: null, icon: null, glyph: "" });
 
 /** An effect is kept by where it came from: the one on the creature is gone once it ends. */

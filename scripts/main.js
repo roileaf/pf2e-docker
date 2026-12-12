@@ -48,9 +48,10 @@ Hooks.once("init", () => {
       if (key === "ribbonShow") Dock.instance?.scheduleRefresh();
       return;
     }
+    if (key === "hideMacroBar") document.body.classList.toggle("docker-hide-hotbar", Boolean(setting("hideMacroBar")));
     const dock = Dock.instance;
     if (!dock) return;
-    if (key === "dockShow" || key === "dockMacros") dock.follow(setting("dockShow") ? dockActor() : null);
+    if (["dockShow", "dockMacros", "dockPinned", "hideMacroBar", "dockCorner"].includes(key)) dock.follow(setting("dockShow") ? dockActor() : null);
     else dock.scheduleRefresh();
   });
   registerHotbarKeys(() => Dock.instance);
@@ -92,6 +93,8 @@ Hooks.once("ready", () => {
   }, { capture: true });
   if (game.tooltip) quickTips(document.body, game.tooltip);
   watchPictures();
+  // Hidden for good, also when the dock is turned off.
+  if (setting("hideMacroBar")) document.body.classList.add("docker-hide-hotbar");
   const dockShows = () => setting("dockShow") && Boolean(Dock.instance?.actor);
   if (setting("dockEnabled")) registerCombaterWindow({ dockShows });
   const dock = setting("dockEnabled") ? registerDock() : null;

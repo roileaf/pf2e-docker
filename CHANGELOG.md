@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Starfinder 2e**: Docker now runs in Starfinder Second Edition worlds. Condition icons come from the running system, and the Skills tab groups Hack, Operate Device, Drive and the other vehicle actions under "Machines".
+- **Area Fire and Auto-Fire**: area weapons (flamethrowers, grenades and the like) are now on the Strikes tab instead of missing, with their DC and their two actions (one for a grenade). Automatic weapons offer Auto-Fire beside their Strike. Both cost their actions and count as an attack; bar slots, Find and the hit hint show the DC rather than a roll to hit.
+- Starfinder's conditions (glitching, suppressed, untethered) are left out of the condition picker in Pathfinder worlds, unless the creature already has one or Starfinder Anachronism is on. Glitching can be raised and lowered in place.
+- When PF2e Combater's "Hide Auto-fill from players" is on, players also stop seeing the dock's marks for what works from where they stand.
+- New setting **Hide Foundry's macro bar**: it never shows, even with the dock closed. Your macros stay in the dock's Macros tab.
+- New setting **Dock: stay open without a token**: the dock stays on screen with your macros, for a GM without a creature of their own.
+- New setting **Dock: where it sits**: bottom middle, or the bottom-left corner with the players list moved up above it.
+
 ## 1.0.1
 
 - Docker's tooltips open almost at once instead of after Foundry's half-second wait. Other modules' tooltips keep Foundry's timing.

@@ -388,3 +388,11 @@ test("the menu ends with hiding the action, or showing it again", () => {
   assert.equal(skillMenu(dock, "trip").length, 6);
   assert.equal(skillMenu(stand({ hidden: ["climb"] }).dock, "climb").at(-1).label, "PF2E_DOCKER.Dock.ShowAction");
 });
+
+test("Starfinder's computer and vehicle actions get a group of their own", async () => {
+  const { skillGroups } = await import("../scripts/domain/skills.js");
+  const view = skillGroups({ isNpc: false, perception: 5, skills: [{ slug: "computers", rank: 1, mod: 7, actions: [{ slug: "hack", name: "Hack", glyph: "A" }, { slug: "access-infosphere", name: "Access Infosphere", glyph: "" }] }] });
+  const where = (slug) => view.groups.find((g) => g.actions?.some((a) => a.slug === slug))?.key;
+  assert.equal(where("hack"), "tech");
+  assert.equal(where("access-infosphere"), "find");
+});

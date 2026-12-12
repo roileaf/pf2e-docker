@@ -9,6 +9,16 @@
         "Name": "Show the dock",
         "Hint": "Show the dock on this client when you select a token you own, or for your assigned character."
       },
+      "dockPinned": {
+        "Name": "Dock: stay open without a token",
+        "Hint": "Keep the dock on screen when no token is selected, with your macros in it. Handy for a GM who has no creature of their own."
+      },
+      "dockCorner": {
+        "Name": "Dock: where it sits",
+        "Hint": "In the middle of the bottom edge, or in the bottom-left corner, with the players list moved up above it.",
+        "middle": "Bottom middle",
+        "left": "Bottom-left corner"
+      },
       "dockScale": {
         "Name": "Dock size",
         "Hint": "Make the dock larger or smaller on this client."
@@ -37,7 +47,7 @@
       },
       "verdictsEnabled": {
         "Name": "Mark what works (PF2e Combater)",
-        "Hint": "On its turn, the dock marks which strikes, spells and actions work from where the creature stands: a green dot when one can be used on an enemy, dimmed when it can't. Hover for the reason. Players see only what PF2e Combater lets them know."
+        "Hint": "On its turn, the dock marks which strikes, spells and actions work from where the creature stands: a green dot when one can be used on an enemy, dimmed when it can't. Hover for the reason. Players see only what PF2e Combater lets them know, and none of it when its \"Hide Auto-fill from players\" is on."
       },
       "verdictsShow": {
         "Name": "Show what works",
@@ -242,6 +252,10 @@
       "dockMacros": {
         "Name": "Dock: Macros tab instead of Foundry's macro bar",
         "Hint": "Your macros, all pages, are in a tab of the dock, and Foundry's macro bar is hidden while the dock is open. Turn this off to keep the bar under the dock instead."
+      },
+      "hideMacroBar": {
+        "Name": "Hide Foundry's macro bar",
+        "Hint": "Never show Foundry's macro bar, even with the dock closed. Your macros stay in the dock's Macros tab."
       },
       "dockHotbarYield": {
         "Name": "Dock: leave the number keys to Foundry's macro bar",
@@ -462,6 +476,7 @@
         "hide": "Stay unseen",
         "find": "Find out",
         "talk": "Talk",
+        "tech": "Machines",
         "heal": "Heal and live",
         "other": "Other"
       },
@@ -658,6 +673,7 @@
       "SpellShort": "Spell",
       "Toggles": "Toggles",
       "ResizeHint": "Drag to resize · Double-click to fit",
+      "NoCreature": "Select a token to fill the dock",
       "PerceptionShort": "Perc",
       "QuickHpHint": "Damage, heal or set hit points",
       "AddConditionHint": "Conditions · right-click: for a set time",

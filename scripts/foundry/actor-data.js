@@ -153,11 +153,22 @@ export function conditionValue(actor, slug) {
 /** The bonus in an attack's label: "+6" from "+6 (MAP -4)", or from an NPC's "Strike +6". */
 export const bonusOf = (label) => String(label ?? "").replace(/\s*\(.*\)\s*$/, "").replace(/^[^+\-−\d]+(?=[+\-−]\d)/, "");
 
+// Starfinder fires some weapons at an area: the targets save against a DC, and it takes two actions (a grenade one).
+const AREA_KINDS = new Set(["area-fire", "auto-fire"]);
+
+/** Area Fire or Auto-Fire: { kind, label, cost, dc }; null for an ordinary Strike. */
+export function areaOf(strike) {
+  if (!AREA_KINDS.has(strike?.type)) return null;
+  return { kind: strike.type, label: loc(strike.attackRollType ?? ""), cost: strike.item?.baseType === "grenade" ? 1 : 2, dc: num(strike.statistic?.dc?.value) };
+}
+
 // The system labels variants "+10 (MAP -4)"; the dock shows the bonus and puts the penalty in the tooltip.
+// An area attack has one, "Area Fire (DC 20)": the dock shows the DC.
 function variantList(strike) {
+  const area = areaOf(strike);
   return values(strike?.variants).map((variant, v) => ({
     index: v,
-    label: bonusOf(variant.label),
+    label: area ? `DC ${area.dc}` : bonusOf(variant.label),
     title: variant.label,
   }));
 }
@@ -185,13 +196,18 @@ export const altUsageLabel = ({ item }) => loc(item?.isThrown ? "PF2E.TraitThrow
 
 /** Another way to use the same weapon (a thrown dagger, a melee-usable ranged weapon). */
 function altUsageList(strike) {
-  return values(strike.altUsages).map((alt, index) => ({
-    index,
-    label: altUsageLabel(alt),
-    ranged: Boolean(alt.item?.isRanged),
-    variants: variantList(alt),
-    hasDamage: typeof alt.damage === "function",
-  }));
+  return values(strike.altUsages).map((alt, index) => {
+    const area = areaOf(alt);
+    return {
+      index,
+      label: area ? area.label : altUsageLabel(alt),
+      ranged: Boolean(alt.item?.isRanged),
+      variants: variantList(alt),
+      // An area attack's damage comes with its own chat card.
+      hasDamage: !area && typeof alt.damage === "function",
+      area,
+    };
+  });
 }
 
 /** Ammunition for weapons that use it: what is loaded, and what could be. */
@@ -254,10 +270,10 @@ export function storyPoints(actor) {
   return points && max > 0 ? { key, value: num(points.value), max } : null;
 }
 
-function strikeList(actor) {
+export function strikeList(actor) {
   return values(actor.system?.actions)
     .map((strike, index) => ({ strike, index }))
-    .filter(({ strike }) => strike?.type === "strike" && strike.visible !== false)
+    .filter(({ strike }) => (strike?.type === "strike" || AREA_KINDS.has(strike?.type)) && strike.visible !== false)
     .map(({ strike, index }) => ({
       index,
       slug: strike.slug ?? null,
@@ -270,7 +286,8 @@ function strikeList(actor) {
       agile: values(strike.traits).some((trait) => (trait.name ?? trait) === "agile"),
       traits: values(strike.traits).map((trait) => ({ slug: trait.name ?? String(trait), label: trait.label ?? trait.name ?? String(trait), description: loc(trait.description ?? "") })),
       variants: variantList(strike),
-      hasDamage: typeof strike.damage === "function",
+      hasDamage: !areaOf(strike) && typeof strike.damage === "function",
+      area: areaOf(strike),
       auxiliary: auxiliaryList(strike),
       versatile: versatileList(strike),
       altUsages: altUsageList(strike),

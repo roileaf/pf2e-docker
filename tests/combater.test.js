@@ -1,7 +1,7 @@
 // The dock on PF2e Combater's count: one number, and only what Combater missed is reported to it.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasTurnMenu, unreported, withCombater } from "../scripts/foundry/combater.js";
+import { combaterVerdicts, hasTurnMenu, unreported, withCombater } from "../scripts/foundry/combater.js";
 import { budgetFor, readRecord } from "../scripts/foundry/economy-store.js";
 import { rollStrike } from "../scripts/foundry/use.js";
 
@@ -41,6 +41,22 @@ test("the End turn menu has Delay and Ready only with a Combater that offers the
   assert.equal(hasTurnMenu("wait", null), false);
 });
 
+test("when Combater keeps Auto-fill from players, the dock doesn't suggest what to do either", () => {
+  const { module } = setup();
+  const combatant = game.combat.combatant;
+  module.api.turn.verdicts = () => [{ id: "strike", ok: true }];
+  const combaterSettings = { hideAutoFillFromPlayers: true, playerAutoFillWhen: "always" };
+  game.settings = { get: (scope, key) => (scope === "pf2e-combater" ? combaterSettings[key] : (() => { throw new Error("unset"); })()) };
+  game.user = { isGM: false };
+  assert.equal(combaterVerdicts(combatant), null, "no marks on the actions that work from here");
+  combaterSettings.playerAutoFillWhen = "last";
+  assert.ok(combaterVerdicts(combatant), "with Auto-fill on the last action, Combater still helps them");
+  combaterSettings.playerAutoFillWhen = "always";
+  game.user = { isGM: true };
+  assert.ok(combaterVerdicts(combatant), "the GM keeps them");
+  delete game.settings;
+});
+
 test("a strike Combater saw in chat is not counted twice", async () => {
   const { actor, spends } = setup();
   await rollStrike(actor, 0, 0);
@@ -65,6 +81,16 @@ test("a use Combater did not see is reported to it", async () => {
   await rollStrike(actor, 0, 0);
   assert.deepEqual(spends, [1]);
   assert.equal(readRecord(actor).spent, 1);
+  assert.equal(readRecord(actor).attacks, 1);
+});
+
+test("Area Fire costs its two actions and counts as an attack", async () => {
+  const { actor, spends } = setup({ seesChat: false });
+  const fired = [];
+  actor.system.actions.push({ type: "area-fire", label: "Flamethrower", item: { baseType: "flamethrower" }, statistic: { dc: { value: 20 } }, variants: [{ roll: async () => { fired.push(true); } }] });
+  await rollStrike(actor, 1, 0);
+  assert.equal(fired.length, 1);
+  assert.deepEqual(spends, [2]);
   assert.equal(readRecord(actor).attacks, 1);
 });
 

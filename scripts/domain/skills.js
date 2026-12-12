@@ -11,8 +11,10 @@ const GROUPS = {
   hinder: ["trip", "grapple", "shove", "reposition", "disarm", "demoralize", "divine-disharmony", "exploit-vulnerability", "feint", "create-a-diversion"],
   move: ["tumble-through", "escape", "climb", "swim", "high-jump", "long-jump", "force-open", "pick-a-lock", "disable-device", "balance", "maneuver-in-flight", "grab-an-edge", "arrest-a-fall", "squeeze"],
   hide: ["hide", "sneak", "conceal-an-object", "palm-an-object", "steal", "avoid-notice", "cover-tracks", "impersonate"],
-  find: ["seek", "sense-motive", RECALL, "track", "sense-direction", "identify-magic", "identify-alchemy", "decipher-writing", "learn-a-spell"],
+  find: ["seek", "sense-motive", RECALL, "track", "sense-direction", "identify-magic", "identify-alchemy", "decipher-writing", "learn-a-spell", "access-infosphere", "navigate", "plot-course"],
   talk: ["request", "command-an-animal", "encouraging-words", "make-an-impression", "gather-information", "coerce", "lie", "perform"],
+  // Starfinder: computers and vehicles.
+  tech: ["hack", "operate-device", "drive", "take-control", "stunt", "run-over"],
   heal: ["administer-first-aid", "treat-poison", "treat-wounds", "treat-disease", "subsist", "create-forgery"],
   [OTHER]: [],
 };

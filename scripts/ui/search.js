@@ -29,7 +29,9 @@ function strikeChoices(s, data, tr) {
   const unready = s.ready === false && s.auxiliary?.length;
   const ready = unready ? readyingIndex(s.auxiliary, s.hands) : -1;
   return [
-    ...(unready ? [] : attacks(s.variants, s.ranged, data, tr, "strike", at, { ...extra, glyph: "1" })),
+    ...(unready ? [] : s.area
+      ? s.variants.map((v) => ({ label: `${s.area.label} ${v.label}`, action: "strike", dataset: { ...at, variant: v.index }, next: false, ...extra, glyph: String(s.area.cost) }))
+      : attacks(s.variants, s.ranged, data, tr, "strike", at, { ...extra, glyph: "1" })),
     ...(unready || !s.hasDamage ? [] : [
       { label: tr("Damage"), action: "damage", dataset: at, ...extra },
       { label: tr("Critical"), action: "damage", dataset: { ...at, critical: "1" }, ...extra },

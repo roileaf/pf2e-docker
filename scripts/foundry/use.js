@@ -4,7 +4,7 @@ import { consumableCost, costSpend, spellCost, itemCost } from "../domain/glyphs
 import { mapIndex, spend, turnCharge } from "../domain/economy.js";
 import { readyingIndex } from "../domain/weapon.js";
 import { setting } from "../settings.js";
-import { storyPoints } from "./actor-data.js";
+import { areaOf, storyPoints } from "./actor-data.js";
 import { recallIsSecret, rollFor } from "./secret-rolls.js";
 import { combaterRecallOffer, ownAttacks, recallWithCombater, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
 import { takeCoverInVisioner } from "./visioner.js";
@@ -64,9 +64,9 @@ function strikeAt(actor, index, alt) {
 export async function rollStrike(actor, index, variant, event, alt) {
   const strike = strikeAt(actor, index, alt);
   if (!strike?.variants?.[variant]) return;
-  // Some NPC attacks stand outside the multiple attack penalty.
+  // Some NPC attacks stand outside the multiple attack penalty. Starfinder's Area Fire takes two actions, and counts as an attack.
   const attack = strike.item?.system?.subjectToMAP !== false;
-  return pay(actor, { type: "action", value: 1 }, { attack, label: strike.label }, () => strike.variants[variant].roll({ event }));
+  return pay(actor, { type: "action", value: areaOf(strike)?.cost ?? 1 }, { attack, label: strike.label }, () => strike.variants[variant].roll({ event }));
 }
 
 export async function rollDamage(actor, index, critical, event, alt) {

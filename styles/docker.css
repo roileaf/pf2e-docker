@@ -75,6 +75,13 @@
 /* with names, as narrow as still has them beside their pictures */
 #pf2e-docker-dock:has(.docker-no-rail):has(.docker-names) { --docker-spare: 98px; }
 body.docker-hide-hotbar #hotbar { display: none; }
+/* In the bottom-left corner: from the left edge, with the players list moved up above it. */
+body.docker-dock-left #pf2e-docker-dock {
+  --docker-w: min(calc(var(--docker-max, 730px) - var(--docker-spare, 0px)), calc((100vw - 16px - var(--docker-right, 320px) - 8px) / var(--docker-scale, 1)));
+  left: calc(16px + var(--docker-half));
+}
+body.docker-dock-left #ui-left-column-1 { padding-bottom: var(--docker-corner-lift, 0px); }
+.docker-unfilled .docker-empty-note { display: flex; align-items: center; gap: 6px; }
 
 .docker-wrap { width: var(--docker-w); transform: scale(var(--docker-scale, 1)); transform-origin: bottom center; font-size: 14px; line-height: 1.35; container: docker / inline-size; }
 .docker-wrap.docker-folded { width: max-content; max-width: var(--docker-w); container-type: normal; margin: 0 auto; }
@@ -544,6 +551,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-sg-hide { --g: #b09cf0; }
 .docker-sg-find { --g: #e2c063; }
 .docker-sg-talk { --g: #7fcf9c; }
+.docker-sg-tech { --g: #5fc9c4; }
 .docker-sg-heal { --g: #ea9cc6; }
 .docker-wrap .docker-chip { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 5px; min-width: 0; min-height: 27px; padding: 3px 8px; border: 1px solid transparent; border-left: 2px solid var(--g); border-radius: 6px; background: var(--docker-panel-2); font-size: 13px; font-weight: 600; line-height: 1.2; text-align: left; }
 .docker-wrap .docker-chip.docker-untrained .docker-chip-name { color: var(--docker-dim); }

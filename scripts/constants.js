@@ -7,5 +7,5 @@ export const DOCK_TYPES = Object.freeze(["character", "npc", "familiar"]);
 
 // Conditions whose value the dock can raise and lower in place.
 export const VALUED_CONDITIONS = Object.freeze([
-  "clumsy", "doomed", "drained", "dying", "enfeebled", "frightened", "sickened", "slowed", "stunned", "stupefied", "wounded",
+  "clumsy", "doomed", "drained", "dying", "enfeebled", "frightened", "glitching", "sickened", "slowed", "stunned", "stupefied", "wounded",
 ]);

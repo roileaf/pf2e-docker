@@ -2,7 +2,7 @@ import { DOCK_TYPES, I18N, MODULE_ID } from "../constants.js";
 import { setSpent } from "../domain/economy.js";
 import { actionGlyph } from "../domain/glyphs.js";
 import { encounterEntry, headsFor, momentOf, targetFacts, upNext } from "../foundry/moment.js";
-import { setting } from "../settings.js";
+import { dockPinned, macrosInDock, setting } from "../settings.js";
 import { conditionList, dockData, storyPoints, toggleList } from "../foundry/actor-data.js";
 import { blastDamage, readBlasts, rollBlast, setBlastType } from "../foundry/blasts.js";
 import { bondOf } from "../foundry/bond.js";
@@ -17,9 +17,10 @@ import {
   castSpell, changeCondition, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, recallKnowledge, variantChoices, statisticChoices, initiativeChoices, rollInitiativeWith, rollRecoveryAndApply, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction,
 } from "../foundry/use.js";
 import { attachPlace, createFold, readFolded, readHideSkillStrip, readShowUntrained, readSkillPick, saveFolded, saveHideSkillStrip, saveShowUntrained, saveSkillPick } from "./dock-place.js";
-import { dockHtml } from "./dock-view.js";
+import { dockHtml, emptyDockHtml } from "./dock-view.js";
 import { filterSkill, pickedFilter, pickTime } from "../domain/skills.js";
 import { conditionMenuHtml, conditionRows } from "./condition-menu.js";
+import { playsStarfinder, systemId } from "../foundry/system.js";
 import { attachDetails } from "./details.js";
 import { attachKeyboard } from "./keys.js";
 import { toggleCard } from "./creature-card.js";
@@ -245,7 +246,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         if (!choices) return useBasicAction(actor, slug, event, statistic, undefined, variant);
         // Aid can also be a Strike (the attack roll against the Aid DC).
         if (slug === "aid") {
-          const strikes = (actor.system?.actions ?? []).map((s, i) => ({ s, i })).filter(({ s }) => s?.variants?.length && s.ready !== false);
+          const strikes = (actor.system?.actions ?? []).map((s, i) => ({ s, i })).filter(({ s }) => s?.type === "strike" && s?.variants?.length && s.ready !== false);
           choices = [...choices, ...strikes.map(({ s, i }) => ({ value: `strike:${i}`, label: `${s.label} ${s.totalModifier >= 0 ? "+" : ""}${s.totalModifier}`, icon: "fa-solid fa-sword", cls: "docker-aid-strike" }))];
         }
         openMenu(target, {
@@ -304,7 +305,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   }
 
   async _renderHTML() {
-    if (!this.actor) return "";
+    if (!this.actor) return dockPinned() ? emptyDockHtml({ macros: macrosInDock() ? { pages: macroPages(game.user) } : null }, { tab: this.ui.tab, scale: setting("dockScale") }, t) : "";
     const record = readRecord(this.actor);
     const { actor } = this;
     const data = await dockData(actor, { record, budget: budgetFor(this.actor), trackActions: isTracking(this.actor), hotbar: slotsShown(this.actor), formulas: this.ui.tab === "strikes" });
@@ -323,7 +324,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     data.iconsOnly = setting("dockIconsOnly");
     data.slotNames = setting("dockSlotNames");
     data.slotKeys = slotKeysShown();
-    data.macros = setting("dockMacros") ? { pages: macroPages(game.user) } : null;
+    data.macros = macrosInDock() ? { pages: macroPages(game.user) } : null;
     data.barUndo = Boolean(data.hotbar) && canUndoBar(actor);
     data.pages = data.hotbar ? barPages(actor) : null;
     const turn = turnFor(actor);
@@ -378,6 +379,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     super._onRender?.(context, options);
     this.element.style.setProperty("--docker-scale", String(Number(setting("dockScale")) || 1));
     this.place?.apply();
+    if (setting("dockCorner") === "left") requestAnimationFrame(() => this.liftAboveHotbar());
     fitSkills(this);
     guide(this);
     layoutChanged();
@@ -654,6 +656,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const strike = actor?.system?.actions?.[index];
     if (!strike || strike.ready === false) return [];
     const usage = alt === undefined ? strike : strike.altUsages?.[alt];
+    // Area Fire has one way to go: no attacks to choose between.
+    if (usage?.type && usage.type !== "strike") return [];
     const variants = [...(usage?.variants ?? [])];
     return attackChoices(variants, { ac: acAgainst(targetOf(actor), usage?.item?.isRanged), attacks: isTracking(actor) ? readRecord(actor)?.attacks ?? 0 : null }, t);
   }
@@ -691,7 +695,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     openMenu(target, {
       title: t("AddConditionHint"),
       cls: "docker-menu-grid docker-cond-menu",
-      body: () => conditionMenuHtml(conditionRows(names, actor ? conditionList(actor) : []), t),
+      body: () => conditionMenuHtml(conditionRows(names, actor ? conditionList(actor) : [], { starfinder: playsStarfinder() }), t, systemId()),
       // Adding persistent damage opens the system's own window.
       stays: (value) => value !== "raise:persistent-damage",
       onPick: (value) => actor && changeCondition(actor, slugOf(value), value.startsWith("raise:")),
@@ -700,12 +704,21 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     });
   }
 
-  /** Without the Macros tab Foundry's macro bar stays, and the dock sits just above it instead of covering it. */
+  /**
+   * Without the Macros tab Foundry's macro bar stays, and the dock sits just above it instead of covering it. In the
+   * bottom-left corner it is the players list (and what other modules put with it) that moves up, above the dock.
+   */
   liftAboveHotbar() {
+    const open = Boolean(this.actor) || dockPinned();
+    const corner = setting("dockCorner") === "left";
+    document.body.classList.toggle("docker-dock-left", corner);
     const bar = document.getElementById("hotbar");
-    const shown = this.actor && !setting("dockMacros") && bar && getComputedStyle(bar).display !== "none";
+    const shown = open && !corner && !macrosInDock() && bar && getComputedStyle(bar).display !== "none";
     const lift = shown ? Math.max(0, Math.round(window.innerHeight - bar.getBoundingClientRect().top)) : 0;
     document.body.style.setProperty("--docker-lift", `${lift}px`);
+    // The tabs and the dock; an open drawer may cover the list for a while.
+    const box = open && corner && this.rendered ? (this.element?.querySelector(".docker-heads") ?? this.element?.querySelector(".docker-dock"))?.getBoundingClientRect() : null;
+    document.body.style.setProperty("--docker-corner-lift", box?.height ? `${Math.round(window.innerHeight - box.top + 8)}px` : "0px");
     layoutChanged();
   }
 
@@ -721,9 +734,10 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       this.ui.openStrike = null;
     }
     if (actor) this.verdictsSoon();
-    document.body.classList.toggle("docker-hide-hotbar", Boolean(actor) && setting("dockMacros"));
+    const open = Boolean(actor) || dockPinned();
+    document.body.classList.toggle("docker-hide-hotbar", (open && macrosInDock()) || Boolean(setting("hideMacroBar")));
     requestAnimationFrame(() => this.liftAboveHotbar());
-    if (!actor) {
+    if (!open) {
       if (this.rendered) void this.close({ animate: false });
       return;
     }

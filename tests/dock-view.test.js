@@ -397,3 +397,29 @@ test("a lone list of rituals still has its name, and mythic points theirs", () =
   assert.match(html, /<h4>Rituals<\/h4>[\s\S]*Commune[\s\S]*1 day/);
   assert.match(html, /docker-hero-points" data-tooltip="MythicPointsHint">Mythic /);
 });
+
+test("a pinned dock without a creature keeps the user's macros and says how to fill it", async () => {
+  const { emptyDockHtml } = await import("../scripts/ui/dock-view.js");
+  const pages = [{ page: 1, macros: [{ slot: 1, uuid: "Macro.a", name: "Light", img: "a.webp" }] }];
+  const closed = emptyDockHtml({ macros: { pages } }, { tab: null, scale: 1 }, (key) => key);
+  assert.match(closed, /class="docker-wrap docker-unfilled"/);
+  assert.match(closed, /data-action="dockTab" data-tab="macros"/);
+  assert.match(closed, /NoCreature/);
+  assert.match(closed, /docker-grip/, "it can still be moved");
+  assert.doesNotMatch(closed, /docker-drawer/);
+  const open = emptyDockHtml({ macros: { pages } }, { tab: "macros", scale: 1 }, (key) => key);
+  assert.match(open, /docker-drawer docker-k-macros[\s\S]*data-uuid="Macro\.a"/);
+  assert.doesNotMatch(emptyDockHtml({ macros: null }, { tab: "macros" }, (key) => key), /docker-drawer|data-tab="macros"/, "no Macros tab, nothing to open");
+});
+
+test("Area Fire shows its DC and its two actions, and isn't the next attack in line", () => {
+  const d = data();
+  const area = { kind: "area-fire", label: "Area Fire", cost: 2, dc: 20 };
+  d.strikes = [{ index: 0, label: "Flamethrower", img: "f.webp", ready: true, traits: [], variants: [{ index: 0, label: "DC 20", title: "Area Fire (DC 20)" }], hasDamage: false, area,
+    altUsages: [{ index: 0, label: "Ranged", variants: [{ index: 0, label: "+9" }, { index: 1, label: "+4" }], hasDamage: true, area: null }] }];
+  d.economy.attacks = 0;
+  const html = dockHtml(d, { tab: "strikes", openStrike: 0 });
+  assert.match(html, /data-action="strike" data-index="0" data-variant="0" data-alt=""[^>]*>DC 20<span class="action-glyph docker-cost[^"]*">2<\/span><\/button>/);
+  assert.doesNotMatch(html, /class="docker-next"[^>]*data-index="0" data-variant="0" data-alt=""/);
+  assert.match(html, /class="docker-next" data-action="strike" data-index="0" data-variant="0" data-alt="0"/, "its plain Strike still is");
+});

@@ -110,6 +110,8 @@ function strikeFace(strike, alt, data, tr) {
     return { ...face, dim: true, glyph: first?.glyph, text: tr(`Slot.${READY_FIRST[first?.annotation] ?? "Gone"}`) };
   }
   const way = usage ?? strike;
+  // Starfinder's Area Fire: the targets save against its DC; there is no roll to hit.
+  if (way.area) return { ...face, glyph: String(way.area.cost), mod: way.variants?.[0]?.label ?? "", value: NaN, need: "" };
   return { ...face, ...attackFace(way, data, nextAttack(way.variants, data.economy?.attacks)) };
 }
 
@@ -254,7 +256,7 @@ export function slotFace(slot, data, tr = (key) => key) {
 
 function reactions(data, tr) {
   const used = Boolean(data.economy?.reactionUsed);
-  const weapon = data.strikes?.find((s) => s.ready !== false && s.slug !== "fist") ?? data.strikes?.[0];
+  const weapon = data.strikes?.find((s) => s.ready !== false && s.slug !== "fist" && !s.area) ?? data.strikes?.find((s) => !s.area);
   return (data.actions ?? []).filter((a) => a.glyph === "R").map((a) => {
     const entry = { action: "itemAction", dataset: { id: a.id }, label: a.name, img: a.img, icon: null, glyph: "R", mod: "", need: "", text: "", good: false, dim: false, active: false };
     if (used) return { ...entry, dim: true, text: tr(data.economy.reactionBlocked ? "Slot.ReactionBlocked" : "Slot.ReactionUsed") };

@@ -1,6 +1,6 @@
 # PF2e Docker
 
-A HUD for Pathfinder Second Edition in Foundry VTT v14. One dock at the bottom of the screen holds everything you need on your turn. Around the map are an initiative tracker, a card for each creature, party frames, a clock and a dice tray.
+A HUD for Pathfinder Second Edition and Starfinder Second Edition in Foundry VTT v14. One dock at the bottom of the screen holds everything you need on your turn. Around the map are an initiative tracker, a card for each creature, party frames, a clock and a dice tray.
 
 ![The dock with the Strikes tab open](https://raw.githubusercontent.com/wiki/roileaf/pf2e-docker/images/1-dock-strikes.png)
 

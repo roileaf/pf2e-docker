@@ -462,10 +462,11 @@ function railHtml(data, t) {
 
 /* ---------- drawers ---------- */
 
-function variantButtons(variants, index, next, t, alt = "", grade = null) {
+/** `cost`: the actions an area attack takes, shown on its button; an ordinary Strike takes one and shows none. */
+function variantButtons(variants, index, next, t, alt = "", grade = null, cost = null) {
   const graded = (v) => (v.index === 0 ? grade : null);
   const hint = (v) => [v.title ?? v.label, graded(v) && gradeText(grade, t)].filter(Boolean).join("\n");
-  return `<div class="docker-variants">${variants.map((v) => `<button type="button" ${graded(v) ? `data-scale="${grade.key}"` : ""} class="${next !== null && v.index === next ? "docker-next" : ""}" data-action="strike" data-index="${index}" data-variant="${v.index}" data-alt="${alt}" ${tip(hint(v))}>${esc(v.label)}</button>`).join("")}</div>`;
+  return `<div class="docker-variants">${variants.map((v) => `<button type="button" ${graded(v) ? `data-scale="${grade.key}"` : ""} class="${next !== null && v.index === next ? "docker-next" : ""}" data-action="strike" data-index="${index}" data-variant="${v.index}" data-alt="${alt}" ${tip(hint(v))}>${esc(v.label)}${glyph(cost ? String(cost) : "")}</button>`).join("")}</div>`;
 }
 
 // The formula shows on hover, e.g. "1d8+4 slashing".
@@ -494,7 +495,7 @@ function ammoTools(s, t, onlyReload = false) {
 /** Behind a strike's arrow: ammunition, other ways to use the weapon, its damage type and grip. */
 function strikeChoices(s, next, t) {
   const row = (label, html) => (html ? `<div><span>${esc(label)}</span>${html}</div>` : "");
-  const alts = (s.altUsages ?? []).filter((alt) => alt.variants.length).map((alt) => row(alt.label, `<span class="docker-alt">${variantButtons(alt.variants, s.index, next, t, alt.index)}${alt.hasDamage ? damageButtons(s.index, t, alt.index, alt.formulas) : ""}</span>`)).join("");
+  const alts = (s.altUsages ?? []).filter((alt) => alt.variants.length).map((alt) => row(alt.label, `<span class="docker-alt">${variantButtons(alt.variants, s.index, alt.area ? null : next, t, alt.index, null, alt.area?.cost)}${alt.hasDamage ? damageButtons(s.index, t, alt.index, alt.formulas) : ""}</span>`)).join("");
   const versatile = (s.versatile ?? []).length
     ? `<span class="docker-versatile">${s.versatile.map((v) => `<button type="button" class="${v.selected ? "docker-on" : ""}" data-action="versatile" data-index="${s.index}" data-value="${esc(v.value)}" ${tip(t("VersatileHint"))}><i class="fa-solid fa-${esc(v.glyph)}"></i> ${esc(v.label)}</button>`).join("")}</span>`
     : "";
@@ -548,7 +549,7 @@ function strikes(data, t, ui) {
     ${picture(s.img, KIND_ICONS.strikeAny, `data-detail="strike:${s.index}"`)}
     <div class="docker-strike-name" data-detail="strike:${s.index}" data-strike-drag="${s.index}"><b>${esc(s.label)}</b><small>${traits}</small></div>
     ${choices ? moreButton(s.index, open, t) : ""}
-    <div class="docker-strike-does">${draw ? `${auxButton(s, draw, "docker-go")}${s.formulas?.damage ? `<span class="docker-strike-dmg">${esc(s.formulas.damage)}</span>` : ""}` : `${variantButtons(s.variants, s.index, next, t, "", s.grade)}${reload}${s.hasDamage ? damageButtons(s.index, t, "", s.formulas) : ""}`}</div>
+    <div class="docker-strike-does">${draw ? `${auxButton(s, draw, "docker-go")}${s.formulas?.damage ? `<span class="docker-strike-dmg">${esc(s.formulas.damage)}</span>` : ""}` : `${variantButtons(s.variants, s.index, s.area ? null : next, t, "", s.grade, s.area?.cost)}${reload}${s.hasDamage ? damageButtons(s.index, t, "", s.formulas) : ""}`}</div>
     ${open && choices ? `<div class="docker-strike-tools">${choices}</div>` : ""}
   </div>`;
   }).join("")}</div>`;
@@ -791,5 +792,19 @@ export function dockHtml(data, ui, t = (key) => key) {
   return `<div class="docker-wrap ${classes}" style="--docker-scale:${Number(ui.scale) || 1}">
     ${drawer}${filters}${headsRow(data, ui.folded ? "" : tabsRow(data, tab, empty, t), t)}
     <div class="docker-dock docker-m-${data.moment ?? "explore"}">${statusRow(data, ui, t)}${body}</div>
+  </div>`;
+}
+
+/**
+ * The dock kept open with no creature in it (a GM without a token of their own): the user's macros, and a word on
+ * how to fill it. `ui` = { tab, scale }.
+ */
+export function emptyDockHtml(data, ui, t = (key) => key) {
+  const tab = data.macros && ui.tab === "macros" ? "macros" : null;
+  const drawer = tab ? `<div class="docker-drawer docker-k-macros">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}" ${tip(t("ResizeHint"))}></div>`).join("")}<div class="docker-pane">${macros(data, t)}</div></div>` : "";
+  const tabs = data.macros ? `<nav class="docker-tabs"><button type="button" class="docker-k-macros${tab ? " docker-on" : ""}" data-action="dockTab" data-tab="macros" aria-expanded="${Boolean(tab)}">${esc(t("Tabs.macros"))}</button></nav>` : "";
+  return `<div class="docker-wrap docker-unfilled" style="--docker-scale:${Number(ui.scale) || 1}">
+    ${drawer}${headsRow({}, tabs, t)}
+    <div class="docker-dock docker-m-explore"><div class="docker-status"><span class="docker-empty-note"><i class="fa-solid fa-arrow-pointer"></i>${esc(t("NoCreature"))}</span></div></div>
   </div>`;
 }

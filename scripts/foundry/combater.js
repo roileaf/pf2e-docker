@@ -99,8 +99,22 @@ function ask(feature, call, ...args) {
   }
 }
 
+/**
+ * Whether the GM keeps Combater's suggestions from this player: "Hide Auto-fill from players", unless Auto-fill is
+ * still offered for the last action or two. The dock then leaves out its own hints about what to do as well.
+ */
+export function suggestionsHidden() {
+  if (globalThis.game?.user?.isGM) return false;
+  try {
+    const settings = globalThis.game.settings;
+    return settings.get(COMBATER_ID, "hideAutoFillFromPlayers") === true && (settings.get(COMBATER_ID, "playerAutoFillWhen") ?? "always") === "always";
+  } catch {
+    return false;
+  }
+}
+
 /** Which of the creature's actions work from where it stands, on its own turn; null otherwise. Takes ~30 ms. */
-export const combaterVerdicts = (combatant) => (combatant && globalThis.game?.combat?.combatant?.id === combatant.id ? ask("verdicts", "verdicts", combatant.id) : null);
+export const combaterVerdicts = (combatant) => (combatant && globalThis.game?.combat?.combatant?.id === combatant.id && !suggestionsHidden() ? ask("verdicts", "verdicts", combatant.id) : null);
 
 /** The steps planned for the running turn. */
 export const combaterPlan = (combatant) => (combatant ? ask("planStrip", "plan", combatant.id) ?? [] : []);

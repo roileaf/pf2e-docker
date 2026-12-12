@@ -20,7 +20,8 @@ export function nextHit(from, target, { ac, rangedAc = ac, attacks = 0 } = {}) {
   const foe = target?.actor;
   if (!from?.actor || !foe || !Number.isFinite(ac) || foe.alliance === (from.actor.alliance ?? "party")) return null;
   const strikes = [...(from.actor.system?.actions ?? [])].map((strike, index) => ({ strike, index }))
-    .filter(({ strike }) => strike?.variants?.length && strike.ready !== false)
+    // Starfinder's Area Fire has a DC instead of an attack roll.
+    .filter(({ strike }) => strike?.type === "strike" && strike?.variants?.length && strike.ready !== false)
     .sort((a, b) => Number(isFist(a.strike)) - Number(isFist(b.strike)));
   for (const { strike, index } of strikes) {
     const reach = reaches(from, target, strike, index);

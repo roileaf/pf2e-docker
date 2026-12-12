@@ -8,10 +8,13 @@ export const DOCK_SCALE = Object.freeze({ min: 0.7, max: 1.4, step: 0.05 });
 const SETTINGS = {
   dockEnabled: { scope: "world", type: Boolean, default: true, requiresReload: true },
   dockShow: { scope: "client", type: Boolean, default: true },
+  dockPinned: { scope: "client", type: Boolean, default: false },
+  dockCorner: { scope: "client", type: String, default: "middle", choices: ["middle", "left"] },
   dockScale: { scope: "client", type: Number, default: 1, range: DOCK_SCALE },
   dockTheme: { scope: "client", type: String, default: "slate", choices: ["slate", "charcoal"] },
   dockHotbar: { scope: "client", type: Boolean, default: true },
   dockMacros: { scope: "client", type: Boolean, default: true },
+  hideMacroBar: { scope: "client", type: Boolean, default: false },
   dockHotbarYield: { scope: "client", type: Boolean, default: true },
   dockAutoFold: { scope: "client", type: Boolean, default: true },
   dockCloseDrawer: { scope: "client", type: Boolean, default: true },
@@ -85,6 +88,12 @@ export function registerSettings(onChange) {
     });
   }
 }
+
+/** The user's macros are in the dock: by its own setting, or because Foundry's macro bar is hidden for good. */
+export const macrosInDock = () => Boolean(setting("dockMacros") || setting("hideMacroBar"));
+
+/** The dock stays open without a creature, showing the user's macros. */
+export const dockPinned = () => Boolean(setting("dockShow") && setting("dockPinned"));
 
 export function setting(key) {
   try {

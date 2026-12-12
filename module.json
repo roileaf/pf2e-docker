@@ -29,10 +29,17 @@
         "compatibility": {
           "minimum": "8.5.0"
         }
+      },
+      {
+        "id": "sf2e",
+        "type": "system",
+        "compatibility": {
+          "minimum": "1.7.0"
+        }
       }
     ]
   },
-  "description": "A HUD for Pathfinder Second Edition: one dock with everything you need on your turn, plus an initiative tracker, creature cards, party frames, a clock and a dice tray.",
+  "description": "A HUD for Pathfinder and Starfinder Second Edition: one dock with everything you need on your turn, plus an initiative tracker, creature cards, party frames, a clock and a dice tray.",
   "url": "https://github.com/roileaf/pf2e-docker",
   "manifest": "https://raw.githubusercontent.com/roileaf/pf2e-docker/main/module.json",
   "download": "https://github.com/roileaf/pf2e-docker/releases/download/1.0.1/module.zip"
