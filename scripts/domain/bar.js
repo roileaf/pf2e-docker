@@ -95,6 +95,9 @@ export function isNextStep(label, plan) {
 /** Whether a fight is on for this creature: no time for what takes minutes. Rolling initiative still counts as before it. */
 export const inFight = (data) => ["turn", "wait", "dying"].includes(data.moment);
 
+/** Exploring, with the exploring bar on show: the combat or downtime bar brings reactions and no Exploration tab. */
+export const exploreShown = (data) => !inFight(data) && (data.barView ?? "explore") === "explore";
+
 const attacks = (data) => Math.min(2, data.economy?.attacks ?? 0);
 
 /** Which of a strike's attacks comes next after `made` this turn; the last one repeats. */
@@ -286,7 +289,7 @@ export function railOf(data, tr = (key) => key) {
       ],
     };
   }
-  if (data.moment === "explore" && data.exploration?.length) {
+  if (data.moment === "explore" && exploreShown(data) && data.exploration?.length) {
     return {
       kind: "explore", title: tr("Rail.Exploring"),
       entries: [...data.exploration].sort((a, b) => Number(b.active) - Number(a.active)).map((e) => plain("exploration", e.name, null, { id: e.id }, { img: e.img, active: e.active })),

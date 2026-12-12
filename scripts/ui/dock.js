@@ -10,7 +10,7 @@ import { carryOptions, setCarry, setQuantity, toggleInvested } from "../foundry/
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
 import { autoFillCombater, clearCombaterPlan, mayChangeReaction, reactionBlock, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterRecallOffer, combaterTactic, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, spendInCombater, undoCombaterClear } from "../foundry/combater.js";
 import { openStepMenu } from "./step-menu.js";
-import { acAgainst, attackChoices, inFight, nextAttack } from "../domain/bar.js";
+import { acAgainst, attackChoices, exploreShown, nextAttack } from "../domain/bar.js";
 import { budgetFor, changeReaction, combatantFor, isTracking, readRecord, turnFor, writeRecord } from "../foundry/economy-store.js";
 import {
   changeEffect, setRollToggle,
@@ -25,7 +25,7 @@ import { attachDetails } from "./details.js";
 import { attachKeyboard } from "./keys.js";
 import { toggleCard } from "./creature-card.js";
 import { attachMacros, macroPages, newMacro } from "./macros.js";
-import { DRAGGABLE, attachHotbar, barMode, barOwner, barPages, barTurn, canUndoBar, dragShortcut, followMode, runSlot, showPage, slotKeysShown, slotsShown, turnPage, undoBar, viewMode } from "./hotbar.js";
+import { DRAGGABLE, attachHotbar, barMode, barOwner, barPages, barTurn, canUndoBar, dragShortcut, followMode, runSlot, showPage, slotKeysShown, slotsShown, turnPage, undoBar, viewMode, viewedMode } from "./hotbar.js";
 import { openDurationInput, openMenu } from "./menu.js";
 import { attachPlanAdd } from "./plan-add.js";
 import { recallMenu } from "./recall-menu.js";
@@ -342,10 +342,11 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     if (setting("dockBarFollowsMode")) followMode(actor, barMode(momentOf(actor), setting("downtime")));
     const data = await dockData(actor, { record, budget: budgetFor(this.actor), trackActions: isTracking(this.actor), hotbar: slotsShown(this.actor), formulas: this.ui.tab === "strikes" });
     data.moment = momentOf(actor);
+    data.barView = viewedMode(actor);
     data.skillLayout = skillLayout(actor);
     this.ui.skillsAz = setting("dockSkillOrder") === "az";
     // Closed for good, or it would open by itself after the fight.
-    if (this.ui.tab === "exploration" && inFight(data)) this.ui.tab = null;
+    if (this.ui.tab === "exploration" && !exploreShown(data)) this.ui.tab = null;
     data.acting = data.moment === "wait" ? this.#actingName() : null;
     data.upNext = data.moment === "wait" && upNext(actor);
     data.showsImages = Boolean(game.user?.isGM);

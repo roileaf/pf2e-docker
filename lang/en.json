@@ -187,7 +187,7 @@
       },
       "dockBarFollowsMode": {
         "Name": "Dock: bar follows the mode",
-        "Hint": "Each mode (exploring, combat, downtime) has a bar of its own, five pages each. With this on, the bar changes to the mode's own when a fight starts or ends, or the GM starts downtime; with it off it changes only when you click the mode button beside the page numbers."
+        "Hint": "Each mode (exploring, combat, downtime) has a bar of its own, five pages each. With this on, the bar changes to the mode's own when a fight starts or ends, or the GM starts downtime; with it off it changes only when you click a mode tab on the dock's top edge."
       },
       "clockTreat": {
         "Name": "Clock: Treat Wounds waits",
@@ -281,7 +281,7 @@
       },
       "partyBesideDock": {
         "Name": "Party frames: beside the dock",
-        "Hint": "Pinned to the dock's left edge (on top of it when the dock is in the corner); they move and scale with it."
+        "Hint": "Pinned to the dock's left edge, or to its right when the dock is in the corner (on top of it if there's no room on either side); they move and scale with it."
       },
       "partyCompact": {
         "Name": "Party frames: one line each",

@@ -149,6 +149,19 @@ test("the side panel follows the moment", () => {
   assert.equal(railOf(data({ moment: "dying" }), tr).entries[0].action, "recovery");
 });
 
+test("looking at the combat or downtime bar outside a fight: reactions beside it, and no Exploration tab", async () => {
+  const { exploreShown } = await import("../scripts/domain/bar.js");
+  const scouting = { moment: "explore", exploration: [{ id: "a", name: "Scout", active: true }] };
+  assert.equal(railOf(data(scouting), tr).kind, "explore");
+  assert.equal(railOf(data({ ...scouting, barView: "explore" }), tr).kind, "explore");
+  assert.equal(railOf(data({ ...scouting, barView: "combat" }), tr).kind, "reactions");
+  assert.equal(railOf(data({ ...scouting, barView: "downtime" }), tr).kind, "reactions");
+  assert.equal(exploreShown({ moment: "explore" }), true);
+  assert.equal(exploreShown({ moment: "explore", barView: "combat" }), false);
+  assert.equal(exploreShown({ moment: "explore", barView: "downtime" }), false);
+  assert.equal(exploreShown({ moment: "turn", barView: "explore" }), false, "never in a fight");
+});
+
 test("the roll needed counts flanking for melee, not for bows, throws and ranged spells", () => {
   const target = { name: "Ogre", ac: 24, rangedAc: 26 };
   const d = data({ target });

@@ -3,7 +3,7 @@
 //
 // The bar never moves: ten slots in the middle, the creature left of it, what the moment adds right of it.
 // Above it the turn (actions, plan, target), below it the drawers and End turn. Folded, only the turn is left.
-import { inFight, isNextStep, oddsOf, ownActions, railOf, slotFace, spellFace } from "../domain/bar.js";
+import { exploreShown, isNextStep, oddsOf, ownActions, railOf, slotFace, spellFace } from "../domain/bar.js";
 import { timeLeft } from "../domain/duration.js";
 import { lostActions } from "../domain/economy.js";
 import { filterSkill, hasAbilities, isUntrained, pickedFilter, skillGroups } from "../domain/skills.js";
@@ -793,7 +793,7 @@ const PANES = { strikes, actions, spells, skills, exploration, inventory, macros
 const USABLE = {
   macros: (data) => data.macros,
   spells: (data) => data.caster || data.spells?.length,
-  exploration: (data) => !inFight(data) && (!hasAbilities(data) || data.exploration?.length),
+  exploration: (data) => exploreShown(data) && (!hasAbilities(data) || data.exploration?.length),
   // Familiars neither strike nor carry gear.
   strikes: (data) => !data.isFamiliar,
   inventory: (data) => !data.isFamiliar && Boolean(data.gear?.groups.length || data.gear?.coins.length),
@@ -824,7 +824,7 @@ function tabsRow(data, tab, empty, t) {
 export function dockHtml(data, ui, t = (key) => key) {
   // A drawer with nothing in it is dimmed and can't be opened.
   const empty = new Set([...(data.spells?.length ? [] : ["spells"]), ...(data.exploration?.length ? [] : ["exploration"])]);
-  const tab = !ui.tab || (ui.tab === "exploration" && inFight(data)) ? null : tabsOf(data).includes(ui.tab) && !empty.has(ui.tab) ? ui.tab : data.isFamiliar ? "actions" : "strikes";
+  const tab = !ui.tab || (ui.tab === "exploration" && !exploreShown(data)) ? null : tabsOf(data).includes(ui.tab) && !empty.has(ui.tab) ? ui.tab : data.isFamiliar ? "actions" : "strikes";
   const classes = [ui.folded ? "docker-folded" : "", data.isNpc ? "docker-npc" : "", data.hotbar ? "" : "docker-no-bar"].filter(Boolean).join(" ");
   const drawer = tab && !ui.folded ? `<div class="docker-drawer docker-k-${tab}">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}"></div>`).join("")}<div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : "";
   const filters = drawer && tab === "skills" ? skillFilters(data, t, ui) : "";

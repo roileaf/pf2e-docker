@@ -1,6 +1,6 @@
 // Ctrl+K: type to find anything the dock can do (a strike, a spell, a skill action, an item) and press Enter.
 import { I18N } from "../constants.js";
-import { acAgainst, attackChoices, inFight, ownActions } from "../domain/bar.js";
+import { acAgainst, attackChoices, exploreShown, ownActions } from "../domain/bar.js";
 import { readyingIndex } from "../domain/weapon.js";
 import { dockData } from "../foundry/actor-data.js";
 import { budgetFor, readRecord } from "../foundry/economy-store.js";
@@ -81,7 +81,7 @@ export function buildCommands(data, tr = (key) => key) {
     }
   }
   for (const i of data.inventory ?? []) add(i.name, tr("Tabs.inventory"), "consumable", { id: i.id }, { img: i.img, glyph: i.glyph, detail: `item:${i.id}` });
-  for (const e of inFight(data) ? [] : data.exploration ?? []) add(e.name, tr("Tabs.exploration"), "exploration", { id: e.id }, { img: e.img, detail: `item:${e.id}` });
+  for (const e of exploreShown(data) ? data.exploration ?? [] : []) add(e.name, tr("Tabs.exploration"), "exploration", { id: e.id }, { img: e.img, detail: `item:${e.id}` });
   if (data.endTurn) add(tr("EndTurn"), "", "endTurn");
   add(tr("OpenSheet"), "", "openSheet");
   return out;
