@@ -15,22 +15,40 @@ const t = (key) => game.i18n.localize(`${I18N}.Dock.Shown.${key}`);
 const same = (a, b) => Boolean(a && b) && ["tab", "action", "slug", "name"].every((key) => a[key] === b[key]);
 const isSkill = (kind) => kind === "perception" || kind === "skill";
 const action = (name, rest = "") => `[data-action="${name}"]${rest}`;
+const DRAGS = new Set([...DRAGGABLE.matchAll(/data-action="(\w+)"/g)].map((m) => m[1]));
+// A thing on the bar, by what it does: where it lives in the drawer, and whether it is found by name there.
+const BAR_HOME = {
+  strike: ["strikes", "strike", true], strikeAny: ["strikes", "strike", true], blast: ["strikes", "blast", true], blastAny: ["strikes", "blast", true],
+  spell: ["spells", "spell", true], consumable: ["inventory", "consumable", true], itemAction: ["actions", "itemAction", true],
+  skill: ["skills", "skill", false], perception: ["skills", "perception", false], save: [null, "save", false],
+};
+// Other buttons, told apart by one of these marks.
+const MARKS = ["slug", "mode", "group"];
 
 /**
  * What a button on this dock is, in a form another dock can look for: { tab, action, slug, named, name }. Null for
  * what can't be shown, and for what would give away a monster's own abilities.
  */
 export function thingAt(element, dock) {
-  const at = element?.closest?.(`${DRAGGABLE}, [data-action="dockTab"], [data-hotbar]`);
+  const at = element?.closest?.(`${DRAGGABLE}, [data-action], [data-hotbar]`);
   if (!at) return null;
   if (at.dataset.action === "dockTab") return { tab: at.dataset.tab, action: "dockTab", slug: null, named: false, name: at.textContent.trim() };
   if (at.dataset.hotbar !== undefined) {
     // A player's bar is their own; the tab has the same action for everyone.
+    const home = BAR_HOME[at.dataset.does];
+    if (home) {
+      const [tab, kind, named] = home;
+      if (named && !dock.actor?.hasPlayerOwner) return null;
+      const slug = named ? null : at.dataset.detail?.split(":")[1] ?? null;
+      if (kind === "skill" && dock.data?.skills?.find((s) => s.slug === slug)?.lore && !dock.actor?.hasPlayerOwner) return null;
+      return { tab, action: kind, slug, named, name: at.getAttribute("aria-label") || at.textContent.trim() };
+    }
     const slug = at.dataset.does === "basicAction" ? at.dataset.detail?.split(":")[1] : null;
     if (!slug) return null;
     const { groups } = skillGroups(dock.data, { all: true });
     return { tab: groups.some((g) => g.actions.some((a) => a.slug === slug)) ? "skills" : "actions", action: "basicAction", slug, named: false, name: at.getAttribute("aria-label") || at.textContent.trim() };
   }
+  if (at.dataset.action && !DRAGS.has(at.dataset.action) && at.dataset.strikeDrag === undefined && at.dataset.blastDrag === undefined) return buttonAt(at, dock);
   const slot = slotFromElement(at);
   const kind = slot.action;
   const slug = at.dataset.slug ?? null;
@@ -41,12 +59,22 @@ export function thingAt(element, dock) {
   return { tab, action: kind === "strikeAny" ? "strike" : kind === "blastAny" ? "blast" : kind, slug: named ? null : slug, named, name: slot.label };
 }
 
+/** Any other button on the dock, by its action and the mark that tells it from its neighbours. Null for one tied to this creature. */
+function buttonAt(at, dock) {
+  if (at.dataset.uuid !== undefined || at.dataset.id !== undefined) return null;
+  const by = MARKS.find((key) => at.dataset[key]);
+  const tab = at.closest(".docker-pane") ? dock.element.querySelector(action("dockTab", "[aria-expanded=\"true\"]"))?.dataset.tab ?? null : null;
+  const name = at.getAttribute?.("aria-label") || at.textContent.trim() || at.dataset.action;
+  return { tab, action: at.dataset.action, slug: by ? at.dataset[by] : null, ...(by && by !== "slug" ? { by } : {}), named: false, name };
+}
+
 /** What arrived, if it has the right shape: its parts end up in selectors. */
 export function readWant(sent) {
   const word = (x) => typeof x === "string" && /^[\w-]{1,80}$/.test(x);
   if (!sent || !word(sent.action) || typeof sent.name !== "string") return null;
   if (![sent.tab, sent.slug].every((x) => x === null || word(x))) return null;
-  return { tab: sent.tab, action: sent.action, slug: sent.slug, named: sent.named === true, name: sent.name.slice(0, 80) };
+  if (sent.by !== undefined && !MARKS.includes(sent.by)) return null;
+  return { tab: sent.tab, action: sent.action, slug: sent.slug, ...(sent.by ? { by: sent.by } : {}), named: sent.named === true, name: sent.name.slice(0, 80) };
 }
 
 /** In the Skills tab: what has to be opened before the wanted action or skill is there. */
@@ -79,7 +107,7 @@ export function wayTo(want, find, data, ui) {
     const at = find.named(want);
     return at ? { at, last: true } : null;
   }
-  const thing = action(want.action, want.slug ? `[data-slug="${want.slug}"]` : "");
+  const thing = action(want.action, want.slug ? `[data-${want.by ?? "slug"}="${want.slug}"]` : "");
   // One that didn't fit on the line of skills is there, but hidden.
   const place = want.tab === "skills" && isSkill(want.action) ? ".docker-pane .docker-skill:not([hidden])" : ".docker-pane ";
   const there = step(want.tab ? `${place}${thing}` : `${thing}:not(.docker-pane *)`, true);

@@ -82,8 +82,34 @@ test("a button becomes something every dock can look for", () => {
   assert.deepEqual(thingAt(button({ action: "save", slug: "will", label: "Will" }, { inPane: false }), dockOf()), { tab: null, action: "save", slug: "will", named: false, name: "Will" });
   assert.deepEqual(thingAt(button({ action: "itemAction", id: "x", label: "Rage" }), dockOf()), { tab: "skills", action: "itemAction", slug: null, named: true, name: "Rage" });
   assert.deepEqual(thingAt(button({ hotbar: "3", does: "basicAction", detail: "action:trip" }, { inPane: false, text: "Trip" }), dockOf()), trip, "a slot on the bar leads to the tab: the players' bars are their own");
-  assert.equal(thingAt(button({ hotbar: "3", does: "strikeAny", detail: "strike:0" }, { inPane: false, text: "Axe" }), dockOf()), null);
   assert.equal(thingAt(null, dockOf()), null);
+});
+
+test("everything else on the dock can be shown too", () => {
+  const plain = (dataset, opts) => thingAt(button(dataset, { inPane: false, ...opts }), dockOf());
+  // A slot on the bar leads to where the thing lives in the drawer.
+  assert.deepEqual(plain({ hotbar: "3", does: "strikeAny", detail: "strike:0" }, { text: "Axe" }), { tab: "strikes", action: "strike", slug: null, named: true, name: "Axe" });
+  assert.deepEqual(plain({ hotbar: "4", does: "spell", detail: "spell:abc" }, { text: "Heal" }), { tab: "spells", action: "spell", slug: null, named: true, name: "Heal" });
+  assert.deepEqual(plain({ hotbar: "5", does: "skill", detail: "skill:athletics" }, { text: "Athletics" }), { tab: "skills", action: "skill", slug: "athletics", named: false, name: "Athletics" });
+  assert.deepEqual(plain({ hotbar: "6", does: "save", detail: "save:will" }, { text: "Will" }), { tab: null, action: "save", slug: "will", named: false, name: "Will" });
+  // Buttons that aren't things to drag: mode tabs, pages, side panel rows, glyphs, filters.
+  assert.deepEqual(plain({ action: "barMode", mode: "combat" }, { text: "Combat bar" }), { tab: null, action: "barMode", slug: "combat", by: "mode", named: false, name: "Combat bar" });
+  assert.deepEqual(plain({ action: "glyph", index: "1" }, { text: "Actions" }), { tab: null, action: "glyph", slug: null, named: false, name: "Actions" });
+  assert.deepEqual(plain({ action: "reaction", rail: "0", slug: "shield-block" }, { text: "Shield Block" }), { tab: null, action: "reaction", slug: "shield-block", named: false, name: "Shield Block" });
+  assert.deepEqual(thingAt(button({ action: "skillGroup", group: "move" }, { text: "Move" }), dockOf()), { tab: "skills", action: "skillGroup", slug: "move", by: "group", named: false, name: "Move" });
+  // What belongs to this creature alone has no match elsewhere.
+  assert.equal(plain({ action: "lookAt", uuid: "Actor.x" }, { text: "Ann" }), null);
+  assert.equal(plain({ action: "unknownThing", id: "abc" }, { text: "?" }), null);
+});
+
+test("found again by the same mark on the players' docks", () => {
+  const mode = { tab: null, action: "barMode", slug: "combat", by: "mode", named: false, name: "Combat bar" };
+  const MODE = `[data-action="barMode"][data-mode="combat"]:not(.docker-pane *)`;
+  assert.deepEqual(wayTo(mode, page(MODE), data(), {}), { at: MODE, last: true });
+  assert.deepEqual(readWant(mode), mode);
+  assert.equal(readWant({ ...mode, by: "x y" }), null);
+  const strike = { tab: "strikes", action: "strike", slug: null, named: true, name: "Axe" };
+  assert.equal(wayTo(strike, page(TAB("strikes")), data(), {}).at, TAB("strikes"));
 });
 
 test("a monster's own abilities, items and lores aren't given away", () => {

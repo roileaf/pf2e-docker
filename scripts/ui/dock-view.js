@@ -537,7 +537,7 @@ function strikeChoices(s, next, t) {
 /** Lines a row reaches over when it is open: its choices stand two to a line. */
 const rowSpan = (choices) => 1 + Math.ceil(choices.split("<div><span>").slice(1).length / 2);
 
-const moreButton = (key, open, t) => `<button type="button" class="docker-more" data-action="strikeMore" data-index="${esc(key)}" aria-expanded="${open}" ${tip(t("Choices.Hint"))} aria-label="${esc(t("Choices.Hint"))}"><i class="fa-solid fa-chevron-${open ? "up" : "down"}"></i></button>`;
+const moreButton = (key, open, t) => `<button type="button" class="docker-more" data-action="strikeMore" data-index="${esc(key)}" aria-expanded="${open}" aria-label="${esc(t("Choices.Hint"))}"><i class="fa-solid fa-chevron-${open ? "up" : "down"}"></i></button>`;
 
 /** An elemental blast: from afar in its row; from near, its damage type and its actions behind the arrow. */
 function blastRow(b, next, t, ui) {
