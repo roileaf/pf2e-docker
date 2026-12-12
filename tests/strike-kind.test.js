@@ -84,3 +84,16 @@ test("the hover card says how far a weapon reaches", () => {
   assert.deepEqual(reachRow({ isRanged: false }, 10, t), ["Reach", "10 Range.Unit"]);
   assert.equal(reachRow({ isRanged: false }, null, t), null);
 });
+
+test("the hover card says how many actions a ranged weapon takes to reload", async () => {
+  const { reloadRow } = await import("../scripts/domain/strike-art.js");
+  const t = (key) => ({ Reload: "Reload", "Reload.Actions": "{n} actions", "Reload.Action": "1 action", "Reload.None": "none" })[key] ?? key;
+  assert.deepEqual(reloadRow({ isRanged: true, reload: "0" }, t), ["Reload", "0"], "a bow: free");
+  assert.deepEqual(reloadRow({ isRanged: true, reload: "1" }, t), ["Reload", "1"]);
+  assert.deepEqual(reloadRow({ isRanged: true, reload: "2" }, t), ["Reload", "2"]);
+  assert.deepEqual(reloadRow({ isRanged: true, reload: "-" }, t), ["Reload", "—"], "thrown, or loaded some other way");
+  assert.deepEqual(reloadRow({ isRanged: true, system: { reload: { value: "1" } } }, t), ["Reload", "1"], "from the data when there's no getter");
+  assert.deepEqual(reloadRow({ type: "melee", system: { traits: { value: ["range-increment-30", "reload-1"] } } }, t), ["Reload", "1"], "a creature's ranged attack: from its trait");
+  assert.equal(reloadRow({ isRanged: false, reload: null }, t), null, "a sword has none");
+  assert.equal(reloadRow({ isRanged: true, reload: null, system: {} }, t), null);
+});

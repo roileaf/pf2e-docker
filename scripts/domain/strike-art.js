@@ -44,6 +44,14 @@ export function abilityArt({ slug, name }, abilities = new Map()) {
   return null;
 }
 
+/** The hover card's row for a weapon's reload: the actions it takes, "—" when it isn't reloaded. Null without one. */
+export function reloadRow(item, t) {
+  const trait = item?.system?.traits?.value?.find?.((slug) => /^reload-\d+$/.test(slug));
+  const value = item?.reload ?? item?.system?.reload?.value ?? (trait ? trait.slice(7) : null);
+  if (value === null || value === undefined || value === "") return null;
+  return [t("Reload"), value === "-" ? "—" : String(value)];
+}
+
 /** The hover card's row for how far a weapon reaches: its range for a ranged one, its reach for the rest. */
 export function reachRow(item, reach, t) {
   const increment = Number(item?.range?.increment);

@@ -564,6 +564,7 @@
         "Uses": "Uses",
         "Quantity": "Quantity",
         "Frequency": "Frequency",
+        "Reload": "Reload",
         "NoDescription": "No description.",
         "ShiftHint": "Shift-click to open the sheet."
       },

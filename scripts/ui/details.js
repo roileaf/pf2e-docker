@@ -2,7 +2,7 @@
 // weapon, a system action or a condition. Shift-click an item opens its sheet.
 import { I18N } from "../constants.js";
 import { actionGlyph, itemCost } from "../domain/glyphs.js";
-import { reachRow } from "../domain/strike-art.js";
+import { reachRow, reloadRow } from "../domain/strike-art.js";
 import { setting } from "../settings.js";
 import { dockArea } from "./dock-place.js";
 import { esc } from "./dock-view.js";
@@ -86,7 +86,7 @@ function spellMeta(spell) {
   ].filter(([, value]) => value);
 }
 
-function itemMeta(item) {
+function itemMeta(item, { reach = true } = {}) {
   const t = (key) => loc(`${I18N}.Dock.Details.${key}`);
   if (item.type === "spell") return spellMeta(item);
   const meta = [];
@@ -94,7 +94,10 @@ function itemMeta(item) {
   if (item.type === "weapon" || item.type === "melee") {
     const words = (key) => (key === "Range.Unit" ? loc(`${I18N}.Dock.Range.Unit`) : t(key));
     const row = reachRow(item, item.actor?.getReach?.({ action: "attack", weapon: item }), words);
-    if (row) meta.push(row);
+    // The range line under it says it already, against the target.
+    if (row && reach) meta.push(row);
+    const reload = reloadRow(item, t);
+    if (reload) meta.push(reload);
   }
   const uses = item.system?.uses;
   if (uses?.max) meta.push([t("Uses"), `${uses.value}/${uses.max}`]);
@@ -118,7 +121,7 @@ const footHtml = (hint) => (hint ? `<footer>${lines(hint)}</footer>` : "");
 export const bareCard = ({ name, line = "", note = null, hint = "" }) => `<header><b>${esc(name)}</b></header>${lineHtml(line)}${noteHtml(note)}${footHtml(hint)}`;
 
 /** Card HTML for a resolved target. */
-async function cardHtml({ item, action }, hint, rank = null, verdict = null, line = "") {
+async function cardHtml({ item, action }, hint, rank = null, verdict = null, line = "", { reach = true } = {}) {
   let name; let img; let glyph; let level = ""; let traits; let meta = []; let description;
   if (item) {
     name = item.name;
@@ -129,7 +132,7 @@ async function cardHtml({ item, action }, hint, rank = null, verdict = null, lin
     traits = itemTraits(item);
     const rarity = item.system?.traits?.rarity;
     if (rarity && rarity !== "common" && !isMystery(item)) traits.unshift(rarity);
-    meta = itemMeta(item);
+    meta = itemMeta(item, { reach });
     description = await enrich(item.system?.description?.value, item);
   } else if (action) {
     name = loc(action.name);
@@ -293,13 +296,17 @@ export function attachDetails(root, getActor, extraHint = () => "") {
     try {
       const own = target.dataset.hint ?? (resolved.item?.sheet ? loc(`${I18N}.Dock.Details.ShiftHint`) : "");
       const hint = [own, extraHint(target)].filter(Boolean).join("\n");
-      html = await cardHtml(resolved, hint, Number(target.dataset.group) || Number(target.dataset.rank) || null, noteOf(target), line);
+      html = await cardHtml(resolved, hint, Number(target.dataset.group) || Number(target.dataset.rank) || null, noteOf(target), line, { reach: Boolean(target.dataset.verdict) || !target.dataset.rangeNote });
     } catch (error) {
       console.error("PF2e Docker | details card failed", target.dataset.detail, error);
       return;
     }
     // With nothing to read, a button that shows only its picture still has to say what it is and why it can't be used.
-    if (!html && nameHidden(target)) html = bareCard({ name: target.querySelector(".docker-hb-name").textContent, line, note: noteOf(target), hint: target.dataset.hint });
+    if (!html && nameHidden(target)) {
+      const reload = resolved.item ? reloadRow(resolved.item, (key) => loc(`${I18N}.Dock.Details.${key}`)) : null;
+      const lineWith = [line, reload ? `${esc(reload[0])} ${esc(reload[1])}` : ""].filter(Boolean).join(" · ");
+      html = bareCard({ name: target.querySelector(".docker-hb-name").textContent, line: lineWith, note: noteOf(target), hint: target.dataset.hint });
+    }
     if (!html || current !== target || !target.isConnected) return;
     card?.remove();
     card = document.createElement("aside");
