@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.7
+
+- The Health States colour row has a full colour picker beside the presets and the hex box, all three kept in step.
+
 ## 1.3.6
 
 - **A colour for each health state**: full health is deep green, nearly dead deep red and down near-black, standing out from their neighbours. The GM can pick any state's colour in the Health States window: six presets, a hex code, or back to the usual. Rings wear the colour; words are drawn a shade lighter so they read on the dark panel.
