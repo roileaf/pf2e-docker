@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 - **Starfinder 2e**: Docker now runs in Starfinder Second Edition worlds. Condition icons come from the running system, and the Skills tab groups Hack, Operate Device, Drive and the other vehicle actions under "Machines".
 - **Area Fire and Auto-Fire**: area weapons (flamethrowers, grenades and the like) are now on the Strikes tab instead of missing, with their DC and their two actions (one for a grenade). Automatic weapons offer Auto-Fire beside their Strike. Both cost their actions and count as an attack; bar slots, Find and the hit hint show the DC rather than a roll to hit.
