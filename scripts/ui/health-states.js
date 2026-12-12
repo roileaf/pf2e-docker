@@ -18,7 +18,7 @@ const swatchHtml = (color, tone, tr) => `<button type="button" class="docker-sta
 /** Under a row: the presets, a box for any "#rrggbb", and back to the usual colour. */
 export function colourPickerHtml(color, tr = t) {
   const presets = PRESETS.map((hex) => `<button type="button" class="${hex === color ? "docker-on" : ""}" data-action="setColour" data-colour-pick="${hex}" style="background: ${hex}" aria-label="${hex}"></button>`).join("");
-  return `<div class="docker-state-colours"><div class="docker-state-presets">${presets}</div><input type="text" data-colour-hex value="${esc(color ?? "")}" maxlength="7" pattern="#[0-9a-fA-F]{6}" placeholder="#rrggbb" aria-label="${esc(tr("Colour"))}"><button type="button" data-action="usualColour">${esc(tr("UsualColour"))}</button></div>`;
+  return `<div class="docker-state-colours"><div class="docker-state-presets">${presets}</div><input type="color" data-colour-wheel value="${esc(color ?? "#000000")}" aria-label="${esc(tr("Colour"))}"><input type="text" data-colour-hex value="${esc(color ?? "")}" maxlength="7" pattern="#[0-9a-fA-F]{6}" placeholder="#rrggbb" aria-label="${esc(tr("Colour"))}"><button type="button" data-action="usualColour">${esc(tr("UsualColour"))}</button></div>`;
 }
 
 /** `states`: { from, label, color }, the one for 0 hit points among them. */
@@ -73,7 +73,7 @@ export class HealthStates extends foundry.applications.api.ApplicationV2 {
     await super._onFirstRender(context, options);
     this.element.addEventListener("input", (event) => {
       // A full "#rrggbb" typed in the picker's box is taken at once.
-      if (event.target.matches?.("[data-colour-hex]")) {
+      if (event.target.matches?.("[data-colour-hex], [data-colour-wheel]")) {
         const hex = hexColour(event.target.value);
         if (hex) this.colour(event.target.closest("[data-state-row]"), hex);
       }
@@ -111,6 +111,11 @@ export class HealthStates extends foundry.applications.api.ApplicationV2 {
   /** Set a row's colour (null: none, the ring's), and light its preset. */
   colour(row, color) {
     row.querySelector("[data-colour]").value = color ?? "";
+    // The picker's box and wheel show it too, unless it came from them.
+    const hexBox = row.querySelector("[data-colour-hex]");
+    const wheel = row.querySelector("[data-colour-wheel]");
+    if (hexBox && hexColour(hexBox.value) !== color) hexBox.value = color ?? "";
+    if (wheel && color && wheel.value !== color) wheel.value = color;
     for (const preset of row.querySelectorAll("[data-colour-pick]")) preset.classList.toggle("docker-on", preset.dataset.colourPick === color);
     this.check();
   }
@@ -126,7 +131,6 @@ export class HealthStates extends foundry.applications.api.ApplicationV2 {
   static #setColour(_event, target) {
     const row = target.closest("[data-state-row]");
     this.colour(row, target.dataset.colourPick);
-    row.querySelector("[data-colour-hex]").value = target.dataset.colourPick;
   }
 
   /** Back to the usual: the deep colours for full, nearly dead and down, the ring's for the rest. */
@@ -135,7 +139,6 @@ export class HealthStates extends foundry.applications.api.ApplicationV2 {
     const from = Number(row.querySelector("[type=number]")?.value ?? 0);
     const usual = DEFAULT_COLOURS[from] ?? null;
     this.colour(row, usual);
-    row.querySelector("[data-colour-hex]").value = usual ?? "";
   }
 
   static async #add() {

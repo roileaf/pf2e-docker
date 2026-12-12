@@ -128,6 +128,8 @@ test("the colour picker: six presets, a hex box, and back to the usual", async (
   assert.match(html, /class="docker-on" data-action="setColour" data-colour-pick="#8f1d1d"/);
   assert.match(html, /<input type="text" data-colour-hex value="#8f1d1d" maxlength="7" pattern="#\[0-9a-fA-F\]\{6\}"/);
   assert.match(html, /data-action="usualColour"/);
+  assert.match(html, /<input type="color" data-colour-wheel value="#8f1d1d" aria-label="Colour">/, "and the full picker");
+  assert.match(colourPickerHtml(null, tr), /type="color" data-colour-wheel value="#000000"/, "it needs some colour to start from");
 });
 
 test("a new state goes where there is the most room", () => {

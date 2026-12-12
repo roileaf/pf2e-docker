@@ -1199,6 +1199,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-states .docker-state-presets button { width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; border: 1px solid var(--docker-line); border-radius: 4px; cursor: pointer; }
 .docker-states .docker-state-presets button.docker-on { outline: 2px solid var(--docker-fg); outline-offset: 1px; }
 .docker-states .docker-state-colours input[data-colour-hex] { width: 84px; font-family: monospace; }
+.docker-states .docker-state-colours input[data-colour-wheel] { width: 32px; height: 26px; flex: none; padding: 0 2px; border: 1px solid var(--docker-line-hi); border-radius: 5px; background: none; cursor: pointer; }
 .docker-states .docker-state-colours [data-action="usualColour"] { width: auto; flex: none; }
 
 /* The GM's window for secret rolls */
