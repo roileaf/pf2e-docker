@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- With Calendaria on, the clock's hover shows Calendaria's full date and says a click opens the calendar, instead of PF2e's date and "open the world clock".
+
 ## 1.2.0
 
 - **Calendaria**: with Calendaria on, the clock shows its date, the year, sunrise and sunset, and a daylight bar that follows them. Tags show the weather and temperature, season, moon phase and today's festival. Up to three of today's notes are listed (click one to open it); a click on the clock opens Calendaria's calendar. In a fight the clock stays one line, with the temperature and how many notes the day has.

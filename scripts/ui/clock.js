@@ -64,6 +64,7 @@ export function readCalendaria(calendaria, convention = 24) {
   return {
     weekday,
     date: [weekday, day].filter(Boolean).join(", "),
+    fullDate: api.formatDate?.(null, "dateFull") ?? "",
     year: api.formatDate?.(null, "yearEra") ?? "",
     sunrise: sun ? hours(sun.rise, convention) : "",
     sunset: sun ? hours(sun.set, convention) : "",
@@ -103,7 +104,9 @@ export function clockView(worldClock, { fighting = false, waits = [], passes = f
     sunset: cal?.sunset ?? "",
     notes: cal?.notes ?? [],
     tags: (cal?.tags ?? []).filter((tag) => !fighting || tag.kind === "weather"),
-    fullDate: worldClock.dateAsString,
+    fullDate: cal?.fullDate || worldClock.dateAsString,
+    // A click opens Calendaria's calendar when it is on.
+    opens: cal ? "Clock.OpenCalendar" : "Clock.Open",
     time: format(now),
     day: ofDay(now),
     dawn: cal?.dawn ?? ofDay(sun?.dawnTime ?? { hour: 5, minute: 0 }),
@@ -148,12 +151,12 @@ export function clockHtml(view, tr = t) {
     : `<b class="docker-clock-time">${esc(view.time)}</b>`;
   const tags = (view.tags ?? []).map(({ kind, icon, text }) => `<span class="docker-clock-tag docker-clock-${kind}"><i class="fa-solid ${esc(icon)}"></i>${esc(view.slim && kind === "weather" ? text.split(" ").pop() : text)}</span>`).join("");
   const head = `<span class="docker-clock-date">${esc(view.date)}</span>${time}`;
-  const open = `data-action="openClock" ${tip(`${view.fullDate}\n${tr("Clock.Open")}`)}`;
+  const open = `data-action="openClock" ${tip(`${view.fullDate}\n${tr(view.opens ?? "Clock.Open")}`)}`;
   const notes = view.notes ?? [];
   const count = notes.length ? `<span class="docker-clock-count" ${tip(notes.map(({ time, name }) => `${time || tr("Clock.AllDay")} ${name}`).join("\n"))}><i class="fa-solid fa-note-sticky"></i>${notes.length}</span>` : "";
   if (view.slim) return `<div class="docker-clock docker-clock-slim" ${open}>${head}${tags}${count}</div>`;
   const shown = notes.slice(0, NOTES_SHOWN).map(({ id, name, time, icon, color }) => `<button type="button" class="docker-clock-note" data-action="openNote" data-note="${esc(id)}" ${tip(tr("Clock.OpenNote"))}><i class="fa-solid ${esc(icon)}"${color ? ` style="color:${color}"` : ""}></i><b>${esc(time || tr("Clock.AllDay"))}</b><span>${esc(name)}</span></button>`).join("");
-  const rest = notes.length > NOTES_SHOWN ? `<button type="button" data-action="openClock" ${tip(tr("Clock.Open"))} class="docker-clock-more">${esc(tr("Clock.More").replace("{n}", notes.length - NOTES_SHOWN))}</button>` : "";
+  const rest = notes.length > NOTES_SHOWN ? `<button type="button" data-action="openClock" ${tip(tr(view.opens ?? "Clock.Open"))} class="docker-clock-more">${esc(tr("Clock.More").replace("{n}", notes.length - NOTES_SHOWN))}</button>` : "";
   const waits = view.waits.map(({ name, time }) => tr("Clock.Treat").replace("{name}", name).replace("{time}", time));
   const more = waits.length > 1 ? ` <b>+${waits.length - 1}</b>` : "";
   return `<div class="docker-clock" ${open}>

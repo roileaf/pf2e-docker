@@ -881,6 +881,7 @@
     },
     "Clock": {
       "Open": "Click to open the world clock",
+      "OpenCalendar": "Click to open the calendar",
       "Treat": "Treat {name} again at {time}",
       "TenMinutes": "+10 min",
       "Hour": "+1 hour",

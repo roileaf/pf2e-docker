@@ -106,6 +106,13 @@ test("a colour that isn't one is not written into the page", () => {
   assert.doesNotMatch(clockHtml(clockView(worldClock, { cal }), tr), /url\(x\)/);
 });
 
+test("on hover: Calendaria's full date, and that a click opens its calendar", () => {
+  const cal = readCalendaria(calendaria({ api: { formatDate: (_d, f) => ({ ordinal: "8th of Erastus", yearEra: "4710 AR", dateFull: "Oathday, 8 Erastus 4710" })[f] } }), 24);
+  const html = clockHtml(clockView(worldClock, { cal }), tr);
+  assert.match(html, /data-action="openClock" data-tooltip="Oathday, 8 Erastus 4710&lt;br&gt;Clock\.OpenCalendar"/);
+  assert.match(clockHtml(clockView(worldClock, {}), tr), /data-tooltip="Oathday, 8th of Erastus, 4724 AR&lt;br&gt;Clock\.Open"/);
+});
+
 test("a name Calendaria gives as a key is shown translated, and markup in it is escaped", () => {
   const cal = readCalendaria(calendaria({ api: { getCurrentFestival: () => ({ name: "<b>Fest</b>" }) } }), 24);
   assert.doesNotMatch(clockHtml(clockView(worldClock, { cal }), tr), /<b>Fest/);
