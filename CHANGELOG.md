@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.3
+
+- Party check results in chat use PF2e's own colours for each degree of success, and for natural 20s and 1s.
+- The GM's empty dock drops the hover card on party portraits: name and hit points are already on show. Only a member off the scene still says so.
+
 ## 1.3.2
 
 - **The party in the GM's empty dock**: with nothing selected, each member shows their hit points under the name, and the GM's party strip sits under "Select a token, or pick". The party frames step aside meanwhile.
