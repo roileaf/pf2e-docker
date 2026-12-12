@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.0
+
+- **A bar per mode**: exploration, combat and downtime each have their own five-page bar. Tabs on the dock's top edge switch between them; by default the bar follows the moment (a fight shows the combat bar, its end the exploration one). A new setting turns the following off. The GM turns downtime on and off from the clock's mug tag, which shows green while it is on.
+- **Pages**: one page button with arrows above and below, round from the last page to the first. Right-click it for the page before; rest on it while dragging to turn the page and drop there. Changing mode pops the slots in, changing page slides them in from its side.
+- **Passives**: an NPC's passive abilities show in the Abilities tab and in Find; auras are tinted, with their radius.
+- **Party frames beside the dock** (setting): pinned to the dock's left edge, or on top of it when the dock is in the corner; they move and scale with it.
+- **Open the sidebar on load** (setting): Foundry's sidebar opens on the chat when the game loads.
+- Bulk is a small badge on the corner of an item's amount, instead of a line under its name.
+- The hover card opens faster, and the next one opens at once when moving between cards.
+- The spell list's rank column is narrower.
+- Conceal Spell and other spells with the red book keep their own picture.
+- A card's roll and range no longer push "60 ft" onto a line of its own.
+- Fewer tooltips that only repeated what is on show.
+
 ## 1.2.3
 
 - **Pick a party member**: with nothing selected, the GM's dock shows the party, each with a health ring. A click selects that member's token and pans to it; a member who isn't on this scene is shown in the dock until a token is selected.
