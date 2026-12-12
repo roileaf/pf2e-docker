@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.5
+
+- A slot added to the exploring bar no longer turns up in combat and downtime: modes nobody arranged keep the bar they showed before the change.
+- The range line in a hover card names a ranged weapon's distance as a range ("Range 60/360 ft"), as it already did a reach.
+
 ## 1.3.4
 
 - A weapon's hover card says how many actions it takes to reload (a bow 0, a crossbow 1; a creature's attack from its reload trait).
