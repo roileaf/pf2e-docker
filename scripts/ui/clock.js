@@ -43,7 +43,7 @@ function hours(value, convention) {
  * where its sunrise and sunset are in the day, and tags for the weather, season, moon and festival it has.
  * Null without Calendaria or an active calendar.
  */
-export function readCalendaria(calendaria, convention = 24) {
+export function readCalendaria(calendaria, convention = 24, { sync = false } = {}) {
   const api = calendaria?.api;
   const calendar = api?.getActiveCalendar?.();
   if (!calendar) return null;
@@ -64,6 +64,8 @@ export function readCalendaria(calendaria, convention = 24) {
   return {
     weekday,
     date: [weekday, day].filter(Boolean).join(", "),
+    // With its pause sync on, Calendaria's clock runs while the game does: say whether it is running.
+    run: sync ? (calendaria.managers?.TimeClock?.running ? "live" : "held") : null,
     fullDate: api.formatDate?.(null, "dateFull") ?? "",
     year: api.formatDate?.(null, "yearEra") ?? "",
     sunrise: sun ? hours(sun.rise, convention) : "",
@@ -105,6 +107,7 @@ export function clockView(worldClock, { fighting = false, waits = [], passes = f
     notes: cal?.notes ?? [],
     tags: (cal?.tags ?? []).filter((tag) => !fighting || tag.kind === "weather"),
     fullDate: cal?.fullDate || worldClock.dateAsString,
+    run: cal?.run ?? null,
     // A click opens Calendaria's calendar when it is on.
     opens: cal ? "Clock.OpenCalendar" : "Clock.Open",
     time: format(now),
@@ -150,16 +153,18 @@ export function clockHtml(view, tr = t) {
     ? `<button type="button" class="docker-clock-time docker-clock-edit" data-action="setTime" ${tip(tr("Clock.SetHint"))}>${esc(view.time)}</button>`
     : `<b class="docker-clock-time">${esc(view.time)}</b>`;
   const tags = (view.tags ?? []).map(({ kind, icon, text }) => `<span class="docker-clock-tag docker-clock-${kind}"><i class="fa-solid ${esc(icon)}"></i>${esc(view.slim && kind === "weather" ? text.split(" ").pop() : text)}</span>`).join("");
-  const head = `<span class="docker-clock-date">${esc(view.date)}</span>${time}`;
+  const run = view.run ? `<span class="docker-clock-run" ${tip(tr(view.run === "live" ? "Clock.Live" : "Clock.Held"))}>${view.run === "live" ? '<i class="docker-clock-dot"></i>' : '<i class="fa-solid fa-pause"></i>'}</span>` : "";
+  const head = `<span class="docker-clock-date">${esc(view.date)}</span>${run ? `<span class="docker-clock-at">${run}${time}</span>` : time}`;
+  const state = view.run ? ` docker-clock-${view.run}` : "";
   const open = `data-action="openClock" ${tip(`${view.fullDate}\n${tr(view.opens ?? "Clock.Open")}`)}`;
   const notes = view.notes ?? [];
   const count = notes.length ? `<span class="docker-clock-count" ${tip(notes.map(({ time, name }) => `${time || tr("Clock.AllDay")} ${name}`).join("\n"))}><i class="fa-solid fa-note-sticky"></i>${notes.length}</span>` : "";
-  if (view.slim) return `<div class="docker-clock docker-clock-slim" ${open}>${head}${tags}${count}</div>`;
+  if (view.slim) return `<div class="docker-clock docker-clock-slim${state}" ${open}>${head}${tags}${count}</div>`;
   const shown = notes.slice(0, NOTES_SHOWN).map(({ id, name, time, icon, color }) => `<button type="button" class="docker-clock-note" data-action="openNote" data-note="${esc(id)}" ${tip(tr("Clock.OpenNote"))}><i class="fa-solid ${esc(icon)}"${color ? ` style="color:${color}"` : ""}></i><b>${esc(time || tr("Clock.AllDay"))}</b><span>${esc(name)}</span></button>`).join("");
   const rest = notes.length > NOTES_SHOWN ? `<button type="button" data-action="openClock" ${tip(tr(view.opens ?? "Clock.Open"))} class="docker-clock-more">${esc(tr("Clock.More").replace("{n}", notes.length - NOTES_SHOWN))}</button>` : "";
   const waits = view.waits.map(({ name, time }) => tr("Clock.Treat").replace("{name}", name).replace("{time}", time));
   const more = waits.length > 1 ? ` <b>+${waits.length - 1}</b>` : "";
-  return `<div class="docker-clock" ${open}>
+  return `<div class="docker-clock${state}" ${open}>
     <div class="docker-clock-now">${head}</div>
     ${view.year || view.sunrise ? `<small class="docker-clock-sub">${esc(view.year)}${view.sunrise ? sunTime("sunrise", view.sunrise, tr("Clock.Sunrise")) + sunTime("sunset", view.sunset, tr("Clock.Sunset")) : ""}</small>` : ""}
     <div class="docker-clock-day" style="--dawn:${percent(view.dawn)};--dusk:${percent(view.dusk)}"><i style="left:${percent(view.day)}"></i></div>
@@ -174,6 +179,15 @@ export function clockHtml(view, tr = t) {
 function overChat({ clientX, clientY }) {
   const rect = ui.sidebar?.expanded ? ui.chat?.element?.getBoundingClientRect() : null;
   return Boolean(rect && clientX > rect.left && clientX < rect.right && clientY > rect.top && clientY < rect.bottom);
+}
+
+/** Whether Calendaria's time runs and stops with the game's pause. */
+function calendariaSync() {
+  try {
+    return Boolean(calendaria() && game.settings.get("calendaria", "syncClockPause"));
+  } catch {
+    return false;
+  }
 }
 
 /** Calendaria, while it is on. */
@@ -202,7 +216,7 @@ export class Clock extends Overlay {
       waits,
       passes: Boolean(game.user?.isGM) && setting("clockPassTime"),
       sun: game.pf2e?.settings?.worldClock,
-      cal: readCalendaria(calendaria(), game.pf2e?.worldClock?.timeConvention),
+      cal: readCalendaria(calendaria(), game.pf2e?.worldClock?.timeConvention, { sync: calendariaSync() }),
     }));
   }
 
@@ -406,7 +420,8 @@ export function registerClock() {
   for (const hook of ["updateWorldTime", "updateCombat", "deleteCombat", "combatStart", "canvasReady", "updateActor", "createItem", "updateItem", "deleteItem"]) Hooks.on(hook, () => clock.scheduleRefresh());
   Hooks.on("collapseSidebar", () => clock.scheduleRefresh());
   // Calendaria's weather, calendar and day.
-  for (const hook of ["ready", "calendarSwitched", "calendarUpdated", "weatherChange", "dayChange", "seasonChange", "moonPhaseChange", "noteCreated", "noteUpdated", "noteDeleted"]) Hooks.on(`calendaria.${hook}`, () => clock.scheduleRefresh());
+  for (const hook of ["ready", "calendarSwitched", "calendarUpdated", "weatherChange", "dayChange", "seasonChange", "moonPhaseChange", "noteCreated", "noteUpdated", "noteDeleted", "clockStartStop"]) Hooks.on(`calendaria.${hook}`, () => clock.scheduleRefresh());
+  Hooks.on("pauseGame", () => clock.scheduleRefresh());
   void clock.render({ force: true });
   return clock;
 }

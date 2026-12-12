@@ -882,6 +882,8 @@
     "Clock": {
       "Open": "Click to open the world clock",
       "OpenCalendar": "Click to open the calendar",
+      "Live": "Time runs with the game. Pausing stops it.",
+      "Held": "Time is stopped while the game is paused.",
       "Treat": "Treat {name} again at {time}",
       "TenMinutes": "+10 min",
       "Hour": "+1 hour",

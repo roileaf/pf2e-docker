@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2
+
+- With Calendaria's "sync clock with pause" on, the clock shows whether time is running: a green edge and a live dot while it runs with the game, an amber edge and a pause mark while it is stopped. In a fight too.
+
 ## 1.2.1
 
 - With Calendaria on, the clock's hover shows Calendaria's full date and says a click opens the calendar, instead of PF2e's date and "open the world clock".

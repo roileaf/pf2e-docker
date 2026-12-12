@@ -113,6 +113,25 @@ test("on hover: Calendaria's full date, and that a click opens its calendar", ()
   assert.match(clockHtml(clockView(worldClock, {}), tr), /data-tooltip="Oathday, 8th of Erastus, 4724 AR&lt;br&gt;Clock\.Open"/);
 });
 
+const timed = (running) => ({ ...calendaria(), managers: { ...calendaria().managers, TimeClock: { running } } });
+
+test("with Calendaria's pause sync on, the clock says whether time is running or stopped", () => {
+  assert.equal(readCalendaria(timed(true), 24, { sync: true }).run, "live");
+  assert.equal(readCalendaria(timed(false), 24, { sync: true }).run, "held");
+  assert.equal(readCalendaria(timed(true), 24, { sync: false }).run, null, "sync off: nothing to show");
+  assert.equal(readCalendaria(timed(true), 24).run, null);
+});
+
+test("running: a live dot by the time; stopped: a pause mark; both named on hover, in a fight too", () => {
+  const html = (running, fighting = false) => clockHtml(clockView(worldClock, { cal: readCalendaria(timed(running), 24, { sync: true }), fighting }), tr);
+  assert.match(html(true), /class="docker-clock docker-clock-live"/);
+  assert.match(html(true), /<span class="docker-clock-run" data-tooltip="Clock\.Live"><i class="docker-clock-dot"><\/i><\/span>/);
+  assert.match(html(false), /class="docker-clock docker-clock-held"/);
+  assert.match(html(false), /<span class="docker-clock-run" data-tooltip="Clock\.Held"><i class="fa-solid fa-pause"><\/i><\/span>/);
+  assert.match(html(true, true), /docker-clock-slim docker-clock-live.*docker-clock-dot/s);
+  assert.doesNotMatch(clockHtml(clockView(worldClock, { cal: readCalendaria(timed(true), 24) }), tr), /docker-clock-run|docker-clock-live/);
+});
+
 test("a name Calendaria gives as a key is shown translated, and markup in it is escaped", () => {
   const cal = readCalendaria(calendaria({ api: { getCurrentFestival: () => ({ name: "<b>Fest</b>" }) } }), 24);
   assert.doesNotMatch(clockHtml(clockView(worldClock, { cal }), tr), /<b>Fest/);

@@ -925,6 +925,17 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-clock-festival { color: var(--docker-warn); }
 .docker-clock-festival i { color: var(--docker-warn); }
 .docker-clock-slim .docker-clock-tag { margin-left: 2px; }
+/* Calendaria's pause sync: green while its time runs with the game, amber while it is stopped */
+.docker-clock-at { display: inline-flex; align-items: center; gap: 6px; }
+.docker-clock-run { display: inline-grid; place-items: center; width: 10px; }
+.docker-clock-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--docker-good); animation: docker-clock-live 2s infinite; }
+@keyframes docker-clock-live { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--docker-good) 65%, transparent); } 70%, 100% { box-shadow: 0 0 0 6px transparent; } }
+@media (prefers-reduced-motion: reduce) { .docker-clock-dot { animation: none; } }
+.docker-clock-run .fa-pause { font-size: 10px; color: var(--docker-warn); }
+.docker-clock.docker-clock-live { border-color: color-mix(in srgb, var(--docker-good) 55%, transparent); box-shadow: inset 3px 0 0 var(--docker-good); }
+.docker-clock.docker-clock-held { border-color: color-mix(in srgb, var(--docker-warn) 55%, transparent); box-shadow: inset 3px 0 0 var(--docker-warn); }
+.docker-clock-live .docker-clock-time { color: color-mix(in srgb, var(--docker-good) 35%, var(--docker-fg)); }
+.docker-clock-held .docker-clock-time { color: color-mix(in srgb, var(--docker-warn) 35%, var(--docker-fg)); }
 /* the day's notes from Calendaria */
 .docker-clock-notes { display: grid; gap: 1px; max-width: 240px; padding-top: 4px; border-top: 1px solid var(--docker-line); }
 .docker-in-chat .docker-clock-notes { max-width: none; }
