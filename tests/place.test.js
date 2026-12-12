@@ -118,7 +118,7 @@ test("a click on an edge keeps the size it had", () => {
 const data = { name: "Kael", hp: { value: 5, max: 10, ratio: 0.5 }, saves: [], conditions: [], strikes: [], actions: [], basicActions: [], skills: [], spells: [], inventory: [] };
 
 test("the size grip is beside the handle, folded or open; a panel has five edges to drag", () => {
-  for (const folded of [true, false]) assert.match(dockHtml(data, { folded }), /class="docker-grip"[\s\S]*?class="docker-zoom" data-tooltip="SizeHint"/);
+  for (const folded of [true, false]) assert.match(dockHtml(data, { folded }), /class="docker-grip"[\s\S]*?class="docker-zoom">/);
   assert.deepEqual([...dockHtml(data, { tab: "strikes" }).matchAll(/class="docker-resize" data-edge="(\w+)"/g)].map((m) => m[1]), ["n", "e", "w", "ne", "nw"]);
 });
 

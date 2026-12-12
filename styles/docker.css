@@ -391,6 +391,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-mode-tabs + .docker-grip { margin-left: 0; }
 .docker-wrap .docker-mode-tabs > .docker-bar-mode { --k: var(--m); width: 28px; padding: 0; font-size: 13px; }
 .docker-wrap .docker-mode-tabs > .docker-bar-mode:not(.docker-on) { color: var(--docker-dim); }
+.docker-wrap .docker-mode-tabs > .docker-bar-mode:disabled { opacity: 0.35; cursor: default; pointer-events: none; }
 .docker-wrap .docker-mode-tabs > .docker-bar-mode:not(.docker-on):hover { color: var(--m); }
 .docker-wrap .docker-mode-tabs > .docker-bar-mode.docker-on { color: var(--m); }
 .docker-bar-mode.docker-mode-explore { --m: var(--docker-good); }
@@ -830,6 +831,15 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb:hover { background: var(--docker-panel-2); }
 .docker-rb:focus-visible, .docker-pm:focus-visible { outline: 2px solid var(--docker-arcane); outline-offset: -2px; }
 .docker-rb.docker-rb-current { background: var(--docker-panel-2); border-color: var(--docker-line-hi); }
+/* each person's look: a see-through background, the one acting larger or only larger, the GM's buttons in a column */
+.docker-ribbon[style*="--docker-rb-fill"] { background: color-mix(in srgb, var(--docker-panel) var(--docker-rb-fill), transparent); }
+.docker-rb-clear { border-color: transparent; box-shadow: none; }
+.docker-rb-clear .docker-rb-name, .docker-rb-clear .docker-rb-note, .docker-rb-clear .docker-rb-round { text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+.docker-rb-big .docker-rb-current .docker-face { width: 54px; height: 54px; }
+.docker-rb-big .docker-rb.docker-rb-current { width: 92px; }
+.docker-rb-plain .docker-rb.docker-rb-current { background: none; border-color: transparent; }
+.docker-rb-ctl-column .docker-rb-controls { flex-direction: column; gap: 3px; }
+.docker-rb-ctl-column .docker-rb-controls button { height: 22px; }
 .docker-rb .docker-face { margin-bottom: 2px; }
 .docker-rb .docker-face img, .docker-pm .docker-face img { border: 0; background: var(--docker-ink); }
 .docker-rb-opposition .docker-face img { box-shadow: 0 0 0 2px var(--docker-bad); }

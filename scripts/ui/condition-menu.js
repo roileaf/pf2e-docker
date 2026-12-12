@@ -1,6 +1,6 @@
 // The condition picker's content: every condition by name, with what the creature has now and buttons to change it.
 import { VALUED_CONDITIONS } from "../constants.js";
-import { esc, tip } from "./dock-view.js";
+import { esc } from "./dock-view.js";
 
 // PF2e lists Starfinder's own conditions too; a Pathfinder table has no use for them.
 const STARFINDER_ONLY = new Set(["glitching", "suppressed", "untethered"]);
@@ -19,7 +19,7 @@ export function conditionRows(types, current, { starfinder = false } = {}) {
 
 /** `system`: whose icons to show, "pf2e" or "sf2e". */
 export function conditionMenuHtml(rows, t, system = "pf2e") {
-  const step = (c, way, sign) => `<button type="button" class="docker-cond-step" data-value="${way}:${esc(c.slug)}" ${tip(`${t(way === "raise" ? "ConditionRaise" : "ConditionLower")}: ${c.label}`)} aria-label="${esc(`${t(way === "raise" ? "ConditionRaise" : "ConditionLower")}: ${c.label}`)}">${sign}</button>`;
+  const step = (c, way, sign) => `<button type="button" class="docker-cond-step" data-value="${way}:${esc(c.slug)}" aria-label="${esc(`${t(way === "raise" ? "ConditionRaise" : "ConditionLower")}: ${c.label}`)}">${sign}</button>`;
   return rows.map((c) => {
     // Persistent damage can be there several times, one for each kind.
     const several = c.slug === "persistent-damage";

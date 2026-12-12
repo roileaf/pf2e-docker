@@ -340,6 +340,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const { actor } = this;
     // Fighting, exploring or downtime brings up that mode's bar, unless the user turns bars by hand.
     if (setting("dockBarFollowsMode")) followMode(actor, barMode(momentOf(actor), setting("downtime")));
+    // In a fight it is the combat bar, followed or not.
+    if (momentOf(actor) !== "explore") viewMode(actor, "combat");
     const data = await dockData(actor, { record, budget: budgetFor(this.actor), trackActions: isTracking(this.actor), hotbar: slotsShown(this.actor), formulas: this.ui.tab === "strikes" });
     data.moment = momentOf(actor);
     data.barView = viewedMode(actor);

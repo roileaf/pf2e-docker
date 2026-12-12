@@ -145,7 +145,14 @@ test("the side panel follows the moment", () => {
   assert.deepEqual(exploring.entries.map((e) => [e.label, e.active]), [["Defend", true], ["Scout", false]]);
 
   const init = railOf(data({ moment: "init", initiative: [{ value: "perception", label: "Perception +10" }, { value: "stealth", label: "Stealth +8" }, { value: "nature", label: "Nature +3" }, { value: "arcana", label: "Arcana +1" }] }), tr);
-  assert.deepEqual(init.entries.map((e) => [e.action, e.dataset.slug]), [["rollInit", "perception"], ["rollInit", "stealth"], ["rollInit", "nature"], ["rollInit", ""]]);
+  assert.deepEqual(init.entries.map((e) => [e.action, e.dataset.slug]), [["rollInit", "perception"], ["rollInit", "stealth"], ["rollInit", ""]], "Perception, Stealth, then any other");
+  // Sorted by bonus, as the menu has them: higher skills don't push Perception and Stealth out.
+  const high = railOf(data({ moment: "init", initiative: [{ value: "crafting", name: "Crafting", mod: 13 }, { value: "deception", name: "Deception", mod: 12 }, { value: "perception", name: "Perception", mod: 9 }, { value: "stealth", name: "Stealth", mod: 7 }] }), tr);
+  assert.deepEqual(high.entries.map((e) => e.dataset.slug), ["perception", "stealth", ""]);
+  // A sheet that rolls initiative with something else keeps it first.
+  const own = railOf(data({ moment: "init", initiative: [{ value: "crafting", name: "Crafting", mod: 13, current: true }, { value: "perception", name: "Perception", mod: 9 }, { value: "stealth", name: "Stealth", mod: 7 }, { value: "nature", name: "Nature", mod: 2 }] }), tr);
+  assert.deepEqual(own.entries.map((e) => e.dataset.slug), ["crafting", "perception", "stealth", ""]);
+  assert.deepEqual(railOf(data({ moment: "init", initiative: [{ value: "perception", name: "Perception", mod: 5 }] }), tr).entries.map((e) => e.dataset.slug), ["perception"], "nothing else to pick: no Other");
   assert.equal(railOf(data({ moment: "dying" }), tr).entries[0].action, "recovery");
 });
 
@@ -210,16 +217,16 @@ test("the bar shows pictures; names on every slot and pictures alone are setting
 test("pictures alone tell the roll on hover", () => {
   const hotbar = [{ action: "skill", dataset: { slug: "stealth" }, label: "Stealth" }];
   const html = (iconsOnly) => drawSlots({ hotbar, iconsOnly, moment: "turn", skills: [{ slug: "stealth", label: "Stealth", mod: 9, rank: 1 }] }, (k) => k);
-  assert.match(html(true), /data-tooltip="Stealth&lt;br&gt;\+9&lt;br&gt;HotbarHint"/);
-  assert.match(html(false), /data-tooltip="Stealth&lt;br&gt;HotbarHint"/);
+  assert.match(html(true), /data-tooltip="Stealth&lt;br&gt;\+9"/);
+  assert.match(html(false), /data-tooltip="Stealth"/);
 });
 
 test("a slot too small for its reason says it on hover", () => {
   const hotbar = [{ action: "basicAction", dataset: { slug: "stride" }, now: { slug: "stride" }, label: "Stride", glyph: "1" }, { action: "skill", dataset: { slug: "gone" }, label: "Lore" }];
   const html = drawSlots({ hotbar, moment: "turn", economy: { budget: 3, spent: 3 }, basicActions: [{ slug: "stride", name: "Stride", glyph: "1" }], skills: [] }, (k) => k);
   const [, stride, lore] = html.split("<a ");
-  assert.match(stride, /docker-spent-out[\s\S]*data-hint="Slot\.NoActions\nHotbarHint"/, "on every slot alike, so the picture just greys");
-  assert.match(lore, /data-tooltip="Lore&lt;br&gt;Slot\.Gone&lt;br&gt;HotbarHint"/);
+  assert.match(stride, /docker-spent-out[\s\S]*data-hint="Slot\.NoActions"/, "on every slot alike, so the picture just greys");
+  assert.match(lore, /data-tooltip="Lore&lt;br&gt;Slot\.Gone"/);
   assert.doesNotMatch(lore, /docker-spent-out/);
 });
 

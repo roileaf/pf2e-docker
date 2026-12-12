@@ -164,7 +164,7 @@ export function clockHtml(view, tr = t) {
   const tags = (view.tags ?? []).map(({ kind, icon, text }) => {
     const inner = `<i class="fa-solid ${esc(icon)}"></i>${esc(view.slim && kind === "weather" ? text.split(" ").pop() : text)}`;
     return kind === "weather" && view.setsWeather
-      ? `<button type="button" class="docker-clock-tag docker-clock-${kind}" data-action="openWeather" ${tip(tr("Clock.Weather"))}>${inner}</button>`
+      ? `<button type="button" class="docker-clock-tag docker-clock-${kind}" data-action="openWeather">${inner}</button>`
       : `<span class="docker-clock-tag docker-clock-${kind}">${inner}</span>`;
   }).join("");
   const downtimeTag = `<i class="fa-solid fa-mug-hot"></i>${esc(tr("Clock.Downtime"))}`;
@@ -174,7 +174,7 @@ export function clockHtml(view, tr = t) {
   const run = view.run ? `<span class="docker-clock-run" ${tip(tr(view.run === "live" ? "Clock.Live" : "Clock.Held"))}>${view.run === "live" ? '<i class="docker-clock-dot"></i>' : '<i class="fa-solid fa-pause"></i>'}</span>` : "";
   const head = `<span class="docker-clock-date">${esc(view.date)}</span>${run ? `<span class="docker-clock-at">${run}${time}</span>` : time}`;
   const state = view.run ? ` docker-clock-${view.run}` : "";
-  const open = `data-action="openClock" ${tip(`${view.fullDate}\n${tr(view.opens ?? "Clock.Open")}`)}`;
+  const open = `data-action="openClock" ${tip(view.fullDate)}`;
   const notes = view.notes ?? [];
   const count = notes.length ? `<span class="docker-clock-count" ${tip(notes.map(({ time, name }) => `${time || tr("Clock.AllDay")} ${name}`).join("\n"))}><i class="fa-solid fa-note-sticky"></i>${notes.length}</span>` : "";
   if (view.slim) return `<div class="docker-clock docker-clock-slim${state}" ${open}>${head}${tags}${count}</div>`;
@@ -366,7 +366,7 @@ export function diceHtml({ pool = [], last = null } = {}, tr = t) {
   const dice = ["d4", "d6", "d8", "d10", "d12", "d20", "d100"];
   const formula = poolFormula(pool);
   return `<div class="docker-dice">
-    <div class="docker-dice-row">${dice.map((d) => `<button type="button" data-action="die" data-die="${d}" class="${d === "d20" ? "docker-d20" : ""}" ${tip(tr("Dice.Hint"))}>${d === "d100" ? "d%" : d}</button>`).join("")}</div>
+    <div class="docker-dice-row">${dice.map((d) => `<button type="button" data-action="die" data-die="${d}" class="${d === "d20" ? "docker-d20" : ""}">${d === "d100" ? "d%" : d}</button>`).join("")}</div>
     <div class="docker-dice-foot">${formula
       ? `<span class="docker-dice-pool">${esc(formula)}</span><button type="button" data-action="rollPool">${esc(tr("Dice.Roll"))}</button><button type="button" data-action="clearPool" ${tipName(tr("Dice.Clear"))}><i class="fa-solid fa-xmark"></i></button>`
       : `<span class="docker-dice-last">${!last ? esc(tr("Dice.Empty")) : last.total === null ? `${esc(last.formula)}: ${esc(tr("Dice.Blind"))}` : `${esc(last.formula)} = <b>${last.total}</b>`}</span>`}</div>

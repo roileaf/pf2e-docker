@@ -281,11 +281,16 @@ export function railOf(data, tr = (key) => key) {
   if (data.moment === "dying") return { kind: "dying", title: tr("Dying"), entries: [plain("recovery", tr("Recovery"), "heart-pulse")] };
   if (data.moment === "init") {
     const choices = data.initiative ?? [];
+    // The sheet's own choice when it isn't Perception, then Perception and Stealth; the rest behind "Other skill".
+    const wanted = [...new Set([choices.find((c) => c.current)?.value, "perception", "stealth"].filter(Boolean))];
+    const found = wanted.map((slug) => choices.find((c) => c.value === slug)).filter(Boolean);
+    // A creature with none of those still gets its best one.
+    const shown = found.length ? found : choices.slice(0, 1);
     return {
       kind: "init", title: tr("Rail.Initiative"),
       entries: [
-        ...choices.slice(0, 3).map((c) => plain("rollInit", c.name ?? c.label, "dice-d20", { slug: c.value }, { bonus: c.name && Number.isFinite(c.mod) ? `${c.mod >= 0 ? "+" : ""}${c.mod}` : "" })),
-        ...(choices.length > 3 ? [plain("rollInit", tr("Rail.OtherSkill"), "ellipsis", { slug: "" })] : []),
+        ...shown.map((c) => plain("rollInit", c.name ?? c.label, "dice-d20", { slug: c.value }, { bonus: c.name && Number.isFinite(c.mod) ? `${c.mod >= 0 ? "+" : ""}${c.mod}` : "" })),
+        ...(choices.length > shown.length ? [plain("rollInit", tr("Rail.OtherSkill"), "ellipsis", { slug: "" })] : []),
       ],
     };
   }

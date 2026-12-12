@@ -1,8 +1,7 @@
 // Base for the small frameless pieces around the canvas (initiative ribbon, party frames, clock, dice tray).
 // A subclass sets DEFAULT_OPTIONS.id/classes/actions and implements build() returning HTML ("" hides it).
-import { I18N, MODULE_ID } from "../constants.js";
+import { MODULE_ID } from "../constants.js";
 import { setting } from "../settings.js";
-import { tipHtml } from "./dock-view.js";
 
 const REFRESH_DELAY = 50;
 const HINT_DELAY = 150;
@@ -98,7 +97,6 @@ const scaleKey = (id) => `${MODULE_ID}.scale.${id}`;
 function resizeGrip() {
   const grip = document.createElement("i");
   grip.className = "docker-scale-grip fa-solid fa-up-right-and-down-left-from-center";
-  grip.dataset.tooltip = tipHtml(game.i18n.localize(`${I18N}.ScaleHint`));
   return grip;
 }
 

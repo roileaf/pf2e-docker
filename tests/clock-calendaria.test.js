@@ -109,8 +109,8 @@ test("a colour that isn't one is not written into the page", () => {
 test("on hover: Calendaria's full date, and that a click opens its calendar", () => {
   const cal = readCalendaria(calendaria({ api: { formatDate: (_d, f) => ({ ordinal: "8th of Erastus", yearEra: "4710 AR", dateFull: "Oathday, 8 Erastus 4710" })[f] } }), 24);
   const html = clockHtml(clockView(worldClock, { cal }), tr);
-  assert.match(html, /data-action="openClock" data-tooltip="Oathday, 8 Erastus 4710&lt;br&gt;Clock\.OpenCalendar"/);
-  assert.match(clockHtml(clockView(worldClock, {}), tr), /data-tooltip="Oathday, 8th of Erastus, 4724 AR&lt;br&gt;Clock\.Open"/);
+  assert.match(html, /data-action="openClock" data-tooltip="Oathday, 8 Erastus 4710"/);
+  assert.match(clockHtml(clockView(worldClock, {}), tr), /data-tooltip="Oathday, 8th of Erastus, 4724 AR"/);
 });
 
 const timed = (running) => ({ ...calendaria(), managers: { ...calendaria().managers, TimeClock: { running } } });
@@ -135,7 +135,7 @@ test("running: a live dot by the time; stopped: a pause mark; both named on hove
 test("for the GM the weather tag is a button to Calendaria's weather window; for players it stays a tag", () => {
   const cal = readCalendaria(calendaria(), 24);
   const gm = clockHtml(clockView(worldClock, { cal, setsWeather: true }), tr);
-  assert.match(gm, /<button type="button" class="docker-clock-tag docker-clock-weather" data-action="openWeather" data-tooltip="Clock\.Weather"><i class="fa-solid fa-cloud-rain"><\/i>Light Rain 18°C<\/button>/);
+  assert.match(gm, /<button type="button" class="docker-clock-tag docker-clock-weather" data-action="openWeather"><i class="fa-solid fa-cloud-rain"><\/i>Light Rain 18°C<\/button>/);
   assert.match(gm, /<span class="docker-clock-tag docker-clock-season">/, "only the weather");
   const player = clockHtml(clockView(worldClock, { cal }), tr);
   assert.doesNotMatch(player, /openWeather/);

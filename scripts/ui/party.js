@@ -79,7 +79,7 @@ function checksHtml(tr, labels, xp = "xp") {
     ${QUICK_CHECKS.map((slug) => `<button type="button" data-check="${slug}" ${tip(tr("SecretHint"))} data-tooltip-direction="UP">${esc(labels[slug] ?? slug)}</button>`).join("")}
     <button type="button" data-check-menu ${tipName(tr("OtherCheck"))} data-tooltip-direction="UP"><i class="fa-solid fa-ellipsis"></i></button>
     <span class="docker-pc-row"></span>
-    <input type="number" class="docker-pc-dc" min="0" max="60" placeholder="${esc(tr("DC"))}" ${tipName(tr("DcHint"))} data-tooltip-direction="UP">
+    <input type="number" class="docker-pc-dc" min="0" max="60" placeholder="${esc(tr("DC"))}" aria-label="${esc(tr("DcHint"))}">
     <button type="button" data-dc-menu ${tipName(tr("LevelDC"))} data-tooltip-direction="UP">${esc(tr("LevelShort"))}</button>
     <button type="button" class="docker-pc-hero" data-party-hero ${tipName(tr("HeroAll"))} data-tooltip-direction="UP"><i class="fa-solid fa-hand-sparkles"></i></button>
     <button type="button" class="docker-pc-rest" data-party-rest ${tipName(tr("RestAll"))} data-tooltip-direction="UP"><i class="fa-solid fa-bed"></i></button>

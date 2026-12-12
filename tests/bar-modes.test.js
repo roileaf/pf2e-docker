@@ -71,6 +71,18 @@ test("a change to the exploring bar stays there: the modes nobody arranged keep 
   assert.deepEqual(flags.hotbarCombat, { 0: { action: "trip" } });
 });
 
+test("in a fight the bar is the combat one: the other tabs can't be picked", () => {
+  const t = (key) => key;
+  const base = { name: "A", hp: { value: 1, max: 1 }, strikes: [], actions: [], skills: [], spells: [], saves: [], conditions: [], hotbar: Array(10).fill(null), pages: { page: 0, count: 1, more: true, mode: "combat" } };
+  for (const moment of ["turn", "wait", "init", "dying"]) {
+    const html = dockHtml({ ...base, moment }, {}, t);
+    assert.match(html, /data-mode="explore" aria-pressed="false" disabled/, moment);
+    assert.match(html, /data-mode="downtime" aria-pressed="false" disabled/, moment);
+    assert.doesNotMatch(html, /data-mode="combat"[^>]*disabled/, moment);
+  }
+  assert.doesNotMatch(dockHtml({ ...base, moment: "explore" }, {}, t), /data-action="barMode"[^>]*disabled/, "outside one, any bar can be looked at");
+});
+
 test("each mode keeps its page; a bar picked by hand stays until the mode changes", () => {
   const actor = actorWith({ hotbar: { 0: { action: "a" }, 10: { action: "b" } } });
   followMode(actor, "explore");

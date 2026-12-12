@@ -133,6 +133,29 @@
         "Name": "Show the initiative ribbon",
         "Hint": "Hide the initiative ribbon just for you."
       },
+      "ribbonPicture": {
+        "Name": "Initiative ribbon: picture",
+        "Hint": "Each creature's token image, or its portrait.",
+        "token": "Token image",
+        "portrait": "Portrait"
+      },
+      "ribbonOpacity": {
+        "Name": "Initiative ribbon: background",
+        "Hint": "How solid the ribbon's background is, from 0 (none, names get a shadow to read on the map) to 100."
+      },
+      "ribbonCurrent": {
+        "Name": "Initiative ribbon: whose turn it is",
+        "Hint": "The creature acting now is highlighted, drawn larger, or both.",
+        "highlight": "Highlighted",
+        "larger": "Larger",
+        "both": "Both"
+      },
+      "ribbonControls": {
+        "Name": "Initiative ribbon: turn buttons",
+        "Hint": "The GM's turn buttons beside the ribbon, in a row or in a column.",
+        "row": "In a row",
+        "column": "In a column"
+      },
       "partyEnabled": {
         "Name": "Party frames",
         "Hint": "Each party member's HP and conditions in the top left."
@@ -338,7 +361,7 @@
       "Speed": "Speed",
       "Hero": "Hero",
       "Mythic": "Mythic",
-      "MythicPointsHint": "Mythic points. Click a point to set how many you have; right-click to remove one.",
+      "MythicPointsHint": "Mythic points",
       "Bond": {
         "Eidolon": "Shares {name}'s turn: the same actions, reaction and multiple attack penalty",
         "Minion": "Acts in {name}'s turn, with two actions once commanded. Its attack penalty is its own, and it has no reaction."
@@ -348,7 +371,7 @@
       "MapApplies": "Multiple attack penalty applies to this attack action",
       "PreparedHint": "Click to cast. Right-click to mark this prepared slot expended or ready again.",
       "SlotsHint": "Slots left. Click a slot to set how many remain; right-click to spend one.",
-      "HeroPointsHint": "Hero points. Click a point to set how many you have; right-click to remove one.",
+      "HeroPointsHint": "Hero points",
       "Reaction": "Reaction. Click to use it, right-click to get it back.",
       "ReactionCombater": "Reaction, counted by PF2e Combater. The GM can correct it.",
       "ActionsCombater": "Actions left, counted by PF2e Combater. The GM can correct the count.",
@@ -511,7 +534,7 @@
         "Damage": "Average damage",
         "Range": "Range penalty"
       },
-      "MapHint": "Multiple attack penalty on your next attack this turn (−4 or −8 with an agile weapon). The matching strike bonus is highlighted and already includes it.",
+      "MapHint": "Multiple attack penalty",
       "ConditionHint": "Click to raise, Shift-click or right-click to lower",
       "Damage": "Damage",
       "Critical": "Crit",
@@ -646,11 +669,11 @@
       "AddCondition": "Add a condition",
       "Page": {
         "Name": "Page {n}",
-        "Hint": "Page {n}\nAlt+{n} or the mouse wheel. Drop something here to put it on this page.",
+        "Hint": "Page {n}",
         "Back": "The page before",
         "Next": "The next page",
-        "Turn": "Page {n} of {count}\nClick for the next, right-click for the one before; Alt+1–5 or the mouse wheel also turn them. Rest here while dragging to turn the page.",
-        "New": "New page\nClick, or drop something here to start it."
+        "Turn": "Page {n} of {count}",
+        "New": "New page"
       },
       "BarMode": {
         "explore": "Exploring bar",
@@ -956,10 +979,10 @@
       "EightHours": "+8 h",
       "Day": "+1 day",
       "Downtime": "Downtime",
-      "DowntimeHint": "Downtime: while it is on, everyone's dock shows their downtime bar outside fights. Click to switch.",
-      "PassHint": "Pass this much time. Right-click to go back.",
+      "DowntimeHint": "Downtime",
+      "PassHint": "Right-click to go back",
       "Set": "Set the time",
-      "SetHint": "Set the time: type one, such as 14:30 or 2:30 pm, and press Enter. Goes forward to the next such time.",
+      "SetHint": "Set the time",
       "Sunrise": "Sunrise",
       "Sunset": "Sunset",
       "AllDay": "All day",

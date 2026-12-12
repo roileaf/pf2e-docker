@@ -25,7 +25,7 @@ const t = (key, data) => (data ? game.i18n.format(`${I18N}.Ribbon.${key}`, data)
  * `reactionOf(combatant)`: whether its reaction is spent, null when nobody counts it.
  * While it runs, entries start at the creature acting now.
  */
-export function ribbonView(combat, user, { rating = null, tools = false, tokenNames = true, reactionOf = null } = {}) {
+export function ribbonView(combat, user, { rating = null, tools = false, tokenNames = true, reactionOf = null, picture = "token" } = {}) {
   if (!combat?.turns?.length) return null;
   const isGM = Boolean(user?.isGM);
   const current = combat.started ? combat.combatant : null;
@@ -47,7 +47,8 @@ export function ribbonView(combat, user, { rating = null, tools = false, tokenNa
       name: nameVisible ? c.name : null,
       number: numbers.get(c.id) ?? null,
       nameHidden: isGM && tokenNames && c.playersCanSeeName === false,
-      img: c.token?.texture?.src ?? c.img ?? actor?.img ?? "icons/svg/mystery-man.svg",
+      // The token's picture, or, by choice, the creature's portrait.
+      img: (picture === "portrait" ? actor?.img ?? c.img ?? c.token?.texture?.src : c.token?.texture?.src ?? c.img ?? actor?.img) ?? "icons/svg/mystery-man.svg",
       initiative: rolled ? c.initiative : null,
       needsRoll: !rolled && Boolean(reveal),
       current: c === current,
@@ -115,7 +116,22 @@ export function countBeyond(rects, edge) {
   return rects.filter((r) => (r.left + r.right) / 2 > edge).length;
 }
 
-export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElsewhere = false } = {}) {
+/**
+ * Each person's look for the tracker, as classes and a style: `current` (highlight, larger, both), `controls` (row,
+ * column) and `opacity` of the background, 0 to 100. The usual look adds nothing.
+ */
+export function ribbonLook({ current = "highlight", controls = "row", opacity = 100 } = {}) {
+  const fill = Number.isFinite(Number(opacity)) && opacity !== "" && opacity !== null ? Math.max(0, Math.min(100, Math.round(Number(opacity)))) : 100;
+  const cls = [
+    current === "larger" || current === "both" ? "docker-rb-big" : "",
+    current === "larger" ? "docker-rb-plain" : "",
+    controls === "column" ? "docker-rb-ctl-column" : "",
+    fill === 0 ? "docker-rb-clear" : "",
+  ].filter(Boolean).map((c) => ` ${c}`).join("");
+  return { cls, style: fill < 100 ? ` style="--docker-rb-fill: ${fill}%"` : "" };
+}
+
+export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElsewhere = false, look = {} } = {}) {
   if (!view) return "";
   const card = (e) => {
     const cls = [e.current && "docker-rb-current", e.hidden && "docker-rb-hidden", e.defeated && "docker-rb-defeated", docked && e.id === docked && "docker-rb-docked", !view.isGM && e.owner && "docker-rb-own", e.name === null && e.number && "docker-rb-unnamed", `docker-rb-${e.alliance}`].filter(Boolean).join(" ");
@@ -154,7 +170,8 @@ export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElse
   const round = view.started
     ? `<div class="docker-rb-round"><b>${esc(tr("Round"))} ${view.round}</b>${ratingChip(view.rating, tr)}</div>`
     : `<div class="docker-rb-round docker-rb-prep"><b>${esc(tr("Initiative"))}</b>${ratingChip(view.rating, tr)}</div>`;
-  return `<div class="docker-ribbon">${round}<ol>${view.entries.map(card).join("")}</ol><button type="button" class="docker-rb-rest" data-action="ribbonRest" hidden></button>${controls ? `<div class="docker-rb-controls">${controls}</div>` : ""}</div>`;
+  const { cls, style } = ribbonLook(look);
+  return `<div class="docker-ribbon${cls}"${style}>${round}<ol>${view.entries.map(card).join("")}</ol><button type="button" class="docker-rb-rest" data-action="ribbonRest" hidden></button>${controls ? `<div class="docker-rb-controls">${controls}</div>` : ""}</div>`;
 }
 
 export class Ribbon extends Overlay {
@@ -212,7 +229,7 @@ export class Ribbon extends Overlay {
     const tools = Boolean(game.user?.isGM) && setting("encounterInfoEnabled") && setting("encounterInfoShow");
     const rating = tools ? encounterRating(game.combat) : null;
     if (rating) rating.size = game.combat.combatants.contents.filter((c) => c.actor?.type === "character" && c.actor.hasPlayerOwner).length;
-    return ribbonHtml(ribbonView(game.combat, game.user, { rating, tools, tokenNames: tokensSetNames(), reactionOf: (c) => (isTracking(c.actor) ? Boolean(readRecord(c.actor)?.reactionUsed) : null) }), t, this.#shownElsewhere());
+    return ribbonHtml(ribbonView(game.combat, game.user, { rating, tools, tokenNames: tokensSetNames(), reactionOf: (c) => (isTracking(c.actor) ? Boolean(readRecord(c.actor)?.reactionUsed) : null), picture: setting("ribbonPicture") }), t, { ...this.#shownElsewhere(), look: { current: setting("ribbonCurrent"), controls: setting("ribbonControls"), opacity: setting("ribbonOpacity") } });
   }
 
   /** A long list keeps its place while it redraws, and goes back to the start on the next turn. */
