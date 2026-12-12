@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1
+
+- **Award XP**: an XP button on the GM's party strip opens an award with presets (Trivial 10, Low 20, Moderate 40, Severe 80, Extreme 120), an amount for everyone or for each member, and each member's new total, flagged when it reaches a level.
+- **Milestones** (setting "Party: levelling"): the button becomes Level up, which takes the ticked members up a level.
+- **Award XP when a fight ends** (setting, for the GM): the award opens as an encounter ends, filled with what the encounter was worth.
+
 ## 1.3.0
 
 - **A bar per mode**: exploration, combat and downtime each have their own five-page bar. Tabs on the dock's top edge switch between them; by default the bar follows the moment (a fight shows the combat bar, its end the exploration one). A new setting turns the following off. The GM turns downtime on and off from the clock's mug tag, which shows green while it is on.
