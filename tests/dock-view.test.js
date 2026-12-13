@@ -362,6 +362,13 @@ test("a player's other creatures get a row of their own above the tabs, so the t
   assert.doesNotMatch(dockHtml(data(), { tab: "strikes" }), /docker-faces/, "no row without them");
 });
 
+test("the Spells tab names the entry, even the only one, with how it casts, its DC and attack", () => {
+  const entry = { id: "w", name: "Arcane Prepared Spells", kind: "prepared", dc: 21, mod: 11, groups: [{ id: "1", label: "1st", spells: [{ id: "f", name: "Fear", slot: 0, rank: 1 }] }] };
+  const html = dockHtml({ ...data(), spells: [entry] }, { tab: "spells" });
+  assert.match(html, /<h4 class="docker-spell-entry">Arcane Prepared Spells<small>Details\.Prep\.prepared · Details\.DC 21 · Details\.Attack \+11<\/small><\/h4>/);
+  assert.match(dockHtml({ ...data(), spells: [{ ...entry, kind: "items", dc: null, mod: null }] }, { tab: "spells" }), /<h4 class="docker-spell-entry">Arcane Prepared Spells<\/h4>/, "nothing to add, and no word for that kind");
+});
+
 test("a tab, its panel and its slots share one colour", () => {
   const slot = (action, dataset = {}) => ({ action, dataset, label: action, img: null, icon: null, glyph: "1" });
   const bar = [slot("strikeAny", { index: "0" }), slot("basicAction", { slug: "stride" }), slot("basicAction", { slug: "trip", statistic: "athletics" }), slot("consumable", { id: "x" }), slot("spell", { id: "y" })];
@@ -405,7 +412,7 @@ test("an open drawer is a panel of its own above the dock, so the bar stays put"
 
 test("a lone list of rituals still has its name, and mythic points theirs", () => {
   const html = dockHtml({ ...data(), heroPoints: { key: "mythicPoints", value: 2, max: 3 }, spells: [{ id: "rituals", ritual: true, name: "Rituals", groups: [{ id: "6", label: "6th", spells: [{ id: "r", name: "Commune", glyph: "1 day" }] }] }] }, { tab: "spells" });
-  assert.match(html, /<h4>Rituals<\/h4>[\s\S]*Commune[\s\S]*1 day/);
+  assert.match(html, /<h4 class="docker-spell-entry">Rituals<\/h4>[\s\S]*Commune[\s\S]*1 day/);
   assert.match(html, /docker-hero-points" data-tooltip="MythicPointsHint">Mythic /);
 });
 

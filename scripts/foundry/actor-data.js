@@ -467,6 +467,14 @@ function spellRoll(spell, entry) {
   };
 }
 
+/** How an entry casts ("prepared", "flexible", "spontaneous", "innate", "focus"…), its spell DC and attack. */
+export const entryStats = (entry) => ({
+  kind: entry?.isFlexible ? "flexible" : entry?.system?.prepared?.value ?? null,
+  dc: maybe(entry?.statistic?.dc?.value),
+  mod: maybe(entry?.statistic?.check?.mod),
+});
+const maybe = (value) => (value == null ? null : num(value, null));
+
 export async function spellEntries(actor) {
   const { regular, ritual } = actor.spellcasting ?? {};
   const entries = [...values(regular), ...(ritual ? [ritual] : [])];
@@ -478,6 +486,7 @@ export async function spellEntries(actor) {
       id: entry.id,
       name: entry.name,
       ritual: entry === ritual,
+      ...entryStats(entry),
       groups: data.groups.map((group) => ({
         id: String(group.id),
         label: loc(group.label),

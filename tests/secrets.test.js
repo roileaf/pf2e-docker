@@ -38,6 +38,14 @@ test("the GM, and everyone once it is identified, reads all of it", async () => 
   }
 });
 
+test("a spell's card says which spellcasting entry it is from", async () => {
+  const spellcasting = { name: "Arcane Prepared Spells", system: { prepared: { value: "prepared" } }, statistic: { dc: { value: 21 }, check: { mod: 11 } } };
+  const spell = { name: "Fear", type: "spell", rank: 1, spellcasting, system: { traits: { value: [] }, description: { value: "<p>Scary.</p>" } } };
+  const html = await cardFor(spell, false);
+  assert.match(html, /<dt>PF2E_DOCKER\.Dock\.Details\.From<\/dt><dd>Arcane Prepared Spells · PF2E_DOCKER\.Dock\.Details\.Prep\.prepared · PF2E_DOCKER\.Dock\.Details\.DC 21 · PF2E_DOCKER\.Dock\.Details\.Attack \+11<\/dd>/);
+  assert.doesNotMatch(await cardFor({ ...spell, spellcasting: null }, false), /Details\.From/, "a spell from a scroll or wand isn't in an entry");
+});
+
 async function rolled({ blind, isGM }) {
   globalThis.game = { user: { isGM }, i18n, settings: { get: () => "blind" } };
   globalThis.ChatMessage = { getSpeaker: () => ({}) };

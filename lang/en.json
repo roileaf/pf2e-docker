@@ -600,6 +600,16 @@
         "Uses": "Uses",
         "Quantity": "Quantity",
         "Frequency": "Frequency",
+        "From": "From",
+        "DC": "DC",
+        "Attack": "Attack",
+        "Prep": {
+          "prepared": "Prepared",
+          "flexible": "Flexible",
+          "spontaneous": "Spontaneous",
+          "innate": "Innate",
+          "focus": "Focus"
+        },
         "Reload": "Reload",
         "NoDescription": "No description.",
         "ShiftHint": "Shift-click to open the sheet."

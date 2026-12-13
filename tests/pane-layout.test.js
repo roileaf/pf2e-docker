@@ -41,9 +41,9 @@ test("Delay and Ready leave the Actions tab when End turn's menu has them", () =
   assert.deepEqual(slugs({ moment: "turn", turnMenuHas: false }), ["aid", "delay", "ready"]);
 });
 
-test("a caster's only spell list needs no name; several do", () => {
+test("every spell list is named, a caster's only one too", () => {
   const entry = (name) => ({ id: name, name, groups: [{ id: "1", label: "1st Rank", uses: null, spells: [] }] });
-  assert.doesNotMatch(dockHtml(data({ spells: [entry("Arcane Prepared")] }), { tab: "spells" }), /Arcane Prepared/);
+  assert.match(dockHtml(data({ spells: [entry("Arcane Prepared")] }), { tab: "spells" }), /Arcane Prepared/);
   assert.match(dockHtml(data({ spells: [entry("Arcane Prepared"), entry("Focus")] }), { tab: "spells" }), /Arcane Prepared[\s\S]*Focus/);
 });
 

@@ -58,6 +58,18 @@ test("innate spells keep their uses, and those without a limit are never spent",
   assert.deepEqual(spells.map((s) => [s.id, s.uses, s.expended]), [["fear", { value: 1, max: 3 }, false], ["light", null, false], ["fly", { value: 0, max: 1 }, true]]);
 });
 
+test("each spellcasting entry says how it casts, with its DC and attack", async () => {
+  const entry = (extra) => ({ id: "w", name: "Arcane Prepared Spells", getSheetData: async () => ({ groups: [{ id: 1, label: "1st", active: [{ spell: { id: "f", name: "Fear", system: { time: { value: "2" } } } }] }] }), ...extra });
+  const [prepared, flexible, ritual] = await Promise.all([
+    spellEntries({ spellcasting: { regular: [entry({ system: { prepared: { value: "prepared" } }, statistic: { dc: { value: 21 }, check: { mod: 11 } } })] } }),
+    spellEntries({ spellcasting: { regular: [entry({ isFlexible: true, system: { prepared: { value: "prepared" } } })] } }),
+    spellEntries({ spellcasting: { regular: [], ritual: entry({ id: "rituals", statistic: null }) } }),
+  ]);
+  assert.deepEqual([prepared[0].kind, prepared[0].dc, prepared[0].mod], ["prepared", 21, 11]);
+  assert.equal(flexible[0].kind, "flexible");
+  assert.deepEqual([ritual[0].dc, ritual[0].mod], [null, null]);
+});
+
 test("rituals come after the other spells, and stay off the bar", async () => {
   const { defaultBar } = await import("../scripts/domain/bar.js");
   const ritual = { id: "r", name: "Commune", atWill: true, isRitual: true, system: { time: { value: "1 day" }, ritual: {} } };

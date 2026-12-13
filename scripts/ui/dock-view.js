@@ -627,10 +627,19 @@ function actions(data, t, ui = {}) {
   return `${own}${more("allBasics", `${t(ui.allBasics ? "HideBasics" : "ShowBasics")} (${basic.length})`)}${ui.allBasics ? basicSections.join("") : ""}`;
 }
 
+const PREP_KINDS = ["prepared", "flexible", "spontaneous", "innate", "focus"];
+
+/** "Prepared · DC 21 · Attack +11": how a spellcasting entry casts, from entryStats(). `t` reads Dock words. */
+export function entryLabel({ kind, dc, mod }, t) {
+  return [PREP_KINDS.includes(kind) ? t(`Details.Prep.${kind}`) : "", Number.isFinite(dc) ? `${t("Details.DC")} ${dc}` : "", Number.isFinite(mod) ? `${t("Details.Attack")} ${signed(mod)}` : ""]
+    .filter(Boolean).join(" · ");
+}
+
 function spells(data, t) {
   if (!data.spells.length) return `<p class="docker-empty-note">${esc(t("Empty.Spells"))}</p>`;
-  const several = data.spells.length > 1;
-  return data.spells.map((entry) => `${several || entry.ritual ? `<h4>${esc(entry.name)}</h4>` : ""}${entry.groups.map((rank) => group(`<b>${esc(rank.label)}</b>${rank.uses ? `<span class="docker-spell-slots">${Array.from({ length: rank.uses.max }, (_, i) => `<a class="docker-slot ${i < rank.uses.value ? "docker-full" : ""}" data-action="spellSlot" data-entry="${esc(entry.id)}" data-kind="${rank.uses.kind}" data-rank="${esc(rank.uses.rank ?? "")}" data-index="${i}" data-value="${rank.uses.value}"></a>`).join("")}</span>` : ""}`, rank.spells.map((s) => {
+  // Every entry is named, the only one too: a spell's DC is its entry's.
+  const heading = (entry) => { const facts = entryLabel(entry, t); return `<h4 class="docker-spell-entry">${esc(entry.name)}${facts ? `<small>${esc(facts)}</small>` : ""}</h4>`; };
+  return data.spells.map((entry) => `${heading(entry)}${entry.groups.map((rank) => group(`<b>${esc(rank.label)}</b>${rank.uses ? `<span class="docker-spell-slots">${Array.from({ length: rank.uses.max }, (_, i) => `<a class="docker-slot ${i < rank.uses.value ? "docker-full" : ""}" data-action="spellSlot" data-entry="${esc(entry.id)}" data-kind="${rank.uses.kind}" data-rank="${esc(rank.uses.rank ?? "")}" data-index="${i}" data-value="${rank.uses.value}"></a>`).join("")}</span>` : ""}`, rank.spells.map((s) => {
     const f = spellFace(s, rank, data, t);
     const plain = s.uses && !s.save && !f.dim; // the bar's "1 left", which the count beside it says
     const does = f.mod ? `<b>${esc(f.mod)}</b> ${needHtml(f.need)}` : f.text && !plain ? `<span class="${f.good ? "docker-good" : ""}">${esc(f.text)}</span>` : "";

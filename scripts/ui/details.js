@@ -5,7 +5,8 @@ import { actionGlyph, itemCost } from "../domain/glyphs.js";
 import { reachRow, reloadRow } from "../domain/strike-art.js";
 import { setting } from "../settings.js";
 import { dockArea } from "./dock-place.js";
-import { esc } from "./dock-view.js";
+import { entryStats } from "../foundry/actor-data.js";
+import { entryLabel, esc } from "./dock-view.js";
 
 const SHOW_DELAY = 250;
 const NAME_DELAY = 150; // a button without a visible name says it sooner
@@ -77,7 +78,11 @@ export const areaLabel = (area) => (area ? game.i18n.format("PF2E.Item.Spell.Are
 function spellMeta(spell) {
   const s = spell.system ?? {};
   const t = (key) => loc(`${I18N}.Dock.Details.${key}`);
+  // The entry it is cast from; a scroll or wand has none.
+  const entry = spell.spellcasting;
+  const from = entry?.name ? [entry.name, entryLabel(entryStats(entry), (key) => loc(`${I18N}.Dock.${key}`))].filter(Boolean).join(" · ") : "";
   return [
+    [t("From"), from],
     [t("Range"), s.range?.value],
     [t("Area"), areaLabel(s.area)],
     [t("Targets"), s.target?.value],
