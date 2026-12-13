@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.17
+
+- **The GM's empty dock follows RP Frame scenes.** It now redraws when a scene starts, changes or ends, so the RP strip shows up and RP Frame's banner hides, without first having to select a token.
+
 ## 1.3.16
 
 - **The RP strip's queue faces stay small for the GM.** The dock's own button styling stretched them to fill the strip and hid its text.

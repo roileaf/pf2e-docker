@@ -396,8 +396,13 @@
       "ActionsHint": "Actions this turn. Click to spend one, right-click to get one back.",
       "OverHint": "More actions spent than this turn has. Right-click to give one back.",
       "TurnMenu": "Delay or Ready",
+      "Untracked": "{name}: used without counting it toward the turn.",
+      "UntrackedHint": "Alt-click: use it without counting it toward the turn.",
       "Plan": {
         "Title": "Planned turn",
+        "Ahead": "Next turn",
+        "AheadTagHint": "Planned ahead: the plan waits for this creature's turn, for the actions it will have then.",
+        "AheadHint": "Runs on its turn. A click picks what it still needs.",
         "AutoFill": "Auto-fill",
         "AutoFillHint": "Plan the turn with PF2e Combater; steps you planned yourself stay. Shift-click plans the whole turn anew. Right-click for why this plan, and the plan setup.",
         "Tactic": "Tactic",

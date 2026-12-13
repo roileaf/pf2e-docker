@@ -118,3 +118,15 @@ test("rituals take no verdict: Combater judges spells of a spellcasting entry", 
   assert.equal(spell.dataset.verdict, "No entry");
   assert.deepEqual(classes, ["docker-v-no"]);
 });
+
+test("ahead of its turn the plan is tagged for the next turn, nothing is lit and no step says it runs", () => {
+  const plan = [{ instanceId: "a", label: "Stride", cost: 1, target: "", status: "pending" }, { instanceId: "b", label: "Strike", cost: 1, target: "", status: "pending" }];
+  const html = topRow({ moment: "wait", hotbar: null, plan, planTools: { autoFill: true, next: true, clear: true, ownTurn: false }, planAhead: { total: 3 } });
+  assert.match(html, /docker-plan-ahead[^>]*>[\s\S]*Plan\.Ahead/);
+  assert.ok(html.indexOf("docker-plan-ahead") < html.indexOf("autoFill"), "the tag comes first");
+  assert.doesNotMatch(html, /docker-next/);
+  assert.doesNotMatch(html, /Plan\.Run/);
+  assert.match(html, /Plan\.AheadHint/);
+  assert.match(topRow({ moment: "wait", hotbar: null, plan: [], planTools: { autoFill: true, ownTurn: false }, planAhead: { total: 2 } }), /docker-plan-ahead/, "also before anything is planned");
+  assert.doesNotMatch(topRow({ hotbar: null, plan, planTools: { autoFill: true, ownTurn: true } }), /docker-plan-ahead/);
+});

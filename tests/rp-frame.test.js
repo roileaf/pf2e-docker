@@ -111,3 +111,9 @@ test("queue faces keep their size against the dock's own button rule", () => {
   assert.match(css, /\.docker-wrap \.docker-rp-chip \{[^}]*width: 22px;[^}]*height: 22px;/);
   assert.match(css, /\.docker-wrap \.docker-rp-chip img \{[^}]*width: 22px;[^}]*height: 22px;/);
 });
+test("the GM's empty dock redraws on a change too, so the RP strip follows the scene", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../scripts/ui/dock.js", import.meta.url), "utf8");
+  const body = src.slice(src.indexOf("scheduleRefresh() {"), src.indexOf("_onClose(options)"));
+  assert.match(body, /this\.rendered && \(this\.actor \|\| staysEmpty\(\)\)/);
+});

@@ -8,6 +8,7 @@ import { areaOf, storyPoints } from "./actor-data.js";
 import { recallIsSecret, rollFor } from "./secret-rolls.js";
 import { combaterRecallOffer, ownAttacks, recallWithCombater, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
 import { takeCoverInVisioner } from "./visioner.js";
+import { isUntracked } from "./untracked.js";
 import { budgetFor, isActing, isTracking, liveTurn, ownRecord, readRecord, turnFor, writeRecord } from "./economy-store.js";
 
 const say = (key, data) => globalThis.game?.i18n?.format?.(`${I18N}.${key}`, data) ?? key;
@@ -20,6 +21,12 @@ const say = (key, data) => globalThis.game?.i18n?.format?.(`${I18N}.${key}`, dat
  */
 export async function pay(actor, cost, { attack = false, label = "" } = {}, run = async () => undefined) {
   if (!isTracking(actor) || !setting("actionAutoSpend")) return run();
+  // Alt-click: used, not counted.
+  if (isUntracked(actor)) {
+    const result = await run();
+    if (result !== null && (cost || attack)) ui.notifications.info(say("Untracked", { name: label }));
+    return result;
+  }
   const turn = turnFor(actor);
   const ownTurn = isActing(actor, turn);
   const before = liveTurn(actor, turn);

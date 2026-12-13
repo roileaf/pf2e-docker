@@ -233,16 +233,17 @@ function targetName(target, t) {
  * PF2e Combater's planned turn. A click does what it does in Combater's bar: runs the step, asks for what it
  * still needs, or undoes it once done. `details` (what each step offers) follows a moment after the plan.
  */
-function planStrip(steps, details, t) {
+function planStrip(steps, details, t, ahead = false) {
   if (!steps?.length) return "";
-  const first = steps.find((s) => s.status !== "done");
+  // Ahead of its turn nothing runs yet, so no step is the next one.
+  const first = ahead ? null : steps.find((s) => s.status !== "done");
   return `<div class="docker-plan" aria-label="${esc(t("Plan.Title"))}">${steps.map((s) => {
     const done = s.status === "done";
     const more = details?.steps?.[s.instanceId] ?? null;
     // Details from before the step ran (or was undone) no longer say what a click does.
     const d = more && (more.click === "revert-step") === done ? more : null;
     const state = [done ? "docker-done" : s === first ? "docker-next" : "", d?.needsChoice ? "docker-needs" : "", d?.blocked ? "docker-blocked" : "", s.status === "failed" ? "docker-failed" : ""].filter(Boolean).join(" ");
-    const hint = d?.tooltip || [s.label, s.target, t(done ? "Plan.Undo" : "Plan.Run")].filter(Boolean).join("\n");
+    const hint = d?.tooltip || [s.label, s.target, t(done ? "Plan.Undo" : ahead ? "Plan.AheadHint" : "Plan.Run")].filter(Boolean).join("\n");
     const icons = done ? `<i class="docker-step-done fa-solid fa-check"></i><i class="docker-step-undo fa-solid fa-rotate-left"></i>`
       : `${glyph(["F", "1", "2", "3"][s.cost] ?? "")}${d?.needsChoice ? `<i class="fa-solid ${esc(d.icon)}"></i>` : ""}`;
     return `<button type="button" class="docker-plan-step ${state}" data-action="planStep" data-step="${esc(s.instanceId)}" ${done ? "" : `draggable="true"`} ${tip(hint)}>${icons}<span>${esc(s.label)}</span>${d?.map ? `<small>${esc(d.map)}</small>` : ""}</button>`;
@@ -253,9 +254,13 @@ function planStrip(steps, details, t) {
 function planRow(data, t) {
   if (data.moment === "dying") return "";
   const tools = data.planTools;
-  const steps = planStrip(data.plan, data.planDetails, t);
+  const ahead = data.planAhead ?? null;
+  const steps = planStrip(data.plan, data.planDetails, t, Boolean(ahead));
   const cycle = data.planDetails?.cycle;
   const button = (action, icon, key, text = "") => `<button type="button" class="docker-plan-tool" data-action="${action}" ${tip(t(`Plan.${key}Hint`))} aria-label="${esc(t(`Plan.${key}`))}"><i class="fa-solid fa-${icon}"></i>${text ? `<span>${esc(text)}</span>` : ""}</button>`;
+  // Planned before its turn comes, for the actions it will have then.
+  const total = ahead?.total ?? 0;
+  const tag = ahead ? `<span class="docker-plan-ahead" ${tip(t("Plan.AheadTagHint"))}>${esc(t("Plan.Ahead"))}${total ? (total <= 3 ? glyph(String(total)) : `<b>${total}</b>`) : ""}</span>` : "";
   const html = [
     tools?.autoFill ? button("autoFill", "wand-magic-sparkles", "AutoFill", steps ? "" : t("Plan.AutoFill")) : "",
     tools?.autoFill && data.tactic ? `<button type="button" class="docker-plan-tool docker-tactic" data-action="tactic" ${tip(`${data.tactic.tooltip}\n${t("Plan.TacticHint")}`)} aria-label="${esc(`${t("Plan.Tactic")}: ${data.tactic.label}`)}"><i class="fa-solid fa-chess-knight"></i><span>${esc(data.tactic.label)}</span></button>` : "",
@@ -264,7 +269,7 @@ function planRow(data, t) {
     steps && tools?.clear ? button("clearPlan", "xmark", "Clear") : "",
     tools?.undoClear ? button("undoClear", "rotate-left", "UndoClear") : "",
   ].join("");
-  return html && `<div class="docker-plan-row${steps ? " docker-planned" : ""}">${html}</div>`;
+  return html && `<div class="docker-plan-row${steps ? " docker-planned" : ""}${ahead ? " docker-ahead" : ""}">${tag}${html}</div>`;
 }
 
 /** End turn, with Combater's Delay and Ready behind a small arrow. */

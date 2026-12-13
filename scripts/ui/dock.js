@@ -30,6 +30,8 @@ import { attachMacros, macroPages, newMacro } from "./macros.js";
 import { DRAGGABLE, attachHotbar, barMode, barOwner, barPages, barTurn, canUndoBar, dragShortcut, followMode, runSlot, showPage, slotKeysShown, slotsShown, turnPage, undoBar, viewMode, viewedMode } from "./hotbar.js";
 import { openDurationInput, openMenu } from "./menu.js";
 import { attachPlanAdd } from "./plan-add.js";
+import { onAlt } from "../foundry/untracked.js";
+import { UNTRACKABLE, watchAlt } from "./untracked-hint.js";
 import { recallMenu } from "./recall-menu.js";
 import { openSearch } from "./search.js";
 import { conditionShortcut, flipToggle, stepCondition, toggleShortcut } from "./shortcuts.js";
@@ -339,6 +341,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   static {
     const { actions } = Dock.DEFAULT_OPTIONS;
     for (const name of CLOSES) actions[name] = closing(actions[name]);
+    // Alt-click uses it without counting it toward the turn.
+    for (const name of UNTRACKABLE) actions[name] = onAlt(actions[name], () => Dock.instance?.actor);
   }
 
   static instance = null;
@@ -401,6 +405,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const combatant = combatantFor(this.actor);
     data.plan = combaterPlan(combatant);
     data.planTools = combaterPlanTools(combatant);
+    // Planning ahead of its turn, for the actions it will have then.
+    data.planAhead = data.planTools?.ownTurn === false ? { total: record.live && !record.live.ownTurn ? record.live.total : null } : null;
     data.planDetails = this.planDetails;
     data.tactic = this.tactic;
     this.wantsPlan = data.plan.length > 0;
@@ -622,6 +628,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       if (event.target.matches?.(".docker-shield-hp, .docker-qty-input") && event.key === "Enter") event.target.blur();
     });
     this.attachPlan();
+    watchAlt(() => this.element, () => isTracking(this.actor));
     this.hidePlanAdd = attachPlanAdd(this.element, { actor: () => this.actor, combatant: () => combatantFor(this.actor), t });
     // Right-click lowers a condition or refunds an action, the way Foundry's own HUDs use right-click.
     this.element.addEventListener("contextmenu", (event) => {
@@ -913,7 +920,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     this.verdictsSoon();
     clearTimeout(this.refreshTimer);
     this.refreshTimer = setTimeout(() => {
-      if (this.rendered && this.actor) void this.render();
+      // The empty dock too: its party and RP strip change without a creature in it.
+      if (this.rendered && (this.actor || staysEmpty())) void this.render();
     }, REFRESH_DELAY);
   }
 

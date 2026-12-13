@@ -125,3 +125,59 @@ test("an attack is counted in its own encounter, even if another one comes to th
   game.combat = mine;
   assert.deepEqual([readRecord(actor).spent, readRecord(actor).attacks], [1, 1]);
 });
+
+test("an Alt-click use is counted nowhere: no action, no attack, in the dock or in Combater", async () => {
+  const { runUntracked } = await import("../scripts/foundry/untracked.js");
+  const { actor, state, spends, module } = setup();
+  const asked = [];
+  let scope = false;
+  // Combater leaves the chat cards posted inside its scope uncounted.
+  module.api.turn.untracked = async (id, use) => {
+    asked.push(id);
+    scope = true;
+    try {
+      return await use();
+    } finally {
+      scope = false;
+    }
+  };
+  const roll = actor.system.actions[0].variants[0].roll;
+  actor.system.actions[0].variants[0].roll = async () => (scope ? {} : roll());
+  const notes = [];
+  ui.notifications.info = (m) => notes.push(m);
+  await runUntracked(actor, () => rollStrike(actor, 0, 0, { altKey: true }));
+  assert.deepEqual(asked, ["c1"], "Combater is asked to leave it out");
+  assert.deepEqual(spends, [], "nothing reported to Combater");
+  assert.equal(state.spent, 0);
+  assert.equal(state.attacks, 0);
+  assert.deepEqual(notes, ["PF2E_DOCKER.Untracked"], "a note says it wasn't counted");
+  await rollStrike(actor, 0, 0, {});
+  assert.equal(state.spent, 1, "the next plain click counts again");
+});
+
+test("without Combater an Alt-click use leaves the dock's own count alone", async () => {
+  const { runUntracked } = await import("../scripts/foundry/untracked.js");
+  const { actor, module } = setup();
+  module.active = false;
+  ui.notifications.info = () => {};
+  const before = readRecord(actor);
+  await runUntracked(actor, () => rollStrike(actor, 0, 0, { altKey: true }));
+  assert.deepEqual(readRecord(actor), before);
+});
+
+test("Alt carries over to what a menu opened by the click picks; a plain click is a plain use", async () => {
+  const { carryUntracked, isUntracked, onAlt, runUntracked } = await import("../scripts/foundry/untracked.js");
+  const { actor } = setup();
+  let picked = null;
+  await runUntracked(actor, () => {
+    picked = carryUntracked(() => isUntracked(actor));
+  });
+  assert.equal(isUntracked(actor), false, "the scope closes with the click");
+  assert.equal(await picked(), true, "the pick from its menu is untracked too");
+  assert.equal(await carryUntracked(() => isUntracked(actor))(), false, "a menu opened by a plain click isn't");
+  const seen = [];
+  const handler = onAlt(function () { seen.push([this, isUntracked(actor)]); }, () => actor);
+  await handler.call("dock", { altKey: true });
+  await handler.call("dock", { altKey: false });
+  assert.deepEqual(seen, [["dock", true], ["dock", false]]);
+});

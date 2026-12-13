@@ -71,6 +71,12 @@ export function unreported(charge, before, after) {
 
 export const spendInCombater = (combatant, amount) => turnApi()?.spend(combatant.id, amount);
 
+/** Runs `use` with Combater leaving the chat cards it posts uncounted (`api.turn.untracked`, 1.5.0); an older Combater just runs it. */
+export function untrackedInCombater(combatant, use) {
+  const api = turnApi();
+  return typeof api?.untracked === "function" ? api.untracked(combatant.id, use) : use();
+}
+
 /**
  * Whether this user may change the reaction. Combater's `canAdjust` is about the actions, so it is false off the
  * creature's own turn, which is when a reaction gets used; the GM may correct that one at any time.
