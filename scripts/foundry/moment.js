@@ -46,12 +46,15 @@ export function upNext(actor, combat = globalThis.game?.combat, user = globalThi
 
 /**
  * The creatures one click away: a player's own on the scene. Empty when there is nothing to switch to, and for the
- * GM, who picks creatures on the map or in the initiative tracker.
+ * GM, who picks creatures on the map or in the initiative tracker. Many worlds let every player own the whole party,
+ * so another player's character (and its familiar) is theirs, not one of yours, unless it is the one on the dock.
  */
-export function headsFor(actor, { user = game.user, combat = game.combat, tokens = canvas?.tokens?.placeables ?? [] } = {}) {
+export function headsFor(actor, { user = game.user, users = globalThis.game?.users ?? [], combat = game.combat, tokens = canvas?.tokens?.placeables ?? [] } = {}) {
   if (user.isGM) return [];
   const acting = combat?.started ? combat.combatant : null;
-  const own = tokens.filter((t) => t.actor?.isOwner && DOCK_TYPES.includes(t.actor.type)).map((t) => ({ actor: t.actor, name: t.name }));
+  const theirs = [...users].filter((u) => !u.isGM && u.id !== user.id).flatMap((u) => [u.character, u.character?.familiar]).filter(Boolean);
+  const mine = (a) => same(a, actor) || !theirs.some((other) => same(other, a));
+  const own = tokens.filter((t) => t.actor?.isOwner && DOCK_TYPES.includes(t.actor.type) && mine(t.actor)).map((t) => ({ actor: t.actor, name: t.name }));
   for (const mine of [user.character, user.character?.familiar]) if (mine?.isOwner && !own.some((h) => same(h.actor, mine))) own.push({ actor: mine, name: mine.name });
   const list = own.filter((h, i) => own.findIndex((x) => same(x.actor, h.actor)) === i)
     .sort((a, b) => Number(same(b.actor, user.character)) - Number(same(a.actor, user.character)) || a.name.localeCompare(b.name))

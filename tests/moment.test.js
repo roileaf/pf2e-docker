@@ -49,6 +49,18 @@ test("a player's own creatures are one click away; the GM has the initiative tra
   assert.deepEqual(headsFor(kael, { user: { isGM: false, character: kael }, combat: null, tokens: tokens.slice(1) }), [], "nothing to switch to");
 });
 
+test("a world where players own the whole party: the faces are yours, not the other players' characters", () => {
+  const kael = creature("kael", { type: "character" });
+  const ash = creature("ash", { type: "character" });
+  const cat = creature("cat", { type: "familiar" });
+  const wolf = creature("wolf");
+  const me = { id: "u1", isGM: false, character: kael };
+  const users = [me, { id: "u2", isGM: false, character: ash }, { id: "u3", isGM: false, character: { ...ash, familiar: cat } }, { id: "gm", isGM: true, character: wolf }];
+  const tokens = [kael, ash, cat, wolf].map((actor) => ({ actor, name: actor.name }));
+  assert.deepEqual(headsFor(kael, { user: me, users, combat: null, tokens }).map((h) => h.name), ["kael", "wolf"]);
+  assert.deepEqual(headsFor(ash, { user: me, users, combat: null, tokens }).map((h) => h.name), ["kael", "ash", "wolf"], "the one on the dock stays, say while covering for a player");
+});
+
 test("players learn the target's AC and DCs only when the world shares them", () => {
   const target = { actor: creature("ogre", { system: { attributes: { hp: { value: 1, max: 1 }, ac: { value: 26 } } }, saves: { fortitude: { mod: 18, dc: { value: 28 } }, reflex: { mod: 12, dc: { value: 22 } }, will: { mod: 15, dc: { value: 25 } } }, perception: { dc: { value: 25 } } }) };
   const from = { isFlanking: () => true };

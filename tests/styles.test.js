@@ -25,6 +25,12 @@ test("a roll that will hardly succeed isn't green", () => {
   for (const [odds, colour] of [["good", "good"], ["fair", "warn"], ["poor", "bad"]]) assert.match(rule(`.docker-need[data-odds="${odds}"]`), new RegExp(`--docker-${colour}`));
 });
 
+test("a squeezed tab ends in … instead of showing its middle: Foundry makes buttons centred flex boxes", () => {
+  const body = rule(".docker-wrap .docker-tabs > button");
+  assert.match(body, /display:\s*block/);
+  assert.match(body, /text-overflow:\s*ellipsis/);
+});
+
 test("every block is closed and no section is there twice", () => {
   let depth = 0;
   for (const char of css) {
