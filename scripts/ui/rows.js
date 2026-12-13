@@ -8,8 +8,8 @@ const ROW = "[data-combatant-id], [data-actor]";
 const CONTROL = "[data-action], button, a, input";
 const STEPS = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
-/** What the mouse does on a row, as its tooltip's last line. `own`: a click selects it for the dock. */
-export const rowHint = ({ own = false, sheet = false, menu = false }, tr) => [tr(own ? "Hint.Select" : "Hint.Show"), tr("Hint.Target"), sheet && tr("Hint.Sheet"), menu && tr("Hint.Menu")].filter(Boolean).join(" · ");
+/** What the mouse does on a row, as its tooltip's last line. `own`: a click selects it for the dock. `move`: the GM can drag it. */
+export const rowHint = ({ own = false, sheet = false, menu = false, move = false }, tr) => [tr(own ? "Hint.Select" : "Hint.Show"), tr("Hint.Target"), sheet && tr("Hint.Sheet"), menu && tr("Hint.Menu"), move && tr("Hint.Move")].filter(Boolean).join(" · ");
 
 /** A row's tooltip and its name for a screen reader. Foundry reads tooltips as HTML, hence escaped twice. */
 export const rowTitle = (title, hint, html = esc(title)) => `data-tooltip="${esc(`${html}<br><small>${esc(hint)}</small>`)}" aria-label="${esc(title)}"`;

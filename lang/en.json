@@ -905,7 +905,8 @@
         "Select": "Click: select",
         "Target": "Shift+click: target",
         "Sheet": "Double-click: sheet",
-        "Menu": "Right-click: menu"
+        "Menu": "Right-click: menu",
+        "Move": "Hold and drag: move in the order"
       }
     },
     "Party": {
