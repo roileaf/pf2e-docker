@@ -270,6 +270,14 @@
         "Name": "Dock: show quick damage and healing",
         "Hint": "Use it on this computer."
       },
+      "rpFrameEnabled": {
+        "Name": "Dock: RP Frame scenes",
+        "Hint": "With RP Frame active, the dock shows its scene under the tabs: who speaks, the queue, and the buttons to join, ask to go next or hold on. RP Frame's own banner hides while the dock shows it. Its buttons can go on the bar too."
+      },
+      "rpFrameShow": {
+        "Name": "Dock: show RP Frame scenes",
+        "Hint": "Show RP Frame's scene in your dock instead of its own banner."
+      },
       "partyChecksEnabled": {
         "Name": "Party frames: GM checks",
         "Hint": "For the GM: each member's AC, Perception, Stealth and Will, and buttons that roll a secret check for the whole party."
@@ -576,7 +584,7 @@
         "Combat": "Combat",
         "Hands": "Hands, magic",
         "Passives": "Passives",
-      "OtherBasic": "Other",
+        "OtherBasic": "Other",
         "Exploration": "Exploration activities"
       },
       "Reload": "Reload",
@@ -795,7 +803,30 @@
       "DCsAgainstYou": "DCs others roll against",
       "Senses": "Senses",
       "Languages": "Languages",
-      "LifeHint": "Click: +1 · Right-click: −1"
+      "LifeHint": "Click: +1 · Right-click: −1",
+      "RP": {
+        "Speaks": "{name} speaks",
+        "YouSpeak": "You are speaking",
+        "Started": "RP scene started",
+        "YouAsked": "You asked for an RP scene",
+        "SomeoneAsks": "Someone wants an RP scene",
+        "Asking": "RP scene asked for: {n}",
+        "Place": "you're number {n}",
+        "YoureNext": "you're next",
+        "NextUp": "next: {name}",
+        "Join": "Join",
+        "Leave": "Leave",
+        "JoinLeave": "Join or leave the RP scene",
+        "Urgent": "Urgent",
+        "HoldOn": "Hold on",
+        "Finish": "Finish",
+        "Delay": "Delay",
+        "Start": "Start scene",
+        "Dismiss": "Dismiss",
+        "Next": "Next",
+        "End": "End scene",
+        "ChooseHint": "Click to give them the spotlight, right-click to take them out"
+      }
     },
     "Keys": {
       "FocusDock": "PF2e Docker: use the panels with the keyboard",

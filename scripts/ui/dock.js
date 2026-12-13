@@ -10,6 +10,8 @@ import { carryOptions, setCarry, setQuantity, toggleInvested } from "../foundry/
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
 import { autoFillCombater, clearCombaterPlan, mayChangeReaction, reactionBlock, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterRecallOffer, combaterTactic, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, spendInCombater, undoCombaterClear } from "../foundry/combater.js";
 import { openStepMenu } from "./step-menu.js";
+import { joinCommand, onRpChange, rpCommand, rpNow } from "../foundry/rp-frame.js";
+import { sinceText } from "./dock-view.js";
 import { acAgainst, attackChoices, exploreShown, nextAttack } from "../domain/bar.js";
 import { budgetFor, changeReaction, combatantFor, isTracking, readRecord, turnFor, writeRecord } from "../foundry/economy-store.js";
 import {
@@ -81,6 +83,20 @@ function pickableParty() {
 }
 
 /** The first creature this user targets, as far as they may know it; null without a target. */
+// While the dock shows the RP strip, RP Frame's own banner steps aside (styles: .docker-rp-docked #rp-frame-banner).
+let rpTicker = null;
+function rpDocked(element) {
+  const shown = Boolean(element?.isConnected && element.querySelector(".docker-rp"));
+  document.body.classList.toggle("docker-rp-docked", shown);
+  // The GM's turn timer counts the seconds; nothing else on the dock changes that often.
+  const timing = Boolean(element?.querySelector(".docker-rp-timer"));
+  if (timing && !rpTicker) rpTicker = setInterval(() => {
+    const timers = document.querySelectorAll(".docker-rp-timer[data-since]");
+    if (!timers.length) { clearInterval(rpTicker); rpTicker = null; return; }
+    for (const timer of timers) timer.textContent = sinceText(Number(timer.dataset.since));
+  }, 1000);
+}
+
 function targetOf(actor) {
   const from = tokenFor(actor);
   const targets = seenTargets(from);
@@ -235,6 +251,16 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
           onPick: (value, event) => void runCombaterControl(combatant, value, event),
         });
       },
+      // RP Frame: the strip's buttons, and the same from the bar.
+      rpJoin: () => rpCommand(joinCommand(rpNow())),
+      rpUrgent: () => rpCommand("urgent"),
+      rpHold: () => rpCommand("hold"),
+      rpFinish: () => rpCommand("finish"),
+      rpDelay: () => rpCommand("delay"),
+      rpStart: () => rpCommand("start"),
+      rpEnd: () => rpCommand("end"),
+      rpNext: () => rpCommand("next"),
+      rpChoose: (_event, target) => rpCommand("choose", target.dataset.user),
       addCondition: Dock.#addCondition,
       search: () => openSearch(Dock.instance),
       openSheet: () => Dock.instance?.actor?.sheet?.render(true),
@@ -335,7 +361,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   }
 
   async _renderHTML() {
-    if (!this.actor) return staysEmpty() ? emptyDockHtml({ macros: macrosInDock() ? { pages: macroPages(game.user) } : null, party: game.user?.isGM ? pickableParty() : [], partyStrip: dockStripHtml() }, { tab: this.ui.tab, scale: setting("dockScale") }, t) : "";
+    if (!this.actor) return staysEmpty() ? emptyDockHtml({ macros: macrosInDock() ? { pages: macroPages(game.user) } : null, party: game.user?.isGM ? pickableParty() : [], partyStrip: dockStripHtml(), rp: rpNow() }, { tab: this.ui.tab, scale: setting("dockScale") }, t) : "";
     const record = readRecord(this.actor);
     const { actor } = this;
     // Fighting, exploring or downtime brings up that mode's bar, unless the user turns bars by hand.
@@ -355,6 +381,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     data.trackerShown = setting("ribbonEnabled") && setting("ribbonShow");
     data.target = targetOf(actor);
     data.heads = headsFor(actor);
+    data.rp = rpNow();
     data.initiative = data.moment === "init" ? initiativeChoices(actor) : null;
     data.iconsOnly = setting("dockIconsOnly");
     data.slotNames = setting("dockSlotNames");
@@ -424,6 +451,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     this.element.style.setProperty("--docker-scale", String(Number(setting("dockScale")) || 1));
     this.place?.apply();
     this.restoreScroll();
+    rpDocked(this.element);
     if (this.barTurning) this.element.querySelector(".docker-slots")?.classList.add(`docker-turn-${this.barTurning}`);
     this.barTurning = null;
     requestAnimationFrame(() => {
@@ -579,6 +607,14 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     // The GM's party strip, in the empty dock.
     this.element.addEventListener("click", stripClick);
     this.element.addEventListener("contextmenu", stripContext);
+    // The GM takes someone out of the RP queue.
+    this.element.addEventListener("contextmenu", (event) => {
+      const chip = event.target.closest?.('[data-action="rpChoose"]');
+      if (!chip) return;
+      event.preventDefault();
+      event.stopPropagation();
+      void rpCommand("remove", chip.dataset.user);
+    });
     // Enter commits a number (shield HP, a quantity) without the dock grabbing other keys.
     this.element.addEventListener("keydown", (event) => {
       // The strip's DC box keeps its keys (Foundry would read digits as hotbar keys).
@@ -883,6 +919,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
 
   _onClose(options) {
     super._onClose(options);
+    document.body.classList.remove("docker-rp-docked");
     clearTimeout(this.refreshTimer);
     clearTimeout(this.verdictTimer);
     this.hold(null);
@@ -941,6 +978,7 @@ export function registerDock() {
   Hooks.on("updateActor", (actor) => refreshFor(actor));
   Hooks.on(`${MODULE_ID}.recordChanged`, (actor) => refreshFor(actor));
   onCombaterChange(() => dock.scheduleRefresh());
+  onRpChange(() => dock.scheduleRefresh());
   for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(hook, (item) => refreshFor(item.parent));
   for (const hook of ["createCombat", "updateCombat", "deleteCombat", "createCombatant", "updateCombatant", "deleteCombatant"]) Hooks.on(hook, () => dock.scheduleRefresh());
   Hooks.on("canvasReady", update);

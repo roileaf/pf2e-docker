@@ -98,6 +98,62 @@ function headsRow(data, tabs, t) {
   return `${heads ? `<div class="docker-faces">${heads}</div>` : ""}<div class="docker-heads">${tabs}<span class="docker-grip"><i class="fa-solid fa-grip-lines"></i></span><span class="docker-zoom"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></span></div>`;
 }
 
+/* ---------- RP Frame's scene ---------- */
+
+/** m:ss since a time, for the speaker's turn on the GM's strip. */
+export function sinceText(since, now = Date.now()) {
+  const total = Math.max(0, Math.floor((now - since) / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}
+
+/** The talking queue under the tabs, while a scene runs or someone asks for one. RP Frame's banner hides meanwhile. */
+function rpStrip(rp, t) {
+  if (!rp || rp.idle) return "";
+  const button = (action, icon, label, on = false, cls = "") => `<button type="button" class="docker-rp-btn${on ? " docker-on" : ""}${cls}" data-action="${action}" aria-pressed="${on}"><i class="fa-solid fa-${icon}"></i><span>${esc(t(label))}</span></button>`;
+  const mark = (q) => (q.urgent ? `<b class="docker-rp-urgent">!</b>` : q.hold ? `<b class="docker-rp-hold"><i class="fa-solid fa-hand"></i></b>` : `<b>${q.place}</b>`);
+  const hint = (q) => [q.name, q.urgent ? t("RP.Urgent") : q.hold ? t("RP.HoldOn") : ""].filter(Boolean).join(" Â· ");
+  const queue = rp.queue.length
+    ? `<span class="docker-rp-queue">${rp.queue.map((q) => (rp.isGM
+      ? `<button type="button" class="docker-rp-chip" data-action="rpChoose" data-user="${esc(q.id)}" ${tip(`${hint(q)}\n${t("RP.ChooseHint")}`)} aria-label="${esc(q.name)}"><img src="${esc(q.img)}" alt="">${mark(q)}</button>`
+      : `<span class="docker-rp-chip" ${tip(hint(q))} aria-label="${esc(q.name)}"><img src="${esc(q.img)}" alt="">${mark(q)}</span>`)).join("")}</span>`
+    : "";
+  let text;
+  let note = "";
+  let buttons;
+  if (!rp.active) {
+    text = rp.isGM ? t("RP.Asking").replace("{n}", rp.asking) : t(rp.me === "waiting" ? "RP.YouAsked" : "RP.SomeoneAsks");
+    buttons = rp.isGM ? button("rpStart", "play", "RP.Start", false, " docker-rp-main") + button("rpEnd", "xmark", "RP.Dismiss") : button("rpJoin", rp.me === "waiting" ? "right-from-bracket" : "hand-point-up", rp.me === "waiting" ? "RP.Leave" : "RP.Join");
+  } else {
+    text = !rp.speaker ? t("RP.Started") : rp.me === "speaking" ? t("RP.YouSpeak") : t("RP.Speaks").replace("{name}", rp.speaker.name);
+    if (rp.isGM) {
+      note = rp.since ? `<span class="docker-rp-note docker-rp-timer" data-since="${rp.since}">${sinceText(rp.since)}</span>` : "";
+      buttons = button("rpNext", "forward", "RP.Next", false, " docker-rp-main") + button("rpEnd", "stop", "RP.End");
+    } else if (rp.me === "speaking") {
+      note = rp.next ? `<span class="docker-rp-note">${esc(t("RP.NextUp").replace("{name}", rp.next))}</span>` : "";
+      buttons = button("rpDelay", "forward", "RP.Delay") + button("rpFinish", "check", "RP.Finish", false, " docker-rp-main");
+    } else if (rp.me === "waiting") {
+      note = `<span class="docker-rp-note">${esc(rp.place === 1 ? t("RP.YoureNext") : t("RP.Place").replace("{n}", rp.place))}</span>`;
+      buttons = button("rpUrgent", "bolt", "RP.Urgent", rp.urgent) + button("rpHold", "hand", "RP.HoldOn", rp.hold) + button("rpJoin", "right-from-bracket", "RP.Leave");
+    } else buttons = button("rpJoin", "hand-point-up", "RP.Join");
+  }
+  const who = rp.speaker ? `<img class="docker-rp-speaker" src="${esc(rp.speaker.img)}" alt="">` : `<i class="fa-solid fa-comments"></i>`;
+  return `<div class="docker-rp${rp.active ? "" : " docker-rp-asking"}" role="status"><span class="docker-rp-who">${who}<span class="docker-rp-text">${esc(text)}</span>${note}</span>${queue}<span class="docker-rp-btns">${buttons}</span></div>`;
+}
+
+/** Your place in the queue on your portrait, or a microphone while you speak. */
+function rpMark(rp, t) {
+  if (!rp || rp.idle || rp.isGM) return "";
+  if (rp.me === "speaking") return `<span class="docker-rp-place docker-rp-speaking" ${tipName(t("RP.YouSpeak"))}><i class="fa-solid fa-microphone"></i></span>`;
+  if (rp.me !== "waiting" || !rp.place) return "";
+  return `<span class="docker-rp-place">${rp.place}</span>`;
+}
+
+/** A portrait with that mark on it. */
+const withRpMark = (html, rp, t) => html.replace(/<\/span>$/, `${rpMark(rp, t)}</span>`);
+
 /* ---------- the turn: actions, plan, target ---------- */
 
 function pips(data, t) {
@@ -233,7 +289,7 @@ export function statusRow(data, ui, t) {
   const text = momentText(data, t);
   // Off your turn the reactions wait for a trigger: in reach, but not asking to be used.
   const rail = ui.folded && ["wait", "dying", "init"].includes(data.moment) ? railOf(data, t).entries.slice(0, 4).map((e, i) => (e.dim ? "" : railButton(e, i, t))).join("") : "";
-  const me = ui.folded ? `<div class="docker-fold-me">${portrait(data, t, `${data.name}: ${t("OpenSheet")}`)}${hitPoints(data, t)}${woundsNote(data.life, t)}</div>` : "";
+  const me = ui.folded ? `<div class="docker-fold-me">${withRpMark(portrait(data, t, `${data.name}: ${t("OpenSheet")}`), data.rp, t)}${hitPoints(data, t)}${woundsNote(data.life, t)}</div>` : "";
   return `<div class="docker-status">${me}${text ? `<b class="docker-moment">${esc(text)}</b>` : ""}${nextNote(data, t)}${dyingPips(data.life, t)}${bondNote(data, t)}${pips(data, t)}${lostNote(data, t)}${attackNote(data, t)}${planRow(data, t)}${ui.folded ? `${targetNote(data.target, t)}<div class="docker-foldend">${rail}${endTurnButton(data, t)}${foldButton(true, t)}</div>` : `${stateChips(data, t)}<div class="docker-end">${targetNote(data.target, t)}${endTurnButton(data, t)}</div>`}</div>`;
 }
 
@@ -350,7 +406,7 @@ function hero(data, t) {
   const stat = (action, slug, label, short, value, grade) => `<button type="button" class="docker-def" data-action="${action}" ${slug ? `data-slug="${esc(slug)}"` : ""} ${tip(label)}><span>${esc(short)}</span><b${mark(grade, t)}>${value}</b></button>`;
   return `<div class="docker-hero docker-h-${data.hp.tone ?? "good"}">
     <div class="docker-hero-top">
-      ${portrait(data, t)}
+      ${withRpMark(portrait(data, t), data.rp, t)}
       <div class="docker-ident">
         <div class="docker-name">${esc(data.name)}</div>
         ${hitPoints(data, t)}
@@ -378,6 +434,7 @@ const OWN_ICONS = {
   perception: "eye", shieldRaise: "shield", endTurn: "forward-step", turnMenu: "hourglass-half", autoFill: "wand-magic-sparkles", nextPlan: "shuffle", clearPlan: "xmark",
   recovery: "heart-pulse", restNight: "bed", dailies: "sun", targetCard: "crosshairs", targetRecall: "brain", addCondition: "plus", togglesMenu: "list-check",
   movement: "person-walking", quickHp: "heart", openSheet: "id-card", search: "magnifying-glass",
+  rpJoin: "hand-point-up", rpUrgent: "bolt", rpHold: "hand", rpFinish: "check", rpDelay: "forward",
 };
 
 // The tab a slot belongs to, whose colour it takes.
@@ -844,7 +901,7 @@ export function dockHtml(data, ui, t = (key) => key) {
   const body = ui.folded ? "" : `
     <div class="docker-main${rail ? "" : " docker-no-rail"}">${hero(data, t)}${data.hotbar ? slotsHtml(data, t) : ""}${rail}</div>`;
   return `<div class="docker-wrap ${classes}" style="--docker-scale:${Number(ui.scale) || 1}">
-    ${drawer}${filters}${headsRow(data, ui.folded ? "" : tabsRow(data, tab, empty, t) + modesHtml(data.pages, t, Boolean(data.moment) && data.moment !== "explore"), t)}
+    ${drawer}${filters}${headsRow(data, ui.folded ? "" : tabsRow(data, tab, empty, t) + modesHtml(data.pages, t, Boolean(data.moment) && data.moment !== "explore"), t)}${rpStrip(data.rp, t)}
     <div class="docker-dock docker-m-${data.moment ?? "explore"}">${statusRow(data, ui, t)}${body}</div>
   </div>`;
 }
@@ -861,7 +918,7 @@ export function emptyDockHtml(data, ui, t = (key) => key) {
   const drawer = tab ? `<div class="docker-drawer docker-k-macros">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}"></div>`).join("")}<div class="docker-pane">${macros(data, t)}</div></div>` : "";
   const tabs = data.macros ? `<nav class="docker-tabs"><button type="button" class="docker-k-macros${tab ? " docker-on" : ""}" data-action="dockTab" data-tab="macros" aria-expanded="${Boolean(tab)}">${esc(t("Tabs.macros"))}</button></nav>` : "";
   return `<div class="docker-wrap docker-unfilled" style="--docker-scale:${Number(ui.scale) || 1}">
-    ${drawer}${headsRow({}, tabs, t)}
+    ${drawer}${headsRow({}, tabs, t)}${rpStrip(data.rp, t)}
     <div class="docker-dock docker-m-explore"><div class="docker-status"><span class="docker-empty-left"><span class="docker-empty-note"><i class="fa-solid fa-arrow-pointer"></i>${esc(t(pick ? "NoCreaturePick" : "NoCreature"))}</span>${data.partyStrip ?? ""}</span>${pick}</div></div>
   </div>`;
 }

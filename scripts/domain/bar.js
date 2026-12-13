@@ -231,6 +231,12 @@ function liveFace(slot, data, tr) {
     case "autoFill": return itsMoment(data.planTools?.autoFill, tr);
     case "nextPlan": return itsMoment(data.planTools?.next, tr);
     case "clearPlan": return itsMoment(data.planTools?.clear, tr);
+    // RP Frame: joining works whenever it is on; the rest during a scene, as the queue allows.
+    case "rpJoin": return itsMoment(data.rp, tr);
+    case "rpUrgent":
+    case "rpHold": return itsMoment(data.rp?.active && data.rp.me !== "speaking", tr);
+    case "rpFinish":
+    case "rpDelay": return itsMoment(data.rp?.me === "speaking", tr);
     case "targetCard": return data.target ? {} : { dim: true, text: tr("Slot.NoTarget") };
     case "targetRecall": return data.target?.recall && !data.target.recall.blocked ? {} : { dim: true, text: data.target?.recall?.blocked || tr("Slot.NoTarget") };
     default: return {};

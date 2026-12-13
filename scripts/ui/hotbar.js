@@ -27,6 +27,7 @@ export const DRAGGABLE = [
   "exploration", "auxiliary", "reload", "shieldRaise", "blast", "blastDamage", "versatile", "selectAmmo",
   "carry", "invest", "condition", "effect", "addCondition", "togglesMenu", "movement", "quickHp", "openSheet", "search",
   "endTurn", "turnMenu", "autoFill", "nextPlan", "clearPlan", "rollInit", "recovery", "restNight", "dailies", "targetCard", "targetRecall",
+  "rpJoin", "rpUrgent", "rpHold", "rpFinish", "rpDelay",
 ].map((action) => `[data-action="${action}"]`).concat("[data-strike-drag]", "[data-blast-drag]").join(",");
 
 // Buttons that are an icon or a number: what to call them on the bar.
@@ -34,6 +35,7 @@ const NAMES = {
   endTurn: "EndTurn", turnMenu: "TurnMenu", autoFill: "Plan.AutoFill", nextPlan: "Plan.Next", clearPlan: "Plan.Clear", recovery: "Recovery",
   restNight: "Rest", dailies: "Dailies", targetCard: "Slot.TargetCard", targetRecall: "Slot.TargetRecall", addCondition: "AddCondition",
   togglesMenu: "Toggles", movement: "Slot.Movement", quickHp: "Slot.QuickHp", openSheet: "OpenSheet", search: "Find",
+  rpJoin: "RP.JoinLeave", rpUrgent: "RP.Urgent", rpHold: "RP.HoldOn", rpFinish: "RP.Finish", rpDelay: "RP.Delay",
 };
 
 const SKIP_KEYS = new Set(["action", "detail", "hint", "tooltip", "tooltipDirection", "rail", "label", "rangeNote", "verdict"]);
