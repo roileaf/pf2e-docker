@@ -66,7 +66,7 @@ test("the strip, for a player waiting: speaker, place, and urgent, hold on and l
   assert.match(strip, /mira\.webp/);
   for (const action of ["rpUrgent", "rpHold", "rpJoin"]) assert.match(strip, new RegExp(`data-action="${action}"`));
   assert.doesNotMatch(strip, /data-action="rpFinish"/);
-  assert.match(strip, /brann\.webp[^]*kael\.webp[^]*sun\.webp/, "the queue in order");
+  assert.match(strip, />Brann<[^]*>Kael<[^]*>Sun</, "the queue in order");
   assert.match(html, /class="docker-rp-place">2</, "the place on the portrait");
   assert.match(dockHtml(dock(view("kael")), { tab: null, folded: true }), /class="docker-rp-place">2</, "folded too");
 });
@@ -108,12 +108,42 @@ test("RP buttons go on the bar, and say when they can't be used", () => {
 test("queue faces keep their size against the dock's own button rule", () => {
   const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
   // `.docker-wrap button { width: auto; height: auto }` outranks a bare class: the GM's faces are buttons.
-  assert.match(css, /\.docker-wrap \.docker-rp-chip \{[^}]*width: 22px;[^}]*height: 22px;/);
-  assert.match(css, /\.docker-wrap \.docker-rp-chip img \{[^}]*width: 22px;[^}]*height: 22px;/);
+  // The face stays 22px; the chip around it, with the name under it, is capped so it never fills the strip.
+  assert.match(css, /\.docker-wrap \.docker-rp-chip \{[^}]*height: 24px;[^}]*max-width: 120px;/);
 });
 test("the GM's empty dock redraws on a change too, so the RP strip follows the scene", async () => {
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("../scripts/ui/dock.js", import.meta.url), "utf8");
   const body = src.slice(src.indexOf("scheduleRefresh() {"), src.indexOf("_onClose(options)"));
   assert.match(body, /this\.rendered && \(this\.actor \|\| staysEmpty\(\)\)/);
+});
+
+test("a player who lost the GM sees Waiting for GM; the GM never does", () => {
+  const v = rpView(scene(), { users, userId: "kael", connected: false });
+  assert.equal(v.offline, true);
+  assert.equal(rpView(scene(), { users, userId: "gm", isGM: true, connected: false }).offline, false);
+  assert.equal(view("kael").offline, false);
+  const html = dockHtml(dock(v), { tab: null });
+  assert.match(html, /docker-rp-offline/);
+  assert.match(html, /RP\.WaitingGm/);
+});
+
+test("queue faces carry each first name, and the hover reads cleanly", () => {
+  const html = dockHtml(dock(view("kael")), { tab: null });
+  assert.match(html, /class="docker-rp-name">Brann</);
+  assert.match(html, /class="docker-rp-name">Kael</);
+  // RP Frame's pills: place and name, tinted by state, no faces.
+  assert.match(html, /class="docker-rp-chip docker-rp-chip-urgent"[^>]*><span class="docker-rp-pos">1<\/span>/);
+  assert.match(html, /class="docker-rp-chip docker-rp-chip-hold"[^>]*><span class="docker-rp-pos">3<\/span>/);
+  assert.doesNotMatch(html.slice(html.indexOf("docker-rp-queue"), html.indexOf("docker-rp-btns")), /<img/);
+  assert.doesNotMatch(html, /Â/);
+});
+
+test("first in line with nobody speaking: a button takes the spotlight", () => {
+  const open = scene({ speaker: null, participants: ["kael", "mira"], urgent: [], hold: [] });
+  assert.equal(view("kael", open).canTake, true);
+  assert.equal(view("mira", open).canTake, false);
+  assert.equal(view("kael").canTake, false);
+  assert.match(dockHtml(dock(view("kael", open)), { tab: null }), /data-action="rpTake"/);
+  assert.doesNotMatch(dockHtml(dock(view("mira", open)), { tab: null }), /data-action="rpTake"/);
 });

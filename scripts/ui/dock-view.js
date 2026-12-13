@@ -113,12 +113,15 @@ export function sinceText(since, now = Date.now()) {
 function rpStrip(rp, t) {
   if (!rp || rp.idle) return "";
   const button = (action, icon, label, on = false, cls = "") => `<button type="button" class="docker-rp-btn${on ? " docker-on" : ""}${cls}" data-action="${action}" aria-pressed="${on}"><i class="fa-solid fa-${icon}"></i><span>${esc(t(label))}</span></button>`;
-  const mark = (q) => (q.urgent ? `<b class="docker-rp-urgent">!</b>` : q.hold ? `<b class="docker-rp-hold"><i class="fa-solid fa-hand"></i></b>` : `<b>${q.place}</b>`);
-  const hint = (q) => [q.name, q.urgent ? t("RP.Urgent") : q.hold ? t("RP.HoldOn") : ""].filter(Boolean).join(" Â· ");
+  // RP Frame's pills: the place, then the first name; gold waiting, red urgent, blue hold on.
+  const state = (q) => (q.urgent ? " docker-rp-chip-urgent" : q.hold ? " docker-rp-chip-hold" : "");
+  const inner = (q) => `<span class="docker-rp-pos">${q.place}</span>${first(q)}${q.hold ? `<i class="fa-solid fa-pause"></i>` : ""}`;
+  const hint = (q) => [q.name, q.urgent ? t("RP.Urgent") : q.hold ? t("RP.HoldOn") : ""].filter(Boolean).join(" · ");
+  const first = (q) => `<span class="docker-rp-name">${esc(String(q.name).split(/\s+/)[0])}</span>`;
   const queue = rp.queue.length
     ? `<span class="docker-rp-queue">${rp.queue.map((q) => (rp.isGM
-      ? `<button type="button" class="docker-rp-chip" data-action="rpChoose" data-user="${esc(q.id)}" ${tip(`${hint(q)}\n${t("RP.ChooseHint")}`)} aria-label="${esc(q.name)}"><img src="${esc(q.img)}" alt="">${mark(q)}</button>`
-      : `<span class="docker-rp-chip" ${tip(hint(q))} aria-label="${esc(q.name)}"><img src="${esc(q.img)}" alt="">${mark(q)}</span>`)).join("")}</span>`
+      ? `<button type="button" class="docker-rp-chip${state(q)}" data-action="rpChoose" data-user="${esc(q.id)}" ${tip(`${hint(q)}\n${t("RP.ChooseHint")}`)} aria-label="${esc(q.name)}">${inner(q)}</button>`
+      : `<span class="docker-rp-chip${state(q)}" ${tip(hint(q))} aria-label="${esc(q.name)}">${inner(q)}</span>`)).join("")}</span>`
     : "";
   let text;
   let note = "";
@@ -129,18 +132,20 @@ function rpStrip(rp, t) {
   } else {
     text = !rp.speaker ? t("RP.Started") : rp.me === "speaking" ? t("RP.YouSpeak") : t("RP.Speaks").replace("{name}", rp.speaker.name);
     if (rp.isGM) {
-      note = rp.since ? `<span class="docker-rp-note docker-rp-timer" data-since="${rp.since}">${sinceText(rp.since)}</span>` : "";
+      note = rp.since ? `<span class="docker-rp-timer" data-since="${rp.since}">${sinceText(rp.since)}</span>` : "";
       buttons = button("rpNext", "forward", "RP.Next", false, " docker-rp-main") + button("rpEnd", "stop", "RP.End");
     } else if (rp.me === "speaking") {
       note = rp.next ? `<span class="docker-rp-note">${esc(t("RP.NextUp").replace("{name}", rp.next))}</span>` : "";
       buttons = button("rpDelay", "forward", "RP.Delay") + button("rpFinish", "check", "RP.Finish", false, " docker-rp-main");
     } else if (rp.me === "waiting") {
       note = `<span class="docker-rp-note">${esc(rp.place === 1 ? t("RP.YoureNext") : t("RP.Place").replace("{n}", rp.place))}</span>`;
-      buttons = button("rpUrgent", "bolt", "RP.Urgent", rp.urgent) + button("rpHold", "hand", "RP.HoldOn", rp.hold) + button("rpJoin", "right-from-bracket", "RP.Leave");
+      buttons = (rp.canTake ? button("rpTake", "microphone", "RP.Take", false, " docker-rp-main") : "") + button("rpUrgent", "bolt", "RP.Urgent", rp.urgent) + button("rpHold", "hand", "RP.HoldOn", rp.hold) + button("rpJoin", "right-from-bracket", "RP.Leave");
     } else buttons = button("rpJoin", "hand-point-up", "RP.Join");
   }
+  // Without the GM nothing goes through: say so instead of the usual note.
+  if (rp.offline) note = `<span class="docker-rp-note docker-rp-offline-note">${esc(t("RP.WaitingGm"))}</span>`;
   const who = rp.speaker ? `<img class="docker-rp-speaker" src="${esc(rp.speaker.img)}" alt="">` : `<i class="fa-solid fa-comments"></i>`;
-  return `<div class="docker-rp${rp.active ? "" : " docker-rp-asking"}" role="status"><span class="docker-rp-who">${who}<span class="docker-rp-text">${esc(text)}</span>${note}</span>${queue}<span class="docker-rp-btns">${buttons}</span></div>`;
+  return `<div class="docker-rp${rp.active ? "" : " docker-rp-asking"}${rp.offline ? " docker-rp-offline" : ""}" role="status"><span class="docker-rp-who">${who}<span class="docker-rp-text">${esc(text)}</span>${note}</span>${queue}<span class="docker-rp-btns">${buttons}</span></div>`;
 }
 
 /** Your place in the queue on your portrait, or a microphone while you speak. */
@@ -849,17 +854,24 @@ function inventory(data, t) {
   return `${top}<div class="docker-gear">${groups.join("")}</div>`;
 }
 
-/** This user's macro bar (ui/macros.js), all pages. Foundry's own is hidden while the dock has this tab. */
+/**
+ * This user's macro bar (ui/macros.js), all pages. Foundry's own is hidden while the dock has this tab. The free
+ * slots and empty pages are drawn in their places but only show while a macro is dragged over the tab, to drop on.
+ */
 function macros(data, t) {
-  const { pages } = data.macros;
-  const tile = (m) => `<button type="button" class="docker-card docker-macro" draggable="true" data-action="macro" data-uuid="${esc(m.uuid)}" data-slot="${m.slot}"><img src="${esc(m.img)}" alt=""><span class="docker-card-name"><b>${breakable(m.name)}</b></span></button>`;
+  const pages = data.macros.pages.length ? data.macros.pages : [{ page: 1, macros: [], free: [] }];
+  const tile = (m) => [m.slot, `<button type="button" class="docker-card docker-macro" draggable="true" data-action="macro" data-uuid="${esc(m.uuid)}" data-slot="${m.slot}"><img src="${esc(m.img)}" alt=""><span class="docker-card-name"><b>${breakable(m.name)}</b></span></button>`];
+  const spot = (slot) => [slot, `<div class="docker-macro-slot" data-slot="${slot}"></div>`];
   const add = `<button type="button" class="docker-card docker-macro docker-macro-new" data-action="newMacro"><i class="fa-solid fa-plus"></i><span class="docker-card-name">${esc(t("Macros.New"))}</span></button>`;
-  const last = pages.length - 1;
-  const tiles = (p, i) => [...p.macros.map(tile), ...(i >= last ? [add] : [])];
-  const groups = (pages.length ? pages : [{ page: 1, macros: [] }]).map((p, i) => (pages.length > 1
-    ? group(`<h4>${esc(t("Macros.Page").replace("{n}", p.page))}</h4>`, tiles(p, i))
-    : `<div class="docker-grid">${tiles(p, i).join("")}</div>`));
-  return groups.join("");
+  const filled = pages.filter((p) => p.macros.length);
+  const last = filled.at(-1)?.page ?? pages[0].page;
+  // One page in use needs no heading, until the others show while dragging.
+  const solo = filled.length <= 1;
+  return pages.map((p) => {
+    const cards = [...p.macros.map(tile), ...(p.free ?? []).map(spot)].sort((x, y) => x[0] - y[0]).map(([, html]) => html);
+    const cls = p.macros.length ? (solo ? " docker-macro-solo" : "") : " docker-macro-spare";
+    return `<div class="docker-group${cls}"><div class="docker-group-name"><h4>${esc(t("Macros.Page").replace("{n}", p.page))}</h4></div><div class="docker-grid">${[...cards, ...(p.page === last ? [add] : [])].join("")}</div></div>`;
+  }).join("");
 }
 
 const PANES = { strikes, actions, spells, skills, exploration, inventory, macros };

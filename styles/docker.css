@@ -876,6 +876,15 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-macro img { flex: none; width: 28px; height: 28px; border: 0; border-radius: 5px; object-fit: cover; }
 .docker-wrap .docker-macro-new { border: 1px dashed var(--docker-line); background: none; color: var(--docker-muted); }
 .docker-macro-new > i { width: 28px; text-align: center; }
+/* Free slots and empty pages: there only while a macro is dragged over the tab, to drop on. */
+.docker-macro-slot, .docker-macro-spare, .docker-macro-solo .docker-group-name { display: none; }
+.docker-group.docker-macro-solo { display: block; }
+.docker-macro-dropping .docker-group:is(.docker-macro-spare, .docker-macro-solo) { display: grid; }
+.docker-macro-dropping .docker-macro-solo .docker-group-name { display: block; }
+.docker-macro-dropping .docker-macro-slot { display: block; min-height: 40px; border: 1px dashed var(--docker-line); border-radius: 6px; }
+.docker-macro-dropping .docker-macro-new { display: none; }
+.docker-macro-slot.docker-macro-target { border: 1px solid #d9a441; background: rgba(217, 164, 65, 0.15); }
+.docker-macro.docker-macro-target { outline: 2px solid #d9a441; outline-offset: -2px; }
 
 /* strikes: name and range above, what it does right below; the next attack leads, the rest is quiet */
 .docker-strikes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(296px, 100%), 1fr)); gap: 5px; align-items: start; }
@@ -1525,14 +1534,17 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rp-who > i { color: var(--docker-brass); }
 .docker-rp-text { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .docker-rp-note { color: color-mix(in srgb, var(--docker-good) 60%, var(--docker-pale)); }
-.docker-wrap .docker-rp-speaker { flex: none; width: 24px; height: 24px; max-width: none; border-radius: 50%; object-fit: cover; object-position: top; border: 2px solid var(--docker-good); }
-.docker-rp-queue { display: flex; gap: 4px; flex: none; }
-.docker-wrap .docker-rp-chip { position: relative; display: block; flex: none; width: 22px; height: 22px; min-width: 22px; padding: 0; margin: 0; background: none; border: 0; }
+.docker-wrap .docker-rp-speaker { flex: none; width: 30px; height: 30px; max-width: none; border-radius: 50%; object-fit: cover; object-position: top; border: 2px solid var(--docker-good); box-shadow: 0 0 10px color-mix(in srgb, var(--docker-good) 45%, transparent); }
+.docker-rp-timer { flex: none; padding: 1px 7px; border-radius: 6px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--docker-fg); background: color-mix(in srgb, var(--docker-good) 16%, transparent); border: 1px solid color-mix(in srgb, var(--docker-good) 45%, transparent); }
+.docker-rp-queue { display: flex; flex-wrap: wrap; gap: 5px; flex: none; }
+.docker-wrap .docker-rp-chip { display: inline-flex; align-items: center; gap: 5px; flex: none; width: auto; height: 24px; min-width: 0; max-width: 120px; margin: 0; padding: 0 8px 0 3px; box-sizing: border-box; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; color: var(--docker-fg); background: color-mix(in srgb, var(--docker-brass) 14%, transparent); border: 1px solid color-mix(in srgb, var(--docker-brass) 55%, transparent); border-radius: 7px; box-shadow: none; }
+.docker-wrap .docker-rp-chip.docker-rp-chip-urgent { background: color-mix(in srgb, var(--docker-warn) 20%, transparent); border-color: color-mix(in srgb, var(--docker-warn) 70%, transparent); }
+.docker-wrap .docker-rp-chip.docker-rp-chip-hold { background: color-mix(in srgb, var(--docker-arcane) 22%, transparent); border-color: color-mix(in srgb, var(--docker-arcane) 70%, transparent); }
 .docker-wrap button.docker-rp-chip { cursor: pointer; }
-.docker-wrap .docker-rp-chip img { display: block; width: 22px; height: 22px; max-width: none; border-radius: 50%; object-fit: cover; object-position: top; border: 1px solid var(--docker-line-hi); }
-.docker-rp-chip b { position: absolute; right: -4px; bottom: -3px; min-width: 13px; height: 13px; padding: 0 2px; border-radius: 7px; font-size: 9px; line-height: 13px; text-align: center; color: var(--docker-ink); background: var(--docker-pale); }
-.docker-rp-chip b.docker-rp-urgent { background: var(--docker-warn); }
-.docker-rp-chip b.docker-rp-hold { background: var(--docker-arcane); }
+.docker-wrap button.docker-rp-chip:hover, .docker-wrap button.docker-rp-chip:focus-visible { border-color: var(--docker-good); box-shadow: 0 0 10px color-mix(in srgb, var(--docker-good) 30%, transparent); outline: none; }
+.docker-rp-pos { display: inline-grid; place-items: center; flex: none; width: 17px; height: 17px; border-radius: 50%; font-size: 10px; background: color-mix(in srgb, var(--docker-fg) 16%, transparent); }
+.docker-rp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.docker-rp-chip > i { font-size: 9px; color: var(--docker-arcane); }
 .docker-rp-btns { display: flex; gap: 4px; flex: none; }
 .docker-wrap .docker-rp-btn { display: inline-flex; align-items: center; gap: 4px; width: auto; height: 22px; margin: 0; padding: 0 7px; font-size: 12px; line-height: 1; color: var(--docker-fg); background: var(--docker-raise); border: 1px solid var(--docker-line); border-radius: 5px; white-space: nowrap; }
 .docker-wrap .docker-rp-btn:hover { background: var(--docker-raise-hi); }
@@ -1541,3 +1553,10 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rp-place { position: absolute; right: -6px; bottom: -4px; z-index: 2; min-width: 18px; height: 18px; padding: 0 3px; border-radius: 9px; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; color: var(--docker-ink); background: var(--docker-pale); box-shadow: 0 0 0 2px var(--docker-panel); }
 .docker-rp-place.docker-rp-speaking { background: var(--docker-good); }
 .docker-rp-place i { font-size: 10px; }
+
+/* Planned ahead of the creature's turn: the plan row says for which turn. */
+.docker-plan-ahead { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 6px; font-size: 0.85em; color: #9fb6e0; background: rgba(110, 140, 200, 0.18); white-space: nowrap; }
+.docker-plan-ahead .docker-cost { color: inherit; }
+
+/* Alt held in a counted turn: a click uses it without counting it. */
+.docker-alt :is([data-action="strike"], .docker-hb[data-does="strike"], [data-action="strikeAny"], .docker-hb[data-does="strikeAny"], [data-action="blast"], .docker-hb[data-does="blast"], [data-action="blastAny"], .docker-hb[data-does="blastAny"], [data-action="auxiliary"], .docker-hb[data-does="auxiliary"], [data-action="itemAction"], .docker-hb[data-does="itemAction"], [data-action="basicAction"], .docker-hb[data-does="basicAction"], [data-action="spell"], .docker-hb[data-does="spell"], [data-action="consumable"], .docker-hb[data-does="consumable"], [data-action="shieldRaise"], .docker-hb[data-does="shieldRaise"], [data-action="reload"], .docker-hb[data-does="reload"], [data-action="targetRecall"], .docker-hb[data-does="targetRecall"], [data-action="carry"], .docker-hb[data-does="carry"]) { outline: 1px dashed #d9a441; outline-offset: -2px; }

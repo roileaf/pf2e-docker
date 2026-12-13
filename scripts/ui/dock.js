@@ -255,6 +255,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       },
       // RP Frame: the strip's buttons, and the same from the bar.
       rpJoin: () => rpCommand(joinCommand(rpNow())),
+      rpTake: () => rpCommand("take"),
       rpUrgent: () => rpCommand("urgent"),
       rpHold: () => rpCommand("hold"),
       rpFinish: () => rpCommand("finish"),

@@ -1,6 +1,7 @@
 // A small popup menu anchored to an element: the MAP picker, the condition picker, and the like.
 import { esc, glyph, tip } from "./dock-view.js";
 import { focusKey, usingKeyboard } from "./keys.js";
+import { carryUntracked } from "../foundry/untracked.js";
 
 // The menu that the press under way just closed, when that press was on the menu's own button. The click that
 // follows would open it again.
@@ -51,6 +52,8 @@ export const itemHtml = (item) => `<button type="button" data-value="${esc(item.
  */
 export function openMenu(anchor, { title, note = "", items = [], onPick, onContext = null, onDrag = null, cls = "", body = null, stays = () => false, onClose = () => {} }) {
   if (pressedAgain(anchor, title)) return null;
+  // Opened by an Alt-click: what is picked from it is untracked as well.
+  onPick = carryUntracked(onPick);
   closeOpen();
   document.querySelector(".docker-menu")?.remove();
   const menu = document.createElement("div");

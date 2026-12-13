@@ -10,12 +10,16 @@ const slotsOf = (user) => Array.from({ length: PAGES }, (_, i) => user.getHotbar
 const freeSlot = (user) => slotsOf(user).find((s) => !s.macro)?.slot ?? null;
 const locked = () => Boolean(game.settings.get("core", "hotbarLock"));
 
-/** The filled slots by page: [{ page, macros: [{ slot, uuid, name, img }] }], empty pages left out. */
+/** Every page: its filled slots, [{ slot, uuid, name, img }], and its free ones to drop on: { page, macros, free }. */
 export function macroPages(user) {
-  return Array.from({ length: PAGES }, (_, i) => ({
-    page: i + 1,
-    macros: user.getHotbarMacros(i + 1).flatMap(({ slot, macro }) => (macro ? [{ slot, uuid: macro.uuid, name: macro.name, img: macro.img }] : [])),
-  })).filter((page) => page.macros.length);
+  return Array.from({ length: PAGES }, (_, i) => {
+    const slots = user.getHotbarMacros(i + 1);
+    return {
+      page: i + 1,
+      macros: slots.flatMap(({ slot, macro }) => (macro ? [{ slot, uuid: macro.uuid, name: macro.name, img: macro.img }] : [])),
+      free: slots.filter(({ macro }) => !macro).map(({ slot }) => slot),
+    };
+  });
 }
 
 const warn = (key) => void ui.notifications.warn(t(key));
@@ -35,10 +39,12 @@ export async function droppedMacro(text) {
 
 /**
  * A macro dropped on the tab. `from`: its slot, when it came from the tab; `to`: the slot it landed on, if any.
- * Two macros of the bar swap places; one from elsewhere takes the first free slot, so it never pushes one out.
+ * As on Foundry's bar: two macros of the bar swap places, or one moves to a free slot; one from elsewhere takes the
+ * slot it is dropped on, or the first free one when it lands beside the slots.
  */
 export async function dropMacro(user, macro, { from = null, to = null } = {}) {
   if (from !== null) return to === null || to === from ? undefined : user.assignHotbarMacro(macro, to, { fromSlot: from });
+  if (to !== null) return user.assignHotbarMacro(macro, to);
   const slot = freeSlot(user);
   return slot === null ? warn("BarFull") : user.assignHotbarMacro(macro, slot);
 }
@@ -69,8 +75,24 @@ async function macroMenu(target) {
 export function attachMacros(dock) {
   const root = dock.element;
   const tileOf = (event) => event.target.closest?.('[data-action="macro"]');
+  // A macro's tile or a free slot: where a drop lands.
+  const slotOf = (event) => event.target.closest?.(".docker-pane [data-slot]");
   const inTab = (event) => dock.ui.tab === "macros" && Boolean(event.target.closest?.(".docker-pane"));
   let from = null;
+  // While something is dragged over the tab, its free slots and empty pages show, and the one under the pointer is lit.
+  const mark = (slot) => {
+    for (const lit of root.querySelectorAll(".docker-macro-target")) if (lit !== slot) lit.classList.remove("docker-macro-target");
+    slot?.classList.add("docker-macro-target");
+  };
+  const dropping = (on) => {
+    root.classList.toggle("docker-macro-dropping", on);
+    if (!on) mark(null);
+  };
+  root.addEventListener("dragenter", (event) => { if (inTab(event)) dropping(true); });
+  root.addEventListener("dragleave", (event) => { if (!root.contains(event.relatedTarget)) dropping(false); });
+  // A drag from the sidebar ends outside the dock.
+  document.addEventListener("dragend", () => dropping(false));
+  document.addEventListener("drop", () => dropping(false));
   root.addEventListener("dragstart", (event) => {
     const tile = tileOf(event);
     from = tile ? Number(tile.dataset.slot) : null;
@@ -84,12 +106,16 @@ export function attachMacros(dock) {
     root.classList.remove("docker-dragging");
   });
   root.addEventListener("dragover", (event) => {
-    if (inTab(event)) event.preventDefault();
+    if (!inTab(event)) return;
+    event.preventDefault();
+    dropping(true);
+    mark(slotOf(event));
   });
   root.addEventListener("drop", async (event) => {
     if (!inTab(event)) return;
     event.preventDefault();
-    const places = { from, to: Number(tileOf(event)?.dataset.slot) || null };
+    const places = { from, to: Number(slotOf(event)?.dataset.slot) || null };
+    dropping(false);
     if (locked()) return void warn("BarLocked");
     let macro = await droppedMacro(event.dataTransfer.getData("text/plain"));
     // Only macros of this world fit on the bar.

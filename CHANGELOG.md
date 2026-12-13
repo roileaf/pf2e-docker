@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.18
+
+- **The RP strip looks like RP Frame's banner.** Each person waiting is a pill with their place and name: gold while waiting, red when urgent, blue when holding on. The speaker gets a larger portrait, and the timer sits in its own box.
+- **The RP strip can do more of what the banner did.** Players see "Waiting for GM" when the GM drops off, and the player first in line gets a button to take the spotlight when nobody is speaking.
+- **New world setting: Stream long sounds.** Sounds over a minute (music, long ambience) play as a stream instead of being decoded whole and kept in memory, so a long session stops slowing down. It's off by default.
+- **Alt-click a dock action to use it without counting it toward the turn.** Buttons get a dashed edge while Alt is held, and a choice made from a menu opened this way isn't counted either. Combater still counts the chat card until its own update is out.
+- **Dragging a macro onto the dock's Macros tab puts it where you drop it.** Free slots and empty pages show up while you drag.
+
 ## 1.3.17
 
 - **The GM's empty dock follows RP Frame scenes.** It now redraws when a scene starts, changes or ends, so the RP strip shows up and RP Frame's banner hides, without first having to select a token.

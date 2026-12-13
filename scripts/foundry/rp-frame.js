@@ -27,10 +27,11 @@ const person = (users, id) => {
 
 /**
  * What the dock shows of a scene, for one user: { active, idle, isGM, me ("speaking", "waiting" or "out"), place,
- * speaker, next, queue: [{ id, name, img, place, urgent, hold }], asking, since, urgent, hold }. `idle` with no scene and
- * nobody asking for one. Null without a state.
+ * speaker, next, queue: [{ id, name, img, place, urgent, hold }], asking, since, urgent, hold, offline, canTake }. `idle`
+ * with no scene and nobody asking for one; `offline` for a player who lost the GM; `canTake` for the one first in line
+ * while nobody speaks. Null without a state.
  */
-export function rpView(state, { users, userId, isGM = false } = {}) {
+export function rpView(state, { users, userId, isGM = false, connected = true } = {}) {
   if (!state) return null;
   const participants = state.participants ?? [];
   const urgent = state.urgent ?? [];
@@ -55,16 +56,24 @@ export function rpView(state, { users, userId, isGM = false } = {}) {
     since: speaker && Number.isFinite(state.since) ? state.since : null,
     urgent: urgent.includes(userId),
     hold: hold.includes(userId),
+    offline: !isGM && connected === false,
+    canTake: active && !speaker && me === "waiting" && order[0] === userId,
   };
 }
 
 /** This user's view of the scene now, or null. */
 export const rpNow = () => {
   const game = globalThis.game;
-  return rpView(rpScene(), { users: game?.users, userId: game?.user?.id, isGM: game?.user?.isGM });
+  let connected;
+  try {
+    connected = rpApi()?.isGmConnected?.() ?? true;
+  } catch {
+    connected = true;
+  }
+  return rpView(rpScene(), { users: game?.users, userId: game?.user?.id, isGM: game?.user?.isGM, connected });
 };
 
-/** Sends RP Frame a command: join, leave, urgent, hold, finish, delay; the GM's start, end, next, choose, remove. */
+/** Sends RP Frame a command: join, leave, urgent, hold, finish, delay, take; the GM's start, end, next, choose, remove. */
 export async function rpCommand(type, userId) {
   try {
     await rpApi()?.command?.(type, userId);
@@ -76,7 +85,8 @@ export async function rpCommand(type, userId) {
 /** Join when out, finish when speaking, leave the queue otherwise: one button, as RP Frame's own. */
 export const joinCommand = (view) => (view?.me === "speaking" ? "finish" : view?.me === "waiting" ? "leave" : "join");
 
-/** Runs `refresh` whenever the scene changes. */
+/** Runs `refresh` whenever the scene changes, or someone (the GM) comes or goes. */
 export function onRpChange(refresh) {
   globalThis.Hooks?.on?.("rpFrameStateChanged", refresh);
+  globalThis.Hooks?.on?.("userConnected", refresh);
 }

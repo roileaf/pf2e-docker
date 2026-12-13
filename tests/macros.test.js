@@ -12,10 +12,20 @@ const userWith = (bar, calls = []) => ({
 });
 const dock = (macros) => ({ name: "Kael", hp: { value: 5, max: 10, ratio: 0.5 }, saves: [], conditions: [], strikes: [], actions: [], skills: [], spells: [], inventory: [], macros });
 
-test("the filled slots of every page, in their order; empty pages left out", () => {
+test("every page with its filled slots in their order, and the free ones to drop on", () => {
   const pages = macroPages(userWith({ 2: macro("b"), 1: macro("a"), 31: macro("z") }));
-  assert.deepEqual(pages.map((p) => [p.page, p.macros.map((m) => [m.slot, m.name])]), [[1, [[1, "a"], [2, "b"]]], [4, [[31, "z"]]]]);
-  assert.deepEqual(macroPages(userWith({})), []);
+  assert.deepEqual(pages.map((p) => [p.page, p.macros.map((m) => [m.slot, m.name])]), [[1, [[1, "a"], [2, "b"]]], [2, []], [3, []], [4, [[31, "z"]]], [5, []]]);
+  assert.deepEqual(pages[0].free, [3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.equal(pages[1].free.length, 10);
+  assert.equal(macroPages(userWith({})).length, 5);
+});
+
+test("the free slots sit in their places, shown only while a macro is dragged over the tab; so do empty pages", () => {
+  const html = dockHtml(dock({ pages: macroPages(userWith({ 1: macro("a"), 3: macro("c"), 21: macro("u") })) }), { tab: "macros" });
+  const pane = html.slice(html.indexOf("docker-pane"));
+  assert.ok(pane.indexOf('data-slot="1"') < pane.indexOf('class="docker-macro-slot" data-slot="2"') && pane.indexOf('data-slot="2"') < pane.indexOf('data-uuid="Macro.c" data-slot="3"'), "slot order, empty ones between");
+  assert.match(pane, /class="docker-group docker-macro-spare"[\s\S]*Macros\.Page/, "an empty page is there to drop on");
+  assert.equal((pane.match(/docker-macro-slot"/g) ?? []).length, 47);
 });
 
 test("the tab lists the macros and offers a place for another", () => {
@@ -24,12 +34,13 @@ test("the tab lists the macros and offers a place for another", () => {
   assert.match(html, /draggable="true"[^>]*data-action="macro" data-uuid="Macro\.a" data-slot="1"/);
   assert.match(html, /Roll &lt;it&gt;/);
   assert.match(html, /data-action="newMacro"/);
-  assert.doesNotMatch(html, /Macros\.Page/, "one page needs no heading");
+  assert.match(html, /docker-macro-solo/, "one page needs no heading, until the others show while dragging");
 });
 
 test("several pages get headings, and no switch for Foundry's bar", () => {
   const html = dockHtml(dock({ pages: macroPages(userWith({ 1: macro("a"), 11: macro("b") })) }), { tab: "macros" });
-  assert.equal((html.match(/Macros\.Page/g) ?? []).length, 2);
+  assert.equal((html.match(/Macros\.Page/g) ?? []).length, 5);
+  assert.doesNotMatch(html, /docker-macro-solo/);
   assert.doesNotMatch(html, /macroBar/, "the tab replaces Foundry's bar: there is nothing to switch");
 });
 
@@ -39,16 +50,18 @@ test("without the tab there is no button for it, and an open one falls back", ()
   assert.match(html, /class="docker-k-strikes docker-on" data-action="dockTab" data-tab="strikes"/);
 });
 
-test("dropping: one from the tab swaps places, one from the sidebar takes the first free slot", async () => {
+test("dropping: one from the tab swaps or moves, one from the sidebar goes where it is dropped, as on Foundry's bar", async () => {
   const calls = [];
   const a = macro("a");
   const user = userWith({ 1: a, 3: macro("c") }, calls);
   await dropMacro(user, a, { from: 1, to: 3 });
+  await dropMacro(user, a, { from: 1, to: 7 });
   await dropMacro(user, macro("n"), { to: 3 });
+  await dropMacro(user, macro("n"), { to: 15 });
   await dropMacro(user, macro("n"), {});
   await dropMacro(user, a, { from: 1 });
   await dropMacro(user, a, { from: 1, to: 1 });
-  assert.deepEqual(calls.map(([m, slot, options]) => [m.id, slot, options?.fromSlot]), [["a", 3, 1], ["n", 2, undefined], ["n", 2, undefined]]);
+  assert.deepEqual(calls.map(([m, slot, options]) => [m.id, slot, options?.fromSlot]), [["a", 3, 1], ["a", 7, 1], ["n", 3, undefined], ["n", 15, undefined], ["n", 2, undefined]]);
 });
 
 test("a drop that can't be used says why", async () => {

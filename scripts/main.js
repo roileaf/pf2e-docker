@@ -1,3 +1,4 @@
+import { streamLongSounds } from "./foundry/audio.js";
 import { MODULE_ID } from "./constants.js";
 import { registerSettings, setting } from "./settings.js";
 import { Dock, dockActor, registerDock } from "./ui/dock.js";
@@ -27,11 +28,18 @@ import { quickTips } from "./ui/quick-tips.js";
 const overlays = {};
 let card = null;
 
+// Long music streams rather than filling memory, once settings can be read.
+Hooks.once("setup", () => streamLongSounds(setting("streamLongSounds")));
+
 Hooks.once("init", () => {
   registerHealthStates();
   registerSecretRolls();
   registerSecretMode();
   registerSettings((key) => {
+    if (key === "streamLongSounds") {
+      streamLongSounds(setting("streamLongSounds"));
+      return;
+    }
     if (key === "dockTheme") {
       applyTheme();
       return;
