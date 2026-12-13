@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.12
+
+- Dock tab labels end in "…" when the row is crowded, instead of showing only the middle of each word.
+- Players no longer see faces for other players' characters (or their familiars) in the dock's row of faces, even in worlds where everyone owns the whole party. The character on the dock still shows, so covering for someone works.
+
 ## 1.3.11
 
 - Ten more colour themes under **Colours**: Crimson, Verdant, Midnight, Ember, Arcane, Glacier, Starfield, Abyssal, Parchment (light, for bright maps) and High contrast. Each is checked for easy-to-read text.
