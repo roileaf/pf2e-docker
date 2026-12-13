@@ -5,6 +5,7 @@ import { rpScene, rpView } from "../scripts/foundry/rp-frame.js";
 import { dockHtml, emptyDockHtml } from "../scripts/ui/dock-view.js";
 import { slotFace } from "../scripts/domain/bar.js";
 import { DRAGGABLE } from "../scripts/ui/hotbar.js";
+import { readFileSync } from "node:fs";
 
 const user = (id, name, img = `${id}.webp`) => ({ id, name: `${id}-player`, character: { name, img } });
 const users = new Map([["gm", { id: "gm", name: "GM", isGM: true }], ["kael", user("kael", "Kael Stormborn")], ["mira", user("mira", "Mira")], ["brann", user("brann", "Brann")], ["sun", user("sun", "Sun")]]);
@@ -102,4 +103,11 @@ test("RP buttons go on the bar, and say when they can't be used", () => {
   assert.equal(face("rpFinish", view("kael")).dim, true);
   assert.ok(!face("rpFinish", view("mira")).dim);
   assert.equal(face("rpUrgent", { active: false, me: "out" }).dim, true, "no scene running");
+});
+
+test("queue faces keep their size against the dock's own button rule", () => {
+  const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
+  // `.docker-wrap button { width: auto; height: auto }` outranks a bare class: the GM's faces are buttons.
+  assert.match(css, /\.docker-wrap \.docker-rp-chip \{[^}]*width: 22px;[^}]*height: 22px;/);
+  assert.match(css, /\.docker-wrap \.docker-rp-chip img \{[^}]*width: 22px;[^}]*height: 22px;/);
 });

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.16
+
+- **The RP strip's queue faces stay small for the GM.** The dock's own button styling stretched them to fill the strip and hid its text.
+- **Dragging in the combat tracker starts straight away.** The GM no longer has to hold a creature still first: press and move it. A short click still opens its card.
+
 ## 1.3.15
 
 - **RP Frame scenes in the dock.** With RP Frame active, a strip under the dock's tabs shows who is speaking, the queue and your place in it, with buttons to join, go urgent, hold on, finish or delay. The GM gets the speaker's turn timer, Next and End scene, and picks or removes people from the queue. Your place shows on your portrait. RP Frame's own banner hides while the dock shows the strip. Join, Urgent, Hold on, Finish and Delay can go on the bar. Settings: *Dock: RP Frame scenes* and *Dock: show RP Frame scenes*.

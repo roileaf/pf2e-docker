@@ -1525,11 +1525,11 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rp-who > i { color: var(--docker-brass); }
 .docker-rp-text { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .docker-rp-note { color: color-mix(in srgb, var(--docker-good) 60%, var(--docker-pale)); }
-.docker-rp-speaker { flex: none; width: 24px; height: 24px; border-radius: 50%; object-fit: cover; object-position: top; border: 2px solid var(--docker-good); }
+.docker-wrap .docker-rp-speaker { flex: none; width: 24px; height: 24px; max-width: none; border-radius: 50%; object-fit: cover; object-position: top; border: 2px solid var(--docker-good); }
 .docker-rp-queue { display: flex; gap: 4px; flex: none; }
-.docker-rp-chip { all: unset; position: relative; display: block; width: 22px; height: 22px; }
-button.docker-rp-chip { cursor: pointer; }
-.docker-rp-chip img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: top; border: 1px solid var(--docker-line-hi); }
+.docker-wrap .docker-rp-chip { position: relative; display: block; flex: none; width: 22px; height: 22px; min-width: 22px; padding: 0; margin: 0; background: none; border: 0; }
+.docker-wrap button.docker-rp-chip { cursor: pointer; }
+.docker-wrap .docker-rp-chip img { display: block; width: 22px; height: 22px; max-width: none; border-radius: 50%; object-fit: cover; object-position: top; border: 1px solid var(--docker-line-hi); }
 .docker-rp-chip b { position: absolute; right: -4px; bottom: -3px; min-width: 13px; height: 13px; padding: 0 2px; border-radius: 7px; font-size: 9px; line-height: 13px; text-align: center; color: var(--docker-ink); background: var(--docker-pale); }
 .docker-rp-chip b.docker-rp-urgent { background: var(--docker-warn); }
 .docker-rp-chip b.docker-rp-hold { background: var(--docker-arcane); }

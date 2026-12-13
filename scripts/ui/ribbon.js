@@ -19,7 +19,7 @@ import { openMenu } from "./menu.js";
 import { Overlay } from "./overlay.js";
 import { attachRows, rowHint, rowTitle } from "./rows.js";
 
-// Holding a creature this long lifts it for the GM to drag; moving further first is a click or a scroll instead.
+// The GM lifts a creature to drag it by holding it this long, or by pressing and moving it past the slop at once.
 const HOLD_MS = 250;
 const SLOP_PX = 6;
 
@@ -314,7 +314,11 @@ export class Ribbon extends Overlay {
     });
     window.addEventListener("pointermove", (event) => {
       if (this.#drag) this.#follow(event);
-      else if (this.#press && Math.hypot(event.clientX - this.#press.x, event.clientY - this.#press.y) > SLOP_PX) this.#letGo();
+      else if (this.#press && Math.hypot(event.clientX - this.#press.x, event.clientY - this.#press.y) > SLOP_PX) {
+        // Pressed and moved: a drag straight away, without waiting for the hold.
+        this.#lift();
+        if (this.#drag) this.#follow(event);
+      }
     });
     window.addEventListener("pointerup", () => {
       if (this.#drag) void this.#endDrag(true);
