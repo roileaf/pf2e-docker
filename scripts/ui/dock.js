@@ -797,8 +797,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const shown = open && !corner && !macrosInDock() && bar && getComputedStyle(bar).display !== "none";
     const lift = shown ? Math.max(0, Math.round(window.innerHeight - bar.getBoundingClientRect().top)) : 0;
     document.body.style.setProperty("--docker-lift", `${lift}px`);
-    // The tabs and the dock; an open drawer may cover the list for a while.
-    const box = open && corner && this.rendered ? (this.element?.querySelector(".docker-heads") ?? this.element?.querySelector(".docker-dock"))?.getBoundingClientRect() : null;
+    // The faces, tabs and the dock; an open drawer may cover the list for a while.
+    const box = open && corner && this.rendered ? (this.element?.querySelector(".docker-faces, .docker-heads") ?? this.element?.querySelector(".docker-dock"))?.getBoundingClientRect() : null;
     document.body.style.setProperty("--docker-corner-lift", box?.height ? `${Math.round(window.innerHeight - box.top + 8)}px` : "0px");
     layoutChanged();
   }

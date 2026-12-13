@@ -351,6 +351,17 @@ test("the tabs are words on the dock's top edge, with Find, the fold button and 
   assert.match(edge({ folded: true }), /docker-grip/);
 });
 
+test("a player's other creatures get a row of their own above the tabs, so the tabs keep the dock's width", () => {
+  const heads = [{ uuid: "Actor.a", name: "Ashes", img: "a.webp", hp: 53, ratio: 1, tone: "good", on: true }, { uuid: "Actor.s", name: "Spark", img: "s.webp", hp: 50, ratio: 1, tone: "good", on: false }];
+  const html = dockHtml({ ...data(), heads }, { tab: "strikes" });
+  const faces = html.indexOf('class="docker-faces"');
+  const edge = html.indexOf('class="docker-heads"');
+  assert.ok(faces > -1 && faces < edge, "the faces come first");
+  assert.equal((html.slice(faces, edge).match(/data-action="lookAt"/g) ?? []).length, 2);
+  assert.doesNotMatch(html.slice(edge, html.indexOf('class="docker-dock ')), /lookAt/, "none in the tab row");
+  assert.doesNotMatch(dockHtml(data(), { tab: "strikes" }), /docker-faces/, "no row without them");
+});
+
 test("a tab, its panel and its slots share one colour", () => {
   const slot = (action, dataset = {}) => ({ action, dataset, label: action, img: null, icon: null, glyph: "1" });
   const bar = [slot("strikeAny", { index: "0" }), slot("basicAction", { slug: "stride" }), slot("basicAction", { slug: "trip", statistic: "athletics" }), slot("consumable", { id: "x" }), slot("spell", { id: "y" })];

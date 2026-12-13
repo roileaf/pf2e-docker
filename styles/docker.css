@@ -404,6 +404,7 @@ body.docker-dock-left #ui-left-column-1 { padding-bottom: var(--docker-corner-li
 
 /* tabs: the creatures one click away, and the handle that moves the dock */
 .docker-heads { display: flex; flex-wrap: nowrap; align-items: flex-end; gap: 4px; padding: 0 10px; }
+.docker-faces { display: flex; flex-wrap: nowrap; align-items: flex-end; gap: 4px; padding: 0 10px; }
 .docker-head, .docker-grip, .docker-zoom { pointer-events: auto; background: var(--docker-panel) !important; border: 1px solid var(--docker-line) !important; border-bottom: 0 !important; border-radius: 8px 8px 0 0; }
 .docker-head { display: flex; align-items: center; gap: 7px; max-width: 190px; padding: 4px 10px 4px 6px !important; color: var(--docker-muted) !important; }
 .docker-head:hover { color: var(--docker-fg) !important; background: var(--docker-panel-2) !important; }

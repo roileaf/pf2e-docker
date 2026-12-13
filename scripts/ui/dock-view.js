@@ -92,10 +92,10 @@ export function face(src, { ratio = 0, tone = "good", temp = 0, color = null } =
 
 /* ---------- the creatures one click away, and the handle ---------- */
 
-/** On the dock's top edge: creatures to switch to, the tabs, the handle. Only the handle is always there. */
+/** On the dock's top edge: the tabs and the handle. Creatures to switch to sit in a row of their own above, so the tabs keep the width. */
 function headsRow(data, tabs, t) {
   const heads = (data.heads ?? []).map((h) => `<button type="button" class="docker-head ${h.on ? "docker-on" : ""}" data-action="lookAt" data-uuid="${esc(h.uuid)}" aria-pressed="${h.on}">${face(h.img, h)}<span>${esc(h.name)}</span><b class="docker-tone-text-${h.tone}">${h.hp}</b>${h.now ? `<em>${esc(t("Now"))}</em>` : ""}</button>`).join("");
-  return `<div class="docker-heads">${heads}${tabs}<span class="docker-grip"><i class="fa-solid fa-grip-lines"></i></span><span class="docker-zoom"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></span></div>`;
+  return `${heads ? `<div class="docker-faces">${heads}</div>` : ""}<div class="docker-heads">${tabs}<span class="docker-grip"><i class="fa-solid fa-grip-lines"></i></span><span class="docker-zoom"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></span></div>`;
 }
 
 /* ---------- the turn: actions, plan, target ---------- */
