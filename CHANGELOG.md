@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.14
+
+- The Spells tab names every spellcasting entry, the only one too, with how it casts, its DC and its attack, such as "Prepared · DC 21 · Attack +11".
+- A spell's detail card says which entry it is from.
+
 ## 1.3.13
 
 - The faces for your other creatures (familiar, companion, summons) have a row of their own above the dock's tabs, so the tab names keep their room.
