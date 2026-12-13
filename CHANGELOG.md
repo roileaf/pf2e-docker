@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.15
+
+- **RP Frame scenes in the dock.** With RP Frame active, a strip under the dock's tabs shows who is speaking, the queue and your place in it, with buttons to join, go urgent, hold on, finish or delay. The GM gets the speaker's turn timer, Next and End scene, and picks or removes people from the queue. Your place shows on your portrait. RP Frame's own banner hides while the dock shows the strip. Join, Urgent, Hold on, Finish and Delay can go on the bar. Settings: *Dock: RP Frame scenes* and *Dock: show RP Frame scenes*.
+- **The GM reorders the combat tracker by dragging.** Hold a creature in the dock's tracker and drag it to a new place; initiatives change the same way PF2e's own tracker does it. Escape cancels.
+
 ## 1.3.14
 
 - The Spells tab names every spellcasting entry, the only one too, with how it casts, its DC and its attack, such as "Prepared · DC 21 · Attack +11".
