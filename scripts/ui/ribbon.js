@@ -10,6 +10,7 @@ import { combaterShows, onCombaterChange } from "../foundry/combater.js";
 import { isTracking, readRecord, turnFor } from "../foundry/economy-store.js";
 import { healthHidden, onVisionerChange } from "../foundry/visioner.js";
 import { encounterRating } from "../foundry/gm.js";
+import { reorderInitiative, turnOrder } from "../domain/initiative.js";
 import { initiativeChoices, rollInitiativeWith } from "../foundry/use.js";
 import { Dock } from "./dock.js";
 import { esc, face, tip, tipHtml, tipName } from "./dock-view.js";
@@ -17,6 +18,10 @@ import { attachKeyboard } from "./keys.js";
 import { openMenu } from "./menu.js";
 import { Overlay } from "./overlay.js";
 import { attachRows, rowHint, rowTitle } from "./rows.js";
+
+// Holding a creature this long lifts it for the GM to drag; moving further first is a click or a scroll instead.
+const HOLD_MS = 250;
+const SLOP_PX = 6;
 
 const t = (key, data) => (data ? game.i18n.format(`${I18N}.Ribbon.${key}`, data) : game.i18n.localize(`${I18N}.Ribbon.${key}`));
 
@@ -148,11 +153,13 @@ export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElse
     const aim = e.targeted && !roll ? `<i class="docker-rb-aim fa-solid fa-crosshairs"></i>` : "";
     const veil = e.nameHidden ? `<i class="docker-rb-veil fa-solid fa-signature-slash"></i>` : "";
     const divider = e.newRound ? `<li class="docker-rb-wrap">${esc(tr("RoundStart", { n: view.round + 1 }))}</li>` : "";
-    const hint = rowHint({ own: !view.isGM && e.sheet, sheet: e.sheet, menu: view.isGM }, tr);
+    // The GM holds a creature with an initiative and drags it to change the order.
+    const movable = view.isGM && e.initiative !== null;
+    const hint = rowHint({ own: !view.isGM && e.sheet, sheet: e.sheet, menu: view.isGM, move: movable }, tr);
     // Foundry's tooltip, as the badges inside use: it shows one at a time.
     // data-combatant-id and .combatant-controls match Foundry's tracker rows: PF2e Combater and
     // PF2e Guarder add their action, reaction and intel badges there.
-    return `${divider}<li class="docker-rb ${cls}" data-combatant="${esc(e.id)}" data-combatant-id="${esc(e.id)}" ${rowTitle(title, hint)}>
+    return `${divider}<li class="docker-rb ${cls}" data-combatant="${esc(e.id)}" data-combatant-id="${esc(e.id)}"${movable ? " data-movable" : ""} ${rowTitle(title, hint)}>
       ${face(e.img, ringOf(e.health))}${e.defeated ? `<i class="docker-rb-skull fa-solid fa-skull"></i>` : ""}${conditionIcons(e.conditions)}${roll}${aim}${veil}${reaction}<b class="docker-rb-name"><span>${esc(e.name === null ? tr("UnknownShort") : e.npc ? e.name : shortName(e.name))}</span>${e.number ? ` <em>${e.number}</em>` : ""}</b>${entryNote(e, view.started, tr)}<span class="combatant-controls docker-rb-ext"></span></li>`;
   };
   // The GM runs the encounter from here; a player gets End turn on their own turn.
@@ -232,8 +239,13 @@ export class Ribbon extends Overlay {
     return ribbonHtml(ribbonView(game.combat, game.user, { rating, tools, tokenNames: tokensSetNames(), reactionOf: (c) => (isTracking(c.actor) ? Boolean(readRecord(c.actor)?.reactionUsed) : null), picture: setting("ribbonPicture") }), t, { ...this.#shownElsewhere(), look: { current: setting("ribbonCurrent"), controls: setting("ribbonControls"), opacity: setting("ribbonOpacity") } });
   }
 
-  /** A long list keeps its place while it redraws, and goes back to the start on the next turn. */
+  /** A long list keeps its place while it redraws, and goes back to the start on the next turn. Not while the GM drags. */
   replace(result, content) {
+    if (this.#drag) {
+      // Drawn again once the creature is dropped.
+      this.shown = null;
+      return;
+    }
     const before = content.querySelector("ol");
     const place = before && { left: before.scrollLeft, acting: content.querySelector(".docker-rb-current")?.dataset.combatant };
     super.replace(result, content);
@@ -281,6 +293,109 @@ export class Ribbon extends Overlay {
   _onClose(options) {
     super._onClose(options);
     this.resized?.disconnect();
+    void this.#endDrag(false);
+  }
+
+  #drag = null;
+
+  #press = null;
+
+  #dropped = 0;
+
+  /** The GM holds a creature and drags it along the list; dropping it changes its initiative to match. */
+  #attachDrag() {
+    const root = this.element;
+    root.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || !game.user?.isGM || this.#drag) return;
+      const row = event.target.closest(".docker-rb[data-movable]");
+      if (!row || event.target.closest("button, [data-action]")) return;
+      clearTimeout(this.#press?.timer);
+      this.#press = { row, x: event.clientX, y: event.clientY, timer: setTimeout(() => this.#lift(), HOLD_MS) };
+    });
+    window.addEventListener("pointermove", (event) => {
+      if (this.#drag) this.#follow(event);
+      else if (this.#press && Math.hypot(event.clientX - this.#press.x, event.clientY - this.#press.y) > SLOP_PX) this.#letGo();
+    });
+    window.addEventListener("pointerup", () => {
+      if (this.#drag) void this.#endDrag(true);
+      else this.#letGo();
+    });
+    window.addEventListener("pointercancel", () => {
+      this.#letGo();
+      void this.#endDrag(false);
+    });
+    window.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !this.#drag) return;
+      event.stopPropagation();
+      void this.#endDrag(false);
+    }, { capture: true });
+    // The click that ends a drag doesn't open the creature's card.
+    root.addEventListener("click", (event) => {
+      if (Date.now() - this.#dropped > 400) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, { capture: true });
+  }
+
+  #letGo() {
+    clearTimeout(this.#press?.timer);
+    this.#press = null;
+  }
+
+  #lift() {
+    const row = this.#press?.row;
+    this.#press = null;
+    if (!row?.isConnected) return;
+    const list = row.parentElement;
+    this.#drag = { row, list, from: [...list.children].indexOf(row) };
+    row.classList.add("docker-rb-lifted");
+    this.element.querySelector(".docker-ribbon")?.classList.add("docker-rb-sorting");
+    game.tooltip?.deactivate?.();
+  }
+
+  /** The held creature takes the place under the pointer; near an edge a long list scrolls along. */
+  #follow(event) {
+    const { row, list } = this.#drag;
+    const box = list.getBoundingClientRect();
+    if (event.clientX < box.left + 24) list.scrollLeft -= 12;
+    else if (event.clientX > box.right - 24) list.scrollLeft += 12;
+    const after = [...list.children].filter((li) => li !== row).find((li) => {
+      const r = li.getBoundingClientRect();
+      return event.clientX < (r.left + r.right) / 2;
+    });
+    if (after) {
+      if (row.nextElementSibling !== after) list.insertBefore(row, after);
+    } else if (list.lastElementChild !== row) list.append(row);
+  }
+
+  /** Drops the creature: `keep` sets the new order, otherwise everything goes back as it was. */
+  async #endDrag(keep) {
+    const drag = this.#drag;
+    if (!drag) return;
+    this.#drag = null;
+    this.#dropped = Date.now();
+    drag.row.classList.remove("docker-rb-lifted");
+    this.element?.querySelector(".docker-ribbon")?.classList.remove("docker-rb-sorting");
+    const combat = game.combat;
+    if (keep && combat && [...drag.list.children].indexOf(drag.row) !== drag.from) {
+      // Shown from the creature acting now; the round line marks where the list wraps back to the start.
+      const items = [...drag.list.children];
+      const ids = items.filter((li) => li.dataset.combatantId).map((li) => li.dataset.combatantId);
+      const line = items.findIndex((li) => li.classList.contains("docker-rb-wrap"));
+      const split = line < 0 ? -1 : items.slice(0, line).filter((li) => li.dataset.combatantId).length;
+      const order = turnOrder(ids, split).map((id) => combat.combatants.get(id)).filter(Boolean);
+      const priority = (c) => c.overridePriority?.(c.initiative) ?? c.flags?.pf2e?.overridePriority?.[c.initiative] ?? null;
+      const updates = reorderInitiative(order.map((c) => ({ id: c.id, initiative: c.initiative, priority: priority(c) })), drag.row.dataset.combatantId, combat.turns.map((c) => c.id));
+      try {
+        // PF2e's own way also keeps the turn on the creature acting now.
+        if (updates && combat.setMultipleInitiatives) await combat.setMultipleInitiatives(updates);
+        else if (updates) await combat.updateEmbeddedDocuments("Combatant", updates.map((u) => ({ _id: u.id, initiative: u.value })));
+      } catch (error) {
+        console.warn("pf2e-docker | reordering the tracker failed", error);
+        ui.notifications.warn(error?.message ?? String(error));
+      }
+    }
+    this.scheduleRefresh();
   }
 
   /** The dock and PF2e Combater's window show the turn in full, so the ribbon leaves out its copy. */
@@ -333,6 +448,7 @@ export class Ribbon extends Overlay {
       const combatant = game.combat?.combatants.get(row.dataset.combatantId);
       return combatant ? { token: combatant.token?.object ?? null, actor: combatant.actor, combatant } : null;
     }, { menu: (row) => Boolean(game.user?.isGM) && this.#combatantMenu(row) });
+    this.#attachDrag();
     this.resized = new ResizeObserver(() => this.#fit());
     this.resized.observe(this.element);
     this.element.addEventListener("scroll", () => this.#count(), { capture: true, passive: true });

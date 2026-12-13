@@ -1122,6 +1122,10 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb:hover { background: var(--docker-panel-2); }
 .docker-rb:focus-visible, .docker-pm:focus-visible { outline: 2px solid var(--docker-arcane); outline-offset: -2px; }
 .docker-rb.docker-rb-current { background: var(--docker-panel-2); border-color: var(--docker-line-hi); }
+/* The GM holds a creature and drags it to a new place in the order. */
+.docker-ribbon.docker-rb-sorting, .docker-ribbon.docker-rb-sorting .docker-rb { cursor: grabbing; user-select: none; }
+.docker-rb.docker-rb-lifted { z-index: 2; border: 1px dashed var(--docker-brass); background: color-mix(in srgb, var(--docker-brass) 18%, var(--docker-panel)); transform: translateY(-3px); box-shadow: 0 4px 10px #0008; }
+.docker-rb.docker-rb-lifted .docker-face { opacity: 0.85; }
 /* each person's look: a see-through background, the one acting larger or only larger, the GM's buttons in a column */
 .docker-ribbon[style*="--docker-rb-fill"] { background: color-mix(in srgb, var(--docker-panel) var(--docker-rb-fill), transparent); }
 .docker-rb-clear { border-color: transparent; box-shadow: none; }
