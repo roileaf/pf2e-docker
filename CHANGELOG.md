@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.13
+
+- The faces for your other creatures (familiar, companion, summons) have a row of their own above the dock's tabs, so the tab names keep their room.
+
 ## 1.3.12
 
 - Dock tab labels end in "…" when the row is crowded, instead of showing only the middle of each word.
