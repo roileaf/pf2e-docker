@@ -474,3 +474,10 @@ test("no hover text that only says what is on show, or what a click plainly does
   assert.doesNotMatch(html, /data-tooltip="ResizeHint"/, "the cursor shows a drawer edge resizes");
   assert.doesNotMatch(html, /BarMode\.Hint/, "the mode buttons say only which bar");
 });
+
+test("no Strikes tab on a creature with no strikes or blasts; an open one falls back to Actions", () => {
+  const html = dockHtml({ ...data(), strikes: [], blasts: [] }, { tab: "strikes" });
+  assert.doesNotMatch(html, /data-tab="strikes"|Empty\.Strikes/);
+  assert.match(html, /class="docker-k-actions docker-on"/);
+  assert.match(dockHtml({ ...data(), strikes: [], blasts: [{ id: "b" }] }, { tab: null }), /data-tab="strikes"/, "a kineticist's blast is a strike");
+});

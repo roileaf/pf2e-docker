@@ -126,7 +126,7 @@ test("an attack is counted in its own encounter, even if another one comes to th
   assert.deepEqual([readRecord(actor).spent, readRecord(actor).attacks], [1, 1]);
 });
 
-test("an Alt-click use is counted nowhere: no action, no attack, in the dock or in Combater", async () => {
+test("a Ctrl+Shift-click use is counted nowhere: no action, no attack, in the dock or in Combater", async () => {
   const { runUntracked } = await import("../scripts/foundry/untracked.js");
   const { actor, state, spends, module } = setup();
   const asked = [];
@@ -145,28 +145,28 @@ test("an Alt-click use is counted nowhere: no action, no attack, in the dock or 
   actor.system.actions[0].variants[0].roll = async () => (scope ? {} : roll());
   const notes = [];
   ui.notifications.info = (m) => notes.push(m);
-  await runUntracked(actor, () => rollStrike(actor, 0, 0, { altKey: true }));
+  await runUntracked(actor, () => rollStrike(actor, 0, 0, {}));
   assert.deepEqual(asked, ["c1"], "Combater is asked to leave it out");
   assert.deepEqual(spends, [], "nothing reported to Combater");
   assert.equal(state.spent, 0);
   assert.equal(state.attacks, 0);
-  assert.deepEqual(notes, ["PF2E_DOCKER.Untracked"], "a note says it wasn't counted");
+  assert.deepEqual(notes, ["PF2E_DOCKER.Dock.Untracked"], "a note says it wasn't counted");
   await rollStrike(actor, 0, 0, {});
   assert.equal(state.spent, 1, "the next plain click counts again");
 });
 
-test("without Combater an Alt-click use leaves the dock's own count alone", async () => {
+test("without Combater a Ctrl+Shift-click use leaves the dock's own count alone", async () => {
   const { runUntracked } = await import("../scripts/foundry/untracked.js");
   const { actor, module } = setup();
   module.active = false;
   ui.notifications.info = () => {};
   const before = readRecord(actor);
-  await runUntracked(actor, () => rollStrike(actor, 0, 0, { altKey: true }));
+  await runUntracked(actor, () => rollStrike(actor, 0, 0, {}));
   assert.deepEqual(readRecord(actor), before);
 });
 
-test("Alt carries over to what a menu opened by the click picks; a plain click is a plain use", async () => {
-  const { carryUntracked, isUntracked, onAlt, runUntracked } = await import("../scripts/foundry/untracked.js");
+test("Ctrl+Shift carries over to what a menu opened by the click picks; a plain click is a plain use", async () => {
+  const { carryUntracked, isUntracked, onUntrackedClick, runUntracked } = await import("../scripts/foundry/untracked.js");
   const { actor } = setup();
   let picked = null;
   await runUntracked(actor, () => {
@@ -176,8 +176,11 @@ test("Alt carries over to what a menu opened by the click picks; a plain click i
   assert.equal(await picked(), true, "the pick from its menu is untracked too");
   assert.equal(await carryUntracked(() => isUntracked(actor))(), false, "a menu opened by a plain click isn't");
   const seen = [];
-  const handler = onAlt(function () { seen.push([this, isUntracked(actor)]); }, () => actor);
-  await handler.call("dock", { altKey: true });
-  await handler.call("dock", { altKey: false });
-  assert.deepEqual(seen, [["dock", true], ["dock", false]]);
+  const handler = onUntrackedClick(function (event) { seen.push([this, isUntracked(actor), event.ctrlKey, event.shiftKey, event.button]); }, () => actor);
+  await handler.call("dock", { ctrlKey: true, shiftKey: true, button: 0 });
+  await handler.call("dock", { metaKey: true, shiftKey: true, button: 0 });
+  await handler.call("dock", { shiftKey: true, button: 0 });
+  await handler.call("dock", { ctrlKey: true, button: 0 });
+  // Neither key reaches PF2e: the roll is not secret and keeps its dialog.
+  assert.deepEqual(seen, [["dock", true, false, false, 0], ["dock", true, false, false, 0], ["dock", false, undefined, true, 0], ["dock", false, true, undefined, 0]]);
 });

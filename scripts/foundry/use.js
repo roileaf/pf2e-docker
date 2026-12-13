@@ -24,7 +24,7 @@ export async function pay(actor, cost, { attack = false, label = "" } = {}, run 
   // Alt-click: used, not counted.
   if (isUntracked(actor)) {
     const result = await run();
-    if (result !== null && (cost || attack)) ui.notifications.info(say("Untracked", { name: label }));
+    if (result !== null && (cost || attack)) ui.notifications.info(say("Dock.Untracked", { name: label }));
     return result;
   }
   const turn = turnFor(actor);

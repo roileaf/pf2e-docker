@@ -1,4 +1,4 @@
-// Alt-click: use an action without it counting toward the turn. The dock spends nothing of its own, and PF2e
+// Ctrl+Shift-click: use an action without it counting toward the turn. The dock spends nothing of its own, and PF2e
 // Combater (with `api.turn.untracked`) leaves the chat cards it posts meanwhile uncounted too.
 import { untrackedInCombater } from "./combater.js";
 import { turnFor } from "./economy-store.js";
@@ -36,10 +36,22 @@ export function carryUntracked(pick) {
   return actor ? (...args) => runUntracked(actor, () => pick(...args)) : pick;
 }
 
-/** A dock action handler that an Alt-click runs untracked for the creature `actorOf()` returns. */
-export function onAlt(handler, actorOf) {
+/** Ctrl (Cmd on a Mac) with Shift: the click that uses something without counting it. */
+export const untrackedClick = (event) => Boolean(event && (event.ctrlKey || event.metaKey) && event.shiftKey);
+
+// The click without those keys, so PF2e neither rolls secretly (Ctrl) nor skips the roll dialog (Shift).
+const plainClick = (event) => new Proxy(event, {
+  get: (target, key) => {
+    if (key === "ctrlKey" || key === "metaKey" || key === "shiftKey") return false;
+    const value = Reflect.get(target, key);
+    return typeof value === "function" ? value.bind(target) : value;
+  },
+});
+
+/** A dock action handler that a Ctrl+Shift-click runs untracked for the creature `actorOf()` returns. */
+export function onUntrackedClick(handler, actorOf) {
   return function (event, ...rest) {
-    const actor = event?.altKey ? actorOf() : null;
-    return actor ? runUntracked(actor, () => handler.call(this, event, ...rest)) : handler.call(this, event, ...rest);
+    const actor = untrackedClick(event) ? actorOf() : null;
+    return actor ? runUntracked(actor, () => handler.call(this, plainClick(event), ...rest)) : handler.call(this, event, ...rest);
   };
 }

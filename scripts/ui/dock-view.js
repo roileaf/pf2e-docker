@@ -497,12 +497,10 @@ const BAR_MODE_ORDER = ["explore", "combat", "downtime"];
 export const BAR_MODE_ICONS = { explore: "compass", combat: "swords", downtime: "mug-hot" };
 
 /** Tabs on the dock's top edge, by the grip, one per mode, the one on show lit: a click shows that mode's bar. */
-function modesHtml(pages, t, fighting = false) {
+function modesHtml(pages, t) {
   if (!pages) return "";
   const shown = pages.mode ?? "explore";
-  // In a fight the bar is the combat one.
-  const locked = (mode) => (fighting && mode !== "combat" ? " disabled" : "");
-  return `<nav class="docker-tabs docker-mode-tabs">${BAR_MODE_ORDER.map((mode) => `<button type="button" class="docker-bar-mode docker-mode-${mode}${mode === shown ? " docker-on" : ""}" data-action="barMode" data-mode="${mode}" aria-pressed="${mode === shown}"${locked(mode)} ${tip(t(`BarMode.${mode}`))} aria-label="${esc(t(`BarMode.${mode}`))}"><i class="fa-solid fa-${BAR_MODE_ICONS[mode]}"></i></button>`).join("")}</nav>`;
+  return `<nav class="docker-tabs docker-mode-tabs">${BAR_MODE_ORDER.map((mode) => `<button type="button" class="docker-bar-mode docker-mode-${mode}${mode === shown ? " docker-on" : ""}" data-action="barMode" data-mode="${mode}" aria-pressed="${mode === shown}" ${tip(t(`BarMode.${mode}`))} aria-label="${esc(t(`BarMode.${mode}`))}"><i class="fa-solid fa-${BAR_MODE_ICONS[mode]}"></i></button>`).join("")}</nav>`;
 }
 
 /** Down its right edge, the pages: the one on show with arrows either side, and a plus for one more. */
@@ -880,8 +878,8 @@ const USABLE = {
   macros: (data) => data.macros,
   spells: (data) => data.caster || data.spells?.length,
   exploration: (data) => exploreShown(data) && (!hasAbilities(data) || data.exploration?.length),
-  // Familiars neither strike nor carry gear.
-  strikes: (data) => !data.isFamiliar,
+  // Familiars neither strike nor carry gear; a creature with no strike or blast has nothing to show there.
+  strikes: (data) => !data.isFamiliar && Boolean(data.strikes?.length || data.blasts?.length),
   inventory: (data) => !data.isFamiliar && Boolean(data.gear?.groups.length || data.gear?.coins.length),
 };
 const tabsOf = (data) => TABS.filter((key) => !USABLE[key] || USABLE[key](data));
@@ -910,7 +908,7 @@ function tabsRow(data, tab, empty, t) {
 export function dockHtml(data, ui, t = (key) => key) {
   // A drawer with nothing in it is dimmed and can't be opened.
   const empty = new Set([...(data.spells?.length ? [] : ["spells"]), ...(data.exploration?.length ? [] : ["exploration"])]);
-  const tab = !ui.tab || (ui.tab === "exploration" && !exploreShown(data)) ? null : tabsOf(data).includes(ui.tab) && !empty.has(ui.tab) ? ui.tab : data.isFamiliar ? "actions" : "strikes";
+  const tab = !ui.tab || (ui.tab === "exploration" && !exploreShown(data)) ? null : tabsOf(data).includes(ui.tab) && !empty.has(ui.tab) ? ui.tab : tabsOf(data).includes("strikes") ? "strikes" : "actions";
   const classes = [ui.folded ? "docker-folded" : "", data.isNpc ? "docker-npc" : "", data.hotbar ? "" : "docker-no-bar"].filter(Boolean).join(" ");
   const drawer = tab && !ui.folded ? `<div class="docker-drawer docker-k-${tab}">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}"></div>`).join("")}<div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : "";
   const filters = drawer && tab === "skills" ? skillFilters(data, t, ui) : "";
@@ -918,7 +916,7 @@ export function dockHtml(data, ui, t = (key) => key) {
   const body = ui.folded ? "" : `
     <div class="docker-main${rail ? "" : " docker-no-rail"}">${hero(data, t)}${data.hotbar ? slotsHtml(data, t) : ""}${rail}</div>`;
   return `<div class="docker-wrap ${classes}" style="--docker-scale:${Number(ui.scale) || 1}">
-    ${drawer}${filters}${headsRow(data, ui.folded ? "" : tabsRow(data, tab, empty, t) + modesHtml(data.pages, t, Boolean(data.moment) && data.moment !== "explore"), t)}${rpStrip(data.rp, t)}
+    ${drawer}${filters}${headsRow(data, ui.folded ? "" : tabsRow(data, tab, empty, t) + modesHtml(data.pages, t), t)}${rpStrip(data.rp, t)}
     <div class="docker-dock docker-m-${data.moment ?? "explore"}">${statusRow(data, ui, t)}${body}</div>
   </div>`;
 }

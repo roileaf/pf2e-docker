@@ -1,16 +1,17 @@
-// While Alt is held over a fight, the dock's uses show that a click now leaves them uncounted.
+// While Ctrl+Shift is held in a counted turn, the dock's uses show that a click now leaves them uncounted.
 
-/** The dock actions that use something: Alt-click runs them untracked (see foundry/untracked.js). */
+/** The dock actions that use something: Ctrl+Shift-click runs them untracked (see foundry/untracked.js). */
 export const UNTRACKABLE = Object.freeze(["strike", "strikeAny", "blast", "blastAny", "auxiliary", "itemAction", "basicAction", "spell", "consumable", "shieldRaise", "reload", "targetRecall", "carry"]);
 
 let watching = false;
 
-/** Toggle `docker-alt` on the dock (styles/docker.css marks those actions and the bar slots replaying them) while Alt is held and `applies()` (its creature's turn is being counted). */
-export function watchAlt(element, applies) {
+/** Toggle `docker-untracked-keys` on the dock while Ctrl+Shift are held and `applies()` (its creature's turn is being counted); styles/docker.css marks those actions and the bar slots replaying them. */
+export function watchUntrackedKeys(element, applies) {
   if (watching) return;
   watching = true;
-  const set = (on) => element()?.classList.toggle("docker-alt", Boolean(on && applies()));
-  window.addEventListener("keydown", (event) => { if (event.key === "Alt") set(true); });
-  window.addEventListener("keyup", (event) => { if (event.key === "Alt") set(false); });
+  const set = (on) => element()?.classList.toggle("docker-untracked-keys", Boolean(on && applies()));
+  const follow = (event) => set((event.ctrlKey || event.metaKey) && event.shiftKey);
+  window.addEventListener("keydown", follow);
+  window.addEventListener("keyup", follow);
   window.addEventListener("blur", () => set(false));
 }

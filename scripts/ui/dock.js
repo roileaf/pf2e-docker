@@ -27,11 +27,11 @@ import { attachDetails } from "./details.js";
 import { attachKeyboard } from "./keys.js";
 import { toggleCard } from "./creature-card.js";
 import { attachMacros, macroPages, newMacro } from "./macros.js";
-import { DRAGGABLE, attachHotbar, barMode, barOwner, barPages, barTurn, canUndoBar, dragShortcut, followMode, runSlot, showPage, slotKeysShown, slotsShown, turnPage, undoBar, viewMode, viewedMode } from "./hotbar.js";
+import { DRAGGABLE, attachHotbar, intoFight, barMode, barOwner, barPages, barTurn, canUndoBar, dragShortcut, followMode, runSlot, showPage, slotKeysShown, slotsShown, turnPage, undoBar, viewMode, viewedMode } from "./hotbar.js";
 import { openDurationInput, openMenu } from "./menu.js";
 import { attachPlanAdd } from "./plan-add.js";
-import { onAlt } from "../foundry/untracked.js";
-import { UNTRACKABLE, watchAlt } from "./untracked-hint.js";
+import { onUntrackedClick } from "../foundry/untracked.js";
+import { UNTRACKABLE, watchUntrackedKeys } from "./untracked-hint.js";
 import { recallMenu } from "./recall-menu.js";
 import { openSearch } from "./search.js";
 import { conditionShortcut, flipToggle, stepCondition, toggleShortcut } from "./shortcuts.js";
@@ -342,8 +342,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   static {
     const { actions } = Dock.DEFAULT_OPTIONS;
     for (const name of CLOSES) actions[name] = closing(actions[name]);
-    // Alt-click uses it without counting it toward the turn.
-    for (const name of UNTRACKABLE) actions[name] = onAlt(actions[name], () => Dock.instance?.actor);
+    // Ctrl+Shift-click uses it without counting it toward the turn.
+    for (const name of UNTRACKABLE) actions[name] = onUntrackedClick(actions[name], () => Dock.instance?.actor);
   }
 
   static instance = null;
@@ -371,8 +371,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const { actor } = this;
     // Fighting, exploring or downtime brings up that mode's bar, unless the user turns bars by hand.
     if (setting("dockBarFollowsMode")) followMode(actor, barMode(momentOf(actor), setting("downtime")));
-    // In a fight it is the combat bar, followed or not.
-    if (momentOf(actor) !== "explore") viewMode(actor, "combat");
+    // A fight starts on the combat bar, followed or not; another can be looked at during it.
+    intoFight(actor, momentOf(actor) !== "explore");
     const data = await dockData(actor, { record, budget: budgetFor(this.actor), trackActions: isTracking(this.actor), hotbar: slotsShown(this.actor), formulas: this.ui.tab === "strikes" });
     data.moment = momentOf(actor);
     data.barView = viewedMode(actor);
@@ -629,7 +629,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       if (event.target.matches?.(".docker-shield-hp, .docker-qty-input") && event.key === "Enter") event.target.blur();
     });
     this.attachPlan();
-    watchAlt(() => this.element, () => isTracking(this.actor));
+    watchUntrackedKeys(() => this.element, () => isTracking(this.actor));
     this.hidePlanAdd = attachPlanAdd(this.element, { actor: () => this.actor, combatant: () => combatantFor(this.actor), t });
     // Right-click lowers a condition or refunds an action, the way Foundry's own HUDs use right-click.
     this.element.addEventListener("contextmenu", (event) => {

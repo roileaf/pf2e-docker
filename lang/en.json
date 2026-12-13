@@ -368,7 +368,7 @@
       "Save": "Save"
     },
     "Warn": {
-      "OverActions": "{name}: that makes {spent} actions this turn, out of {budget}. Right-click an action glyph to give one back, or Alt-click to use something without counting it.",
+      "OverActions": "{name}: that makes {spent} actions this turn, out of {budget}. Right-click an action glyph to give one back, or Ctrl+Shift-click to use something without counting it.",
       "OverReaction": "{name}: your reaction was already used this round.",
       "Loaded": "{weapon} is already fully loaded.",
       "SlotGone": "{name} isn't available right now.",

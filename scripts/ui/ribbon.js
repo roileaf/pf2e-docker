@@ -116,6 +116,14 @@ function conditionIcons(list) {
   return `<span class="docker-rb-conds">${shown.map((c) => `<img src="${esc(c.img)}" alt="${esc(c.label)}">`).join("")}${rest ? `<b>+${rest}</b>` : ""}</span>`;
 }
 
+/** Whether the list overflows, measured only when `key` (its width and how many it holds) differs from the last time. */
+export function overflowFor(memo, key, measure) {
+  if (memo.width === key.width && memo.count === key.count && typeof memo.many === "boolean") return memo.many;
+  const many = Boolean(measure());
+  Object.assign(memo, key, { many });
+  return many;
+}
+
 /** How many creatures lie beyond the list's right edge; one that is more than half in view counts as seen. */
 export function countBeyond(rects, edge) {
   return rects.filter((r) => (r.left + r.right) / 2 > edge).length;
@@ -258,16 +266,23 @@ export class Ribbon extends Overlay {
   }
 
   /** Smaller portraits when the list doesn't fit, and the "+N" button when that isn't enough. */
+  #fitMemo = {};
+
   #fit() {
     const list = this.element?.querySelector("ol");
     const button = this.element?.querySelector(".docker-rb-rest");
     if (!list || !button) return;
     const place = list.scrollLeft;
     const fits = () => list.scrollWidth <= list.clientWidth + 1;
-    button.hidden = true;
-    list.parentElement.classList.remove("docker-rb-many");
-    if (!fits()) list.parentElement.classList.add("docker-rb-many");
-    button.hidden = fits();
+    // Each measure re-styles the whole page, which is slow in a big world: a redraw of the same list reuses the answer.
+    const key = { width: this.element.clientWidth, count: list.children.length };
+    const many = overflowFor(this.#fitMemo, key, () => {
+      button.hidden = true;
+      list.parentElement.classList.remove("docker-rb-many");
+      return !fits();
+    });
+    list.parentElement.classList.toggle("docker-rb-many", many);
+    button.hidden = !many || fits();
     list.scrollLeft = place;
     this.#count();
   }

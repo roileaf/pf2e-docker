@@ -418,3 +418,16 @@ test("a second press while the search box is opening doesn't open another", asyn
   done();
   await assert.rejects(once(async () => { throw new Error("x"); })());
 });
+
+test("the tracker measures whether it overflows only when its width or its creatures change", async () => {
+  const { overflowFor } = await import("../scripts/ui/ribbon.js");
+  let measured = 0;
+  const measure = () => { measured++; return true; };
+  const memo = {};
+  assert.equal(overflowFor(memo, { width: 600, count: 8 }, measure), true);
+  assert.equal(overflowFor(memo, { width: 600, count: 8 }, measure), true);
+  assert.equal(measured, 1, "a redraw of the same list doesn't measure again");
+  overflowFor(memo, { width: 640, count: 8 }, measure);
+  overflowFor(memo, { width: 640, count: 9 }, measure);
+  assert.equal(measured, 3);
+});

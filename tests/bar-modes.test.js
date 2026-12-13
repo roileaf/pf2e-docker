@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } }, data: { operators: { ForcedDeletion: class {}, ForcedReplacement: { create: (x) => x } } } };
 globalThis.game ??= { i18n: { localize: (key) => key } };
-const { barMode, barPages, canUndoBar, followMode, readSlots, showPage, viewMode, viewedMode, writeSlots } = await import("../scripts/ui/hotbar.js");
+const { barMode, barPages, canUndoBar, followMode, intoFight, readSlots, showPage, viewMode, viewedMode, writeSlots } = await import("../scripts/ui/hotbar.js");
 const { dockHtml } = await import("../scripts/ui/dock-view.js");
 
 /** An actor that keeps its flags, as Foundry would. */
@@ -71,16 +71,27 @@ test("a change to the exploring bar stays there: the modes nobody arranged keep 
   assert.deepEqual(flags.hotbarCombat, { 0: { action: "trip" } });
 });
 
-test("in a fight the bar is the combat one: the other tabs can't be picked", () => {
+test("in a fight the other bars can still be looked at: no tab is locked", () => {
   const t = (key) => key;
   const base = { name: "A", hp: { value: 1, max: 1 }, strikes: [], actions: [], skills: [], spells: [], saves: [], conditions: [], hotbar: Array(10).fill(null), pages: { page: 0, count: 1, more: true, mode: "combat" } };
-  for (const moment of ["turn", "wait", "init", "dying"]) {
-    const html = dockHtml({ ...base, moment }, {}, t);
-    assert.match(html, /data-mode="explore" aria-pressed="false" disabled/, moment);
-    assert.match(html, /data-mode="downtime" aria-pressed="false" disabled/, moment);
-    assert.doesNotMatch(html, /data-mode="combat"[^>]*disabled/, moment);
+  for (const moment of ["turn", "wait", "init", "dying", "explore"]) {
+    assert.doesNotMatch(dockHtml({ ...base, moment }, {}, t), /data-action="barMode"[^>]*disabled/, moment);
   }
-  assert.doesNotMatch(dockHtml({ ...base, moment: "explore" }, {}, t), /data-action="barMode"[^>]*disabled/, "outside one, any bar can be looked at");
+});
+
+test("a fight brings up the combat bar when it starts; another picked during it stays", () => {
+  const actor = actorWith();
+  viewMode(actor, "explore");
+  intoFight(actor, false);
+  assert.equal(viewedMode(actor), "explore");
+  intoFight(actor, true);
+  assert.equal(viewedMode(actor), "combat", "the fight starts on the combat bar");
+  viewMode(actor, "explore");
+  intoFight(actor, true);
+  assert.equal(viewedMode(actor), "explore", "a redraw during the fight doesn't take it back");
+  intoFight(actor, false);
+  intoFight(actor, true);
+  assert.equal(viewedMode(actor), "combat", "the next fight starts on it again");
 });
 
 test("each mode keeps its page; a bar picked by hand stays until the mode changes", () => {

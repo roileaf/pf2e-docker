@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.19
+
+- **Ctrl+Shift-click uses something without counting it toward the turn** (Cmd+Shift on a Mac), instead of Alt-click. Holding Alt made the dock fold into a single row. The roll stays public and keeps its dialog, and the message about it now shows its real text instead of a raw key.
+- **No Strikes tab on a creature with no strikes or blasts.** The dock opens on Actions instead of an empty "No strikes." panel.
+- **RP queue pills use RP Frame's red for urgent and blue for hold on.** Urgent was amber before and hard to tell apart from waiting.
+- **Bar modes no longer lock during a fight.**
+- **The combat tracker redraws faster in big worlds.** It measures whether it overflows only when its width or its creatures change, rather than on every redraw.
+
 ## 1.3.18
 
 - **The RP strip looks like RP Frame's banner.** Each person waiting is a pill with their place and name: gold while waiting, red when urgent, blue when holding on. The speaker gets a larger portrait, and the timer sits in its own box.

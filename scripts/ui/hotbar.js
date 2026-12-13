@@ -83,6 +83,17 @@ export function followMode(actor, mode) {
   viewing.set(owner, mode);
 }
 
+// Whether each bar's owner was in a fight at the last drawing.
+const fighting = new Map();
+
+/** A fight brings up the combat bar when it starts; any other may be looked at during it. */
+export function intoFight(actor, now) {
+  const owner = barOwner(actor);
+  if (!owner) return;
+  if (now && !fighting.get(owner)) viewing.set(owner, "combat");
+  fighting.set(owner, Boolean(now));
+}
+
 /** Show another mode's bar, to see or arrange it ahead of time. */
 export function viewMode(actor, mode) {
   const owner = barOwner(actor);

@@ -147,3 +147,9 @@ test("first in line with nobody speaking: a button takes the spotlight", () => {
   assert.match(dockHtml(dock(view("kael", open)), { tab: null }), /data-action="rpTake"/);
   assert.doesNotMatch(dockHtml(dock(view("mira", open)), { tab: null }), /data-action="rpTake"/);
 });
+
+test("urgent pills are RP Frame's red and hold on its blue, not the dock's amber", () => {
+  const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
+  assert.match(css, /\.docker-rp-chip\.docker-rp-chip-urgent \{[^}]*#ff0000/);
+  assert.match(css, /\.docker-rp-chip\.docker-rp-chip-hold \{[^}]*#4dabf7/);
+});
