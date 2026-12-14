@@ -401,6 +401,7 @@
       "OverHint": "More actions spent than this turn has. Right-click to give one back.",
       "TurnMenu": "Delay or Ready",
       "Untracked": "{name}: used without counting it toward the turn.",
+      "FreeShield": "{name} raised their shield for free with Exploit Vulnerability (shield implement).",
       "Plan": {
         "Title": "Planned turn",
         "Ahead": "Next turn",

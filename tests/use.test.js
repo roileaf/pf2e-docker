@@ -1,6 +1,43 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { preparedWithExpended, drawIndex, statisticChoices } from "../scripts/foundry/use.js";
+import { preparedWithExpended, drawIndex, statisticChoices, shieldOnExploit, afterExploit } from "../scripts/foundry/use.js";
+
+const thaumaturge = ({ level = 5, benefit = true, shield = { itemId: "s1", raised: false } } = {}) => {
+  const raised = [];
+  const actor = {
+    name: "Celdar", level,
+    itemTypes: { feat: benefit ? [{ slug: "initiate-benefit-shield" }] : [] },
+    system: { attributes: { shield }, actions: [{ auxiliaryActions: [{ action: "raise-a-shield", execute: async () => { raised.push(true); return true; } }] }] },
+  };
+  return { actor, raised };
+};
+
+test("the shield implement's initiate benefit raises the shield with Exploit Vulnerability, from level 5", () => {
+  assert.equal(shieldOnExploit(thaumaturge().actor), true);
+  assert.equal(shieldOnExploit(thaumaturge({ level: 4 }).actor), false, "PF2e adds it from level 5");
+  assert.equal(shieldOnExploit(thaumaturge({ benefit: false }).actor), false);
+  assert.equal(shieldOnExploit(thaumaturge({ shield: { itemId: null } }).actor), false, "no shield held");
+  assert.equal(shieldOnExploit(thaumaturge({ shield: { itemId: "s1", raised: true } }).actor), false, "already up");
+  assert.equal(shieldOnExploit(thaumaturge({ shield: { itemId: "s1", broken: true } }).actor), false);
+});
+
+test("after Exploit Vulnerability the shield goes up for free, unless the use was cancelled", async () => {
+  const before = { game: globalThis.game, ui: globalThis.ui };
+  const notes = [];
+  globalThis.game = { i18n: { format: (key) => key, localize: (key) => key } };
+  globalThis.ui = { notifications: { info: (text) => notes.push(text) } };
+  try {
+    const used = thaumaturge();
+    assert.equal(await afterExploit(used.actor, "rolled"), "rolled");
+    assert.equal(used.raised.length, 1, "raised through the shield's own action, which spends nothing");
+    assert.equal(notes.length, 1);
+    const cancelled = thaumaturge();
+    assert.equal(await afterExploit(cancelled.actor, null), null);
+    assert.equal(cancelled.raised.length, 0);
+  } finally {
+    Object.assign(globalThis, before);
+  }
+});
 
 test("toggling a prepared slot keeps every slot's spell id", () => {
   const prepared = [{ id: "a", expended: false }, { id: "b", expended: false }, { id: null, expended: false }];

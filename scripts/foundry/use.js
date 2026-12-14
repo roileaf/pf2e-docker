@@ -152,19 +152,43 @@ export async function toggleExploration(actor, itemId) {
 const RAISED_EFFECT = /raise-a-shield/;
 const RAISE_EFFECT_UUID = "Compendium.pf2e.equipment-effects.Item.2YgXoHvJfrDHucMr";
 
-/** Raise through the shield's own auxiliary action when the system offers one, else apply the system's effect. */
-async function raiseShield(actor) {
+/**
+ * Raise through the shield's own auxiliary action when the system offers one, else apply the system's effect.
+ * `free`: raised as part of something else, so no action is spent.
+ */
+async function raiseShield(actor, { free = false } = {}) {
   const strikes = actor.system?.actions ?? [];
   for (let index = 0; index < strikes.length; index++) {
     const auxIndex = (strikes[index]?.auxiliaryActions ?? []).findIndex((aux) => aux.action === "raise-a-shield");
-    if (auxIndex >= 0) return useAuxiliary(actor, index, auxIndex);
+    if (auxIndex < 0) continue;
+    return free ? strikes[index].auxiliaryActions[auxIndex].execute() : useAuxiliary(actor, index, auxIndex);
   }
-  await pay(actor, { type: "action", value: 1 }, { label: game.i18n.localize("PF2E.Actions.RaiseAShield.Title") }, async () => {
+  const apply = async () => {
     const effect = await fromUuid(RAISE_EFFECT_UUID);
     if (!effect) return null;
     await actor.createEmbeddedDocuments("Item", [{ ...effect.toObject(), _id: null }]);
     return true;
-  });
+  };
+  return free ? apply() : pay(actor, { type: "action", value: 1 }, { label: game.i18n.localize("PF2E.Actions.RaiseAShield.Title") }, apply);
+}
+
+/**
+ * A thaumaturge with the shield implement's initiate benefit Raises a Shield for free whenever they Exploit
+ * Vulnerability (PF2e adds that to the action's text from level 5). Only with a shield held that isn't up or broken.
+ */
+export function shieldOnExploit(actor) {
+  const shield = actor?.system?.attributes?.shield;
+  if (!shield?.itemId || shield.raised || shield.broken || shield.destroyed) return false;
+  return Number(actor.level) >= 5 && (actor.itemTypes?.feat ?? []).some((feat) => feat.slug === "initiate-benefit-shield");
+}
+
+const EXPLOIT_VULNERABILITY = "exploit-vulnerability";
+
+/** After Exploit Vulnerability: the free Raise a Shield, when the actor has it. A cancelled use (null) raises nothing. */
+export async function afterExploit(actor, result) {
+  if (result === null || !shieldOnExploit(actor)) return result;
+  if ((await raiseShield(actor, { free: true })) !== null) ui.notifications.info(game.i18n.format(`${I18N}.Dock.FreeShield`, { name: actor.name }));
+  return result;
 }
 
 /** Raise the shield (the system's Raise a Shield action, one action) or lower it again. */
@@ -249,7 +273,8 @@ export async function useItemAction(actor, itemId, event) {
   // Twin Takedown, Flurry of Blows, Sudden Charge: the Strikes and Strides made for it are paid for. Combater's
   // catalog knows them; without it, or for one it doesn't know, the item's own text says.
   const includes = cost.type === "action" ? combaterIncludes(item.slug) ?? includedActions(item.system?.description?.value) : null;
-  return pay(actor, cost, { attack, label: item.name, includes }, () => game.pf2e.rollItemMacro(item.uuid, event));
+  const result = await pay(actor, cost, { attack, label: item.name, includes }, () => game.pf2e.rollItemMacro(item.uuid, event));
+  return item.slug === EXPLOIT_VULNERABILITY ? afterExploit(actor, result) : result;
 }
 
 /**
@@ -377,7 +402,7 @@ export async function useBasicAction(actor, slug, event, statistic, mapOverride,
   const options = { actors: [actor], ...(statistic ? { statistic } : {}), ...(variant ? { variant } : {}), ...(map ? { multipleAttackPenalty: map } : {}) };
   // Stride and Step: an action like Sudden Charge may already have paid for them.
   const kind = slug === "stride" || slug === "step" ? slug : null;
-  return pay(actor, cost, { attack, label: game.i18n.localize(action.name), kind }, async () => {
+  const result = await pay(actor, cost, { attack, label: game.i18n.localize(action.name), kind }, async () => {
     const cover = slug === "take-cover" ? await takeCoverInVisioner(actor) : "unavailable";
     if (cover === "unavailable") {
       const rolledWith = statistic ?? action.variants?.get?.(variant)?.statistic ?? [action.statistic].flat()[0];
@@ -388,6 +413,7 @@ export async function useBasicAction(actor, slug, event, statistic, mapOverride,
     }
     return cover === "active" ? null : true;
   });
+  return slug === EXPLOIT_VULNERABILITY ? afterExploit(actor, result) : result;
 }
 
 const recallLabel = () => game.i18n.localize(game.pf2e?.actions?.get?.("recall-knowledge")?.name ?? "PF2E.Actions.RecallKnowledge.Title");
