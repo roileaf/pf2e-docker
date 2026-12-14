@@ -135,14 +135,16 @@ test("search ranks a skill's own actions above names that only contain the lette
 test("secret party check card: totals, natural 20/1 and degrees against a DC", async () => {
   const { partyCheckHtml } = await import("../scripts/foundry/gm.js");
   const html = partyCheckHtml("Secret check: Perception", [
-    { name: "Ed", total: 25, die: 20, degree: 3 },
-    { name: "Silva", total: 9, die: 1, degree: 0 },
-    { name: "Bob", total: null, die: null, degree: null },
+    { name: "Ed", mod: 5, total: 25, die: 20, degree: 3 },
+    { name: "Silva", mod: 8, total: 9, die: 1, degree: 0 },
+    { name: "Rootfall", mod: -1, total: 12, die: 13, degree: 1 },
+    { name: "Bob", mod: null, total: null, die: null, degree: null },
   ], 20, tr);
   assert.match(html, /DC 20/);
-  assert.match(html, /docker-criticalSuccess"><td>Ed<\/td><td class="docker-nat20">25/);
-  assert.match(html, /docker-nat1">9[\s\S]*Degree\.criticalFailure/);
-  assert.match(html, /<td>Bob<\/td><td class="">—/);
+  assert.match(html, /docker-criticalSuccess"><td class="docker-check-name">Ed<\/td><td class="docker-check-mod"><span>\+5<\/span><\/td><td class="docker-check-die docker-nat20"><span><i class="fa-solid fa-dice-d20"><\/i>20<\/span><\/td><td class="docker-check-total"><b class="docker-nat20" data-tooltip="Degree\.criticalSuccess"[^>]*>25<\/b>/);
+  assert.match(html, /<b class="docker-nat1" data-tooltip="Degree\.criticalFailure"[^>]*>9<\/b>/);
+  assert.match(html, /<td class="docker-check-name">Rootfall<\/td><td class="docker-check-mod"><span>−1<\/span><\/td>/);
+  assert.match(html, /<td class="docker-check-name">Bob<\/td><td class="docker-check-mod"><\/td><td class="docker-check-die "><\/td><td class="docker-check-total"><b class="">—/);
   assert.doesNotMatch(partyCheckHtml("x", [{ name: "Ed", total: 12, die: 7, degree: null }], null, tr), /Degree|DC/);
 });
 

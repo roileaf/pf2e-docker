@@ -1259,20 +1259,16 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-pc button[data-check] { flex: 1; }
 .docker-pc input.docker-pc-dc { border-color: var(--docker-line-hi); }
 .docker-pc input.docker-pc-dc::placeholder { color: var(--docker-muted); }
-.docker-pc:only-child, .docker-party-head + .docker-pc:last-child { width: max-content; }
-/* the party list's own bar: only the grip moves it, and the lock keeps even that from moving it */
-.docker-party-head { display: flex; justify-content: center; align-items: center; gap: 4px; margin-bottom: 4px; opacity: 0.55; transition: opacity 0.15s; }
-#pf2e-docker-party:hover .docker-party-head, .docker-party-head:focus-within { opacity: 1; }
-#pf2e-docker-party.docker-from-bottom .docker-party-head { order: 1; }
-.docker-party-grip, .docker-party-head .docker-party-lock { box-sizing: border-box; height: 16px; color: var(--docker-dim); background: var(--docker-panel); border: 1px solid var(--docker-line); border-radius: 8px; box-shadow: none; }
-.docker-party-grip { display: grid; place-items: center; width: 56px; font-size: 12px; cursor: grab; touch-action: none; }
-.docker-party-grip:active { cursor: grabbing; }
-.docker-party-head .docker-party-lock { display: grid; place-items: center; width: 22px; min-height: 0; margin: 0; padding: 0; font-size: 9px; line-height: 1; cursor: pointer; }
-.docker-party-grip:hover, .docker-party-head .docker-party-lock:hover { color: var(--docker-fg); border-color: var(--docker-line-hi); }
-.docker-party-head .docker-party-lock i { margin: 0; }
-.docker-party-head.docker-locked .docker-party-grip { cursor: default; opacity: 0.45; }
-.docker-party-head.docker-locked .docker-party-lock { color: var(--docker-brass-hi); }
-.docker-beside-dock .docker-party-head { display: none; }
+.docker-pc:only-child { width: max-content; }
+/* the whole panel moves it, unless locked; the lock sits in the GM's strip, or on the corner without one */
+#pf2e-docker-party:not(.docker-locked):not(.docker-beside-dock) .docker-pc { cursor: grab; touch-action: none; }
+#pf2e-docker-party.docker-moving, #pf2e-docker-party.docker-moving * { cursor: grabbing !important; }
+.docker-party-lock i { margin: 0; }
+.docker-party-lock[aria-pressed="true"] { color: var(--docker-brass-hi) !important; }
+#pf2e-docker-party .docker-party-lock { position: absolute; top: -7px; left: -7px; z-index: 5; display: grid; place-items: center; box-sizing: border-box; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; font-size: 9px; line-height: 1; color: var(--docker-dim); background: var(--docker-panel); border: 1px solid var(--docker-line); border-radius: 50%; box-shadow: none; opacity: 0; transition: opacity 0.15s; }
+#pf2e-docker-party:hover .docker-party-lock, #pf2e-docker-party .docker-party-lock:focus-visible, #pf2e-docker-party .docker-party-lock[aria-pressed="true"] { opacity: 1; }
+#pf2e-docker-party .docker-party-lock:hover { color: var(--docker-fg); border-color: var(--docker-line-hi); }
+.docker-beside-dock .docker-party-lock { display: none; }
 /* the eye: secret checks, or open for a prompt in the chat */
 .docker-pc .docker-pc-mode { padding: 2px 5px; color: var(--docker-muted); }
 .docker-pc.docker-pc-prompt .docker-pc-mode { color: var(--docker-arcane); border-color: var(--docker-arcane); }
@@ -1434,17 +1430,72 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 
 /* GM tools ------------------------------------------------------------- */
 /* secret check chat card */
-.docker-party-check header { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; }
-.docker-party-check header span { margin-left: auto; font-size: 11px; opacity: 0.8; }
-.docker-party-check table { width: 100%; margin: 0; border-collapse: collapse; font-size: 12px; }
-.docker-party-check td { padding: 1px 4px; border: 0; }
-.docker-party-check td:nth-child(2) { font-weight: 700; text-align: right; }
-.docker-party-check .docker-nat20 { color: var(--color-pf-text-critical-success, #2e8b3c); } .docker-party-check .docker-nat1 { color: var(--color-pf-text-critical-failure, #b33a2e); }
-.docker-party-check .docker-criticalSuccess td:last-child { color: var(--color-pf-text-critical-success, #2e8b3c); font-weight: 700; }
-.docker-party-check .docker-success td:last-child { color: var(--color-pf-text-success, #2e6b8b); }
-.docker-party-check .docker-failure td:last-child { color: var(--color-pf-text-failure, #a06a1c); }
-.docker-party-check .docker-criticalFailure td:last-child { color: var(--color-pf-text-critical-failure, #b33a2e); font-weight: 700; }
-.docker-party-prompt p { margin: 4px 0 0; text-align: center; }
+/* Tints come from the text colour, so the card reads on light and dark chat alike. */
+.docker-party-check {
+  --pc-tint: color-mix(in srgb, currentColor 6%, transparent);
+  --pc-tint-hi: color-mix(in srgb, currentColor 13%, transparent);
+  --pc-line: color-mix(in srgb, currentColor 18%, transparent);
+  --pc-crit: var(--color-pf-text-critical-success, #2e8b3c);
+  --pc-hit: var(--color-pf-text-success, #2e6b8b);
+  --pc-miss: var(--color-pf-text-failure, #a06a1c);
+  --pc-fumble: var(--color-pf-text-critical-failure, #b33a2e);
+  font-variant-numeric: tabular-nums;
+}
+.docker-party-check header { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding: 0 0 6px; border-bottom: 1px solid var(--pc-line); }
+.docker-party-check header > i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; font-size: 13px; border-radius: 50%; background: var(--pc-tint-hi); }
+.docker-party-check header > b { min-width: 0; font-size: 15px; line-height: 1.2; }
+.docker-party-check header > span { flex: none; margin-left: auto; padding: 1px 8px; font-size: 12px; font-weight: 700; white-space: nowrap; border: 1px solid var(--pc-line); border-radius: 999px; }
+.docker-party-check table { width: 100%; margin: 0; border: 0; border-collapse: separate; border-spacing: 0 3px; font-size: 13px; background: none; }
+.docker-party-check tr, .docker-party-check tr:nth-child(odd), .docker-party-check tr:nth-child(even) { background: none; border: 0; }
+.docker-party-check td { padding: 3px 6px; border: 0; background: var(--pc-tint); vertical-align: middle; }
+.docker-party-check td:first-child { border-radius: 6px 0 0 6px; }
+.docker-party-check td:last-child { border-radius: 0 6px 6px 0; }
+.docker-party-check td.docker-check-name { width: 100%; max-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* faded inside, never the cell: the row's tint is mixed from the cell's own text colour */
+.docker-party-check td.docker-check-mod { padding-right: 2px; text-align: right; font-size: 12px; white-space: nowrap; }
+.docker-party-check td.docker-check-mod > span { opacity: 0.6; }
+.docker-party-check td.docker-check-die { padding-left: 2px; text-align: right; font-size: 11px; white-space: nowrap; }
+.docker-party-check td.docker-check-die > span { opacity: 0.45; }
+.docker-party-check td.docker-check-die i { margin-right: 2px; font-size: 10px; }
+.docker-party-check td.docker-check-die.docker-nat20 > span { color: var(--pc-crit); font-weight: 700; opacity: 1; }
+.docker-party-check td.docker-check-die.docker-nat1 > span { color: var(--pc-fumble); font-weight: 700; opacity: 1; }
+.docker-party-check td.docker-check-total { padding: 2px 3px 2px 4px; text-align: right; }
+.docker-party-check td.docker-check-total b { display: inline-block; box-sizing: border-box; min-width: 32px; padding: 1px 6px; font-size: 14px; font-weight: 800; text-align: center; border-radius: 5px; background: var(--pc-tint-hi); }
+/* no DC: a natural 20 or 1 fills the total */
+.docker-party-check tr:not([class*="docker-"]) td.docker-check-total b.docker-nat20 { color: #fff; background: var(--pc-crit); }
+.docker-party-check tr:not([class*="docker-"]) td.docker-check-total b.docker-nat1 { color: #fff; background: var(--pc-fumble); }
+/* against a DC: the degree colours the row's edge and the total (filled for a critical) */
+.docker-party-check .docker-criticalSuccess { --pc-degree: var(--pc-crit); }
+.docker-party-check .docker-success { --pc-degree: var(--pc-hit); }
+.docker-party-check .docker-failure { --pc-degree: var(--pc-miss); }
+.docker-party-check .docker-criticalFailure { --pc-degree: var(--pc-fumble); }
+.docker-party-check tr[class*="docker-"] td:first-child { box-shadow: inset 3px 0 0 var(--pc-degree); }
+.docker-party-check tr[class*="docker-"] td.docker-check-total b { color: var(--pc-degree); background: color-mix(in srgb, var(--pc-degree) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc-degree) 45%, transparent); }
+.docker-party-check tr.docker-criticalSuccess td.docker-check-total b, .docker-party-check tr.docker-criticalFailure td.docker-check-total b { color: #fff; background: var(--pc-degree); box-shadow: none; }
+/* hero point reroll: a quiet button at the row's end; once used, the hero icon and the total it replaced */
+.docker-party-check { --pc-hero: #b8860b; }
+.docker-party-check td.docker-check-hero { width: 1px; padding: 2px 4px 2px 0; text-align: center; white-space: nowrap; }
+.docker-party-check td.docker-check-hero button { display: grid; place-items: center; width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; font-size: 11px; line-height: 1; color: var(--pc-hero); background: none; border: 1px solid transparent; border-radius: 5px; box-shadow: none; opacity: 0.45; cursor: pointer; transition: opacity 0.15s, background 0.15s, border-color 0.15s; }
+.docker-party-check tr:hover td.docker-check-hero button { opacity: 0.8; }
+.docker-party-check td.docker-check-hero button:hover, .docker-party-check td.docker-check-hero button:focus-visible { opacity: 1; background: color-mix(in srgb, var(--pc-hero) 15%, transparent); border-color: color-mix(in srgb, var(--pc-hero) 45%, transparent); }
+.docker-party-check td.docker-check-hero button:disabled { opacity: 0.25; cursor: wait; }
+.docker-party-check td.docker-check-hero button i { margin: 0; }
+.docker-party-check .docker-check-rerolled { margin-right: 3px; font-size: 10px; color: var(--pc-hero); }
+.docker-party-check td.docker-check-hero s { font-size: 11px; opacity: 0.5; }
+/* the prompt: one wide button for each player to roll from, in the result card's tints */
+.docker-party-prompt p { display: flex; margin: 0; }
+.docker-party-prompt p > span, .docker-party-prompt p > a { flex: 1; min-width: 0; }
+.docker-party-prompt p > span { display: flex; align-items: center; gap: 4px; }
+/* PF2e gives the link, its label and icons their own (light) colours, and they win over a plain rule: the card's text
+   colour is forced on them, so the tints, mixed from it, show. */
+.docker-party-check.docker-party-prompt a.inline-check, .docker-party-check.docker-party-prompt a.inline-check .label, .docker-party-check.docker-party-prompt a.inline-check > i { color: inherit !important; }
+.docker-party-check.docker-party-prompt a.inline-check { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; margin: 0; padding: 6px 34px; font-size: 14px; font-weight: 700; line-height: 1.2; text-decoration: none; white-space: normal; word-break: normal; background: var(--pc-tint-hi) !important; border: 1px solid var(--pc-line) !important; border-radius: 6px; box-shadow: none; text-shadow: none; transition: background 0.15s, border-color 0.15s; }
+.docker-party-check.docker-party-prompt a.inline-check:hover { background: color-mix(in srgb, currentColor 20%, transparent) !important; border-color: color-mix(in srgb, currentColor 40%, transparent) !important; }
+.docker-party-check.docker-party-prompt a.inline-check .label { font: inherit; background: none; }
+/* the check's icon in a circle; the repost bubble small on the right */
+.docker-party-check.docker-party-prompt a.inline-check > i:not(.repost) { flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin: 0; font-size: 12px; border-radius: 50%; background: var(--pc-tint-hi); }
+.docker-party-check.docker-party-prompt a.inline-check > i.repost { position: absolute; right: 8px; top: 50%; margin: 0; padding: 0; font-size: 12px; color: inherit; background: none; border: 0; opacity: 0.5; transform: translateY(-50%); }
+.docker-party-check.docker-party-prompt a.inline-check > i.repost:hover { opacity: 1; }
 /* the chat card for XP and levels given; the message's own list and picture styles must not reach it */
 .chat-message .docker-xp-card header, .docker-xp-card header { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; }
 .chat-message .docker-xp-card header i { color: var(--color-pf-text-success, #b8860b); }

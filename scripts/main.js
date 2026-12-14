@@ -19,6 +19,7 @@ import { openSidebar } from "./foundry/sidebar.js";
 import { registerHealthStates } from "./ui/health-states.js";
 import { registerSecretRolls } from "./ui/secret-rolls.js";
 import { registerSecretMode } from "./foundry/secret-rolls.js";
+import { registerHeroRerolls } from "./foundry/gm.js";
 import { watchPictures } from "./ui/pictures.js";
 import { applyTheme } from "./ui/theme.js";
 import { quickTips } from "./ui/quick-tips.js";
@@ -31,6 +32,7 @@ Hooks.once("init", () => {
   registerHealthStates();
   registerSecretRolls();
   registerSecretMode();
+  registerHeroRerolls();
   registerSettings((key) => {
     if (key === "dockTheme") {
       applyTheme();

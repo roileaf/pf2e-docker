@@ -213,7 +213,7 @@ export function makeDraggable(element, owner = {}) {
   let moved = false;
   element.addEventListener("pointerdown", (event) => {
     if (owner.pinned || owner.locked?.() || event.button !== 0) return;
-    const grabbed = owner.handle ? event.target.closest(owner.handle) : !event.target.closest(INTERACTIVE);
+    const grabbed = owner.grabs ? owner.grabs(event.target) : owner.handle ? event.target.closest(owner.handle) : !event.target.closest(INTERACTIVE);
     if (!event.altKey && !grabbed) return;
     const rect = element.getBoundingClientRect();
     drag = { dx: event.clientX - rect.left, dy: event.clientY - rect.top, x: event.clientX, y: event.clientY, width: rect.width };

@@ -1,5 +1,6 @@
 // GM tools: secret party checks, quick damage and healing, encounter difficulty.
-import { I18N } from "../constants.js";
+import { I18N, MODULE_ID } from "../constants.js";
+import { storyPoints } from "./actor-data.js";
 
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const DEGREES = ["criticalFailure", "failure", "success", "criticalSuccess"];
@@ -10,14 +11,31 @@ export function statisticFor(actor, slug) {
   return actor?.skills?.[slug] ?? actor?.saves?.[slug] ?? null;
 }
 
+/**
+ * The last cell of a result row: a button that rerolls it with a hero point, while the creature has hero points and
+ * hasn't rerolled; once it has, the hero icon with the total it replaced.
+ */
+function heroCell(r, tr) {
+  if (r.rerolled) {
+    const was = r.was ?? "—";
+    return `<i class="fa-solid fa-hand-sparkles docker-check-rerolled" data-tooltip="${esc(tr("Rerolled").replace("{was}", was))}"></i><s>${esc(was)}</s>`;
+  }
+  if (!r.actorId || !r.hero || r.total === null || r.total === undefined) return "";
+  return `<button type="button" data-docker-hero="${esc(r.actorId)}" data-tooltip="${esc(tr("HeroReroll"))}" aria-label="${esc(tr("HeroReroll"))}"><i class="fa-solid fa-hand-sparkles"></i></button>`;
+}
+
 /** Result card for a secret party check. Pure. */
 export function partyCheckHtml(label, results, dc = null, tr = (key) => key) {
   const rows = results.map((r) => {
     const degree = r.degree === null || r.degree === undefined ? "" : DEGREES[r.degree];
     const die = r.die === 20 ? "docker-nat20" : r.die === 1 ? "docker-nat1" : "";
-    return `<tr class="${degree ? `docker-${degree}` : ""}"><td>${esc(r.name)}</td><td class="${die}">${r.total ?? "—"}</td>${dc ? `<td>${degree ? esc(tr(`Degree.${degree}`)) : ""}</td>` : ""}</tr>`;
+    const mod = Number.isFinite(r.mod) ? `<span>${r.mod >= 0 ? "+" : "−"}${Math.abs(r.mod)}</span>` : "";
+    const rolled = Number.isFinite(r.die) ? `<span><i class="fa-solid fa-dice-d20"></i>${r.die}</span>` : "";
+    // Against a DC the total's colour is the degree, named in its tooltip; the names keep the width.
+    const named = degree ? ` data-tooltip="${esc(tr(`Degree.${degree}`))}" aria-label="${esc(`${r.total} ${tr(`Degree.${degree}`)}`)}"` : "";
+    return `<tr class="${degree ? `docker-${degree}` : ""}"${r.actorId ? ` data-actor="${esc(r.actorId)}"` : ""}><td class="docker-check-name">${esc(r.name)}</td><td class="docker-check-mod">${mod}</td><td class="docker-check-die ${die}">${rolled}</td><td class="docker-check-total"><b class="${die}"${named}>${r.total ?? "—"}</b></td><td class="docker-check-hero">${heroCell(r, tr)}</td></tr>`;
   }).join("");
-  return `<div class="docker-party-check"><header><i class="fa-solid fa-eye-slash"></i> <b>${esc(label)}</b>${dc ? ` <span>${esc(tr("DC"))} ${dc}</span>` : ""}</header><table>${rows}</table></div>`;
+  return `<div class="docker-party-check"><header><i class="fa-solid fa-eye-slash"></i><b>${esc(label)}</b>${dc ? `<span>${esc(tr("DC"))} ${dc}</span>` : ""}</header><table>${rows}</table></div>`;
 }
 
 /**
@@ -26,7 +44,7 @@ export function partyCheckHtml(label, results, dc = null, tr = (key) => key) {
  */
 export function partyPromptHtml(label, slug, dc = null, tr = (key) => key) {
   const check = `@Check[${slug}${dc ? `|dc:${dc}` : ""}]`;
-  return `<div class="docker-party-check docker-party-prompt"><header><i class="fa-solid fa-eye"></i> <b>${esc(label)}</b>${dc ? ` <span>${esc(tr("DC"))} ${dc}</span>` : ""}</header><p>${check}</p></div>`;
+  return `<div class="docker-party-check docker-party-prompt"><header><i class="fa-solid fa-eye"></i><b>${esc(label)}</b>${dc ? `<span>${esc(tr("DC"))} ${dc}</span>` : ""}</header><p>${check}</p></div>`;
 }
 
 /** Asks the party for a check in the chat, which everyone sees and each player rolls from. */
@@ -39,28 +57,83 @@ export async function promptPartyCheck(members, slug, { dc = null } = {}) {
   });
 }
 
+const gmTr = (key) => game.i18n.localize(`${I18N}.Gm.${key}`);
+
+/** One member's secret roll: { actorId, name, hero, mod, total, die, degree }, and the statistic's label. */
+async function rollOne(actor, slug, dc, extraRollOptions = []) {
+  const statistic = statisticFor(actor, slug);
+  const base = { actorId: actor.id ?? null, name: actor.name, hero: Boolean(storyPoints(actor)) };
+  if (!statistic) return { result: { ...base, mod: null, total: null, die: null, degree: null }, label: null };
+  // Blind: PF2e then rolls at once instead of asking for thrown dice (Dicer's throw by hand, manual entry).
+  const roll = await statistic.roll({ createMessage: false, skipDialog: true, messageMode: "blind", ...(dc ? { dc: { value: dc } } : {}), ...(extraRollOptions.length ? { extraRollOptions } : {}) });
+  const total = roll?.total ?? null;
+  const die = roll?.dice?.[0]?.total ?? null;
+  // What the roll added to the die, situational bonuses included; the statistic's own when the roll doesn't say.
+  const mod = Number.isFinite(total) && Number.isFinite(die) ? total - die : Number.isFinite(statistic.mod) ? statistic.mod : null;
+  return { result: { ...base, mod, total, die, degree: roll?.degreeOfSuccess ?? null }, label: statistic.label ?? null };
+}
+
 /** Rolls the check for each member without chat cards, then posts one card only the GMs see. */
 export async function rollPartyCheck(members, slug, { dc = null } = {}) {
-  const tr = (key) => game.i18n.localize(`${I18N}.Gm.${key}`);
   const results = [];
   let label = slug;
   for (const actor of members) {
-    const statistic = statisticFor(actor, slug);
-    if (!statistic) {
-      results.push({ name: actor.name, total: null, die: null, degree: null });
-      continue;
-    }
-    label = statistic.label ?? label;
-    // Blind: PF2e then rolls at once instead of asking for thrown dice (Dicer's throw by hand, manual entry).
-    const roll = await statistic.roll({ createMessage: false, skipDialog: true, messageMode: "blind", ...(dc ? { dc: { value: dc } } : {}) });
-    results.push({ name: actor.name, total: roll?.total ?? null, die: roll?.dice?.[0]?.total ?? null, degree: roll?.degreeOfSuccess ?? null });
+    const one = await rollOne(actor, slug, dc);
+    results.push(one.result);
+    label = one.label ?? label;
   }
+  const title = game.i18n.format(`${I18N}.Gm.SecretCheck`, { check: label });
   await ChatMessage.create({
-    content: partyCheckHtml(game.i18n.format(`${I18N}.Gm.SecretCheck`, { check: label }), results, dc, tr),
+    content: partyCheckHtml(title, results, dc, gmTr),
     whisper: game.users.filter((u) => u.isGM).map((u) => u.id),
     speaker: { alias: game.i18n.localize(`${I18N}.Gm.Title`) },
+    // What a hero point reroll needs to roll that one again and redraw the card.
+    flags: { [MODULE_ID]: { partyCheck: { title, slug, dc, results } } },
   });
   return results;
+}
+
+const rerolling = new Set();
+
+/**
+ * Reroll one member's result on a secret check card with a hero point (a mythic point for a mythic character): the
+ * point is spent, the new roll stands, as the rules have it, and the card says what it replaced. Once per member.
+ */
+export async function heroReroll(message, actorId) {
+  const data = message?.getFlag?.(MODULE_ID, "partyCheck");
+  const index = data?.results?.findIndex((r) => r.actorId === actorId) ?? -1;
+  const old = data?.results?.[index];
+  const key = `${message?.id}:${actorId}`;
+  if (!game.user?.isGM || !old || old.rerolled || rerolling.has(key)) return;
+  const actor = game.actors.get(actorId);
+  const points = storyPoints(actor);
+  if (!points?.value) {
+    ui.notifications.warn(game.i18n.format(`${I18N}.Gm.NoHeroPoints`, { name: actor?.name ?? old.name }));
+    return;
+  }
+  rerolling.add(key);
+  try {
+    const { result } = await rollOne(actor, data.slug, data.dc, ["hero-point"]);
+    if (result.total === null) return;
+    await actor.update({ [`system.resources.${points.key}.value`]: points.value - 1 });
+    const results = data.results.map((r, i) => (i === index ? { ...result, rerolled: true, was: old.total } : r));
+    await message.update({ content: partyCheckHtml(data.title, results, data.dc, gmTr), [`flags.${MODULE_ID}.partyCheck.results`]: results });
+  } finally {
+    rerolling.delete(key);
+  }
+}
+
+/** The GM's clicks on the hero point buttons of secret check cards. */
+export function registerHeroRerolls() {
+  Hooks.on("renderChatMessageHTML", (message, html) => {
+    if (!game.user?.isGM || !message.getFlag?.(MODULE_ID, "partyCheck")) return;
+    html.querySelectorAll?.("[data-docker-hero]").forEach((button) => button.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      button.disabled = true;
+      void heroReroll(message, button.dataset.dockerHero).finally(() => { button.disabled = false; });
+    }));
+  });
 }
 
 /** Hit points after damage (amount > 0, temporary ones first) or healing (amount < 0). */

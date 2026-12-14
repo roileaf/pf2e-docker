@@ -981,9 +981,7 @@
       },
       "PromptHint": "Ask the whole party for a check in the chat; each player rolls it",
       "ModeHint": "Click the eye: switch between secret checks and a prompt in the chat",
-      "DragHint": "Drag to move the party list",
-      "Locked": "The party list is locked in place",
-      "Lock": "Lock the party list in place",
+      "Lock": "Lock the party list in place (unlocked, drag it anywhere to move it)",
       "Unlock": "Unlock the party list so it can be moved",
       "Fortitude": "Fortitude",
       "Reflex": "Reflex"
@@ -1086,7 +1084,10 @@
         "success": "Success",
         "criticalSuccess": "Critical success"
       },
-      "PromptCheck": "Check: {check}"
+      "PromptCheck": "Check: {check}",
+      "HeroReroll": "Reroll with a hero point (the new roll stands)",
+      "Rerolled": "Rerolled with a hero point; was {was}",
+      "NoHeroPoints": "{name} has no hero points left"
     },
     "ScaleHint": "Drag to resize · double-click to reset"
   }

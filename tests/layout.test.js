@@ -240,8 +240,14 @@ test("with a handle, only the handle moves it, and a lock keeps even that from m
   delete globalThis.window;
 });
 
-test("the party list is moved by its grip and can be locked", () => {
+test("the party list moves from anywhere but the DC box and the lock, and can be locked", () => {
   const src = readFileSync(new URL("../scripts/ui/party.js", import.meta.url), "utf8");
-  assert.match(src, /handle = "\.docker-party-grip"/);
+  assert.doesNotMatch(src, /docker-party-grip|handle =/);
+  assert.match(src, /grabs = \(target\) => !target\.closest\("input, \[data-party-lock\], \.docker-scale-grip"\)/);
   assert.match(src, /locked = \(\) => readLock\(\)/);
+});
+
+test("an overlay's grabs() decides where a drag may start", () => {
+  const src = readFileSync(new URL("../scripts/ui/overlay.js", import.meta.url), "utf8");
+  assert.match(src, /owner\.grabs \? owner\.grabs\(event\.target\)/);
 });

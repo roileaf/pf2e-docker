@@ -103,16 +103,19 @@ export function dcMenuHtml({ party = null, step = "normal", pwol = false, names 
   return `<div class="docker-dc-steps">${steps}<em class="docker-dc-step-name">${esc(name(step))}</em></div><div class="docker-dc-levels">${levels}</div>`;
 }
 
-/** The bar the frames are moved by, and the lock that keeps them where they are. */
-export function partyHeadHtml(locked, tr = (key) => key) {
-  return `<div class="docker-party-head${locked ? " docker-locked" : ""}"><span class="docker-party-grip" ${tip(tr(locked ? "Locked" : "DragHint"))}><i class="fa-solid fa-grip-lines"></i></span>`
-    + `<button type="button" class="docker-party-lock" data-party-lock aria-pressed="${locked}" ${tip(tr(locked ? "Unlock" : "Lock"))}><i class="fa-solid ${locked ? "fa-lock" : "fa-lock-open"}"></i></button></div>`;
+/**
+ * The lock that keeps the frames where they are; unlocked, the whole panel drags. It sits on the panel's corner, out
+ * of the strip's rows, and shows on hover (always, while locked).
+ */
+export function lockHtml(locked, tr = (key) => key) {
+  return `<button type="button" class="docker-party-lock" data-party-lock aria-pressed="${locked}" ${tip(tr(locked ? "Unlock" : "Lock"))} data-tooltip-direction="UP"><i class="fa-solid ${locked ? "fa-lock" : "fa-lock-open"}"></i></button>`;
 }
 
-export function partyHtml(view, tr = (key) => key, { checks = false, labels = {}, compact = false, hidden = false, xp = "xp", secret = true } = {}) {
-  if (hidden) return checks ? checksHtml(tr, labels, xp, secret) : "";
+export function partyHtml(view, tr = (key) => key, { checks = false, labels = {}, compact = false, hidden = false, xp = "xp", secret = true, lock = null } = {}) {
+  const corner = lock === null ? "" : lockHtml(lock, tr);
+  if (hidden) return checks ? corner + checksHtml(tr, labels, xp, secret) : "";
   if (!view.length) return "";
-  return `${checks ? checksHtml(tr, labels, xp, secret) : ""}<ol class="docker-party">${view.map((m) => {
+  return `${corner}${checks ? checksHtml(tr, labels, xp, secret) : ""}<ol class="docker-party">${view.map((m) => {
     const h = m.health;
     const conds = m.conditions.slice(0, MAX_CONDITIONS).map((c) => `<img src="${esc(c.img)}" alt="" ${tip(c.label)}>`).join("")
       + (m.conditions.length > MAX_CONDITIONS ? `<small>+${m.conditions.length - MAX_CONDITIONS}</small>` : "");
@@ -237,8 +240,8 @@ export class Party extends Overlay {
   // Put low on the screen, it grows upward and reads from the bottom.
   static GROWS = true;
 
-  // Only its bar moves it, so a click on a row that slips doesn't; the lock keeps even that from moving it.
-  handle = ".docker-party-grip";
+  // Any part of it moves it, but the DC box and the lock; a click that slips less than a few pixels stays a click.
+  grabs = (target) => !target.closest("input, [data-party-lock], .docker-scale-grip");
 
   locked = () => readLock();
 
@@ -258,8 +261,9 @@ export class Party extends Overlay {
     const docked = Dock.instance?.actor ?? null;
     // Players have one creature in the dock; the GM's changes with every click, and the frames would jump about.
     const skip = docked && !game.user?.isGM && setting("dockShow") && setting("hideDuplicates") ? docked : null;
-    const html = partyHtml(partyView(partyMembers(), { activeActor: active, gm, skip, from: tokenFor(docked), fighting: Boolean(game.combat?.started) }), t, { checks, labels, compact: setting("partyCompact"), hidden: setting("partyHideInCombat") && ribbonUp, xp: setting("partyXpMode"), secret: setting("partyChecksSecret") });
-    return html ? partyHeadHtml(readLock(), t) + html : "";
+    const html = partyHtml(partyView(partyMembers(), { activeActor: active, gm, skip, from: tokenFor(docked), fighting: Boolean(game.combat?.started) }), t, { checks, labels, compact: setting("partyCompact"), hidden: setting("partyHideInCombat") && ribbonUp, xp: setting("partyXpMode"), secret: setting("partyChecksSecret"), lock: readLock() });
+    this.element?.classList.toggle("docker-locked", readLock());
+    return html;
   }
 
   _onFirstRender(context, options) {
