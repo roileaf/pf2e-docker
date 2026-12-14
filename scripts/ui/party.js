@@ -8,7 +8,7 @@ import { creatureConditions, creatureHealth, mayRead, ringOf } from "../foundry/
 import { stateLabel } from "../domain/health.js";
 import { DC_STEP_RARITY, DC_STEPS, levelDC, MAX_DC_LEVEL, partyLevel } from "../domain/dc.js";
 import { encounterRating, promptPartyCheck, rollPartyCheck, statisticFor } from "../foundry/gm.js";
-import { awardOnCombatEnd, heroChanges } from "../domain/xp.js";
+import { awardOnCombatEnd } from "../domain/xp.js";
 import { storyPoints } from "../foundry/actor-data.js";
 import { setHeroPoints } from "../foundry/use.js";
 import { Dock } from "./dock.js";
@@ -18,6 +18,7 @@ import { openMenu } from "./menu.js";
 import { dockArea } from "./dock-place.js";
 import { Overlay, besideDock, spanOf, tokenFor } from "./overlay.js";
 import { attachRows, rowHint, rowTitle } from "./rows.js";
+import { openHeroAward } from "./hero-award.js";
 import { openXpAward } from "./xp-award.js";
 
 const MAX_CONDITIONS = 4;
@@ -173,14 +174,8 @@ function dcMenu(root, anchor) {
   });
 }
 
-/** A hero point to everyone, or one taken back; then who has how many now. */
-async function hero(step) {
-  const members = partyMembers();
-  const changes = heroChanges(members.map((actor) => ({ id: actor.id, ...(storyPoints(actor) ?? { value: 0, max: 0 }) })), step);
-  await Promise.all(changes.map(({ id, value }) => setHeroPoints(members.find((actor) => actor.id === id), value)));
-  const now = members.map((actor) => `${actor.name} ${storyPoints(actor)?.value ?? 0}`).join(", ");
-  ui.notifications?.info(changes.length ? t("HeroNow").replace("{names}", now) : t(step > 0 ? "HeroFull" : "HeroNone"));
-}
+/** The hero point popup: each member's points to set, one to or from everyone, then Give. */
+const heroAward = (anchor) => openHeroAward(anchor, partyMembers(), { tr: t, points: storyPoints, write: setHeroPoints });
 
 /** A secret roll for everyone, or, with the eye open, a prompt in the chat that each player rolls from. */
 function roll(root, slug) {
@@ -196,7 +191,7 @@ export function stripClick(event) {
   const check = event.target.closest("[data-check]");
   if (check) void roll(root, check.dataset.check);
   else if (event.target.closest("[data-check-mode]")) void game.settings.set(MODULE_ID, "partyChecksSecret", !setting("partyChecksSecret"));
-  else if (event.target.closest("[data-party-hero]")) void hero(1);
+  else if (event.target.closest("[data-party-hero]")) heroAward(event.target.closest("[data-party-hero]"));
   // The system's own rest, which asks first.
   else if (event.target.closest("[data-party-rest]")) void game.pf2e?.actions?.restForTheNight?.({ actors: partyMembers() });
   else if (event.target.closest("[data-xp-award-open]")) void openXpAward(event.target.closest("[data-xp-award-open]"), partyMembers(), { mode: setting("partyXpMode"), tr: t });
@@ -206,11 +201,12 @@ export function stripClick(event) {
   return true;
 }
 
-/** Right-click on the hero point button takes one back from everyone: true when it was that. */
+/** Right-click on the hero point button opens its popup too (it used to take one back): true when it was that. */
 export function stripContext(event) {
-  if (!event.target.closest?.(".docker-pc [data-party-hero]")) return false;
+  const button = event.target.closest?.(".docker-pc [data-party-hero]");
+  if (!button) return false;
   event.preventDefault();
-  void hero(-1);
+  heroAward(button);
   return true;
 }
 

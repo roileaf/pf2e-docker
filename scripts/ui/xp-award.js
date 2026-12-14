@@ -10,11 +10,12 @@ const noteOf = (m, tr) => {
 };
 
 /**
- * The card everyone sees in the chat once XP or levels are given. `lines`: { name, img, text } a member. Pure.
+ * The card everyone sees in the chat once XP, levels or hero points are given. `lines`: { name, img, text } a member;
+ * `icon`: the Font Awesome icon by the title. Pure.
  */
-export function xpChatHtml(title, lines) {
+export function xpChatHtml(title, lines, icon = "star") {
   const rows = lines.map((l) => `<li><img src="${esc(l.img)}" alt=""><span>${esc(l.name)}</span><b>${esc(l.text)}</b></li>`).join("");
-  return `<div class="docker-xp-card"><header><i class="fa-solid fa-star"></i> <b>${esc(title)}</b></header><ul class="docker-xp-list">${rows}</ul></div>`;
+  return `<div class="docker-xp-card"><header><i class="fa-solid fa-${esc(icon)}"></i> <b>${esc(title)}</b></header><ul class="docker-xp-list">${rows}</ul></div>`;
 }
 
 /** Posts the card, as said by the GM. */

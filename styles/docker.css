@@ -657,6 +657,20 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-menu.docker-xp .docker-xp-everyone .docker-xp-name { color: var(--docker-muted); }
 .docker-menu.docker-xp footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; padding: 6px 6px 3px; border-top: 1px solid var(--docker-line); color: var(--docker-muted); font-size: 12px; }
 .docker-menu.docker-xp .docker-xp-go { height: auto; min-height: 0; padding: 3px 12px; border: 1px solid var(--docker-brass); border-radius: 5px; background: var(--docker-brass-lo); color: var(--docker-brass-hi); font-size: 12px; font-weight: 700; text-align: center; }
+/* the GM's hero point popup, in the XP popup's style: a pip per point each member can have, lit up to what they will
+   have; a ring on the ones they have now, so a change shows before it is given */
+.docker-menu.docker-hero-award { width: 280px; }
+.docker-menu.docker-xp .docker-hero-row { grid-template-columns: 24px minmax(0, 1fr) auto 52px; }
+.docker-hero-picks, .docker-hero-steps { display: flex; align-items: center; gap: 3px; }
+.docker-menu.docker-xp button.docker-hero-pick { box-sizing: border-box; width: 14px; height: 14px; min-height: 0; margin: 0; padding: 0; border: 1px solid var(--docker-dim); border-radius: 50%; background: var(--docker-ink); cursor: pointer; transition: background 0.12s, transform 0.12s; }
+.docker-menu.docker-xp button.docker-hero-pick:hover { transform: scale(1.15); border-color: var(--docker-brass-hi); }
+.docker-menu.docker-xp button.docker-hero-pick.docker-on { border-color: var(--docker-brass); background: radial-gradient(circle at 35% 35%, var(--docker-brass-hi), var(--docker-brass)); }
+.docker-menu.docker-xp button.docker-hero-pick.docker-had:not(.docker-on) { border-color: var(--docker-bad); background: color-mix(in srgb, var(--docker-bad) 25%, var(--docker-ink)); }
+.docker-menu.docker-xp button.docker-hero-pick.docker-on:not(.docker-had) { box-shadow: 0 0 0 2px color-mix(in srgb, var(--docker-good) 70%, transparent); }
+.docker-menu.docker-xp .docker-hero-steps button { display: grid; place-items: center; width: 22px; height: 20px; min-height: 0; padding: 0; border: 1px solid var(--docker-line); border-radius: 4px; color: var(--docker-muted); font-size: 12px; }
+.docker-menu.docker-xp .docker-hero-steps button:hover { border-color: var(--docker-brass); color: var(--docker-brass-hi); }
+.docker-hero-kind { color: var(--docker-muted); font-size: 12px; font-style: normal; }
+
 /* the bar changing: another mode's pops in, another page slides in from its side, a column at a time */
 @keyframes docker-bar-pop { from { opacity: 0; transform: scale(0.82); } }
 @keyframes docker-bar-next { from { opacity: 0; transform: translateY(14px); } }

@@ -962,10 +962,17 @@
       "DcHint": "Optional DC: the results show degrees of success",
       "LevelShort": "Lvl",
       "Perception": "Perception",
-      "HeroAll": "A hero point to everyone\nRight-click takes one back",
-      "HeroNow": "Hero points: {names}",
-      "HeroFull": "Everyone already has all their hero points",
-      "HeroNone": "No one has a hero point to take back",
+      "HeroAll": "Hero points",
+      "Hero": {
+        "Title": "Hero points",
+        "Mythic": "mythic",
+        "GiveAll": "One more to everyone",
+        "TakeAll": "One back from everyone",
+        "Sum": "{n} changing",
+        "NoChange": "Click a pip to set",
+        "Give": "Give",
+        "Given": "Hero points"
+      },
       "RestAll": "Rest for the Night: the whole party (asks first)",
       "XP": {
         "Short": "XP",
