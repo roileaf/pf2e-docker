@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.3.30
+
+- **The initiative ribbon has seven looks to choose from** ("Initiative ribbon: look", each person's own):
+  - **Portrait plates** (the new default): the picture fills each card, with the initiative in its corner, the name and HP at its foot and an HP bar along the bottom edge. The one acting now stands taller in a gold frame.
+  - **Strip**: the round portraits as before.
+  - **Refined strip**: the strip, with the one acting now laid out wide and back-to-back turns by one side on a shared tint.
+  - **Track**: portraits threaded on a line, gold for the rest of this round.
+  - **Banners**: banners hang from a brass rod, longer the sooner they act.
+  - **Spotlight**: a card for the one acting now, with name, HP bar, what is ending and actions, the rest small beside it.
+  - **Carousel**: framed portraits with their initiative, the name on a label, the actions left on the portrait.
+- **The one acting now shows what runs out soonest** (in every look but the strip): the next two effects or conditions to end, with the rounds left.
+- **Turn changes glide.** The cards slide to their new places, the one that just acted fades in at the back, and the one acting now lights up as it arrives. Nothing moves when the system asks for less motion.
+- **"Initiative ribbon: background" applies to every look.** At 0 the round and the buttons get small plates of their own.
+- Combater's action glyphs stay clickable in every look.
+
 ## 1.3.29
 
 - **The dock sits in the middle of the map you see**, between the scene controls and the sidebar, instead of the middle of the whole window. With the sidebar open it no longer leans to the right.
