@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.22
+
+- **The save buttons on the GM's party strip say Fortitude, Reflex and Will in full**, like Perception and Stealth beside them.
+
 ## 1.3.21
 
 - **The party list moves only by its grip, and can be locked.** A small bar on top has a grip to drag it by and a lock that keeps it where it is (kept per browser). Rows and the gaps between them no longer move it, so a click that slips doesn't drag it away.
