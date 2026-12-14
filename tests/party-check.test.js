@@ -93,3 +93,11 @@ test("the lock sits on the panel's corner, with or without the GM's strip", asyn
   assert.match(partyHtml([], tr, { lock: false, checks: true, hidden: true }), /^<button[^>]*data-party-lock[\s\S]*docker-pc/);
   assert.doesNotMatch(partyHtml([member], tr, {}), /data-party-lock/);
 });
+
+test("beside the dock the frames hide their lock, over the rule that draws it", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
+  // The lock is drawn by an id rule; a class-only rule would lose to it and the lock would stay.
+  assert.match(css, /#pf2e-docker-party \.docker-party-lock \{[^}]*display: grid/);
+  assert.match(css, /#pf2e-docker-party\.docker-beside-dock \.docker-party-lock \{ display: none; \}/);
+});

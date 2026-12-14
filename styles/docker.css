@@ -1268,7 +1268,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 #pf2e-docker-party .docker-party-lock { position: absolute; top: -7px; left: -7px; z-index: 5; display: grid; place-items: center; box-sizing: border-box; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; font-size: 9px; line-height: 1; color: var(--docker-dim); background: var(--docker-panel); border: 1px solid var(--docker-line); border-radius: 50%; box-shadow: none; opacity: 0; transition: opacity 0.15s; }
 #pf2e-docker-party:hover .docker-party-lock, #pf2e-docker-party .docker-party-lock:focus-visible, #pf2e-docker-party .docker-party-lock[aria-pressed="true"] { opacity: 1; }
 #pf2e-docker-party .docker-party-lock:hover { color: var(--docker-fg); border-color: var(--docker-line-hi); }
-.docker-beside-dock .docker-party-lock { display: none; }
+#pf2e-docker-party.docker-beside-dock .docker-party-lock { display: none; }
 /* the eye: secret checks, or open for a prompt in the chat */
 .docker-pc .docker-pc-mode { padding: 2px 5px; color: var(--docker-muted); }
 .docker-pc.docker-pc-prompt .docker-pc-mode { color: var(--docker-arcane); border-color: var(--docker-arcane); }
