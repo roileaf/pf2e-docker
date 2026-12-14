@@ -1,5 +1,53 @@
 {
   "PF2E_DOCKER": {
+    "RecallCard": {
+      "Secret": "Secret",
+      "Compare": "Compare attempts for this roll. Reference only; no reroll.",
+      "Reference": "Some abilities may change the degree of success.",
+      "ReferenceHint": "All skills use a single d20 roll. Natural 1s and 20s are applied automatically. Other abilities that change the degree of success may require GM adjudication.",
+      "Attempt": "Attempt",
+      "AttemptNumber": "Attempt {n}",
+      "AttemptHint": "Click to show or hide the DCs. Select a column to compare this roll against another attempt without rerolling.",
+      "Versus": "vs. Attempt {n}",
+      "SkillDC": "Skill DC",
+      "BroadDC": "Broad Lore",
+      "SpecificDC": "Specific Lore",
+      "DCNumber": "DC {dc}",
+      "Final": "Incredibly hard. This is the final attempt, regardless of outcome.",
+      "Exhausted": "No further attempts are available at this difficulty.",
+      "Unavailable": "No identification DC available for this comparison.",
+      "Skills": "Skills",
+      "Lore": "Lore",
+      "Rank": "Rank",
+      "Mod": "Mod",
+      "Total": "Total",
+      "IfApplicable": "If applicable",
+      "Broad": "Broad",
+      "Specific": "Specific",
+      "VerdictContext": "{skill} · {track}",
+      "DegreeChange": "{from} → {to} ({reason}).",
+      "NaturalRoll": "natural {die}",
+      "FeatAdvice": "{feat}: {advice}",
+      "criticalFailure": "Give a false answer or no information.",
+      "failure": "Give no information.",
+      "success": "Give a truthful answer.",
+      "criticalSuccess": "Give a truthful answer plus more context or a follow-up answer.",
+      "AllTotals": "All skill & Lore totals",
+      "GMNotes": "GM Notes",
+      "Multiple": "Multiple targets selected.",
+      "SingleTargetHint": "Target a single creature to display identification DCs and verdicts.",
+      "More": "+{n} more",
+      "Fewer": "Show fewer",
+      "TotalsOnly": "Skill totals only.",
+      "PlayerCharacter": "This target is a player character.",
+      "NoIdentification": "No identification DCs available for these skills.",
+      "MissingTarget": "The original target is no longer available.",
+      "dubious": "Dubious Knowledge",
+      "unmistakable": "Unmistakable Lore",
+      "mixed": "Give one true and one false answer. Don’t say which is which.",
+      "improved": "Treat this Lore critical failure as a failure.",
+      "extra": "Give extra information or context beyond the normal critical success."
+    },
     "Settings": {
       "dockEnabled": {
         "Name": "Dock",
@@ -263,7 +311,7 @@
       },
       "rollNeededShared": {
         "Name": "Dock: share the roll needed with players",
-        "Hint": "With a target, the bar shows the d20 roll that succeeds, worked out from its AC and DCs. The GM always sees it; turn this on to show it to players too."
+        "Hint": "With a target, the bar shows the d20 roll that succeeds, worked out from its AC and DCs. The GM always sees it; turn this on to show it to players too. Players who can see a Recall Knowledge roll will also see the creature’s DCs and comparison results when available."
       },
       "statScaleEnabled": {
         "Name": "Dock: NPC stat grades",

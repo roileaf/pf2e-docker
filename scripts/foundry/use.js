@@ -4,6 +4,7 @@ import { consumableCost, costSpend, spellCost, itemCost } from "../domain/glyphs
 import { coverUse, includedActions, mapIndex, spend, turnCharge } from "../domain/economy.js";
 import { readyingIndex } from "../domain/weapon.js";
 import { setting } from "../settings.js";
+import { postRecallCard, recallTracks } from "../ui/recall-card.js";
 import { areaOf, storyPoints } from "./actor-data.js";
 import { recallIsSecret, rollFor } from "./secret-rolls.js";
 import { combaterIncludes, combaterRecallOffer, ownAttacks, recallWithCombater, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
@@ -418,7 +419,7 @@ export async function useBasicAction(actor, slug, event, statistic, mapOverride,
 
 const recallLabel = () => game.i18n.localize(game.pf2e?.actions?.get?.("recall-knowledge")?.name ?? "PF2E.Actions.RecallKnowledge.Title");
 
-/** Recall Knowledge: through Combater about the creature targeted, otherwise one roll for the GM to judge. */
+/** Recall Knowledge: through Combater when offered, otherwise Docker's one roll. */
 export async function recallKnowledge(actor) {
   if (!actor || (await recallInCombater(actor))) return;
   await pay(actor, { type: "action", value: 1 }, { label: recallLabel() }, () => rollEverySkill(actor));
@@ -429,27 +430,28 @@ export async function recallSomethingElse(actor) {
   if (actor) await pay(actor, { type: "action", value: 1 }, { label: recallLabel() }, () => rollEverySkill(actor, []));
 }
 
-/** One d20 with its result for each knowledge skill and lore, the best first. Only the GM sees it, unless the world shows secret checks. */
+/** One d20 for every knowledge skill and lore. One eligible NPC enables creature DCs. */
 async function rollEverySkill(actor, targets = [...(game.user?.targets ?? [])]) {
+  const token = targets.length === 1 ? targets[0] : null;
+  const target = token?.actor;
   const known = [game.pf2e?.actions?.get?.("recall-knowledge")?.statistic ?? []].flat();
+  // A Starfinder robot can use Computers, but the system action's list omits it.
+  if (game.system?.id === "sf2e") known.push("computers");
+  const rows = Object.entries(actor.skills ?? {}).filter(([slug, s]) => s && (s.lore || known.includes(slug)))
+    .map(([slug, skill]) => ({ slug, lore: skill.lore, skill }));
+  const gradeable = recallTracks(target, rows);
   const extraRollOptions = ["action:recall-knowledge", "skill-check"];
-  const skills = Object.entries(actor.skills ?? {}).filter(([slug, s]) => s && (s.lore || known.includes(slug)))
-    .map(([, s]) => ({ label: s.label, rank: s.rank, mod: Number((s.withRollOptions?.({ extraRollOptions }) ?? s).check?.mod ?? s.mod) || 0 }))
-    .sort((a, b) => b.mod - a.mod);
+  const marks = gradeable ? [...(actor.synthetics?.tokenMarks?.get(token.document?.uuid) ?? [])].map((mark) => `target:mark:${mark}`) : [];
+  const skills = rows.map(({ slug, lore, skill }) => {
+    const options = gradeable ? { target, extraRollOptions: [...extraRollOptions, `action:recall-knowledge:${slug}`, ...marks] } : { extraRollOptions };
+    const mod = Number((skill.withRollOptions?.(options) ?? skill).check?.mod ?? skill.mod);
+    return { slug, label: skill.label, rank: skill.rank, lore, mod: Number.isFinite(mod) ? mod : 0 };
+  });
+  const targetUuids = targets.map((target) => target.document?.uuid);
   const secret = recallIsSecret();
   // A secret die is never thrown by hand or typed in: the player would see it.
   const roll = await new Roll("1d20").evaluate({ allowInteractive: !secret });
-  const escape = foundry.utils.escapeHTML;
-  // A card everyone reads doesn't give away a name the players may not see.
-  const named = targets.length === 1 && targets[0].name && (secret || targets[0].document?.playersCanSeeName !== false);
-  const about = named ? `: ${escape(targets[0].name)}` : "";
-  const rows = skills.map((s) => `<tr><td>${escape(s.label)}${Number.isInteger(s.rank) ? ` <small>${escape(game.i18n.localize(`PF2E.ProficiencyLevel${s.rank}`))}</small>` : ""}</td><td>${s.mod >= 0 ? "+" : ""}${s.mod}</td><td><strong>${roll.total + s.mod}</strong></td></tr>`).join("");
-  const Message = ChatMessage.implementation;
-  return Message.create({
-    speaker: Message.getSpeaker({ actor }),
-    flavor: `<h4>${escape(recallLabel())}${about}</h4><table>${rows}</table>`,
-    rolls: [roll], ...(secret ? { blind: true, whisper: Message.getWhisperRecipients("GM").map((user) => user.id) } : {}),
-  });
+  return postRecallCard(actor, { label: recallLabel(), targets: targetUuids, secret, roll, skills });
 }
 
 /** Recall Knowledge about the one creature targeted, run by Combater. False when Combater doesn't offer it. */
