@@ -20,6 +20,25 @@ export function partyCheckHtml(label, results, dc = null, tr = (key) => key) {
   return `<div class="docker-party-check"><header><i class="fa-solid fa-eye-slash"></i> <b>${esc(label)}</b>${dc ? ` <span>${esc(tr("DC"))} ${dc}</span>` : ""}</header><table>${rows}</table></div>`;
 }
 
+/**
+ * The prompt for a party check, posted for everyone: PF2e turns the inline check into a button each player rolls
+ * from, against the DC when there is one. Pure.
+ */
+export function partyPromptHtml(label, slug, dc = null, tr = (key) => key) {
+  const check = `@Check[${slug}${dc ? `|dc:${dc}` : ""}]`;
+  return `<div class="docker-party-check docker-party-prompt"><header><i class="fa-solid fa-eye"></i> <b>${esc(label)}</b>${dc ? ` <span>${esc(tr("DC"))} ${dc}</span>` : ""}</header><p>${check}</p></div>`;
+}
+
+/** Asks the party for a check in the chat, which everyone sees and each player rolls from. */
+export async function promptPartyCheck(members, slug, { dc = null } = {}) {
+  const tr = (key) => game.i18n.localize(`${I18N}.Gm.${key}`);
+  const label = members.map((actor) => statisticFor(actor, slug)?.label).find(Boolean) ?? slug;
+  return ChatMessage.create({
+    content: partyPromptHtml(game.i18n.format(`${I18N}.Gm.PromptCheck`, { check: label }), slug, dc, tr),
+    speaker: { alias: game.i18n.localize(`${I18N}.Gm.Title`) },
+  });
+}
+
 /** Rolls the check for each member without chat cards, then posts one card only the GMs see. */
 export async function rollPartyCheck(members, slug, { dc = null } = {}) {
   const tr = (key) => game.i18n.localize(`${I18N}.Gm.${key}`);

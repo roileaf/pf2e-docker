@@ -7,7 +7,7 @@ import { setting } from "../settings.js";
 import { creatureConditions, creatureHealth, mayRead, ringOf } from "../foundry/creature.js";
 import { stateLabel } from "../domain/health.js";
 import { DC_STEPS, levelDC, MAX_DC_LEVEL, partyLevel } from "../domain/dc.js";
-import { encounterRating, rollPartyCheck, statisticFor } from "../foundry/gm.js";
+import { encounterRating, promptPartyCheck, rollPartyCheck, statisticFor } from "../foundry/gm.js";
 import { awardOnCombatEnd, heroChanges } from "../domain/xp.js";
 import { storyPoints } from "../foundry/actor-data.js";
 import { setHeroPoints } from "../foundry/use.js";
@@ -72,11 +72,15 @@ export function partyView(members, { activeActor = null, gm = false, skip = null
   });
 }
 
-/** The GM's strip above the frames: quick secret checks, any other check from a menu, an optional DC, then XP. */
-function checksHtml(tr, labels, xp = "xp") {
-  return `<div class="docker-pc">
-    <i class="fa-solid fa-eye-slash" ${tip(tr("SecretHint"))} data-tooltip-direction="UP"></i>
-    ${QUICK_CHECKS.map((slug) => `<button type="button" data-check="${slug}" ${tip(tr("SecretHint"))} data-tooltip-direction="UP">${esc(labels[slug] ?? slug)}</button>`).join("")}
+/**
+ * The GM's strip above the frames: the eye, quick checks, any other check from a menu, an optional DC, then XP. The
+ * eye switches the checks between secret rolls (crossed out) and a prompt in the chat for the players to roll.
+ */
+export function checksHtml(tr, labels, xp = "xp", secret = true) {
+  const hint = tr(secret ? "SecretHint" : "PromptHint");
+  return `<div class="docker-pc${secret ? "" : " docker-pc-prompt"}">
+    <button type="button" class="docker-pc-mode" data-check-mode aria-pressed="${secret}" aria-label="${esc(hint)}" ${tip(`${hint}\n${tr("ModeHint")}`)} data-tooltip-direction="UP"><i class="fa-solid ${secret ? "fa-eye-slash" : "fa-eye"}"></i></button>
+    ${QUICK_CHECKS.map((slug) => `<button type="button" data-check="${slug}" ${tip(hint)} data-tooltip-direction="UP">${esc(labels[slug] ?? slug)}</button>`).join("")}
     <button type="button" data-check-menu ${tipName(tr("OtherCheck"))} data-tooltip-direction="UP"><i class="fa-solid fa-ellipsis"></i></button>
     <span class="docker-pc-row"></span>
     <input type="number" class="docker-pc-dc" min="0" max="60" placeholder="${esc(tr("DC"))}" aria-label="${esc(tr("DcHint"))}">
@@ -95,10 +99,16 @@ export function dcMenuHtml({ party = null, step = "normal", pwol = false, names 
   return `<div class="docker-dc-steps">${steps}<em class="docker-dc-step-name">${esc(name(step))}</em></div><div class="docker-dc-levels">${levels}</div>`;
 }
 
-export function partyHtml(view, tr = (key) => key, { checks = false, labels = {}, compact = false, hidden = false, xp = "xp" } = {}) {
-  if (hidden) return checks ? checksHtml(tr, labels, xp) : "";
+/** The bar the frames are moved by, and the lock that keeps them where they are. */
+export function partyHeadHtml(locked, tr = (key) => key) {
+  return `<div class="docker-party-head${locked ? " docker-locked" : ""}"><span class="docker-party-grip" ${tip(tr(locked ? "Locked" : "DragHint"))}><i class="fa-solid fa-grip-lines"></i></span>`
+    + `<button type="button" class="docker-party-lock" data-party-lock aria-pressed="${locked}" ${tip(tr(locked ? "Unlock" : "Lock"))}><i class="fa-solid ${locked ? "fa-lock" : "fa-lock-open"}"></i></button></div>`;
+}
+
+export function partyHtml(view, tr = (key) => key, { checks = false, labels = {}, compact = false, hidden = false, xp = "xp", secret = true } = {}) {
+  if (hidden) return checks ? checksHtml(tr, labels, xp, secret) : "";
   if (!view.length) return "";
-  return `${checks ? checksHtml(tr, labels, xp) : ""}<ol class="docker-party">${view.map((m) => {
+  return `${checks ? checksHtml(tr, labels, xp, secret) : ""}<ol class="docker-party">${view.map((m) => {
     const h = m.health;
     const conds = m.conditions.slice(0, MAX_CONDITIONS).map((c) => `<img src="${esc(c.img)}" alt="" ${tip(c.label)}>`).join("")
       + (m.conditions.length > MAX_CONDITIONS ? `<small>+${m.conditions.length - MAX_CONDITIONS}</small>` : "");
@@ -165,8 +175,10 @@ async function hero(step) {
   ui.notifications?.info(changes.length ? t("HeroNow").replace("{names}", now) : t(step > 0 ? "HeroFull" : "HeroNone"));
 }
 
+/** A secret roll for everyone, or, with the eye open, a prompt in the chat that each player rolls from. */
 function roll(root, slug) {
   const dc = Number(root.querySelector(".docker-pc-dc")?.value) || null;
+  if (!setting("partyChecksSecret")) return promptPartyCheck(partyMembers(), slug, { dc });
   return rollPartyCheck(partyMembers(), slug, { dc });
 }
 
@@ -176,6 +188,7 @@ export function stripClick(event) {
   if (!root) return false;
   const check = event.target.closest("[data-check]");
   if (check) void roll(root, check.dataset.check);
+  else if (event.target.closest("[data-check-mode]")) void game.settings.set(MODULE_ID, "partyChecksSecret", !setting("partyChecksSecret"));
   else if (event.target.closest("[data-party-hero]")) void hero(1);
   // The system's own rest, which asks first.
   else if (event.target.closest("[data-party-rest]")) void game.pf2e?.actions?.restForTheNight?.({ actors: partyMembers() });
@@ -199,7 +212,18 @@ export const partyInDock = () => Boolean(game.user?.isGM) && setting("dockShow")
 
 /** The strip for the GM's empty dock; "" for anyone else. */
 // The dock has room for the word in full.
-export const dockStripHtml = () => (gmTools() ? checksHtml(t, { perception: t("Perception"), stealth: t("Stealth") }, setting("partyXpMode")) : "");
+export const dockStripHtml = () => (gmTools() ? checksHtml(t, { perception: t("Perception"), stealth: t("Stealth") }, setting("partyXpMode"), setting("partyChecksSecret")) : "");
+
+const lockKey = `${MODULE_ID}.locked.party`;
+
+/** Whether this browser keeps the frames where they are. */
+function readLock() {
+  try {
+    return localStorage.getItem(lockKey) === "1";
+  } catch {
+    return false;
+  }
+}
 
 export class Party extends Overlay {
   static SHOW = "partyShow";
@@ -209,8 +233,10 @@ export class Party extends Overlay {
   // Put low on the screen, it grows upward and reads from the bottom.
   static GROWS = true;
 
-  // Players found the gaps between rows the only place to grab it by: a row moves it too.
-  dragFrom = ".docker-pm";
+  // Only its bar moves it, so a click on a row that slips doesn't; the lock keeps even that from moving it.
+  handle = ".docker-party-grip";
+
+  locked = () => readLock();
 
   static DEFAULT_OPTIONS = { id: `${MODULE_ID}-party` };
 
@@ -228,7 +254,8 @@ export class Party extends Overlay {
     const docked = Dock.instance?.actor ?? null;
     // Players have one creature in the dock; the GM's changes with every click, and the frames would jump about.
     const skip = docked && !game.user?.isGM && setting("dockShow") && setting("hideDuplicates") ? docked : null;
-    return partyHtml(partyView(partyMembers(), { activeActor: active, gm, skip, from: tokenFor(docked), fighting: Boolean(game.combat?.started) }), t, { checks, labels, compact: setting("partyCompact"), hidden: setting("partyHideInCombat") && ribbonUp, xp: setting("partyXpMode") });
+    const html = partyHtml(partyView(partyMembers(), { activeActor: active, gm, skip, from: tokenFor(docked), fighting: Boolean(game.combat?.started) }), t, { checks, labels, compact: setting("partyCompact"), hidden: setting("partyHideInCombat") && ribbonUp, xp: setting("partyXpMode"), secret: setting("partyChecksSecret") });
+    return html ? partyHeadHtml(readLock(), t) + html : "";
   }
 
   _onFirstRender(context, options) {
@@ -240,6 +267,16 @@ export class Party extends Overlay {
       return actor ? { token: tokenFor(actor), actor } : null;
     });
     this.element.addEventListener("click", stripClick);
+    this.element.addEventListener("click", (event) => {
+      if (!event.target.closest?.("[data-party-lock]")) return;
+      try {
+        if (readLock()) localStorage.removeItem(lockKey);
+        else localStorage.setItem(lockKey, "1");
+      } catch {
+        // storage unavailable: no lock
+      }
+      this.scheduleRefresh();
+    });
     this.element.addEventListener("contextmenu", stripContext);
     // The DC box keeps its keys to itself (Foundry would otherwise read digits as hotbar keys).
     this.element.addEventListener("keydown", (event) => {

@@ -331,6 +331,10 @@
       "partyHideInCombat": {
         "Name": "Party frames: hide during encounters",
         "Hint": "The initiative ribbon already shows the party while an encounter runs. The GM keeps the group check buttons."
+      },
+      "partyChecksSecret": {
+        "Name": "Party checks are secret",
+        "Hint": "The eye on the party strip: secret checks only the GM sees, or a prompt in the chat for the players to roll."
       }
     },
     "HealthStates": {
@@ -961,8 +965,9 @@
         "Amount": "XP",
         "Sum": "{n} members · {xp} XP",
         "LevelUpAll": "Level up",
-        "Awarded": "XP awarded: {names}",
-        "Leveled": "New level: {names}"
+        "Awarded": "XP awarded",
+        "Leveled": "New level",
+        "LevelReady": "ready to level up"
       },
       "LevelDC": "DC by level",
       "PartyLevel": "The party's level",
@@ -973,7 +978,13 @@
         "Select": "Click: select",
         "Target": "Shift+click: target",
         "Sheet": "Double-click: sheet"
-      }
+      },
+      "PromptHint": "Ask the whole party for a check in the chat; each player rolls it",
+      "ModeHint": "Click the eye: switch between secret checks and a prompt in the chat",
+      "DragHint": "Drag to move the party list",
+      "Locked": "The party list is locked in place",
+      "Lock": "Lock the party list in place",
+      "Unlock": "Unlock the party list so it can be moved"
     },
     "Target": {
       "AC": "AC",
@@ -1072,7 +1083,8 @@
         "failure": "Failure",
         "success": "Success",
         "criticalSuccess": "Critical success"
-      }
+      },
+      "PromptCheck": "Check: {check}"
     },
     "ScaleHint": "Drag to resize · double-click to reset"
   }

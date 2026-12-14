@@ -50,6 +50,12 @@ Hooks.once("init", () => {
     if (key === "combaterEnabled" || key === "hideDuplicates" || key === "dockShow" || key === "actionTracker") overlays.ribbon?.scheduleRefresh();
     if (key === "hideDuplicates" || key === "dockShow") overlays.party?.scheduleRefresh();
     if (key === "partyBesideDock") return void overlays.party?.pin();
+    // The eye is in the frames' strip and in the GM's empty dock.
+    if (key === "partyChecksSecret") {
+      overlays.party?.scheduleRefresh();
+      Dock.instance?.scheduleRefresh();
+      return;
+    }
     const overlay = { ribbonShow: "ribbon", ribbonPicture: "ribbon", ribbonOpacity: "ribbon", ribbonCurrent: "ribbon", ribbonControls: "ribbon", partyShow: "party", clockShow: "clock", clockPlace: "clock", clockPassTime: "clock", clockTreat: "clock", diceShow: "dice", partyChecksEnabled: "party", partyChecksShow: "party", encounterInfoEnabled: "ribbon", encounterInfoShow: "ribbon", partyCompact: "party", partyHideInCombat: "party", partyXpMode: "party" }[key];
     if (overlay) {
       overlays[overlay]?.scheduleRefresh();

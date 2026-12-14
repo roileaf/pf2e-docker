@@ -209,28 +209,39 @@ test("the dock's top edge stays one line: word tabs give way before the grip and
   assert.match(css, /\.docker-mode-tabs, \.docker-grip, \.docker-zoom, \.docker-wrap \.docker-tabs > button:has\(> i:only-child\) \{ flex-shrink: 0; \}/);
 });
 
-test("a party row starts a move like the gaps do, but its buttons and other controls still don't", () => {
+test("with a handle, only the handle moves it, and a lock keeps even that from moving it", () => {
   const { fire, on, element } = overlay({ left: 300, top: 150, width: 300, height: 200 });
   globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
   globalThis.window = { innerWidth: 1920, innerHeight: 1080, addEventListener: on };
-  makeDraggable(element, { dragFrom: ".docker-pm" });
-  const row = { matches: (s) => s === ".docker-pm" };
-  const onRow = { closest: (s) => (s.includes("[data-actor]") ? row : null) };
+  let locked = false;
+  makeDraggable(element, { handle: ".docker-party-grip", locked: () => locked });
+  const onRow = { closest: (s) => (s.includes("[data-actor]") ? {} : null) };
   fire("pointerdown", { clientX: 320, clientY: 170, target: onRow });
   fire("pointermove", { clientX: 360, clientY: 200 });
-  assert.equal(element.style.left, "calc(340px / var(--docker-zoom, 1))", "dragged from the row");
   fire("pointerup", {});
-  const button = { matches: () => false };
-  const onButton = { closest: (s) => (s.includes("button") ? button : null) };
-  delete element.style.left;
-  fire("pointerdown", { clientX: 320, clientY: 170, target: onButton });
-  fire("pointermove", { clientX: 400, clientY: 250 });
-  assert.equal(element.style.left, undefined, "a button doesn't move it");
+  assert.equal(element.style.left, undefined, "a row doesn't move it");
+  const onGap = { closest: () => null };
+  fire("pointerdown", { clientX: 320, clientY: 170, target: onGap });
+  fire("pointermove", { clientX: 360, clientY: 200 });
+  fire("pointerup", {});
+  assert.equal(element.style.left, undefined, "nor a gap between rows");
+  const onGrip = { closest: (s) => (s === ".docker-party-grip" ? {} : null) };
+  locked = true;
+  fire("pointerdown", { clientX: 320, clientY: 170, target: onGrip });
+  fire("pointermove", { clientX: 360, clientY: 200 });
+  fire("pointerup", {});
+  assert.equal(element.style.left, undefined, "locked, not even the grip");
+  locked = false;
+  fire("pointerdown", { clientX: 320, clientY: 170, target: onGrip });
+  fire("pointermove", { clientX: 360, clientY: 200 });
+  assert.equal(element.style.left, "calc(340px / var(--docker-zoom, 1))", "the grip moves it");
+  fire("pointerup", {});
   delete globalThis.localStorage;
   delete globalThis.window;
 });
 
-test("the party list lets players drag it by its rows", () => {
+test("the party list is moved by its grip and can be locked", () => {
   const src = readFileSync(new URL("../scripts/ui/party.js", import.meta.url), "utf8");
-  assert.match(src, /dragFrom = "\.docker-pm"/);
+  assert.match(src, /handle = "\.docker-party-grip"/);
+  assert.match(src, /locked = \(\) => readLock\(\)/);
 });

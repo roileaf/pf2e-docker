@@ -35,6 +35,8 @@ const SETTINGS = {
   rpFrameShow: { scope: "client", type: Boolean, default: true },
   partyChecksEnabled: { scope: "world", type: Boolean, default: true },
   partyChecksShow: { scope: "client", type: Boolean, default: true },
+  // The eye on the party strip: secret checks (on) or a prompt in the chat for the players to roll (off).
+  partyChecksSecret: { scope: "client", config: false, type: Boolean, default: true },
   encounterInfoEnabled: { scope: "world", type: Boolean, default: true },
   encounterInfoShow: { scope: "client", type: Boolean, default: true },
   statScaleShow: { scope: "client", type: Boolean, default: true },

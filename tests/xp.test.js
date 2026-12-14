@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import { XP_PRESETS, levelUps, xpPreview, xpUpdates } from "../scripts/domain/xp.js";
 
 test("the presets are PF2e's own: encounters trivial to extreme, and accomplishments", () => {
@@ -107,4 +108,17 @@ test("the strip's bottom row: DC, its level, then hero points, rest and XP", asy
   const ed = [{ id: "1", name: "Ed", img: "e.webp", onScene: true, active: false, conditions: [], health: null, stats: null }];
   const html = partyHtml(ed, (key) => key, { checks: true });
   assert.match(html, /data-dc-menu[\s\S]*?<button type="button" class="docker-pc-hero" data-party-hero data-tooltip="[^"]*HeroAll[^"]*"[^>]*><i class="fa-solid fa-hand-sparkles"><\/i><\/button>\s*<button type="button" class="docker-pc-rest" data-party-rest data-tooltip="[^"]*RestAll[^"]*"[^>]*><i class="fa-solid fa-bed"><\/i><\/button>\s*<button type="button" class="docker-pc-xp"/);
+});
+
+test("XP given is told in the chat, each member with what they got", async () => {
+  const { xpChatHtml } = await import("../scripts/ui/xp-award.js");
+  const html = xpChatHtml("XP awarded", [{ name: "Ed <b>", img: "ed.webp", text: "+80 XP" }]);
+  assert.match(html, /<header><i class="fa-solid fa-star"><\/i> <b>XP awarded<\/b><\/header>/);
+  assert.match(html, /<li><img src="ed\.webp" alt=""><span>Ed &lt;b&gt;<\/span><b>\+80 XP<\/b><\/li>/);
+});
+
+test("awarding posts the card to the chat instead of a note only the GM sees", () => {
+  const src = readFileSync(new URL("../scripts/ui/xp-award.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /notifications/);
+  assert.match(src, /ChatMessage\.create\(\{ content: xpChatHtml/);
 });

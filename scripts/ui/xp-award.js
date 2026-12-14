@@ -9,6 +9,20 @@ const noteOf = (m, tr) => {
   return m.add ? `→ ${value}` : String(value);
 };
 
+/**
+ * The card everyone sees in the chat once XP or levels are given. `lines`: { name, img, text } a member. Pure.
+ */
+export function xpChatHtml(title, lines) {
+  const rows = lines.map((l) => `<li><img src="${esc(l.img)}" alt=""><span>${esc(l.name)}</span><b>${esc(l.text)}</b></li>`).join("");
+  return `<div class="docker-xp-card"><header><i class="fa-solid fa-star"></i> <b>${esc(title)}</b></header><ul>${rows}</ul></div>`;
+}
+
+/** Posts the card, as said by the GM. */
+function announce(title, lines) {
+  if (!lines.length) return;
+  return ChatMessage.create({ content: xpChatHtml(title, lines), speaker: ChatMessage.getSpeaker?.({ user: game.user }) });
+}
+
 /** The line by the award button: how many get XP, and how much in all. */
 export function xpSum(members, tr = (key) => key) {
   const given = members.filter((m) => Number(m.add) > 0);
@@ -105,12 +119,16 @@ export function openXpAward(anchor, actors, { mode = "xp", tr, amount = DEFAULT_
     if (mode === "milestone") {
       const ups = levelUps(members);
       await Promise.all(ups.map(({ id, level }) => byId.get(id)?.update({ "system.details.level.value": level })));
-      if (ups.length) ui.notifications?.info(tr("XP.Leveled").replace("{names}", ups.map(({ id }) => byId.get(id)?.name).join(", ")));
+      await announce(tr("XP.Leveled"), ups.map(({ id, level }) => ({ name: byId.get(id)?.name, img: byId.get(id)?.img, text: `${tr("XP.Level")} ${level}` })));
       return;
     }
     const writes = xpUpdates(members);
     await Promise.all(writes.map(({ id, value }) => byId.get(id)?.update({ "system.details.xp.value": value })));
-    if (writes.length) ui.notifications?.info(tr("XP.Awarded").replace("{names}", writes.map(({ id }) => `${byId.get(id)?.name} +${find(id).add}`).join(", ")));
+    await announce(tr("XP.Awarded"), writes.map(({ id }) => {
+      const m = find(id);
+      const { up } = xpPreview(m.xp, m.max, m.add);
+      return { name: m.name, img: m.img, text: `+${m.add} XP${up ? ` · ${tr("XP.LevelReady")}` : ""}` };
+    }));
   };
   box.addEventListener("click", (event) => {
     const preset = event.target.closest("[data-xp-preset]");
