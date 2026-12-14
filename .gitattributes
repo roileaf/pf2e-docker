@@ -1,0 +1,2 @@
+# Patches hold binary images: keep their bytes as they are.
+*.patch -text
