@@ -5,6 +5,7 @@
 - **The party list moves only by its grip, and can be locked.** A small bar on top has a grip to drag it by and a lock that keeps it where it is (kept per browser). Rows and the gaps between them no longer move it, so a click that slips doesn't drag it away.
 - **Granting XP or levels posts a card to the chat**, so the players see who got what, and who is ready to level up.
 - **The eye on the GM's party strip is now a switch.** Crossed out: secret checks, as before. Open: Perception, Stealth and any other check from the menu go to the chat as a check each player rolls, against the DC when one is filled in.
+- **Fortitude, Reflex and Will are quick buttons on the GM's party strip**, in a row of their own under Perception and Stealth. They follow the eye too: secret saves, or a prompt in the chat.
 
 ## 1.3.20
 

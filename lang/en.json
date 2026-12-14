@@ -984,7 +984,9 @@
       "DragHint": "Drag to move the party list",
       "Locked": "The party list is locked in place",
       "Lock": "Lock the party list in place",
-      "Unlock": "Unlock the party list so it can be moved"
+      "Unlock": "Unlock the party list so it can be moved",
+      "Fort": "Fort",
+      "Ref": "Ref"
     },
     "Target": {
       "AC": "AC",

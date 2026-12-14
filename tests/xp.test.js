@@ -88,11 +88,11 @@ test("when a fight ends, the award opens for the GM who asked for it, filled wit
   assert.equal(awardOnCombatEnd({ ...base, mode: "milestone" }), null, "milestones level up when the GM says");
 });
 
-test("the GM's strip takes two rows, the checks over the DC and XP, so it is no wider than the frames", async () => {
+test("the GM's strip takes three rows, the checks, the saves, then the DC and XP, so it is no wider than the frames", async () => {
   globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } } };
   const { partyHtml } = await import("../scripts/ui/party.js");
   const ed = [{ id: "1", name: "Ed", img: "e.webp", onScene: true, active: false, conditions: [], health: null, stats: null }];
-  assert.match(partyHtml(ed, (key) => key, { checks: true }), /data-check-menu[^>]*>[\s\S]*?<\/button>\s*<span class="docker-pc-row"><\/span>\s*<input type="number" class="docker-pc-dc"/);
+  assert.match(partyHtml(ed, (key) => key, { checks: true }), /data-check-menu[^>]*>[\s\S]*?<\/button>\s*<span class="docker-pc-row"><\/span>\s*<button type="button" class="docker-pc-save" data-check="fortitude"[^>]*>Fort<\/button><button type="button" class="docker-pc-save" data-check="reflex"[^>]*>Ref<\/button><button type="button" class="docker-pc-save" data-check="will"[^>]*>Will<\/button>\s*<span class="docker-pc-row"><\/span>\s*<input type="number" class="docker-pc-dc"/);
 });
 
 test("a hero point to everyone, or one taken back: no one past their limit or below none", async () => {
