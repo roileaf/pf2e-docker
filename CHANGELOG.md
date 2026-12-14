@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.33
+
+- **Fewer tooltips that only repeat what is on screen.** Gone from the hero point popup's − and + buttons, the party strip's check and save buttons (the eye still explains secret rolls and prompts), the clock's Downtime tag and the dock's Hero/Mythic pips. Icon buttons, shortened names and right-click hints keep theirs.
+
 ## 1.3.32
 
 - **Hero point changes read plainly.** The chat card and the popup now show what each member had and what they have now (1 → 0, 0 → 1) instead of the change and the total (−1 → 0).
