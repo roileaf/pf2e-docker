@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.23
+
+- **The party list drags from anywhere, and the grip bar is gone.** Grab it by any row, button or gap; only the DC box and the lock don't move it, and a click that slips a few pixels is still a click. The lock is now a small round button on the panel's corner, shown on hover and always while locked, so the GM's strip keeps its three rows.
+- **Secret check results are easier to read.** Each player is a row with their modifier and d20 roll beside the total, which sits in a badge: filled green for a natural 20, red for a natural 1. Against a DC, the row's edge and the total take the degree's colour, and the total's tooltip names it.
+- **The GM can reroll a player's secret check with a hero point.** Each row has a hero button: it spends one of that character's hero points (a mythic point for a mythic character), rerolls in secret and keeps the new roll, as the rules say. The card then shows the total it replaced. Once per character per check.
+- **The chat prompt for a party check is one wide button** to roll from, in the same style as the secret results.
+- **Battle Medicine and Treat Wounds use PF2e Workbench's macro** when Workbench is on: it picks the DC, heals the target and adds the immunity effect. Battle Medicine still takes its action from the turn.
+- **Actions that include Strikes or Strides pay for them.** After Sudden Charge, Twin Takedown, Flurry of Blows and the like, the Strides and Strikes they make take no more actions from the tracker (Strikes still count toward the multiple attack penalty). PF2e Combater's catalog says what each includes when it knows; otherwise the action's own text does.
+- **The dock redraws faster for spellcasters**, keeping each creature's spell lists until its spells change, and no longer piles up listeners when it's closed and opened again.
+
 ## 1.3.22
 
 - **The save buttons on the GM's party strip say Fortitude, Reflex and Will in full**, like Perception and Stealth beside them.
