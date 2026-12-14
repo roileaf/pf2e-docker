@@ -985,8 +985,8 @@
       "Locked": "The party list is locked in place",
       "Lock": "Lock the party list in place",
       "Unlock": "Unlock the party list so it can be moved",
-      "Fort": "Fort",
-      "Ref": "Ref"
+      "Fortitude": "Fortitude",
+      "Reflex": "Reflex"
     },
     "Target": {
       "AC": "AC",

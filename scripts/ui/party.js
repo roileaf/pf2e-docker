@@ -22,8 +22,8 @@ import { openXpAward } from "./xp-award.js";
 
 const MAX_CONDITIONS = 4;
 const QUICK_CHECKS = ["perception", "stealth"];
-// A row of their own under the checks, by their short names.
-const QUICK_SAVES = [["fortitude", "Fort"], ["reflex", "Ref"], ["will", "Will"]];
+// A row of their own under the checks.
+const QUICK_SAVES = [["fortitude", "Fortitude"], ["reflex", "Reflex"], ["will", "Will"]];
 const t = (key) => game.i18n.localize(`${I18N}.Party.${key}`);
 const signed = (n) => (Number(n) >= 0 ? `+${n}` : String(n));
 
