@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.26
+
+- **Exploit Vulnerability raises your shield for free** when you have the shield implement's initiate benefit (level 5 and up), as long as a shield is in hand and not already raised. Only uses from the dock do this, not PF2e's chat button.
+
 ## 1.3.25
 
 - **Effects with no description show their info card again.** It names the effect and says what clicks do, instead of showing nothing.
