@@ -383,7 +383,7 @@ export function shieldPanel(sh, t) {
 /** Hero points (or mythic points), in the corner beside the hit points. */
 function heroPoints(data, t) {
   const mythic = data.heroPoints?.key === "mythicPoints";
-  return data.heroPoints ? `<span class="docker-hero-points" ${tip(t(mythic ? "MythicPointsHint" : "HeroPointsHint"))}>${esc(t(mythic ? "Mythic" : "Hero"))} ${Array.from({ length: data.heroPoints.max }, (_, i) => `<a class="docker-hero-pip ${i < data.heroPoints.value ? "" : "docker-empty"}" data-action="heroPoint" data-index="${i}"></a>`).join("")}</span>` : "";
+  return data.heroPoints ? `<span class="docker-hero-points">${esc(t(mythic ? "Mythic" : "Hero"))} ${Array.from({ length: data.heroPoints.max }, (_, i) => `<a class="docker-hero-pip ${i < data.heroPoints.value ? "" : "docker-empty"}" data-action="heroPoint" data-index="${i}"></a>`).join("")}</span>` : "";
 }
 
 /** Everything on the creature: conditions, then effects with the time they have left. */

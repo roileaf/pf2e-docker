@@ -77,7 +77,9 @@ test("the eye on the strip is a button: crossed out for secret checks, open for 
   const open = checksHtml(tr, {}, "xp", false);
   assert.match(open, /class="docker-pc docker-pc-prompt"/);
   assert.match(open, /<i class="fa-solid fa-eye"><\/i>/);
-  assert.match(open, /data-check="perception" data-tooltip="PromptHint"/);
+  // The eye says which way they roll; the checks themselves carry no tooltip that repeats it.
+  assert.match(open, /data-check-mode[^>]*data-tooltip="PromptHint/);
+  assert.match(open, /data-check="perception">/);
   assert.match(lockHtml(false, tr), /<button type="button" class="docker-party-lock" data-party-lock aria-pressed="false"[^>]*><i class="fa-solid fa-lock-open">/);
   assert.match(lockHtml(true, tr), /class="docker-party-lock" data-party-lock aria-pressed="true".*fa-lock"/);
   // The strip keeps its three rows: the lock is never one of its buttons.

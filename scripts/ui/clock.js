@@ -169,7 +169,7 @@ export function clockHtml(view, tr = t) {
   }).join("");
   const downtimeTag = `<i class="fa-solid fa-mug-hot"></i>${esc(tr("Clock.Downtime"))}`;
   const downtime = view.setsDowntime
-    ? `<button type="button" class="docker-clock-tag docker-clock-downtime${view.downtime ? " docker-on" : ""}" data-action="toggleDowntime" aria-pressed="${Boolean(view.downtime)}" ${tip(tr("Clock.DowntimeHint"))}>${downtimeTag}</button>`
+    ? `<button type="button" class="docker-clock-tag docker-clock-downtime${view.downtime ? " docker-on" : ""}" data-action="toggleDowntime" aria-pressed="${Boolean(view.downtime)}">${downtimeTag}</button>`
     : view.downtime ? `<span class="docker-clock-tag docker-clock-downtime docker-on">${downtimeTag}</span>` : "";
   const run = view.run ? `<span class="docker-clock-run" ${tip(tr(view.run === "live" ? "Clock.Live" : "Clock.Held"))}>${view.run === "live" ? '<i class="docker-clock-dot"></i>' : '<i class="fa-solid fa-pause"></i>'}</span>` : "";
   const head = `<span class="docker-clock-date">${esc(view.date)}</span>${run ? `<span class="docker-clock-at">${run}${time}</span>` : time}`;

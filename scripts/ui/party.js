@@ -83,10 +83,10 @@ export function checksHtml(tr, labels, xp = "xp", secret = true) {
   const hint = tr(secret ? "SecretHint" : "PromptHint");
   return `<div class="docker-pc${secret ? "" : " docker-pc-prompt"}">
     <button type="button" class="docker-pc-mode" data-check-mode aria-pressed="${secret}" aria-label="${esc(hint)}" ${tip(`${hint}\n${tr("ModeHint")}`)} data-tooltip-direction="UP"><i class="fa-solid ${secret ? "fa-eye-slash" : "fa-eye"}"></i></button>
-    ${QUICK_CHECKS.map((slug) => `<button type="button" data-check="${slug}" ${tip(hint)} data-tooltip-direction="UP">${esc(labels[slug] ?? slug)}</button>`).join("")}
+    ${QUICK_CHECKS.map((slug) => `<button type="button" data-check="${slug}">${esc(labels[slug] ?? slug)}</button>`).join("")}
     <button type="button" data-check-menu ${tipName(tr("OtherCheck"))} data-tooltip-direction="UP"><i class="fa-solid fa-ellipsis"></i></button>
     <span class="docker-pc-row"></span>
-    ${QUICK_SAVES.map(([slug, key]) => `<button type="button" class="docker-pc-save" data-check="${slug}" ${tip(hint)} data-tooltip-direction="UP">${esc(tr(key))}</button>`).join("")}
+    ${QUICK_SAVES.map(([slug, key]) => `<button type="button" class="docker-pc-save" data-check="${slug}">${esc(tr(key))}</button>`).join("")}
     <span class="docker-pc-row"></span>
     <input type="number" class="docker-pc-dc" min="0" max="60" placeholder="${esc(tr("DC"))}" aria-label="${esc(tr("DcHint"))}">
     <button type="button" data-dc-menu ${tipName(tr("LevelDC"))} data-tooltip-direction="UP">${esc(tr("LevelShort"))}</button>

@@ -413,7 +413,7 @@ test("an open drawer is a panel of its own above the dock, so the bar stays put"
 test("a lone list of rituals still has its name, and mythic points theirs", () => {
   const html = dockHtml({ ...data(), heroPoints: { key: "mythicPoints", value: 2, max: 3 }, spells: [{ id: "rituals", ritual: true, name: "Rituals", groups: [{ id: "6", label: "6th", spells: [{ id: "r", name: "Commune", glyph: "1 day" }] }] }] }, { tab: "spells" });
   assert.match(html, /<h4 class="docker-spell-entry">Rituals<\/h4>[\s\S]*Commune[\s\S]*1 day/);
-  assert.match(html, /docker-hero-points" data-tooltip="MythicPointsHint">Mythic /);
+  assert.match(html, /docker-hero-points">Mythic /);
 });
 
 test("a pinned dock without a creature keeps the user's macros and says how to fill it", async () => {

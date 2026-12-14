@@ -1,6 +1,6 @@
 // The GM's hero point popup from the party strip, in the XP popup's style: each member's points as pips to set, a row
 // to give or take one from everyone, then Give, which writes them and says so in the chat.
-import { esc, face, tipName } from "./dock-view.js";
+import { esc, face } from "./dock-view.js";
 import { xpChatHtml } from "./xp-award.js";
 import { creatureHealth, ringOf } from "../foundry/creature.js";
 
@@ -36,7 +36,7 @@ const pips = (m) => Array.from({ length: m.max }, (_, i) => `<button type="butto
 export function heroAwardHtml(members, tr = (key) => key) {
   const rows = members.map((m) => `<div class="docker-xp-row docker-hero-row" data-hero-row="${esc(m.id)}">${face(m.img, m.ring)}<span class="docker-xp-name">${esc(m.name)}${m.mythic ? ` <em class="docker-hero-kind">${esc(tr("Hero.Mythic"))}</em>` : ""}</span><span class="docker-hero-picks">${m.max ? pips(m) : `<small>—</small>`}</span><small data-hero-note="${esc(m.id)}">${esc(noteOf(m))}</small></div>`).join("");
   return `<header>${esc(tr("Hero.Title"))}</header>`
-    + `<div class="docker-xp-row docker-xp-everyone docker-hero-row"><span class="docker-xp-all-mark"><i class="fa-solid fa-users"></i></span><span class="docker-xp-name">${esc(tr("XP.Everyone"))}</span><span class="docker-hero-steps"><button type="button" data-hero-all="-1" ${tipName(tr("Hero.TakeAll"))}><i class="fa-solid fa-minus"></i></button><button type="button" data-hero-all="1" ${tipName(tr("Hero.GiveAll"))}><i class="fa-solid fa-plus"></i></button></span><small></small></div>`
+    + `<div class="docker-xp-row docker-xp-everyone docker-hero-row"><span class="docker-xp-all-mark"><i class="fa-solid fa-users"></i></span><span class="docker-xp-name">${esc(tr("XP.Everyone"))}</span><span class="docker-hero-steps"><button type="button" data-hero-all="-1" aria-label="${esc(tr("Hero.TakeAll"))}"><i class="fa-solid fa-minus"></i></button><button type="button" data-hero-all="1" aria-label="${esc(tr("Hero.GiveAll"))}"><i class="fa-solid fa-plus"></i></button></span><small></small></div>`
     + `<div class="docker-xp-rows">${rows}</div><footer><span data-hero-sum>${esc(heroSum(members, tr))}</span><button type="button" class="docker-xp-go" data-hero-give>${esc(tr("Hero.Give"))}</button></footer>`;
 }
 
