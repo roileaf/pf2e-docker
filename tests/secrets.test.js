@@ -26,6 +26,14 @@ async function cardFor(item, isGM) {
   return detailCard({ items: new Map([["i", item]]) }, "item:i");
 }
 
+test("an effect with no description still gets a card; a bare NPC attack doesn't", async () => {
+  const blank = (type) => ({ name: "Exploit Personal Antithesis", img: "e.webp", type, level: 1, system: { traits: { value: [] }, description: { value: "" } } });
+  const html = await cardFor(blank("effect"), false);
+  assert.match(html, /Exploit Personal Antithesis/);
+  assert.match(html, /NoDescription/);
+  assert.equal(await cardFor(blank("melee"), false), null);
+});
+
 test("an unidentified item keeps its level, rarity and telling traits from players", async () => {
   const html = await cardFor(unidentified(), false);
   assert.match(html, /magical/);

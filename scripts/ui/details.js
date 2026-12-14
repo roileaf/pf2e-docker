@@ -146,8 +146,10 @@ async function cardHtml({ item, action }, hint, rank = null, verdict = null, lin
     traits = traitsOf(action);
     description = await enrich(loc(action.description));
   } else return null;
-  // Nothing to read (e.g. an NPC's Mandibles): no card at all.
-  if (!String(description ?? "").replace(/<[^>]*>/g, "").trim()) return null;
+  // Nothing to read (e.g. an NPC's Mandibles): no card at all. An effect or condition keeps its card, which names it
+  // and says what clicks do, since its chip is only a picture.
+  const keepsCard = ["effect", "condition"].includes(item?.type);
+  if (!keepsCard && !String(description ?? "").replace(/<[^>]*>/g, "").trim()) return null;
   return `<header>${img ? `<img src="${esc(img)}" alt="">` : ""}<b>${esc(name)}</b>${glyph ? `<span class="action-glyph">${esc(glyph)}</span>` : ""}${level ? `<small>${esc(level)}</small>` : ""}</header>
     ${traits.length ? `<div class="docker-detail-traits">${traits.map((trait) => `<span class="docker-trait" ${traitTooltip(trait)}>${esc(traitLabel(trait))}</span>`).join("")}</div>` : ""}
     ${meta.length ? `<dl>${meta.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}
