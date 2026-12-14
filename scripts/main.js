@@ -58,7 +58,7 @@ Hooks.once("init", () => {
       Dock.instance?.scheduleRefresh();
       return;
     }
-    const overlay = { ribbonShow: "ribbon", ribbonPicture: "ribbon", ribbonOpacity: "ribbon", ribbonCurrent: "ribbon", ribbonControls: "ribbon", partyShow: "party", clockShow: "clock", clockPlace: "clock", clockPassTime: "clock", clockTreat: "clock", diceShow: "dice", partyChecksEnabled: "party", partyChecksShow: "party", encounterInfoEnabled: "ribbon", encounterInfoShow: "ribbon", partyCompact: "party", partyHideInCombat: "party", partyXpMode: "party" }[key];
+    const overlay = { ribbonShow: "ribbon", ribbonStyle: "ribbon", ribbonPicture: "ribbon", ribbonOpacity: "ribbon", ribbonCurrent: "ribbon", ribbonControls: "ribbon", partyShow: "party", clockShow: "clock", clockPlace: "clock", clockPassTime: "clock", clockTreat: "clock", diceShow: "dice", partyChecksEnabled: "party", partyChecksShow: "party", encounterInfoEnabled: "ribbon", encounterInfoShow: "ribbon", partyCompact: "party", partyHideInCombat: "party", partyXpMode: "party" }[key];
     if (overlay) {
       overlays[overlay]?.scheduleRefresh();
       // The dock says whose turn it is while the tracker doesn't.

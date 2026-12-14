@@ -143,6 +143,17 @@
         "Name": "Show the initiative ribbon",
         "Hint": "Hide the initiative ribbon just for you."
       },
+      "ribbonStyle": {
+        "Name": "Initiative ribbon: look",
+        "Hint": "Portrait plates: pictures fill cards, HP along the bottom. Strip: round portraits in a panel. Refined strip: the strip with the turn acting now laid out wide and runs of one side grouped. Track: portraits threaded on a line. Banners: banners hang from the top, shorter the later they act. Spotlight: a large card for the turn acting now, the rest small in a row after it. Carousel: framed portraits with their initiative. Plates look best with \"picture\" set to Portrait.",
+        "plates": "Portrait plates",
+        "strip": "Strip",
+        "refined": "Refined strip",
+        "track": "Track",
+        "banners": "Banners",
+        "spotlight": "Spotlight",
+        "carousel": "Carousel"
+      },
       "ribbonPicture": {
         "Name": "Initiative ribbon: picture",
         "Hint": "Each creature's token image, or its portrait.",
@@ -151,11 +162,11 @@
       },
       "ribbonOpacity": {
         "Name": "Initiative ribbon: background",
-        "Hint": "How solid the ribbon's background is, from 0 (none, names get a shadow to read on the map) to 100."
+        "Hint": "How solid the ribbon's background is, from 0 (none: names get a shadow to read on the map, and the round and the buttons get small plates of their own) to 100. Plates, track and carousel look good at 0."
       },
       "ribbonCurrent": {
         "Name": "Initiative ribbon: whose turn it is",
-        "Hint": "The creature acting now is highlighted, drawn larger, or both.",
+        "Hint": "The creature acting now is highlighted, drawn larger, or both. For the strip; the other looks always mark it their own way.",
         "highlight": "Highlighted",
         "larger": "Larger",
         "both": "Both"
@@ -910,6 +921,18 @@
       "InitiativeOf": "initiative {n}",
       "ReactionUsed": "Reaction spent",
       "ReactionReady": "Reaction ready",
+      "Left": {
+        "Round": "{n}r",
+        "Minute": "{n}m",
+        "Hour": "{n}h",
+        "Day": "{n}d"
+      },
+      "LeftLong": {
+        "Round": "rounds left: {n}",
+        "Minute": "minutes left: {n}",
+        "Hour": "hours left: {n}",
+        "Day": "days left: {n}"
+      },
       "NameHidden": "Name hidden from players",
       "Hint": {
         "Show": "Click: show",

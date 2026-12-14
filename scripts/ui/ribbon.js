@@ -2,12 +2,15 @@
 // Players see what they're allowed to (no hidden combatants, names only when the system shows them,
 // health as a word for creatures they don't own); the GM sees everything and gets turn controls.
 // A click opens the creature's card, which holds the rarer tools.
+import { glide, keysOf, measure, turnMotion } from "./glide.js";
 import { I18N, MODULE_ID } from "../constants.js";
 import { setting } from "../settings.js";
 import { creatureConditions, creatureHealth, mayRead, namesakeNumbers, ringOf, tokensSetNames } from "../foundry/creature.js";
 import { healthStates, stateLabel, stateStyle } from "../domain/health.js";
 import { combaterShows, onCombaterChange } from "../foundry/combater.js";
 import { isTracking, readRecord, turnFor } from "../foundry/economy-store.js";
+import { conditionList, effectList } from "../foundry/actor-data.js";
+import { timeLeft } from "../domain/duration.js";
 import { healthHidden, onVisionerChange } from "../foundry/visioner.js";
 import { encounterRating } from "../foundry/gm.js";
 import { reorderInitiative, turnOrder } from "../domain/initiative.js";
@@ -30,7 +33,7 @@ const t = (key, data) => (data ? game.i18n.format(`${I18N}.Ribbon.${key}`, data)
  * `reactionOf(combatant)`: whether its reaction is spent, null when nobody counts it.
  * While it runs, entries start at the creature acting now.
  */
-export function ribbonView(combat, user, { rating = null, tools = false, tokenNames = true, reactionOf = null, picture = "token" } = {}) {
+export function ribbonView(combat, user, { rating = null, tools = false, tokenNames = true, reactionOf = null, picture = "token", endingsOf = null } = {}) {
   if (!combat?.turns?.length) return null;
   const isGM = Boolean(user?.isGM);
   const current = combat.started ? combat.combatant : null;
@@ -68,6 +71,12 @@ export function ribbonView(combat, user, { rating = null, tools = false, tokenNa
       conditions: creatureConditions(actor),
       targeted: Boolean(c.token?.object?.isTargeted),
       reactionUsed: reveal && combat.started && !defeated ? reactionOf?.(c) ?? null : null,
+      // How soon it acts (0 now, 1 next…), and whether in the next round: banners hang shorter,
+      // the track dims. Before the fight starts no one acts first yet: all level.
+      rank: combat.started ? i : 0,
+      nextRound: wrapped,
+      // Only for the creature acting now, and only for those who run it: what runs out soonest.
+      endings: c === current && reveal ? endingsOf?.(c) ?? [] : [],
     };
   });
   return {
@@ -129,13 +138,30 @@ export function countBeyond(rects, edge) {
   return rects.filter((r) => (r.left + r.right) / 2 > edge).length;
 }
 
+/** The tracker's looks, each person's choice: portrait plates, the strip of round portraits, the strip refined, a track, banners, a spotlight, a carousel. */
+export const RIBBON_STYLES = Object.freeze(["plates", "strip", "refined", "track", "banners", "spotlight", "carousel"]);
+
+/**
+ * Where each creature sits in a run of turns by one side, for the refined strip: "start", "mid", "end", or null alone.
+ * A run breaks at a change of side, at the round line, and at the creature acting now, which stands apart.
+ */
+export function sideRuns(entries) {
+  const key = (e) => (e && !e.current ? e.alliance : null);
+  return entries.map((e, i) => {
+    const before = i > 0 && !e.newRound && key(entries[i - 1]) !== null && key(entries[i - 1]) === key(e);
+    const after = i < entries.length - 1 && !entries[i + 1].newRound && key(entries[i + 1]) !== null && key(entries[i + 1]) === key(e);
+    return before && after ? "mid" : before ? "end" : after ? "start" : null;
+  });
+}
+
 /**
  * Each person's look for the tracker, as classes and a style: `current` (highlight, larger, both), `controls` (row,
  * column) and `opacity` of the background, 0 to 100. The usual look adds nothing.
  */
-export function ribbonLook({ current = "highlight", controls = "row", opacity = 100 } = {}) {
+export function ribbonLook({ current = "highlight", controls = "row", opacity = 100, style = "strip" } = {}) {
   const fill = Number.isFinite(Number(opacity)) && opacity !== "" && opacity !== null ? Math.max(0, Math.min(100, Math.round(Number(opacity)))) : 100;
   const cls = [
+    style !== "strip" && RIBBON_STYLES.includes(style) ? `docker-rb-${style}` : "",
     current === "larger" || current === "both" ? "docker-rb-big" : "",
     current === "larger" ? "docker-rb-plain" : "",
     controls === "column" ? "docker-rb-ctl-column" : "",
@@ -144,10 +170,27 @@ export function ribbonLook({ current = "highlight", controls = "row", opacity = 
   return { cls, style: fill < 100 ? ` style="--docker-rb-fill: ${fill}%"` : "" };
 }
 
+/** What runs out soonest on the creature acting now, with the time it has left ("2r", "8r"). */
+function endingChips(endings, tr) {
+  if (!endings?.length) return "";
+  const chips = endings.map((e) => `<span class="docker-rb-end${e.last ? " docker-last" : ""}" ${tip(`${e.label}: ${tr(`LeftLong.${e.unit}`, { n: e.n })}`)}><img src="${esc(e.img)}" alt=""><b>${esc(tr(`Left.${e.unit}`, { n: e.n }))}</b></span>`).join("");
+  return `<span class="docker-rb-ends">${chips}</span>`;
+}
+
+/** HP along a plate's bottom edge, as the portrait ring shows it: the share left, in its tone or the GM's colour. */
+function hpBar(e) {
+  if (!e.health || e.defeated) return "";
+  const { ratio, tone, color } = ringOf(e.health);
+  const width = Math.round(Math.max(0, Math.min(1, ratio)) * 100);
+  return `<span class="docker-rb-hp docker-tone-${esc(tone)}" style="width: ${width}%${color ? `; background: ${esc(color)}` : ""}"></span>`;
+}
+
 export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElsewhere = false, look = {} } = {}) {
   if (!view) return "";
-  const card = (e) => {
-    const cls = [e.current && "docker-rb-current", e.hidden && "docker-rb-hidden", e.defeated && "docker-rb-defeated", docked && e.id === docked && "docker-rb-docked", !view.isGM && e.owner && "docker-rb-own", e.name === null && e.number && "docker-rb-unnamed", `docker-rb-${e.alliance}`].filter(Boolean).join(" ");
+  const style = RIBBON_STYLES.includes(look.style) ? look.style : "strip";
+  const runs = style === "refined" ? sideRuns(view.entries) : [];
+  const card = (e, i) => {
+    const cls = [e.current && "docker-rb-current", runs[i] && `docker-rb-run-${runs[i]}`, e.nextRound && "docker-rb-later", e.hidden && "docker-rb-hidden", e.defeated && "docker-rb-defeated", docked && e.id === docked && "docker-rb-docked", !view.isGM && e.owner && "docker-rb-own", e.name === null && e.number && "docker-rb-unnamed", `docker-rb-${e.alliance}`].filter(Boolean).join(" ");
     const title = [
       [e.name ?? tr("Unknown"), e.number].filter(Boolean).join(" "),
       e.nameHidden && tr("NameHidden"),
@@ -167,8 +210,28 @@ export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElse
     // Foundry's tooltip, as the badges inside use: it shows one at a time.
     // data-combatant-id and .combatant-controls match Foundry's tracker rows: PF2e Combater and
     // PF2e Guarder add their action, reaction and intel badges there.
-    return `${divider}<li class="docker-rb ${cls}" data-combatant="${esc(e.id)}" data-combatant-id="${esc(e.id)}"${movable ? " data-movable" : ""} ${rowTitle(title, hint)}>
-      ${face(e.img, ringOf(e.health))}${e.defeated ? `<i class="docker-rb-skull fa-solid fa-skull"></i>` : ""}${conditionIcons(e.conditions)}${roll}${aim}${veil}${reaction}<b class="docker-rb-name"><span>${esc(e.name === null ? tr("UnknownShort") : e.npc ? e.name : shortName(e.name))}</span>${e.number ? ` <em>${e.number}</em>` : ""}</b>${entryNote(e, view.started, tr)}<span class="combatant-controls docker-rb-ext"></span></li>`;
+    const name = `<b class="docker-rb-name"><span>${esc(e.name === null ? tr("UnknownShort") : e.npc ? e.name : shortName(e.name))}</span>${e.number ? ` <em>${e.number}</em>` : ""}</b>`;
+    const marks = `${e.defeated ? `<i class="docker-rb-skull fa-solid fa-skull"></i>` : ""}${conditionIcons(e.conditions)}${roll}${aim}${veil}${reaction}`;
+    const rank = style === "banners" ? ` style="--docker-rank: ${Math.min(e.rank, 8)}"` : "";
+    const open = `${divider}<li class="docker-rb ${cls}" data-combatant="${esc(e.id)}" data-combatant-id="${esc(e.id)}"${movable ? " data-movable" : ""}${rank} ${rowTitle(title, hint)}>`;
+    const ext = `<span class="combatant-controls docker-rb-ext"></span></li>`;
+    const pic = face(e.img, ringOf(e.health));
+    const note = entryNote(e, view.started, tr);
+    const ends = e.current && style !== "strip" ? endingChips(e.endings, tr) : "";
+    // Its initiative in the picture's corner (plates, carousel).
+    const init = e.initiative === null ? "" : `<b class="docker-rb-init">${esc(e.initiative)}</b>`;
+    // The refined strip and the spotlight lay the one acting now out sideways: picture, then name, HP, what is
+    // ending and other modules' badges. The spotlight's queue is pictures only; the name is in the tooltip.
+    if ((style === "refined" || style === "spotlight") && e.current) return `${open}${pic}${marks}<span class="docker-rb-info">${name}${note}${style === "spotlight" && hpBar(e) ? `<span class="docker-rb-meter">${hpBar(e)}</span>` : ""}${ends}<span class="combatant-controls docker-rb-ext"></span></span></li>`;
+    if (style === "spotlight") return `${open}${pic}${marks}${ext}`;
+    // A carousel card: the picture framed, its initiative in the corner, the actions left on it (Combater's glyphs), the
+    // name on a label across its foot, HP below. All the same size but the one acting now.
+    if (style === "carousel") return `${open}<span class="docker-rb-art"><img src="${esc(e.img)}" alt="">${init}<span class="combatant-controls docker-rb-ext"></span></span>${marks}${ends}<span class="docker-rb-label">${name}</span>${note}${hpBar(e) ? `<span class="docker-rb-meter">${hpBar(e)}</span>` : ""}</li>`;
+    if (style !== "plates") return `${open}${pic}${marks}${name}${note}${ends}${ext}`;
+    // A plate: the picture fills it, the name and HP sit at its foot over a shade, the HP also as a bar along its
+    // bottom edge. The one acting now stands taller, with what runs out soonest. Other modules' badges (Combater's
+    // action glyphs, which spend and give back actions) stay at the foot, in the flow, as in the strip.
+    return `${open}<span class="docker-rb-art"><img src="${esc(e.img)}" alt="">${init}</span>${marks}<span class="docker-rb-foot">${e.current ? endingChips(e.endings, tr) : ""}${name}${entryNote(e, view.started, tr)}<span class="combatant-controls docker-rb-ext"></span></span>${hpBar(e)}</li>`;
   };
   // The GM runs the encounter from here; a player gets End turn on their own turn.
   let controls = "";
@@ -185,8 +248,22 @@ export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElse
   const round = view.started
     ? `<div class="docker-rb-round"><b>${esc(tr("Round"))} ${view.round}</b>${ratingChip(view.rating, tr)}</div>`
     : `<div class="docker-rb-round docker-rb-prep"><b>${esc(tr("Initiative"))}</b>${ratingChip(view.rating, tr)}</div>`;
-  const { cls, style } = ribbonLook(look);
-  return `<div class="docker-ribbon${cls}"${style}>${round}<ol>${view.entries.map(card).join("")}</ol><button type="button" class="docker-rb-rest" data-action="ribbonRest" hidden></button>${controls ? `<div class="docker-rb-controls">${controls}</div>` : ""}</div>`;
+  const { cls, style: fill } = ribbonLook(look);
+  return `<div class="docker-ribbon${cls}"${fill}>${round}<ol>${view.entries.map((e, i) => card(e, i)).join("")}</ol><button type="button" class="docker-rb-rest" data-action="ribbonRest" hidden></button>${controls ? `<div class="docker-rb-controls">${controls}</div>` : ""}</div>`;
+}
+
+const MAX_ENDINGS = 2;
+
+/**
+ * What runs out soonest, from the dock's lists of conditions and effects ({ label, img, remaining } in seconds):
+ * the `max` nearest, each with its time left in rounds or longer units. What has no end of its own is left out.
+ */
+export function soonestEndings(list, max = MAX_ENDINGS) {
+  return list
+    .filter((x) => Number.isFinite(x?.remaining))
+    .sort((a, b) => a.remaining - b.remaining)
+    .slice(0, max)
+    .map((x) => ({ label: x.label, img: x.img, ...timeLeft(x.remaining, true) }));
 }
 
 export class Ribbon extends Overlay {
@@ -244,10 +321,15 @@ export class Ribbon extends Overlay {
     const tools = Boolean(game.user?.isGM) && setting("encounterInfoEnabled") && setting("encounterInfoShow");
     const rating = tools ? encounterRating(game.combat) : null;
     if (rating) rating.size = game.combat.combatants.contents.filter((c) => c.actor?.type === "character" && c.actor.hasPlayerOwner).length;
-    return ribbonHtml(ribbonView(game.combat, game.user, { rating, tools, tokenNames: tokensSetNames(), reactionOf: (c) => (isTracking(c.actor) ? Boolean(readRecord(c.actor)?.reactionUsed) : null), picture: setting("ribbonPicture") }), t, { ...this.#shownElsewhere(), look: { current: setting("ribbonCurrent"), controls: setting("ribbonControls"), opacity: setting("ribbonOpacity") } });
+    const style = setting("ribbonStyle");
+    const endingsOf = (c) => (style !== "strip" && c.actor ? soonestEndings([...conditionList(c.actor), ...effectList(c.actor)]) : []);
+    return ribbonHtml(ribbonView(game.combat, game.user, { rating, tools, tokenNames: tokensSetNames(), reactionOf: (c) => (isTracking(c.actor) ? Boolean(readRecord(c.actor)?.reactionUsed) : null), picture: setting("ribbonPicture"), endingsOf }), t, { ...this.#shownElsewhere(), look: { current: setting("ribbonCurrent"), controls: setting("ribbonControls"), opacity: setting("ribbonOpacity"), style } });
   }
 
-  /** A long list keeps its place while it redraws, and goes back to the start on the next turn. Not while the GM drags. */
+  /**
+   * A long list keeps its place while it redraws, and goes back to the start on the next turn. Not while the GM drags.
+   * The cards glide to their new places: the one that finished its turn fades in at the back, the rest slide up.
+   */
   replace(result, content) {
     if (this.#drag) {
       // Drawn again once the creature is dropped.
@@ -256,14 +338,29 @@ export class Ribbon extends Overlay {
     }
     const before = content.querySelector("ol");
     const place = before && { left: before.scrollLeft, acting: content.querySelector(".docker-rb-current")?.dataset.combatant };
+    const was = keysOf(before);
+    const where = measure(before);
     super.replace(result, content);
     const list = content.querySelector("ol");
+    const acting = content.querySelector(".docker-rb-current");
     this.#fit();
     if (list && place?.left && place.acting === content.querySelector(".docker-rb-current")?.dataset.combatant) {
       list.scrollLeft = place.left;
       this.#count();
     }
+    // A new turn: the one acting now lights up as it arrives, the rest glide. A redraw soon after (effects ending, actions
+    // reset) carries both on where they were instead of starting them over.
+    const motion = turnMotion(was, keysOf(list), { from: place?.acting, to: acting?.dataset.combatant, recent: this.#turn });
+    this.#turn = motion.turn;
+    if (motion.arrive && acting) {
+      acting.classList.add("docker-rb-arrive");
+      if (motion.elapsed) acting.style.setProperty("--docker-elapsed", `${motion.elapsed / 1000}s`);
+    }
+    if (motion.play) glide(list, where, { leaving: motion.leaving, elapsed: motion.elapsed });
   }
+
+  /** The last turn change: who acts, who went to the back, and when. */
+  #turn = null;
 
   /** Smaller portraits when the list doesn't fit, and the "+N" button when that isn't enough. */
   #fitMemo = {};

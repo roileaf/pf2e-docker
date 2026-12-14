@@ -42,6 +42,7 @@ const SETTINGS = {
   statScaleShow: { scope: "client", type: Boolean, default: true },
   ribbonEnabled: { scope: "world", type: Boolean, default: true, requiresReload: true },
   ribbonShow: { scope: "client", type: Boolean, default: true },
+  ribbonStyle: { scope: "client", type: String, default: "plates", choices: ["plates", "strip", "refined", "track", "banners", "spotlight", "carousel"] },
   ribbonPicture: { scope: "client", type: String, default: "token", choices: ["token", "portrait"] },
   ribbonOpacity: { scope: "client", type: Number, default: 100, range: { min: 0, max: 100, step: 5 } },
   ribbonCurrent: { scope: "client", type: String, default: "highlight", choices: ["highlight", "larger", "both"] },
