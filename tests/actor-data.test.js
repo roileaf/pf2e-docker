@@ -1,6 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { conditionList, conditionValue, effectList, skillActionMap, spellEntries } from "../scripts/foundry/actor-data.js";
+import { conditionList, conditionValue, effectList, skillActionMap, spellEntries, strikeList, values } from "../scripts/foundry/actor-data.js";
+
+test("values() reads collections, arrays, and plain objects keyed by id", () => {
+  assert.deepEqual(values({ contents: [1, 2] }), [1, 2]);
+  assert.deepEqual(values([3]), [3]);
+  assert.deepEqual(values({ 0: "a", 1: "b" }), ["a", "b"]);
+  assert.deepEqual(values(null), []);
+  assert.deepEqual(values("text"), []);
+});
+
+test("a modular weapon's options, an object keyed by value, don't break the dock", () => {
+  const modular = {
+    label: "Adjust Modular", annotation: "modular", actions: 1,
+    options: { 0: { value: "0", label: "Piercing", selected: true }, 1: { value: "1", label: "Slashing and Versatile B", selected: false } },
+  };
+  const [strike] = strikeList({ system: { actions: [{ type: "strike", slug: "bayonet", label: "Bayonet", item: { id: "b1" }, variants: [{ label: "+7" }], auxiliaryActions: [modular] }] } });
+  assert.deepEqual(strike.auxiliary[0].options, [{ value: "0", label: "Piercing" }, { value: "1", label: "Slashing and Versatile B" }]);
+});
 
 test("system actions are grouped by the skills they roll, saves left out", () => {
   const map = skillActionMap([

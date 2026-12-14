@@ -11,7 +11,15 @@ import { turnEntry } from "./moment.js";
 
 const SAVES = ["fortitude", "reflex", "will"];
 const loc = (key) => globalThis.game?.i18n?.localize?.(key) ?? key;
-const values = (collection) => (collection ? [...(collection.contents ?? collection)] : []);
+/**
+ * The entries of a collection, an array or a plain object keyed by id: PF2e gives a modular weapon's options as an
+ * object keyed by value ({ "0": { value, label, selected } }).
+ */
+export function values(collection) {
+  if (!collection || typeof collection !== "object") return [];
+  const list = collection.contents ?? collection;
+  return typeof list[Symbol.iterator] === "function" ? [...list] : Object.values(list);
+}
 const num = (value, fallback = 0) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
 
 export function signed(value) {
