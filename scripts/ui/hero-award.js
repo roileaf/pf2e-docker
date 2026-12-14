@@ -18,10 +18,8 @@ export const pipPick = (m, index) => (m.set === index + 1 ? index : index + 1);
 /** What Give writes: { id, value, change } for each member whose points differ from what they have. Pure. */
 export const heroWrites = (members) => members.filter((m) => m.set !== m.value).map((m) => ({ id: m.id, value: m.set, change: m.set - m.value }));
 
-const signed = (n) => (n > 0 ? `+${n}` : `−${-n}`);
-
-/** A member's note: their points, or the change and what they will have. */
-const noteOf = (m) => (m.set === m.value ? String(m.value) : `${signed(m.set - m.value)} → ${m.set}`);
+/** A member's note: their points, or what they have → what they will have. */
+const noteOf = (m) => (m.set === m.value ? String(m.value) : `${m.value} → ${m.set}`);
 
 /** The line by Give: how many change, or that nothing does. */
 export function heroSum(members, tr = (key) => key) {
@@ -78,7 +76,7 @@ export function openHeroAward(anchor, actors, { tr, points, write, step = 0 }) {
     await Promise.all(writes.map(({ id, value }) => write(byId.get(id), value)));
     if (!writes.length) return;
     await ChatMessage.create({
-      content: xpChatHtml(tr("Hero.Given"), writes.map(({ id, value, change }) => ({ name: byId.get(id)?.name, img: byId.get(id)?.img, text: `${signed(change)} → ${value}` })), "hand-sparkles"),
+      content: xpChatHtml(tr("Hero.Given"), writes.map(({ id, value, change }) => ({ name: byId.get(id)?.name, img: byId.get(id)?.img, text: `${value - change} → ${value}` })), "hand-sparkles"),
       speaker: ChatMessage.getSpeaker?.({ user: game.user }),
     });
   };

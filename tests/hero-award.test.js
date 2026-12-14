@@ -39,7 +39,7 @@ test("the popup: a row per member with a pip per point, lit to what they will ha
   assert.equal(ezren.match(/data-hero-pip=/g).length, 3);
   assert.match(ezren, /class="docker-hero-pick docker-on docker-had"/);
   assert.match(ezren, /class="docker-hero-pick docker-on"/, "the one being given");
-  assert.match(ezren, />\+1 → 2</);
+  assert.match(ezren, />1 → 2</);
   assert.match(html, /data-hero-all="-1"[^]*data-hero-all="1"/);
   assert.match(html, /data-hero-give/);
   assert.match(html, /&lt;Lem&gt; <em class="docker-hero-kind">Hero\.Mythic<\/em>/);
