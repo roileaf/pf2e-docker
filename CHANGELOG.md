@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.28
+
+- **The DC by level menu colors its harder steps like PF2e's rarities.** Hard (+2) is uncommon, very hard (+5) rare and incredibly hard (+10) unique, as in the GM Core's DC adjustments table, in the system's own colors.
+
 ## 1.3.27
 
 - **The party lock hides while the frames sit beside the dock.** There they follow the dock and can't be dragged, so the lock has nothing to do. It shows again once the frames are on their own.
