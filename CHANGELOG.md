@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.29
+
+- **The dock sits in the middle of the map you see**, between the scene controls and the sidebar, instead of the middle of the whole window. With the sidebar open it no longer leans to the right.
+
 ## 1.3.28
 
 - **The DC by level menu colors its harder steps like PF2e's rarities.** Hard (+2) is uncommon, very hard (+5) rare and incredibly hard (+10) unique, as in the GM Core's DC adjustments table, in the system's own colors.
