@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.27
+
+- **The party lock hides while the frames sit beside the dock.** There they follow the dock and can't be dragged, so the lock has nothing to do. It shows again once the frames are on their own.
+
 ## 1.3.26
 
 - **Exploit Vulnerability raises your shield for free** when you have the shield implement's initiate benefit (level 5 and up), as long as a shield is in hand and not already raised. Only uses from the dock do this, not PF2e's chat button.
