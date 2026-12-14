@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.32
+
+- **Hero point changes read plainly.** The chat card and the popup now show what each member had and what they have now (1 → 0, 0 → 1) instead of the change and the total (−1 → 0).
+
 ## 1.3.31
 
 - **Hero points have a popup, like XP.** The hero point button in the GM's party strip opens it: each member's points as pips to click, a row to give one to (or take one back from) everyone, and Give, which writes the changes and posts them in the chat. Pips being added are ringed, ones being taken back turn red, and each row shows the change (+1 → 2) before anything is given. Mythic characters' mythic points work the same way.
