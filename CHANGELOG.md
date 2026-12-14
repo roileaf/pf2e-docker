@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.25
+
+- **Effects with no description show their info card again.** It names the effect and says what clicks do, instead of showing nothing.
+
 ## 1.3.24
 
 - **The dock opens again for a creature with a modular weapon**, such as a bayonet. Its Adjust Modular choices stopped the whole dock from showing.
