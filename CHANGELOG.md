@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.24
+
+- **The dock opens again for a creature with a modular weapon**, such as a bayonet. Its Adjust Modular choices stopped the whole dock from showing.
+
 ## 1.3.23
 
 - **The party list drags from anywhere, and the grip bar is gone.** Grab it by any row, button or gap; only the DC box and the lock don't move it, and a click that slips a few pixels is still a click. The lock is now a small round button on the panel's corner, shown on hover and always while locked, so the GM's strip keeps its three rows.
