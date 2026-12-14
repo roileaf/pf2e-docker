@@ -270,10 +270,6 @@
         "Name": "Dock: show quick damage and healing",
         "Hint": "Use it on this computer."
       },
-      "streamLongSounds": {
-        "Name": "Stream long sounds",
-        "Hint": "Sounds over a minute (music, long ambience) play as a stream instead of being decoded whole and kept in memory. Keeps a long session from slowing down; a track can take a moment longer to start."
-      },
       "rpFrameEnabled": {
         "Name": "Dock: RP Frame scenes",
         "Hint": "With RP Frame active, the dock shows its scene under the tabs: who speaks, the queue, and the buttons to join, ask to go next or hold on. RP Frame's own banner hides while the dock shows it. Its buttons can go on the bar too."

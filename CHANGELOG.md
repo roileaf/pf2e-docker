@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.20
+
+- **Players can move the party list by dragging any character row.** Before, only the thin gaps between rows grabbed it. A click on a row still selects as before, and buttons still act as buttons.
+- **Stream long sounds moved to Playlist Plus.** It's about audio, not the dock, so the setting is gone from PF2e Docker. If you had it on, turn it on again under Playlist Plus.
+
 ## 1.3.19
 
 - **Ctrl+Shift-click uses something without counting it toward the turn** (Cmd+Shift on a Mac), instead of Alt-click. Holding Alt made the dock fold into a single row. The roll stays public and keeps its dialog, and the message about it now shows its real text instead of a raw key.

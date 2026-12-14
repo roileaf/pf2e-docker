@@ -208,3 +208,29 @@ test("the dock's top edge stays one line: word tabs give way before the grip and
   assert.match(css, /\.docker-wrap \.docker-tabs > button \{[^}]*min-width: 0;[^}]*text-overflow: ellipsis;/);
   assert.match(css, /\.docker-mode-tabs, \.docker-grip, \.docker-zoom, \.docker-wrap \.docker-tabs > button:has\(> i:only-child\) \{ flex-shrink: 0; \}/);
 });
+
+test("a party row starts a move like the gaps do, but its buttons and other controls still don't", () => {
+  const { fire, on, element } = overlay({ left: 300, top: 150, width: 300, height: 200 });
+  globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+  globalThis.window = { innerWidth: 1920, innerHeight: 1080, addEventListener: on };
+  makeDraggable(element, { dragFrom: ".docker-pm" });
+  const row = { matches: (s) => s === ".docker-pm" };
+  const onRow = { closest: (s) => (s.includes("[data-actor]") ? row : null) };
+  fire("pointerdown", { clientX: 320, clientY: 170, target: onRow });
+  fire("pointermove", { clientX: 360, clientY: 200 });
+  assert.equal(element.style.left, "calc(340px / var(--docker-zoom, 1))", "dragged from the row");
+  fire("pointerup", {});
+  const button = { matches: () => false };
+  const onButton = { closest: (s) => (s.includes("button") ? button : null) };
+  delete element.style.left;
+  fire("pointerdown", { clientX: 320, clientY: 170, target: onButton });
+  fire("pointermove", { clientX: 400, clientY: 250 });
+  assert.equal(element.style.left, undefined, "a button doesn't move it");
+  delete globalThis.localStorage;
+  delete globalThis.window;
+});
+
+test("the party list lets players drag it by its rows", () => {
+  const src = readFileSync(new URL("../scripts/ui/party.js", import.meta.url), "utf8");
+  assert.match(src, /dragFrom = "\.docker-pm"/);
+});

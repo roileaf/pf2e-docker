@@ -32,7 +32,6 @@ const SETTINGS = {
   quickHpEnabled: { scope: "world", type: Boolean, default: true },
   quickHpShow: { scope: "client", type: Boolean, default: true },
   rpFrameEnabled: { scope: "world", type: Boolean, default: true },
-  streamLongSounds: { scope: "world", type: Boolean, default: false },
   rpFrameShow: { scope: "client", type: Boolean, default: true },
   partyChecksEnabled: { scope: "world", type: Boolean, default: true },
   partyChecksShow: { scope: "client", type: Boolean, default: true },

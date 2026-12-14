@@ -209,6 +209,9 @@ export class Party extends Overlay {
   // Put low on the screen, it grows upward and reads from the bottom.
   static GROWS = true;
 
+  // Players found the gaps between rows the only place to grab it by: a row moves it too.
+  dragFrom = ".docker-pm";
+
   static DEFAULT_OPTIONS = { id: `${MODULE_ID}-party` };
 
   /** The one on screen, for the dock to ask for a redraw. */

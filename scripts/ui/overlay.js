@@ -164,7 +164,8 @@ const storeKey = (id) => `${MODULE_ID}.position.${id}`;
 /**
  * Drag an overlay by any part that isn't a control (Alt-drag works anywhere, controls included). The spot is
  * kept per browser; double-click with Alt puts it back. `owner` may have onLift(), onDragOver(event) and
- * onDrop(event), which is true when the drop puts it somewhere that is no spot on the screen. An owner that grows
+ * onDrop(event), which is true when the drop puts it somewhere that is no spot on the screen, and `dragFrom`, a
+ * selector for rows that start a move too (a click on one still clicks, since a move needs the pointer to travel). An owner that grows
  * (`grows`, or its class's GROWS) hangs from its bottom edge when put in the lower half of the screen, so it grows
  * upward, and has the class docker-from-bottom: `{ x, b }` is then stored, b being the room below it.
  */
@@ -211,7 +212,9 @@ export function makeDraggable(element, owner = {}) {
   let drag = null;
   let moved = false;
   element.addEventListener("pointerdown", (event) => {
-    if (owner.pinned || event.button !== 0 || (!event.altKey && event.target.closest(INTERACTIVE))) return;
+    const control = event.target.closest(INTERACTIVE);
+    const row = Boolean(owner.dragFrom && control?.matches?.(owner.dragFrom));
+    if (owner.pinned || event.button !== 0 || (!event.altKey && control && !row)) return;
     const rect = element.getBoundingClientRect();
     drag = { dx: event.clientX - rect.left, dy: event.clientY - rect.top, x: event.clientX, y: event.clientY, width: rect.width };
     moved = false;
@@ -255,6 +258,10 @@ export function makeDraggable(element, owner = {}) {
     } catch {
       // storage unavailable; the spot lasts until reload
     }
+  });
+  // A picture in a row would start the browser's own drag and end the move.
+  element.addEventListener("dragstart", (event) => {
+    if (drag) event.preventDefault();
   });
   // A drag that ends on a control must not also click it.
   element.addEventListener("click", (event) => {
