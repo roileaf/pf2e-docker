@@ -355,8 +355,10 @@
 #pf2e-docker-dock {
   --docker-w: min(calc(var(--docker-max, 730px) - var(--docker-spare, 0px)), calc((100vw - var(--docker-left, 72px) - var(--docker-right, 320px) - 8px) / var(--docker-scale, 1)));
   --docker-half: calc(var(--docker-w) * var(--docker-scale, 1) / 2);
+  /* the middle of the map you see: between the scene controls and the sidebar, not of the whole window */
+  --docker-middle: calc((var(--docker-left, 72px) + 100vw - var(--docker-right, 320px)) / 2);
   position: fixed;
-  left: max(calc(var(--docker-left, 72px) + var(--docker-half)), min(50%, calc(100vw - var(--docker-right, 320px) - var(--docker-half))));
+  left: max(calc(var(--docker-left, 72px) + var(--docker-half)), min(var(--docker-middle), calc(100vw - var(--docker-right, 320px) - var(--docker-half))));
   bottom: calc(8px + var(--docker-lift, 0px));
   z-index: 70;
   transform: translate(calc(-50% + var(--docker-move-x, 0px)), var(--docker-move-y, 0px));

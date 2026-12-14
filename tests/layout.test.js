@@ -37,6 +37,14 @@ test("the dice tray goes above the dock when both want the same corner", () => {
   assert.equal(trayLift({ ...dock, top: 20 }, tray, view), 1080 - 68 - 16, "above a very tall dock it still fits on the screen");
 });
 
+test("the dock sits in the middle of the map you see, between the controls and the sidebar", () => {
+  const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
+  const rule = css.match(/#pf2e-docker-dock \{[^}]*\}/)[0];
+  assert.match(rule, /--docker-middle: calc\(\(var\(--docker-left, 72px\) \+ 100vw - var\(--docker-right, 320px\)\) \/ 2\)/);
+  assert.match(rule, /left: max\([^;]*min\(var\(--docker-middle\),/);
+  assert.doesNotMatch(rule, /min\(50%/, "not the middle of the whole window, sidebar and all");
+});
+
 test("the dice tray uses that place", () => {
   const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
   assert.match(css, /#pf2e-docker-dice \{[^}]*bottom: calc\(8px \+ var\(--docker-dice-lift, 0px\)\)/);
