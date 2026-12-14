@@ -475,7 +475,34 @@ export const entryStats = (entry) => ({
 });
 const maybe = (value) => (value == null ? null : num(value, null));
 
-export async function spellEntries(actor) {
+// getSheetData per spellcasting entry is the slowest part of a dock redraw, and combat, token and time changes
+// redraw the dock without touching spells. Kept per actor until it or one of its items changes.
+const spellCache = new WeakMap();
+
+export function spellEntries(actor) {
+  let entries = spellCache.get(actor);
+  if (!entries) {
+    entries = readSpellEntries(actor);
+    spellCache.set(actor, entries);
+    entries.catch(() => spellCache.delete(actor));
+  }
+  return entries;
+}
+
+export function forgetSpellEntries(actor) {
+  if (actor) spellCache.delete(actor);
+}
+
+/** Drops an actor's spells whenever the actor, one of its items or its token's own data changes. */
+export function watchSpellEntries() {
+  Hooks.on("updateActor", (actor) => forgetSpellEntries(actor));
+  for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(hook, (item) => forgetSpellEntries(item.parent));
+  Hooks.on("updateToken", (token, change) => {
+    if ("delta" in change || "actorLink" in change) forgetSpellEntries(token.actor);
+  });
+}
+
+async function readSpellEntries(actor) {
   const { regular, ritual } = actor.spellcasting ?? {};
   const entries = [...values(regular), ...(ritual ? [ritual] : [])];
   const out = [];

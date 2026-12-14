@@ -117,7 +117,7 @@ export function dockArea(root) {
  * Wire the dock's handles. Returns { apply }, to run after every redraw. `onChange`: while dragging. `onScale`: keeps
  * the size that was dragged to.
  */
-export function attachPlace(root, { onChange = () => {}, onScale = () => {} } = {}) {
+export function attachPlace(root, { onChange = () => {}, onScale = () => {}, signal } = {}) {
   let move = read(MOVE) ?? { x: 0, y: 0 };
   let height = Number(read(HEIGHT)) || null;
   let width = Number(read(WIDTH)) || null;
@@ -178,6 +178,7 @@ export function attachPlace(root, { onChange = () => {}, onScale = () => {} } = 
     else return;
     event.preventDefault();
   });
+  // Window listeners end with the dock (signal): a closed and reopened dock attaches again.
   window.addEventListener("pointermove", (event) => {
     if (!drag) return;
     if (drag.kind === "move") {
@@ -197,7 +198,7 @@ export function attachPlace(root, { onChange = () => {}, onScale = () => {} } = 
       tall();
     }
     onChange();
-  });
+  }, { signal });
   window.addEventListener("pointerup", () => {
     if (!drag) return;
     const done = drag;
@@ -209,7 +210,7 @@ export function attachPlace(root, { onChange = () => {}, onScale = () => {} } = 
       save(HEIGHT, height);
       save(WIDTH, width);
     }
-  });
+  }, { signal });
   root.addEventListener("dblclick", (event) => {
     const at = (name) => event.target.closest?.(`.docker-${name}`);
     const edge = at("resize")?.dataset.edge;
@@ -226,6 +227,6 @@ export function attachPlace(root, { onChange = () => {}, onScale = () => {} } = 
     apply();
     onChange();
   });
-  window.addEventListener("resize", apply);
+  window.addEventListener("resize", apply, { signal });
   return { apply };
 }

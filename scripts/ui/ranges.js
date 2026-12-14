@@ -186,7 +186,8 @@ export function registerRanges(dock) {
         end: endRangePreview,
       });
     }
-    draw();
+    // A redraw that changed nothing keeps the tags already drawn; targets and moves redraw them on their own.
+    if (!dock.unchangedRender) draw();
   });
   Hooks.on("closeDock", (app) => {
     if (app === dock) stop?.();

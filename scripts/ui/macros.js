@@ -72,6 +72,8 @@ async function macroMenu(target) {
 }
 
 /** Wires dragging and right-click onto the dock's root element, and redraws it when the bar changes. */
+const macroHooks = new WeakSet();
+
 export function attachMacros(dock) {
   const root = dock.element;
   const tileOf = (event) => event.target.closest?.('[data-action="macro"]');
@@ -91,8 +93,8 @@ export function attachMacros(dock) {
   root.addEventListener("dragenter", (event) => { if (inTab(event)) dropping(true); });
   root.addEventListener("dragleave", (event) => { if (!root.contains(event.relatedTarget)) dropping(false); });
   // A drag from the sidebar ends outside the dock.
-  document.addEventListener("dragend", () => dropping(false));
-  document.addEventListener("drop", () => dropping(false));
+  document.addEventListener("dragend", () => dropping(false), { signal: dock.lifetime?.signal });
+  document.addEventListener("drop", () => dropping(false), { signal: dock.lifetime?.signal });
   root.addEventListener("dragstart", (event) => {
     const tile = tileOf(event);
     from = tile ? Number(tile.dataset.slot) : null;
@@ -128,7 +130,9 @@ export function attachMacros(dock) {
     event.preventDefault();
     void macroMenu(tile);
   });
-  // Foundry redraws its bar, hidden or not, whenever this user's bar changes.
+  // Foundry redraws its bar, hidden or not, whenever this user's bar changes. Once: the dock reopens with new elements.
+  if (macroHooks.has(dock)) return;
+  macroHooks.add(dock);
   for (const hook of ["renderHotbar", "updateMacro", "deleteMacro"]) {
     Hooks.on(hook, () => {
       if (dock.ui.tab === "macros") dock.scheduleRefresh();

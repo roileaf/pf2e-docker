@@ -1,12 +1,12 @@
 // Runs what a dock button asks for through the PF2e system's own rolls and actions.
 import { I18N } from "../constants.js";
 import { consumableCost, costSpend, spellCost, itemCost } from "../domain/glyphs.js";
-import { mapIndex, spend, turnCharge } from "../domain/economy.js";
+import { coverUse, includedActions, mapIndex, spend, turnCharge } from "../domain/economy.js";
 import { readyingIndex } from "../domain/weapon.js";
 import { setting } from "../settings.js";
 import { areaOf, storyPoints } from "./actor-data.js";
 import { recallIsSecret, rollFor } from "./secret-rolls.js";
-import { combaterRecallOffer, ownAttacks, recallWithCombater, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
+import { combaterIncludes, combaterRecallOffer, ownAttacks, recallWithCombater, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
 import { takeCoverInVisioner } from "./visioner.js";
 import { isUntracked } from "./untracked.js";
 import { budgetFor, isActing, isTracking, liveTurn, ownRecord, readRecord, turnFor, writeRecord } from "./economy-store.js";
@@ -17,9 +17,10 @@ const say = (key, data) => globalThis.game?.i18n?.format?.(`${I18N}.${key}`, dat
  * Run a use, then take its cost from the turn. A run that returns exactly null didn't happen (the roll dialog
  * was closed, no spell slot was left), so nothing is spent. Going past what the turn has only warns: free
  * actions inside activities, extra reactions and GM rulings are beyond what the dock can know.
- * Out of combat, or with the tracker or auto-spend off, it just runs.
+ * Out of combat, or with the tracker or auto-spend off, it just runs. `includes`: the Strikes, Strides and Steps the
+ * use pays for (Sudden Charge's { stride: 2, strike: 1 }), so the uses of that `kind` after it take no more actions.
  */
-export async function pay(actor, cost, { attack = false, label = "" } = {}, run = async () => undefined) {
+export async function pay(actor, cost, { attack = false, label = "", kind = null, includes = null } = {}, run = async () => undefined) {
   if (!isTracking(actor) || !setting("actionAutoSpend")) return run();
   // Alt-click: used, not counted.
   if (isUntracked(actor)) {
@@ -36,11 +37,14 @@ export async function pay(actor, cost, { attack = false, label = "" } = {}, run 
     await reportToCombater(actor, turn, before, turnCharge({ ...costSpend(cost), attack }, { ownTurn, record: readRecord(actor, turn) }), label);
     return result;
   }
-  const record = readRecord(actor, turn);
   const budget = budgetFor(actor, turn);
-  const charge = turnCharge({ ...costSpend(cost), attack }, { ownTurn, record });
+  const read = readRecord(actor, turn);
+  const asked = turnCharge({ ...costSpend(cost), attack }, { ownTurn, record: read });
+  // A Strike or Stride the action before it already paid for; anything else ends what that action had left.
+  const { charge, record } = ownTurn ? coverUse(read, kind, asked) : { charge: asked, record: read };
   // A minion has no reactions.
   const after = spend(record, turn.kind === "minion" ? { ...charge, reaction: false } : charge, budget);
+  if (includes && Object.keys(includes).length && ownTurn) after.record.covered = includes;
   await writeRecord(actor, after.record, turn);
   if (after.over === "reaction") ui.notifications.warn(say("Warn.OverReaction", { name: label }));
   else if (after.over) ui.notifications.warn(say("Warn.OverActions", { name: label, spent: after.record.spent, budget }));
@@ -73,7 +77,8 @@ export async function rollStrike(actor, index, variant, event, alt) {
   if (!strike?.variants?.[variant]) return;
   // Some NPC attacks stand outside the multiple attack penalty. Starfinder's Area Fire takes two actions, and counts as an attack.
   const attack = strike.item?.system?.subjectToMAP !== false;
-  return pay(actor, { type: "action", value: areaOf(strike)?.cost ?? 1 }, { attack, label: strike.label }, () => strike.variants[variant].roll({ event }));
+  const value = areaOf(strike)?.cost ?? 1;
+  return pay(actor, { type: "action", value }, { attack, label: strike.label, kind: value === 1 && attack ? "strike" : null }, () => strike.variants[variant].roll({ event }));
 }
 
 export async function rollDamage(actor, index, critical, event, alt) {
@@ -107,7 +112,8 @@ export async function reloadWeapon(actor, index, ammoId) {
   }
   const reload = weapon.system?.traits?.value?.includes("repeating") ? 3 : Number(weapon.reload);
   const cost = reload > 0 ? { type: "action", value: reload } : null;
-  await pay(actor, cost, { label: game.i18n.localize("PF2E.Actions.Interact.Reload.Title") }, async () => {
+  // Running Reload pays for its reload.
+  await pay(actor, cost, { label: game.i18n.localize("PF2E.Actions.Interact.Reload.Title"), kind: "reload" }, async () => {
     await weapon.attach(ammo, { quantity: 1, stack: true });
     if (game.combat) {
       await ChatMessage.implementation.create({
@@ -209,7 +215,10 @@ export async function useItemAction(actor, itemId, event) {
   // Always on: shown in chat, no action spent.
   if (!cost) return game.pf2e.rollItemMacro(item.uuid, event);
   // The system's own "use", as from the sheet or a macro: counts down the frequency, crafts, applies effects.
-  return pay(actor, cost, { attack, label: item.name }, () => game.pf2e.rollItemMacro(item.uuid, event));
+  // Twin Takedown, Flurry of Blows, Sudden Charge: the Strikes and Strides made for it are paid for. Combater's
+  // catalog knows them; without it, or for one it doesn't know, the item's own text says.
+  const includes = cost.type === "action" ? combaterIncludes(item.slug) ?? includedActions(item.system?.description?.value) : null;
+  return pay(actor, cost, { attack, label: item.name, includes }, () => game.pf2e.rollItemMacro(item.uuid, event));
 }
 
 /**
@@ -334,7 +343,9 @@ export async function useBasicAction(actor, slug, event, statistic, mapOverride,
   // An override comes from the right-click menu; a negative number is the penalty itself.
   const map = Number.isFinite(mapOverride) ? mapOverride : attack && isTracking(actor) ? mapIndex(readRecord(actor)) : 0;
   const options = { actors: [actor], ...(statistic ? { statistic } : {}), ...(variant ? { variant } : {}), ...(map ? { multipleAttackPenalty: map } : {}) };
-  return pay(actor, cost, { attack, label: game.i18n.localize(action.name) }, async () => {
+  // Stride and Step: an action like Sudden Charge may already have paid for them.
+  const kind = slug === "stride" || slug === "step" ? slug : null;
+  return pay(actor, cost, { attack, label: game.i18n.localize(action.name), kind }, async () => {
     const cover = slug === "take-cover" ? await takeCoverInVisioner(actor) : "unavailable";
     if (cover === "unavailable") {
       const rolledWith = statistic ?? action.variants?.get?.(variant)?.statistic ?? [action.statistic].flat()[0];

@@ -22,6 +22,20 @@ export function combaterState(combatant) {
   }
 }
 
+/**
+ * What an action makes as part of itself, from Combater's action catalog (Sudden Charge: { stride: 2, strike: 1 }),
+ * or null when Combater isn't active or doesn't know the action.
+ */
+export function combaterIncludes(slug) {
+  if (!slug) return null;
+  try {
+    return turnApi()?.includes?.(slug) ?? null;
+  } catch (error) {
+    console.warn("pf2e-docker | Combater includes failed", error);
+    return null;
+  }
+}
+
 /** Whether the dock can stand in for Combater's window: it has the count, the plan and the turn menu. */
 export const sharesWithCombater = () => setting("combaterEnabled") && Boolean(turnApi()?.planTools);
 

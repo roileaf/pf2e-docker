@@ -3,7 +3,7 @@ import { setSpent } from "../domain/economy.js";
 import { actionGlyph } from "../domain/glyphs.js";
 import { encounterEntry, headsFor, momentOf, targetFacts, upNext } from "../foundry/moment.js";
 import { dockPinned, macrosInDock, setting } from "../settings.js";
-import { conditionList, dockData, storyPoints, toggleList } from "../foundry/actor-data.js";
+import { conditionList, dockData, storyPoints, toggleList, watchSpellEntries } from "../foundry/actor-data.js";
 import { blastDamage, readBlasts, rollBlast, setBlastType } from "../foundry/blasts.js";
 import { bondOf } from "../foundry/bond.js";
 import { carryOptions, setCarry, setQuantity, toggleInvested } from "../foundry/gear.js";
@@ -456,6 +456,11 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     }
     super._onRender?.(context, options);
     this.element.style.setProperty("--docker-scale", String(Number(setting("dockScale")) || 1));
+    // Nothing was redrawn: measuring and fitting it again would only force layouts.
+    if (this.unchangedRender) {
+      this.barTurning = null;
+      return;
+    }
     this.place?.apply();
     this.restoreScroll();
     rpDocked(this.element);
@@ -478,6 +483,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
 
   _replaceHTML(result, content) {
     // Most redraws change nothing: those leave the page alone.
+    this.unchangedRender = true;
     if (this.drawn === this.actor && result === this.shown?.html && content === this.shown.content) {
       this.waiting = false;
       return;
@@ -486,6 +492,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     // A number half typed isn't lost to a redraw: that waits until it is entered, unless the dock shows something else.
     this.waiting = halfTyped(field) && this.drawn === this.actor && this.lastTab === this.ui.tab;
     if (this.waiting) return;
+    this.unchangedRender = false;
     this.drawn = this.actor;
     this.shown = { html: result, content };
     this.hidePlanAdd?.();
@@ -589,7 +596,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
 
   _onFirstRender(context, options) {
     super._onFirstRender?.(context, options);
-    this.place = attachPlace(this.element, { onChange: layoutChanged, onScale: (scale) => void game.settings.set(MODULE_ID, "dockScale", scale) });
+    this.lifetime = new AbortController();
+    this.place = attachPlace(this.element, { onChange: layoutChanged, onScale: (scale) => void game.settings.set(MODULE_ID, "dockScale", scale), signal: this.lifetime.signal });
     this.hideDetails = attachDetails(this.element, () => this.actor, (target) => showHint(this, target));
     this.keys = attachKeyboard(this.element);
     this.keys.mark();
@@ -928,6 +936,9 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
 
   _onClose(options) {
     super._onClose(options);
+    this.lifetime?.abort();
+    this.stripWatch?.disconnect();
+    this.unchangedRender = false;
     document.body.classList.remove("docker-rp-docked");
     clearTimeout(this.refreshTimer);
     clearTimeout(this.verdictTimer);
@@ -973,6 +984,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
 export function registerDock() {
   const dock = new Dock();
   Dock.instance = dock;
+  watchSpellEntries();
   const refreshFor = (actor) => {
     if (dock.concerns(actor)) dock.scheduleRefresh();
   };

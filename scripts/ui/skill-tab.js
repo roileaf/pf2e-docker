@@ -75,6 +75,7 @@ export function attachSkills(dock) {
   let dragged = null;
   // A drawer can be made wider or narrower without a redraw. Being watched counts as a change too, hence the width.
   let wide = 0;
+  dock.stripWatch?.disconnect();
   if (globalThis.ResizeObserver) dock.stripWatch = new ResizeObserver(([{ target }]) => {
     if (target.clientWidth === wide) return;
     wide = target.clientWidth;
