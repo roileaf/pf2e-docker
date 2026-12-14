@@ -14,7 +14,7 @@ const noteOf = (m, tr) => {
  */
 export function xpChatHtml(title, lines) {
   const rows = lines.map((l) => `<li><img src="${esc(l.img)}" alt=""><span>${esc(l.name)}</span><b>${esc(l.text)}</b></li>`).join("");
-  return `<div class="docker-xp-card"><header><i class="fa-solid fa-star"></i> <b>${esc(title)}</b></header><ul>${rows}</ul></div>`;
+  return `<div class="docker-xp-card"><header><i class="fa-solid fa-star"></i> <b>${esc(title)}</b></header><ul class="docker-xp-list">${rows}</ul></div>`;
 }
 
 /** Posts the card, as said by the GM. */

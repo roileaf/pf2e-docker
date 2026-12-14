@@ -113,7 +113,7 @@ test("the strip's bottom row: DC, its level, then hero points, rest and XP", asy
 test("XP given is told in the chat, each member with what they got", async () => {
   const { xpChatHtml } = await import("../scripts/ui/xp-award.js");
   const html = xpChatHtml("XP awarded", [{ name: "Ed <b>", img: "ed.webp", text: "+80 XP" }]);
-  assert.match(html, /<header><i class="fa-solid fa-star"><\/i> <b>XP awarded<\/b><\/header>/);
+  assert.match(html, /<header><i class="fa-solid fa-star"><\/i> <b>XP awarded<\/b><\/header><ul class="docker-xp-list">/);
   assert.match(html, /<li><img src="ed\.webp" alt=""><span>Ed &lt;b&gt;<\/span><b>\+80 XP<\/b><\/li>/);
 });
 

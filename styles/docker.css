@@ -1445,12 +1445,15 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-party-check .docker-failure td:last-child { color: var(--color-pf-text-failure, #a06a1c); }
 .docker-party-check .docker-criticalFailure td:last-child { color: var(--color-pf-text-critical-failure, #b33a2e); font-weight: 700; }
 .docker-party-prompt p { margin: 4px 0 0; text-align: center; }
-/* the chat card for XP and levels given */
-.docker-xp-card header { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; }
-.docker-xp-card ul { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
-.docker-xp-card li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 6px; }
-.docker-xp-card img { width: 22px; height: 22px; border: 0; border-radius: 50%; object-fit: cover; }
-.docker-xp-card li b { white-space: nowrap; }
+/* the chat card for XP and levels given; the message's own list and picture styles must not reach it */
+.chat-message .docker-xp-card header, .docker-xp-card header { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; }
+.chat-message .docker-xp-card header i { color: var(--color-pf-text-success, #b8860b); }
+.chat-message .docker-xp-card ul.docker-xp-list, .docker-xp-card ul { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
+.chat-message .docker-xp-card li, .docker-xp-card li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 6px; margin: 0; padding: 0; }
+.chat-message .docker-xp-card li::marker { content: none; }
+.chat-message .docker-xp-card img, .docker-xp-card img { width: 22px; height: 22px; margin: 0; border: 0; border-radius: 50%; object-fit: cover; object-position: top; }
+.chat-message .docker-xp-card li span, .docker-xp-card li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-message .docker-xp-card li b, .docker-xp-card li b { white-space: nowrap; }
 
 .docker-hp-pop { position: fixed; z-index: 1003; display: grid; gap: 5px; width: 220px; padding: 7px 8px; background: var(--docker-panel); border: 1px solid var(--docker-line-hi); border-radius: 9px; box-shadow: 0 10px 28px #000a; color: var(--docker-fg); font-size: 12px; }
 .docker-hp-pop header { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
