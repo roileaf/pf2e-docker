@@ -6,7 +6,7 @@ import { I18N, MODULE_ID } from "../constants.js";
 import { setting } from "../settings.js";
 import { creatureConditions, creatureHealth, mayRead, ringOf } from "../foundry/creature.js";
 import { stateLabel } from "../domain/health.js";
-import { DC_STEPS, levelDC, MAX_DC_LEVEL, partyLevel } from "../domain/dc.js";
+import { DC_STEP_RARITY, DC_STEPS, levelDC, MAX_DC_LEVEL, partyLevel } from "../domain/dc.js";
 import { encounterRating, promptPartyCheck, rollPartyCheck, statisticFor } from "../foundry/gm.js";
 import { awardOnCombatEnd, heroChanges } from "../domain/xp.js";
 import { storyPoints } from "../foundry/actor-data.js";
@@ -98,7 +98,7 @@ export function checksHtml(tr, labels, xp = "xp", secret = true) {
 /** The menu that fills the DC in: how hard it is, then the level. `names`: the system's words for the steps. */
 export function dcMenuHtml({ party = null, step = "normal", pwol = false, names = {} }, tr = (key) => key) {
   const name = (slug) => names[slug] ?? slug;
-  const steps = DC_STEPS.map(([slug, change]) => `<button type="button" data-value="step:${slug}" aria-pressed="${slug === step}" ${tipName(name(slug))}>${change > 0 ? "+" : change < 0 ? "−" : ""}${Math.abs(change)}</button>`).join("");
+  const steps = DC_STEPS.map(([slug, change]) => `<button type="button"${DC_STEP_RARITY[slug] ? ` class="docker-rarity-${DC_STEP_RARITY[slug]}"` : ""} data-value="step:${slug}" aria-pressed="${slug === step}" ${tipName(name(slug))}>${change > 0 ? "+" : change < 0 ? "−" : ""}${Math.abs(change)}</button>`).join("");
   const levels = Array.from({ length: MAX_DC_LEVEL + 1 }, (_, level) => `<button type="button" class="docker-dc-level${level === party ? " docker-on" : ""}" data-value="level:${level}"${level === party ? ` ${tip(tr("PartyLevel"))}` : ""}><span>${level}</span><b>${levelDC(level, { step, pwol })}</b></button>`).join("");
   return `<div class="docker-dc-steps">${steps}<em class="docker-dc-step-name">${esc(name(step))}</em></div><div class="docker-dc-levels">${levels}</div>`;
 }

@@ -1,6 +1,7 @@
 // The DC for a level, for the party's secret checks.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } } };
 const { DC_STEPS, levelDC, partyLevel } = await import("../scripts/domain/dc.js");
 const { dcMenuHtml, partyHtml } = await import("../scripts/ui/party.js");
@@ -32,6 +33,16 @@ test("the menu lists every level with its DC, the party's marked, and the steps 
   assert.equal(html.match(/docker-dc-level docker-on/g).length, 1);
   assert.match(html, /data-value="step:hard" aria-pressed="true"[^>]*>\+2</);
   assert.match(html, /docker-dc-step-name">Hard</);
+});
+
+test("the harder steps wear the system's rarity colors; the rest stay plain", () => {
+  const html = dcMenuHtml({ party: 5 }, tr);
+  assert.match(html, /class="docker-rarity-uncommon" data-value="step:hard"/);
+  assert.match(html, /class="docker-rarity-rare" data-value="step:very-hard"/);
+  assert.match(html, /class="docker-rarity-unique" data-value="step:incredibly-hard"/);
+  assert.equal(html.match(/docker-rarity-/g).length, 3);
+  const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
+  for (const rarity of ["uncommon", "rare", "unique"]) assert.match(css, new RegExp(`docker-rarity-${rarity} \\{ --docker-rarity: var\\(--color-rarity-${rarity}, #`));
 });
 
 test("the GM's strip has the button beside the DC", () => {

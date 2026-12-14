@@ -7,6 +7,9 @@ export const MAX_DC_LEVEL = LEVEL_DCS.length - 1;
 /** How much easier or harder: [slug, change], by the system's slugs. */
 export const DC_STEPS = Object.freeze([["incredibly-easy", -10], ["very-easy", -5], ["easy", -2], ["normal", 0], ["hard", 2], ["very-hard", 5], ["incredibly-hard", 10]]);
 
+/** The rarity each harder step stands for (Table 10-6), drawn in the system's rarity color. */
+export const DC_STEP_RARITY = Object.freeze({ hard: "uncommon", "very-hard": "rare", "incredibly-hard": "unique" });
+
 /** `pwol`: the world plays with proficiency without level, so the DCs don't have it either. */
 export function levelDC(level, { step = "normal", pwol = false } = {}) {
   const change = DC_STEPS.find(([slug]) => slug === step)?.[1] ?? 0;
