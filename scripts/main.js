@@ -20,6 +20,7 @@ import { registerHealthStates } from "./ui/health-states.js";
 import { registerSecretRolls } from "./ui/secret-rolls.js";
 import { registerSecretMode } from "./foundry/secret-rolls.js";
 import { registerHeroRerolls } from "./foundry/gm.js";
+import { renderRecallCard } from "./ui/recall-card.js";
 import { watchPictures } from "./ui/pictures.js";
 import { applyTheme } from "./ui/theme.js";
 import { quickTips } from "./ui/quick-tips.js";
@@ -33,6 +34,7 @@ Hooks.once("init", () => {
   registerSecretRolls();
   registerSecretMode();
   registerHeroRerolls();
+  Hooks.on("renderChatMessageHTML", renderRecallCard);
   registerSettings((key) => {
     if (key === "dockTheme") {
       applyTheme();
