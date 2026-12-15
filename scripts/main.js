@@ -20,7 +20,7 @@ import { registerHealthStates } from "./ui/health-states.js";
 import { registerSecretRolls } from "./ui/secret-rolls.js";
 import { registerSecretMode } from "./foundry/secret-rolls.js";
 import { registerHeroRerolls } from "./foundry/gm.js";
-import { renderRecallCard } from "./ui/recall-card.js";
+import { renderRecallCard, rerenderRecallCards } from "./ui/recall-card.js";
 import { watchPictures } from "./ui/pictures.js";
 import { applyTheme } from "./ui/theme.js";
 import { quickTips } from "./ui/quick-tips.js";
@@ -54,6 +54,7 @@ Hooks.once("init", () => {
     if (key === "combaterEnabled" || key === "hideDuplicates" || key === "dockShow" || key === "actionTracker") overlays.ribbon?.scheduleRefresh();
     if (key === "hideDuplicates" || key === "dockShow") overlays.party?.scheduleRefresh();
     if (key === "partyBesideDock") return void overlays.party?.pin();
+    if (key === "recallCardStyle") return void rerenderRecallCards();
     // The eye is in the frames' strip and in the GM's empty dock.
     if (key === "partyChecksSecret") {
       overlays.party?.scheduleRefresh();

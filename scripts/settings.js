@@ -28,6 +28,7 @@ const SETTINGS = {
   // Edited in a window of its own: see ui/secret-rolls.js.
   secretRolls: { scope: "world", config: false, type: Array, default: [] },
   rollNeededShared: { scope: "world", type: Boolean, default: false },
+  recallCardStyle: { scope: "client", type: String, default: "detailed", choices: ["detailed", "compact"] },
   statScaleEnabled: { scope: "world", type: Boolean, default: true },
   quickHpEnabled: { scope: "world", type: Boolean, default: true },
   quickHpShow: { scope: "client", type: Boolean, default: true },

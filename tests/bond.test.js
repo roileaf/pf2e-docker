@@ -114,3 +114,47 @@ test("a familiar's dock: its abilities, passive ones too, and no tabs it can't u
   assert.match(html, /data-tab="actions"[^>]*>Tabs\.abilities</);
   assert.doesNotMatch(html, /data-tab="(strikes|inventory)"|Empty\.(Spells|Exploration)/);
 });
+
+test("Twin Takedown pays for its two Strikes: one action in all, two attacks toward the penalty", async () => {
+  const { useItemAction } = await import("../scripts/foundry/use.js");
+  const { summoner, warnings } = setup();
+  game.pf2e.rollItemMacro = async () => ({});
+  summoner.items.set("tt", { id: "tt", uuid: "Item.tt", name: "Twin Takedown", system: { actionType: { value: "action" }, actions: { value: 1 }, traits: { value: [] }, description: { value: "<p>Make two Strikes against your hunted prey.</p>" } } });
+  await useItemAction(summoner, "tt");
+  await rollStrike(summoner, 0, 0);
+  await rollStrike(summoner, 0, 1);
+  assert.deepEqual([readRecord(summoner).spent, readRecord(summoner).attacks], [1, 2]);
+  await rollStrike(summoner, 0, 2);
+  assert.deepEqual([readRecord(summoner).spent, readRecord(summoner).attacks], [2, 3], "a third Strike is an action of its own");
+  assert.equal(warnings.length, 0);
+});
+
+test("Sudden Charge pays for its two Strides and its Strike", async () => {
+  const { useItemAction, useBasicAction } = await import("../scripts/foundry/use.js");
+  const { summoner } = setup();
+  game.pf2e.rollItemMacro = async () => ({});
+  game.pf2e.actions = new Map([["stride", { name: "Stride", cost: 1, traits: [], use: async () => [{}] }]]);
+  summoner.items.set("sc", { id: "sc", uuid: "Item.sc", name: "Sudden Charge", system: { actionType: { value: "action" }, actions: { value: 2 }, traits: { value: [] }, description: { value: "<p>Stride twice. If you end your movement within melee reach of at least one enemy, you can make a melee Strike against that enemy.</p>" } } });
+  await useItemAction(summoner, "sc");
+  await useBasicAction(summoner, "stride");
+  await useBasicAction(summoner, "stride");
+  await rollStrike(summoner, 0, 0);
+  assert.deepEqual([readRecord(summoner).spent, readRecord(summoner).attacks], [2, 1]);
+  await useBasicAction(summoner, "stride");
+  assert.equal(readRecord(summoner).spent, 3, "a third Stride is an action of its own");
+});
+
+test("Combater's catalog says what an action includes, ahead of the dock's reading of its text", async () => {
+  const { useItemAction } = await import("../scripts/foundry/use.js");
+  const { summoner } = setup();
+  game.pf2e.rollItemMacro = async () => ({});
+  const asked = [];
+  game.modules = new Map([["pf2e-combater", { active: true, api: { turn: { includes: (slug) => { asked.push(slug); return slug === "hunted-shot" ? { strike: 2 } : null; } } } }]]);
+  summoner.items.set("hs", { id: "hs", uuid: "Item.hs", slug: "hunted-shot", name: "Hunted Shot", system: { actionType: { value: "action" }, actions: { value: 1 }, traits: { value: [] }, description: { value: "<p>You take two quick shots against your hunted prey.</p>" } } });
+  await useItemAction(summoner, "hs");
+  await rollStrike(summoner, 0, 0);
+  await rollStrike(summoner, 0, 1);
+  assert.deepEqual(asked, ["hunted-shot"]);
+  assert.deepEqual([readRecord(summoner).spent, readRecord(summoner).attacks], [1, 2], "its text names no Strikes; the catalog does");
+  delete game.modules;
+});

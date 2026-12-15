@@ -1635,10 +1635,10 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
   --pc-tint: color-mix(in srgb, currentColor 6%, transparent);
   --pc-tint-hi: color-mix(in srgb, currentColor 13%, transparent);
   --pc-line: color-mix(in srgb, currentColor 18%, transparent);
-  --pc-crit: var(--color-pf-text-critical-success, #2e8b3c);
-  --pc-hit: var(--color-pf-text-success, #2e6b8b);
-  --pc-miss: var(--color-pf-text-failure, #a06a1c);
-  --pc-fumble: var(--color-pf-text-critical-failure, #b33a2e);
+  --pc-crit: var(--color-pf-text-critical-success, rgb(0, 128, 0));
+  --pc-hit: var(--color-pf-text-success, rgb(0, 0, 255));
+  --pc-miss: var(--color-pf-text-failure, rgb(255, 69, 0));
+  --pc-fumble: var(--color-pf-text-critical-failure, rgb(255, 0, 0));
   font-variant-numeric: tabular-nums;
 }
 .docker-party-check header { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding: 0 0 6px; border-bottom: 1px solid var(--pc-line); }
@@ -1698,7 +1698,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-party-check.docker-party-prompt a.inline-check > i.repost:hover { opacity: 1; }
 /* the chat card for XP and levels given; the message's own list and picture styles must not reach it */
 .chat-message .docker-xp-card header, .docker-xp-card header { display: flex; align-items: baseline; gap: 6px; margin-bottom: 4px; }
-.chat-message .docker-xp-card header i { color: var(--color-pf-text-success, #b8860b); }
+.chat-message .docker-xp-card header i { color: var(--color-pf-text-success, rgb(0, 0, 255)); }
 .chat-message .docker-xp-card ul.docker-xp-list, .docker-xp-card ul { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
 .chat-message .docker-xp-card li, .docker-xp-card li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 6px; margin: 0; padding: 0; }
 .chat-message .docker-xp-card li::marker { content: none; }
@@ -1894,10 +1894,10 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 #tooltip.docker-rk-tip, .locked-tooltip.docker-rk-tip { white-space: pre-line; text-align: start; overflow-wrap: anywhere; }
 .docker-rk-tip::first-line { font-weight: 700; }
 .docker-recall-card .rk-mark { font-size: 1.24em; font-weight: 850; letter-spacing: -0.08em; }
-.docker-recall-card .rk-mark[data-degree=criticalSuccess] { color: var(--color-pf-text-critical-success, #2e8b3c); }
-.docker-recall-card .rk-mark[data-degree=success] { color: var(--color-pf-text-success, #2e6b8b); }
-.docker-recall-card .rk-mark[data-degree=failure] { color: var(--color-pf-text-failure, #a06a1c); }
-.docker-recall-card .rk-mark[data-degree=criticalFailure] { color: var(--color-pf-text-critical-failure, #b33a2e); }
+.docker-recall-card .rk-mark[data-degree=criticalSuccess] { color: var(--color-pf-text-critical-success, rgb(0, 128, 0)); }
+.docker-recall-card .rk-mark[data-degree=success] { color: var(--color-pf-text-success, rgb(0, 0, 255)); }
+.docker-recall-card .rk-mark[data-degree=failure] { color: var(--color-pf-text-failure, rgb(255, 69, 0)); }
+.docker-recall-card .rk-mark[data-degree=criticalFailure] { color: var(--color-pf-text-critical-failure, rgb(255, 0, 0)); }
 .docker-recall-card .rk-ref { font-size: 0.76em; align-self: start; margin-block-start: 3px; }
 .docker-recall-card .rk-missing, .docker-recall-card .rk-exhausted { opacity: 0.68; }
 .docker-recall-card .rk-final { text-decoration: underline dotted; text-underline-offset: 3px; }
@@ -1919,3 +1919,25 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-recall-card .rk-warning { margin: 0 0 6px; padding-block-start: 5px; border-block-start: 1px solid var(--rk-line); font-size: 0.87em; cursor: help; }
 .docker-recall-card :is(:focus-visible, label:has(input:focus-visible)) { outline: 2px solid currentColor; outline-offset: -2px; }
 .docker-recall-card input[type=radio]:focus-visible { outline: none; }
+
+/* Compact Recall Knowledge card: the best result on top, one table, verdicts as coloured pills. */
+.docker-recall-card.rk-compact .rk-subject { padding-block: 5px 3px; }
+.docker-recall-card.rk-compact .rk-best { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0 0 6px; padding: 4px 6px; border-radius: 4px; background: var(--rk-panel); }
+.docker-recall-card.rk-compact .rk-best-label { font-size: 0.8em; font-weight: 650; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.75; }
+.docker-recall-card.rk-compact .rk-title h4[data-tooltip-text] { cursor: help; }
+.docker-recall-card .rk-compact-table th[scope=row] { width: auto; }
+.docker-recall-card .rk-compact-table tr > :nth-child(2) { width: 18%; }
+.docker-recall-card .rk-verdicts.rk-compact-table tr > :nth-child(3) { width: 34%; }
+.docker-recall-card .rk-totals.rk-compact-table tr > :nth-child(3) { width: 18%; }
+.docker-recall-card .rk-compact-table .rk-group th { padding-block: 3px; background: var(--rk-panel); font-size: 0.92em; font-weight: 650; text-align: start; }
+.docker-recall-card .rk-compact-table .rk-group-dcs { float: inline-end; font-weight: 500; opacity: 0.85; }
+.docker-recall-card .rk-compact-table .rk-group-dcs .rk-active-dc { display: inline; margin: 0; }
+.docker-recall-card .rk-compact-table .rk-results { display: flex; justify-content: center; gap: 4px; }
+.docker-recall-card .rk-compact-table .rk-result { cursor: help; }
+.docker-recall-card .rk-pill { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; padding: 1px 6px; border-radius: 9px; color: #fff; font-size: 0.92em; font-weight: 800; letter-spacing: -0.04em; line-height: 1.35; }
+.docker-recall-card .rk-pill .rk-ref { margin: 0 0 0 1px; font-size: 0.75em; color: inherit; }
+.docker-recall-card .rk-pill[data-degree=criticalSuccess] { background: var(--color-pf-text-critical-success, rgb(0, 128, 0)); }
+.docker-recall-card .rk-pill[data-degree=success] { background: var(--color-pf-text-success, rgb(0, 0, 255)); }
+.docker-recall-card .rk-pill[data-degree=failure] { background: var(--color-pf-text-failure, rgb(255, 69, 0)); }
+.docker-recall-card .rk-pill[data-degree=criticalFailure] { background: var(--color-pf-text-critical-failure, rgb(255, 0, 0)); }
+.docker-recall-card.rk-compact .rk-best-from { margin-inline-start: auto; font-size: 0.9em; opacity: 0.85; }

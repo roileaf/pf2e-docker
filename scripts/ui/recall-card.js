@@ -79,7 +79,7 @@ function resolveToken(uuid) {
   }
 }
 
-function subjectFor(token, gm) {
+function subjectFor(token, gm, compact = false) {
   if (!token) return null;
   if (!gm && token.hidden !== false) return null;
   if (!gm && tokensSetNames() && token.playersCanSeeName !== true) return null;
@@ -89,6 +89,8 @@ function subjectFor(token, gm) {
   const url = typeof src === "string" && src.trim() ? URL.parse(src, "https://example.invalid") : null;
   const image = url && ["http:", "https:"].includes(url.protocol) && foundry.helpers.media.ImageHelper.hasImageExtension(url.pathname)
     ? `<img src="${esc(src)}" alt="">` : "";
+  // Compact: no empty circle when there's no picture to show.
+  if (compact && !image) return `<strong>${esc(name)}</strong>`;
   return `<span class="rk-art" aria-hidden="true">${icon("crosshairs")}${image}</span><strong>${esc(name)}</strong>`;
 }
 
@@ -161,14 +163,24 @@ function verdictLabel(result, context, die, gm) {
   return blocks.filter(Boolean).join("\n\n");
 }
 
-function recallComparison({ tracks, skills, lores }, die, feats, gm, attempt) {
+const pill = (degree, refs = "") => `<span class="rk-pill" data-degree="${DEGREES[degree]}">${MARKS[degree]}${refs}</span>`;
+
+/** The compact card's top line: the best verdict of this roll at this attempt, and which check got it. */
+function bestHtml(best) {
+  if (!best) return "";
+  return `<span class="rk-best-label">${tr("Best")}</span> ${pill(best.degree)} <b>${esc(degreeName(best.degree))}</b> <span class="rk-best-from">${esc(best.context)}</span>`;
+}
+
+function recallComparison({ tracks, skills, lores }, die, feats, gm, attempt, compact = false) {
   const dcs = tracks.map((track) => dcCell(track, attempt));
   const notes = new Map();
+  let best = null;
   const resultFor = (row, index) => {
     const { dc, hint } = dcs[index];
     const context = row.lore ? fmt("VerdictContext", { skill: row.label, track: tracks[index].name }) : row.label;
     const result = recallVerdict(dc, die, row, feats);
     if (!result) return { label: `${hint}\n${context}`, mark: '<span class="rk-missing">—</span>' };
+    if (!best || result.degree > best.degree) best = { degree: result.degree, context };
 
     const refs = result.notes.map((effect) => {
       if (!notes.has(effect)) notes.set(effect, notes.size + 1);
@@ -176,13 +188,13 @@ function recallComparison({ tracks, skills, lores }, die, feats, gm, attempt) {
     }).sort((a, b) => a - b);
     const degree = DEGREES[result.degree];
     const label = verdictLabel(result, context, die, gm);
-    const mark = `<span class="rk-mark" data-degree="${degree}">${MARKS[result.degree]}</span>` +
-      (refs.length ? `<sup class="rk-ref">${refs.join(",")}</sup>` : "");
+    const sup = refs.length ? `<sup class="rk-ref">${refs.join(",")}</sup>` : "";
+    const mark = compact ? pill(result.degree, sup) : `<span class="rk-mark" data-degree="${degree}">${MARKS[result.degree]}</span>${sup}`;
     return { label, mark };
   };
   const skillResults = skills.map((row) => [resultFor(row, 0)]);
   const loreResults = lores.map((row) => [resultFor(row, 1), resultFor(row, 2)]);
-  return { dcs, skills: skillResults, lore: loreResults, guidance: notesHtml(notes) };
+  return { dcs, skills: skillResults, lore: loreResults, guidance: notesHtml(notes), best: bestHtml(best) };
 }
 
 function matrixHtml({ active }, id) {
@@ -246,6 +258,39 @@ function verdictTable(rows, lore, die, view) {
   return `<table class="rk-verdicts" data-rk-group="${key}"><thead><tr>${headers}</tr></thead><tbody>${checks.join("")}</tbody></table>`;
 }
 
+/**
+ * Compact: skills and Lore in one table (check, total, verdict), a group row naming each DC. Each group is its own
+ * tbody with the same data attributes as the detailed tables, so changing the attempt updates both alike.
+ */
+function compactVerdicts({ skills, lores }, die, view) {
+  const dc = (index) => {
+    const cell = view.dcs[index];
+    return `<span class="rk-active-dc" data-rk-dc="${index}" role="img" tabindex="0" ${aria(cell.label)}${cell.hint ? ` ${tip(cell.hint)}` : ""}>${dcMarkup(cell, true)}</span>`;
+  };
+  const body = (rows, lore) => {
+    if (!rows.length) return "";
+    const key = lore ? "lore" : "skills";
+    const dcs = lore ? `${tr("Broad")} ${dc(1)} · ${tr("Specific")} ${dc(2)}` : dc(0);
+    const head = `<tr class="rk-group"><th scope="rowgroup" colspan="3">${group(lore)} <span class="rk-group-dcs">${dcs}</span></th></tr>`;
+    const checks = rows.map((row, index) => {
+      const results = view[key][index].map(({ label, mark }) =>
+        `<span class="rk-result" tabindex="0" data-tooltip-class="docker-rk-tip" ${describe(label)}>${mark}</span>`).join("");
+      return `<tr class="rk-check" data-rk-row="${index}"><th scope="row">${esc(row.label)}</th><td class="rk-total" ${tip(signed(row.mod))}>${die + row.mod}</td><td class="rk-results">${results}</td></tr>`;
+    });
+    return `<tbody data-rk-group="${key}">${head}${checks.join("")}</tbody>`;
+  };
+  return `<table class="rk-verdicts rk-compact-table">${body(skills, false)}${body(lores, true)}</table>`;
+}
+
+/** Compact totals: check, mod and total, one table, no ranks. */
+function compactTotals(skills, lores, die) {
+  const body = (rows, lore) => rows.length
+    ? `<tbody><tr class="rk-group"><th scope="rowgroup" colspan="3">${group(lore)}</th></tr>` +
+      rows.map((row) => `<tr><th scope="row">${esc(row.label)}</th>${totals(row, die)}</tr>`).join("") + "</tbody>"
+    : "";
+  return `<table class="rk-totals rk-compact-table">${body(skills, false)}${body(lores, true)}</table>`;
+}
+
 function rosterHtml(subjects, id) {
   if (!subjects.length) return "";
   const chips = subjects.map((subject) => `<span class="rk-chip">${subject}</span>`);
@@ -260,7 +305,7 @@ function rosterHtml(subjects, id) {
 
 const notice = (title, reason) => `<p class="rk-notice">${icon("circle-info")} <span><b>${tr(title)}</b> ${tr(reason)}</span></p>`;
 
-function applyComparison(section, view, attempt) {
+function applyComparison(section, view, attempt, compact) {
   const update = (node, label, markup, tooltip = label) => {
     node.setAttribute("aria-label", label);
     if (tooltip) node.dataset.tooltipText = tooltip;
@@ -271,7 +316,8 @@ function applyComparison(section, view, attempt) {
       else game.tooltip.deactivate();
     }
   };
-  section.querySelector(".rk-subject .rk-toggle span").textContent = fmt("Versus", { n: attempt + 1 });
+  section.querySelector(".rk-subject .rk-toggle span").textContent = fmt(compact ? "AttemptNumber" : "Versus", { n: attempt + 1 });
+  if (compact) section.querySelector(".rk-best").innerHTML = view.best;
   section.querySelectorAll("[data-rk-dc]").forEach((node) => {
     const cell = view.dcs[node.dataset.rkDc];
     update(node, cell.label, dcMarkup(cell, true), cell.hint);
@@ -288,15 +334,25 @@ function applyComparison(section, view, attempt) {
   section.querySelector(".rk-guidance").innerHTML = view.guidance;
 }
 
-function renderCard(mount, { label, secret, subjects, count, reason, skills, lores, comparison, feats, gm, die }) {
+function renderCard(mount, { label, secret, subjects, count, reason, skills, lores, comparison, feats, gm, die, compact = false }) {
   const id = `docker-rk-${++cardInstance}`;
   const badge = secret ? `<small>${icon("lock")} ${tr("Secret")}</small>` : "";
-  const title = `<header class="rk-title"><h4>${icon("book-open")} ${esc(label)}</h4>${badge}</header>`;
-  const totalsHtml = totalsTable(skills, false, die) + totalsTable(lores, true, die);
-  const compare = (attempt) => recallComparison(comparison, die, feats, gm, attempt);
+  // Compact: the "some abilities may change the degree" line becomes the title's tooltip.
+  const heading = compact && comparison ? ` tabindex="0" ${tip(text("ReferenceHint"))}` : "";
+  const title = `<header class="rk-title"><h4${heading}>${icon("book-open")} ${esc(label)}</h4>${badge}</header>`;
+  const totalsHtml = compact ? compactTotals(skills, lores, die) : totalsTable(skills, false, die) + totalsTable(lores, true, die);
+  const compare = (attempt) => recallComparison(comparison, die, feats, gm, attempt, compact);
   let subject = "";
   let results = totalsHtml;
-  if (comparison) {
+  if (comparison && compact) {
+    const view = compare(0);
+    const button = toggle(`${id}-matrix`, esc(fmt("AttemptNumber", { n: 1 })), ` ${tip(text("AttemptHint"))}`);
+    subject = `<div class="rk-subject">${subjects[0] ?? ""}${button}</div><p class="rk-best">${view.best}</p>`;
+    results = `<div id="${id}-matrix" class="rk-matrix" hidden>${matrixHtml(comparison, id)}</div>` +
+      compactVerdicts(comparison, die, view) +
+      `<div class="rk-guidance">${view.guidance}</div>` +
+      `<details class="rk-all"><summary>${tr("AllTotals")} ${chevron()}</summary>${totalsHtml}</details>`;
+  } else if (comparison) {
     const view = compare(0);
     const button = toggle(`${id}-matrix`, esc(fmt("Versus", { n: 1 })), ` ${tip(text("AttemptHint"))}`);
     subject = `<div class="rk-subject">${subjects[0] ?? ""}${button}</div>`;
@@ -311,7 +367,7 @@ function renderCard(mount, { label, secret, subjects, count, reason, skills, lor
     if (subjects[0]) subject = `<div class="rk-subject">${subjects[0]}</div>`;
     if (reason) subject += notice("TotalsOnly", reason);
   }
-  mount.innerHTML = `<section class="docker-recall-card">${title}${subject}${results}</section>`;
+  mount.innerHTML = `<section class="docker-recall-card${compact ? " rk-compact" : ""}">${title}${subject}${results}</section>`;
   const section = mount.firstElementChild;
   section.addEventListener("error", ({ target }) => { if (target.matches(".rk-art img")) target.remove(); }, true);
   section.addEventListener("click", ({ target }) => {
@@ -334,7 +390,7 @@ function renderCard(mount, { label, secret, subjects, count, reason, skills, lor
   if (comparison) section.addEventListener("change", ({ target }) => {
     if (!target.matches('.rk-dcs input[type="radio"]')) return;
     const attempt = Number(target.value);
-    applyComparison(section, compare(attempt), attempt);
+    applyComparison(section, compare(attempt), attempt, compact);
   });
 }
 
@@ -368,17 +424,23 @@ export function renderRecallCard(message, html) {
 
   // Resolve permissions for the viewer, not the author.
   const gm = game.user.isGM;
+  const compact = setting("recallCardStyle") === "compact";
   const tokens = Array.isArray(card.targets) ? Array.from(card.targets, resolveToken) : [];
-  const subjects = tokens.map((token) => subjectFor(token, gm)).filter(Boolean);
+  const subjects = tokens.map((token) => subjectFor(token, gm, compact)).filter(Boolean);
   const actor = tokens.length === 1 && (gm || setting("rollNeededShared") === true) ? tokens[0]?.actor : null;
   const comparison = comparisonFor(actor, ordered);
   const feats = gm && comparison && message.speaker ? recallFeats(ChatMessage.implementation.getSpeakerActor(message.speaker)) : [];
   const reason = gm && tokens.length === 1 && !comparison ? totalsReason(tokens[0]) : null;
   const container = html.ownerDocument.createElement("div");
-  renderCard(container, { label, secret: card.secret === true, subjects, count: tokens.length, reason, skills, lores, comparison, feats, gm, die });
+  renderCard(container, { label, secret: card.secret === true, subjects, count: tokens.length, reason, skills, lores, comparison, feats, gm, die, compact });
   const content = html.querySelector(".message-content");
   if (content) {
     content.prepend(container);
     mount.remove();
   } else mount.replaceWith(container);
+}
+
+/** Redraw the Recall Knowledge cards in the chat log, after the card style changes. */
+export function rerenderRecallCards() {
+  for (const message of game.messages ?? []) if (message.getFlag?.(FLAG_SCOPE, "recallCard")) ui.chat?.updateMessage?.(message);
 }

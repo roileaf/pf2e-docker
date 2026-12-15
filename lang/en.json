@@ -7,6 +7,7 @@
       "ReferenceHint": "All skills use a single d20 roll. Natural 1s and 20s are applied automatically. Other abilities that change the degree of success may require GM adjudication.",
       "Attempt": "Attempt",
       "AttemptNumber": "Attempt {n}",
+      "Best": "Best",
       "AttemptHint": "Click to show or hide the DCs. Select a column to compare this roll against another attempt without rerolling.",
       "Versus": "vs. Attempt {n}",
       "SkillDC": "Skill DC",
@@ -312,6 +313,12 @@
       "rollNeededShared": {
         "Name": "Dock: share the roll needed with players",
         "Hint": "With a target, the bar shows the d20 roll that succeeds, worked out from its AC and DCs. The GM always sees it; turn this on to show it to players too. Players who can see a Recall Knowledge roll will also see the creature’s DCs and comparison results when available."
+      },
+      "recallCardStyle": {
+        "Name": "Recall Knowledge card",
+        "Hint": "How the Recall Knowledge chat card looks to you. Detailed: Mod and Total columns, a table each for skills and Lore. Compact: the best result on top, one short table, coloured result pills.",
+        "detailed": "Detailed",
+        "compact": "Compact"
       },
       "statScaleEnabled": {
         "Name": "Dock: NPC stat grades",

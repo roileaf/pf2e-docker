@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.34
+
+- **Recall Knowledge cards compare the roll with the creature's DCs** (thanks to Tom Cabanski). With one creature targeted, the card marks each skill and Lore result against the creature's identification DCs, for the standard DC and for broad and specific Lore. Pick a later attempt to see how the same roll does against the higher DCs, with no reroll. The GM gets notes for Dubious Knowledge and Unmistakable Lore. Players see the DCs and results only when "Dock: share the roll needed with players" is on. With several targets, a player character or no target, the card lists the totals as before.
+- **A compact Recall Knowledge card** ("Recall Knowledge card", each person's own): the best result at the top, skills and Lore in one short table, and each result as a coloured pill. Detailed stays the default.
+- **Results use the system's own colours** for critical success, success, failure and critical failure, also where the system's colours aren't available.
+
 ## 1.3.33
 
 - **Fewer tooltips that only repeat what is on screen.** Gone from the hero point popup's − and + buttons, the party strip's check and save buttons (the eye still explains secret rolls and prompts), the clock's Downtime tag and the dock's Hero/Mythic pips. Icon buttons, shortened names and right-click hints keep theirs.
