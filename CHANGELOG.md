@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.40
+
+- **Roll a skill action with another skill.** For a feat that lets an action use a different skill (a bard who Demoralizes with Performance): right-click the action in the Skills tab, choose **Roll with another skill…** and pick the skill. It is kept for that character: a click rolls the action with it, it shows that skill's modifier, the action also appears under that skill's filter, and dragging it to a dock slot keeps the skill, so the slot rolls it the same way. The usual skill stays in the right-click menu, along with **Stop rolling with…** to undo it.
+- **Roll an inline check for the whole party.** As GM, **Alt+click** the post-to-chat icon of an inline check (`@Check[perception|dc:22]`, in a journal, a sheet or the chat) to roll it for every party member at once: the secret party check card, against the link's DC, with the hero point rerolls. A plain click still posts it as before.
+
 ## 1.3.39
 
 - **The drawers look right again.** 1.3.38's control-group chips shared a style name with the sections of the dock's drawers, squeezing spell ranks, action groups and macro pages into a narrow column. They now have their own.
