@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.36
+
+- **Tapping your own creature selects its token even when another module hides it from you.** A familiar or companion whose token a vision or hiding module draws hidden from its own owner is now selected when you tap it in the faces above the dock or in the party frames, instead of only showing in the dock. Tokens the GM has hidden are still left alone.
+
 ## 1.3.35
 
 - **Switching between your own creatures works when one isn't on the map.** A player clicking their own creature with no token on this scene in the party frames now gets it in the dock (before, nothing happened; with the dock off, a message says it has no token here). Going back from a familiar or companion to your character from the faces above the dock works again, as does switching while the ruler or another tool is in use. A creature picked by hand stays in the dock until a token is selected, for players as well as the GM.
