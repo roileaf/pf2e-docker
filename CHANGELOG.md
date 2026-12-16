@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.39
+
+- **The drawers look right again.** 1.3.38's control-group chips shared a style name with the sections of the dock's drawers, squeezing spell ranks, action groups and macro pages into a narrow column. They now have their own.
+
 ## 1.3.38
 
 - **Control groups.** As in strategy games: select some tokens and press **Ctrl+Shift+1–0** to save them as a group, then **Alt+Shift+1–0** to select that group again; press it twice quickly to go to it as well. While no token is selected, the groups show as chips above the dock, with their number, a name ("Wolf ×3", or your own), and a line for how hurt they are. Click a chip to select its group; right-click to rename it, save the selection into it, or delete it. Groups are kept per user and per scene; players can group only their own tokens. Both keys can be changed in Configure Controls.
