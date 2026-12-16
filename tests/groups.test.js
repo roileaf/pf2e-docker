@@ -57,8 +57,8 @@ test("the chips: key, name, which one the dock shows or how many, and a health l
     { n: "3", name: "Group 3", count: 4, ratio: null, tone: "good", on: false, place: null, hint: "" },
     { n: "4", name: "<Pets>", count: 3, ratio: 1, tone: "good", on: false, place: null, hint: "" },
   ]);
-  assert.match(html, /^<div class="docker-groups">/);
-  assert.match(html, /class="docker-group docker-on" data-action="pickGroup" data-group="2" aria-pressed="true"[^>]*><b>2<\/b><span>Wolf ×3<\/span><small>2\/3<\/small><i class="docker-group-hp docker-tone-text-bad" style="--hp:40%"><\/i>/);
+  assert.match(html, /^<div class="docker-cgroups">/);
+  assert.match(html, /class="docker-cgroup docker-on" data-action="pickGroup" data-group="2" aria-pressed="true"[^>]*><b>2<\/b><span>Wolf ×3<\/span><small>2\/3<\/small><i class="docker-cgroup-hp docker-tone-text-bad" style="--hp:40%"><\/i>/);
   assert.match(html, /<span>Group 3<\/span><small>×4<\/small><\/button>/, "a count where the name doesn't give one; no line without health");
   assert.match(html, /<span>&lt;Pets&gt;<\/span>/);
 });

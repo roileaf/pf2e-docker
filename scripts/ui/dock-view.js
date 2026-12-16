@@ -108,10 +108,10 @@ function headsRow(data, tabs, t) {
 export function groupsRow(groups = []) {
   const chips = groups.map((g) => {
     const count = g.place ? `${g.place}/${g.count}` : g.count > 1 && !g.name.includes("×") ? `×${g.count}` : "";
-    const hp = g.ratio === null ? "" : `<i class="docker-group-hp docker-tone-text-${esc(g.tone)}" style="--hp:${Math.round(g.ratio * 100)}%"></i>`;
-    return `<button type="button" class="docker-group${g.on ? " docker-on" : ""}" data-action="pickGroup" data-group="${esc(g.n)}" aria-pressed="${g.on}" ${g.hint ? tip(g.hint) : ""}><b>${esc(g.n)}</b><span>${esc(g.name)}</span>${count ? `<small>${count}</small>` : ""}${hp}</button>`;
+    const hp = g.ratio === null ? "" : `<i class="docker-cgroup-hp docker-tone-text-${esc(g.tone)}" style="--hp:${Math.round(g.ratio * 100)}%"></i>`;
+    return `<button type="button" class="docker-cgroup${g.on ? " docker-on" : ""}" data-action="pickGroup" data-group="${esc(g.n)}" aria-pressed="${g.on}" ${g.hint ? tip(g.hint) : ""}><b>${esc(g.n)}</b><span>${esc(g.name)}</span>${count ? `<small>${count}</small>` : ""}${hp}</button>`;
   }).join("");
-  return chips ? `<div class="docker-groups">${chips}</div>` : "";
+  return chips ? `<div class="docker-cgroups">${chips}</div>` : "";
 }
 
 /* ---------- RP Frame's scene ---------- */
