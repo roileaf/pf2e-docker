@@ -95,7 +95,8 @@ export function skillGroups(data, { all = false, az = false, skill = null } = {}
       const { action } = entry;
       const by = skill ? entry.by.filter((s) => s.slug === skill) : entry.by;
       if (skill && !by.length) return [];
-      const without = slug !== RECALL && Boolean(by[0]?.untrained);
+      // A skill the character gave the action was meant, trained or not: the action stays on show.
+      const without = slug !== RECALL && Boolean(by[0]?.untrained) && !by[0]?.added;
       const waits = !skill && (hidden.has(slug) || (without && (hasAbilities(data) || !ALWAYS.has(slug))) || (fighting && (!action.glyph || RARE.has(slug))));
       folded += Number(waits);
       if (waits && !all) return [];

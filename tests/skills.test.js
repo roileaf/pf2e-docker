@@ -421,3 +421,10 @@ test("the swap menu offers the skills an action lacks and takes back the ones it
   assert.deepEqual(others.map((s) => s.slug), ["acrobatics", "athletics", "thievery"]);
   assert.deepEqual(skillSwapChoices("recall-knowledge", data()), { added: [], others: [] });
 });
+
+test("an action given an untrained skill stays in its group instead of behind Show more", () => {
+  const view = skillGroups(data({ skillLayout: { extra: { trip: ["thievery"] } } }));
+  assert.ok(slugs(view, "hinder").includes("trip"));
+  assert.equal(one(view, "trip").statistic, "thievery");
+  assert.equal(one(view, "trip").untrained, false);
+});
