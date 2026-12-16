@@ -324,3 +324,19 @@ test("hover distance is the system's, edge to edge", () => {
   assert.equal(targetView(token, { user: game.user, from: { distanceTo: () => NaN } }).distance, null);
   delete globalThis.canvas;
 });
+
+test("right-click on a skill action's slot offers each skill it rolls with, the given ones too", () => {
+  const act = { slug: "demoralize", name: "Demoralize", glyph: "1", attack: false, dc: "will" };
+  const data = {
+    perception: 5, perceptionActions: [],
+    skills: [
+      { slug: "intimidation", label: "Intimidation", mod: 11, rank: 1, trained: true, actions: [act] },
+      { slug: "athletics", label: "Athletics", mod: 14, rank: 2, trained: true, actions: [] },
+    ],
+    skillLayout: { extra: { demoralize: ["athletics"] } },
+  };
+  const slot = { action: "basicAction", dataset: { slug: "demoralize", statistic: "athletics" }, label: "Demoralize" };
+  const values = slotMenu({ actor: {}, data }, slot).items.map((item) => item.value);
+  assert.deepEqual(values, ["athletics|", "intimidation|", "remove"]);
+  assert.deepEqual(slotMenu({ actor: {}, data: { ...data, skillLayout: null } }, slot).items.map((item) => item.value), ["remove"]);
+});

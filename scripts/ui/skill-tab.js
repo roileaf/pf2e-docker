@@ -4,7 +4,7 @@ import { I18N, MODULE_ID } from "../constants.js";
 import { moveAction, rollChoices, skillGroups, skillSwapChoices, toggleExtraSkill, toggleHidden } from "../domain/skills.js";
 import { useBasicAction } from "../foundry/use.js";
 import { closeAfter, drawerOf } from "./drawer.js";
-import { barOwner } from "./hotbar.js";
+import { barOwner, dragShortcut } from "./hotbar.js";
 import { openMenu } from "./menu.js";
 
 const FLAG = "skills";
@@ -62,6 +62,12 @@ export function openSkillMenu(dock, target) {
   openMenu(target, {
     title: label,
     items: skillMenu(dock, slug),
+    // A way to roll it, dragged onto the bar: a slot that rolls the action with that skill.
+    onDrag: (value, event) => {
+      const statistic = value.includes("|") ? value.split("|")[0] : null;
+      const glyph = target.querySelector(".action-glyph")?.textContent ?? "";
+      dragShortcut(dock, event, statistic ? { action: "basicAction", dataset: { slug, statistic }, label, img: null, icon: null, glyph } : null);
+    },
     onPick: (value, event) => {
       if (value === "hide") return void saveSkillLayout(actor, toggleHidden(skillLayout(actor), slug));
       if (value === "swap") return void openSwapMenu(dock, target, slug, label);

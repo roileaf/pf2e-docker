@@ -5,7 +5,8 @@ import { I18N, MODULE_ID } from "../constants.js";
 import { defaultBar } from "../domain/bar.js";
 import { macrosInDock, setting } from "../settings.js";
 import { rollBlast } from "../foundry/blasts.js";
-import { rollStrike } from "../foundry/use.js";
+import { rollStrike, useBasicAction } from "../foundry/use.js";
+import { rollChoices } from "../domain/skills.js";
 import { openMenu } from "./menu.js";
 import { droppedSlot, effectFrom, isItsMoment, runDocument, shortcutFrom, stepCondition } from "./shortcuts.js";
 
@@ -331,11 +332,18 @@ export function slotMenu(dock, slot) {
   const alt = now?.alt === undefined ? undefined : Number(now.alt);
   const blast = slot.action === "blastAny" ? slot.dataset : null;
   const condition = slot.action === "conditionSlot" ? slot.dataset.slug : null;
+  // A skill action: each skill it can be rolled with (one the character gave it too), once, without changing the slot.
+  const skilled = slot.action === "basicAction" && dock.data ? rollChoices(slot.dataset?.slug, dock.data, (key) => game.i18n.localize(`${I18N}.Dock.${key}`)) : [];
+  const rollWith = (value, event) => {
+    const [statistic, lost] = value.split("|");
+    return useBasicAction(actor, slot.dataset.slug, event, statistic, lost === "" ? undefined : Number(lost));
+  };
   return {
     // For this creature, even if the dock shows another one by then.
-    pick: (variant, event) => (condition ? stepCondition(actor, condition, true) : blast ? rollBlast(actor, blast, Number(variant), event) : rollStrike(actor, Number(now.index), Number(variant), event, alt)),
+    pick: (variant, event) => (skilled.length ? rollWith(variant, event) : condition ? stepCondition(actor, condition, true) : blast ? rollBlast(actor, blast, Number(variant), event) : rollStrike(actor, Number(now.index), Number(variant), event, alt)),
     title: slot.label,
     items: [
+      ...skilled,
       ...(now ? dock.attackItems(now.index, alt) : blast ? dock.blastItems(blast) : []),
       ...(condition ? [{ value: "lower", label: game.i18n.localize(`${I18N}.Dock.ConditionLower`), icon: "fa-solid fa-minus" }] : []),
       { value: "remove", label: game.i18n.localize(`${I18N}.Dock.Slot.Remove`), icon: "fa-solid fa-xmark", cls: "docker-menu-danger" },
