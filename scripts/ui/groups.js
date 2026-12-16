@@ -83,9 +83,9 @@ export function selectGroup(n, { dock = null, next = false, pan = false } = {}) 
   return true;
 }
 
-/** The chips above the dock: groups with tokens on this scene. */
+/** The chips above the dock: groups with tokens on this scene, only while no token is selected. */
 export function groupChipsNow(dock) {
-  if (!globalThis.canvas?.tokens) return [];
+  if (!globalThis.canvas?.tokens || canvas.tokens.controlled?.length) return [];
   const groups = sceneGroups();
   if (!Object.keys(groups).length) return [];
   const tokens = new Map(canvas.tokens.placeables.filter(groupable).map((token) => {
