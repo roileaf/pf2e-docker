@@ -36,20 +36,32 @@ export const hasAbilities = (data) => Boolean(data.isNpc || data.isFamiliar);
 /** Whether a creature is untrained in a skill, or for a monster: whether its stat block leaves it out. */
 export const isUntrained = (skill, data) => (hasAbilities(data) ? skill.trained === false : !skill.rank);
 
-/** Every action a skill or Perception can roll, once, with those skills: the trained ones first, then the best. */
+const skillsOf = (data) => [{ slug: "perception", mod: data.perception, actions: data.perceptionActions ?? [], untrained: false }]
+  .concat((data.skills ?? []).map((skill) => ({ ...skill, untrained: isUntrained(skill, data) })));
+
+/**
+ * Every action a skill or Perception can roll, once, with those skills: one the character gave it first (a feat lets a
+ * bard Demoralize with Performance; marked `added`), then the trained ones, then the best.
+ */
 function actionsOf(data) {
   const found = new Map();
-  const skills = [{ slug: "perception", mod: data.perception, actions: data.perceptionActions ?? [], untrained: false }]
-    .concat((data.skills ?? []).map((skill) => ({ ...skill, untrained: isUntrained(skill, data) })));
+  const skills = skillsOf(data);
   for (const skill of skills) {
     for (const action of skill.actions ?? []) {
       if (!found.has(action.slug)) found.set(action.slug, { action, by: [] });
       found.get(action.slug).by.push(skill);
     }
   }
+  for (const [slug, added] of Object.entries(data.skillLayout?.extra ?? {})) {
+    const entry = found.get(slug);
+    for (const skill of entry ? skills.filter((s) => added.includes(s.slug)) : []) {
+      if (!entry.by.some((s) => s.slug === skill.slug)) entry.by.push({ ...skill, added: true });
+    }
+  }
   const recall = (data.basicActions ?? []).find((a) => a.slug === RECALL);
   if (recall) found.set(RECALL, { action: recall, by: skills.filter((s) => s.lore || KNOWS.has(s.slug)) });
-  for (const entry of found.values()) entry.by.sort((a, b) => Number(a.untrained) - Number(b.untrained) || b.mod - a.mod);
+  // A skill the character gave the action comes first: a click rolls it, and so does a slot it is dragged to.
+  for (const entry of found.values()) entry.by.sort((a, b) => Number(Boolean(b.added)) - Number(Boolean(a.added)) || Number(a.untrained) - Number(b.untrained) || b.mod - a.mod);
   return found;
 }
 
@@ -126,7 +138,34 @@ export function moveAction(order, layout, slug, group, before = null) {
 export function toggleHidden(layout, slug) {
   const was = layout?.hidden ?? [];
   const hidden = was.includes(slug) ? was.filter((s) => s !== slug) : [...was, slug];
-  return hidden.length || layout?.places ? { ...layout, hidden } : null;
+  return hidden.length || layout?.places || layout?.extra ? { ...layout, hidden } : null;
+}
+
+/** The layout with `skill` given to an action to roll it with, or taken back. Null when that leaves nothing to remember. */
+export function toggleExtraSkill(layout, slug, skill) {
+  const extra = { ...layout?.extra };
+  const was = extra[slug] ?? [];
+  const now = was.includes(skill) ? was.filter((s) => s !== skill) : [...was, skill];
+  if (now.length) extra[slug] = now;
+  else delete extra[slug];
+  const { extra: _, ...rest } = layout ?? {};
+  const next = Object.keys(extra).length ? { ...rest, extra } : rest;
+  return next.places || next.hidden?.length || next.extra ? next : null;
+}
+
+/**
+ * For the action's menu: the skills it was given (to take back) and those it could still be given, each { slug, label,
+ * mod }. Recall Knowledge has its own way of rolling and gets none.
+ */
+export function skillSwapChoices(slug, data) {
+  const entry = slug === RECALL ? null : actionsOf(data).get(slug);
+  if (!entry) return { added: [], others: [] };
+  const face = (s) => ({ slug: s.slug, label: s.label ?? s.slug, mod: s.mod });
+  const by = new Set(entry.by.map((s) => s.slug));
+  return {
+    added: entry.by.filter((s) => s.added).map(face),
+    others: skillsOf(data).filter((s) => s.slug !== "perception" && !by.has(s.slug)).map(face),
+  };
 }
 
 /**

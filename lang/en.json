@@ -601,6 +601,10 @@
       "SkillRoll": "Roll {name}",
       "HideAction": "Hide this action",
       "ShowAction": "Show this action again",
+      "SkillSwap": "Roll with another skill…",
+      "SkillSwapTitle": "{action} with",
+      "SkillSwapNote": "For a feat that lets this action use another skill. It is kept for this character.",
+      "SkillSwapStop": "Stop rolling with {skill}",
       "SkillActHint": "Right-click for other ways to roll it, or to hide it. Drag it to move it, onto a group's name, or onto the bar.",
       "Shown": {
         "Note": "The GM is showing you {name}",

@@ -159,7 +159,10 @@ function attackFace(strike, data, variant) {
 /** A system action's bonus and the roll needed. `lost`: a multiple attack penalty to use instead of the turn's next one. */
 export function actionFace({ slug, statistic, lost }, data, tr = (key) => key) {
   const skill = statistic === "perception" ? { mod: data.perception, actions: data.perceptionActions } : (data.skills ?? []).find((s) => s.slug === statistic);
-  const entry = skill?.actions?.find((a) => a.slug === slug) ?? (data.basicActions ?? []).find((a) => a.slug === slug) ?? {};
+  // A skill a feat lets the action use (Demoralize with Performance) doesn't list it: then the skill that does.
+  const entry = skill?.actions?.find((a) => a.slug === slug)
+    ?? [data.perceptionActions ?? [], ...(data.skills ?? []).map((s) => s.actions ?? [])].flat().find((a) => a.slug === slug)
+    ?? (data.basicActions ?? []).find((a) => a.slug === slug) ?? {};
   const face = { label: entry.name, img: entry.img };
   if (slug === "stride") return { ...face, text: `${data.speed} ${tr("Range.Unit")}` };
   if (slug === "step") return { ...face, text: `5 ${tr("Range.Unit")}` };

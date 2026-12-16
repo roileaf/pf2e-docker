@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } } };
-const { moveAction, pickedFilter, rollChoices, skillGroups, toggleHidden } = await import("../scripts/domain/skills.js");
+const { moveAction, pickedFilter, rollChoices, skillGroups, skillSwapChoices, toggleExtraSkill, toggleHidden } = await import("../scripts/domain/skills.js");
 const { skillActionsFor } = await import("../scripts/foundry/actor-data.js");
 const { dockHtml } = await import("../scripts/ui/dock-view.js");
 const { slotFromElement } = await import("../scripts/ui/hotbar.js");
@@ -317,7 +317,7 @@ test("the A to Z setting reaches the tab", () => {
 test("every group, button and setting has its text, and the old layout is gone", () => {
   const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8")).PF2E_DOCKER;
   for (const key of ["hinder", "move", "hide", "find", "talk", "heal", "other"]) assert.ok(lang.Dock.SkillGroups[key], key);
-  for (const key of ["ShowMoreSkills", "ShowFewerSkills", "SkillsReset", "ShowSkillStrip", "HideSkillStrip", "ShowRestSkills", "SkillOnly", "SkillAll", "SkillRoll", "HideAction", "ShowAction", "SkillActHint"]) assert.ok(lang.Dock[key], key);
+  for (const key of ["ShowMoreSkills", "ShowFewerSkills", "SkillsReset", "ShowSkillStrip", "HideSkillStrip", "ShowRestSkills", "SkillOnly", "SkillAll", "SkillRoll", "HideAction", "ShowAction", "SkillActHint", "SkillSwap", "SkillSwapTitle", "SkillSwapNote", "SkillSwapStop"]) assert.ok(lang.Dock[key], key);
   for (const key of ["Name", "Hint", "standard", "az"]) assert.ok(lang.Settings.dockSkillOrder[key], key);
   const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
   assert.doesNotMatch(css, /docker-skill-row|\.docker-chips/);
@@ -381,11 +381,11 @@ test("dragging something else over the tab, or an action off it, moves nothing",
   assert.deepEqual(saved, []);
 });
 
-test("the menu ends with hiding the action, or showing it again", () => {
+test("the menu offers another skill, then ends with hiding the action, or showing it again", () => {
   const { dock } = stand();
   const items = skillMenu(dock, "climb");
-  assert.deepEqual(items.map((i) => [i.value, i.label]), [["hide", "PF2E_DOCKER.Dock.HideAction"]]);
-  assert.equal(skillMenu(dock, "trip").length, 6);
+  assert.deepEqual(items.map((i) => [i.value, i.label]), [["swap", "PF2E_DOCKER.Dock.SkillSwap"], ["hide", "PF2E_DOCKER.Dock.HideAction"]]);
+  assert.equal(skillMenu(dock, "trip").length, 7);
   assert.equal(skillMenu(stand({ hidden: ["climb"] }).dock, "climb").at(-1).label, "PF2E_DOCKER.Dock.ShowAction");
 });
 
@@ -395,4 +395,29 @@ test("Starfinder's computer and vehicle actions get a group of their own", async
   const where = (slug) => view.groups.find((g) => g.actions?.some((a) => a.slug === slug))?.key;
   assert.equal(where("hack"), "tech");
   assert.equal(where("access-infosphere"), "find");
+});
+
+test("a skill given to an action rolls it first, shows its number and finds it under that skill", () => {
+  const swapped = data({ skillLayout: { extra: { trip: ["nature"] } } });
+  const trip = one(skillGroups(swapped), "trip");
+  assert.equal(trip.statistic, "nature");
+  assert.deepEqual(trip.statistics, ["nature", "athletics"]);
+  assert.equal(trip.mod, "+8");
+  assert.deepEqual(slugs(skillGroups(swapped, { skill: "nature" }), "hinder"), ["trip"]);
+  assert.deepEqual(rollChoices("trip", swapped).map((c) => c.value), ["nature|0", "nature|-5", "nature|-10", "athletics|0", "athletics|-5", "athletics|-10"]);
+});
+
+test("giving and taking back a skill keeps the rest of the layout, and nothing left is null", () => {
+  const given = toggleExtraSkill({ hidden: ["climb"] }, "feint", "athletics");
+  assert.deepEqual(given, { hidden: ["climb"], extra: { feint: ["athletics"] } });
+  assert.deepEqual(toggleExtraSkill(given, "feint", "athletics"), { hidden: ["climb"] });
+  assert.equal(toggleExtraSkill(toggleExtraSkill(null, "feint", "nature"), "feint", "nature"), null);
+  assert.deepEqual(toggleHidden({ extra: { feint: ["nature"] }, hidden: ["climb"] }, "climb"), { extra: { feint: ["nature"] }, hidden: [] });
+});
+
+test("the swap menu offers the skills an action lacks and takes back the ones it was given", () => {
+  const { added, others } = skillSwapChoices("feint", data({ skillLayout: { extra: { feint: ["nature"] } } }));
+  assert.deepEqual(added.map((s) => s.slug), ["nature"]);
+  assert.deepEqual(others.map((s) => s.slug), ["acrobatics", "athletics", "thievery"]);
+  assert.deepEqual(skillSwapChoices("recall-knowledge", data()), { added: [], others: [] });
 });
