@@ -12,7 +12,7 @@ import { awardOnCombatEnd } from "../domain/xp.js";
 import { storyPoints } from "../foundry/actor-data.js";
 import { setHeroPoints } from "../foundry/use.js";
 import { Dock } from "./dock.js";
-import { esc, face, tip, tipName } from "./dock-view.js";
+import { esc, face, stillImage, tip, tipName } from "./dock-view.js";
 import { attachKeyboard } from "./keys.js";
 import { openMenu } from "./menu.js";
 import { dockArea } from "./dock-place.js";
@@ -55,7 +55,7 @@ export function partyView(members, { activeActor = null, gm = false, skip = null
     return {
       id: actor.id,
       name: actor.name,
-      img: token?.document?.texture?.src ?? actor.prototypeToken?.texture?.src ?? actor.img,
+      img: stillImage(token?.document?.texture?.src, actor.prototypeToken?.texture?.src, actor.img),
       // How hurt they are is shown to the whole table; exact numbers only to those who may open the sheet.
       health: creatureHealth(actor, { reveal: mayRead(actor, user) }),
       note: fighting ? (Number.isFinite(distance) ? `${Math.round(distance)} ${canvas.scene?.grid?.units ?? ""}`.trim() : "") : activities(actor),

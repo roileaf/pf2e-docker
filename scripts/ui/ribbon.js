@@ -16,7 +16,7 @@ import { encounterRating } from "../foundry/gm.js";
 import { reorderInitiative, turnOrder } from "../domain/initiative.js";
 import { initiativeChoices, rollInitiativeWith } from "../foundry/use.js";
 import { Dock } from "./dock.js";
-import { esc, face, tip, tipHtml, tipName } from "./dock-view.js";
+import { esc, face, stillImage, tip, tipHtml, tipName } from "./dock-view.js";
 import { attachKeyboard } from "./keys.js";
 import { openMenu } from "./menu.js";
 import { Overlay } from "./overlay.js";
@@ -56,7 +56,7 @@ export function ribbonView(combat, user, { rating = null, tools = false, tokenNa
       number: numbers.get(c.id) ?? null,
       nameHidden: isGM && tokenNames && c.playersCanSeeName === false,
       // The token's picture, or, by choice, the creature's portrait.
-      img: (picture === "portrait" ? actor?.img ?? c.img ?? c.token?.texture?.src : c.token?.texture?.src ?? c.img ?? actor?.img) ?? "icons/svg/mystery-man.svg",
+      img: picture === "portrait" ? stillImage(actor?.img, c.img, c.token?.texture?.src) : stillImage(c.token?.texture?.src, c.img, actor?.img),
       initiative: rolled ? c.initiative : null,
       needsRoll: !rolled && Boolean(reveal),
       current: c === current,

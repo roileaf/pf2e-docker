@@ -82,6 +82,12 @@ function art({ img, icon = null, slug = "" }) {
   return img && !DEFAULT_IMG.test(img) ? picture(img, name) : iconTile(name);
 }
 
+export const NO_FACE = "icons/svg/mystery-man.svg";
+const MOVING = /\.(?:webm|mp4|m4v|ogv|ogg|mov)(?:[?#]|$)/i;
+
+/** The first picture an `<img>` can show: not a wildcard (random) token path, not a video. */
+export const stillImage = (...srcs) => srcs.find((src) => typeof src === "string" && src && !src.includes("*") && !MOVING.test(src)) ?? NO_FACE;
+
 /** A portrait in a ring that shows how hurt it is. */
 export function face(src, { ratio = 0, tone = "good", temp = 0, color = null } = {}, extra = "") {
   const arc = (share, cls, paint = "") => (share > 0 ? `<circle class="docker-ring ${cls}" cx="59" cy="59" r="54" transform="rotate(-90 59 59)" stroke-dasharray="${(RING * Math.min(1, share)).toFixed(1)} 400"${paint}/>` : "");
