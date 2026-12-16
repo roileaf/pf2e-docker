@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.38
+
+- **Control groups.** As in strategy games: select some tokens and press **Ctrl+Shift+1–0** to save them as a group, then **Alt+Shift+1–0** to select that group again; press it twice quickly to go to it as well. While no token is selected, the groups show as chips above the dock, with their number, a name ("Wolf ×3", or your own), and a line for how hurt they are. Click a chip to select its group; right-click to rename it, save the selection into it, or delete it. Groups are kept per user and per scene; players can group only their own tokens. Both keys can be changed in Configure Controls.
+
 ## 1.3.37
 
 - **Party faces show with animated tokens.** A character whose token is a video (`.webm`) or a random-image wildcard path showed a broken picture in the GM's empty dock, the party frames and the combat tracker; their portrait is shown instead. A picture that fails to load for any other reason shows Foundry's default silhouette rather than a broken image.
