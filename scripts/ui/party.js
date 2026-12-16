@@ -9,6 +9,7 @@ import { stateLabel } from "../domain/health.js";
 import { DC_STEP_RARITY, DC_STEPS, levelDC, MAX_DC_LEVEL, partyLevel } from "../domain/dc.js";
 import { encounterRating, promptPartyCheck, rollPartyCheck, statisticFor } from "../foundry/gm.js";
 import { awardOnCombatEnd } from "../domain/xp.js";
+import { inlineCheck } from "../domain/inline-check.js";
 import { storyPoints } from "../foundry/actor-data.js";
 import { setHeroPoints } from "../foundry/use.js";
 import { Dock } from "./dock.js";
@@ -182,6 +183,25 @@ function roll(root, slug) {
   const dc = Number(root.querySelector(".docker-pc-dc")?.value) || null;
   if (!setting("partyChecksSecret")) return promptPartyCheck(partyMembers(), slug, { dc });
   return rollPartyCheck(partyMembers(), slug, { dc });
+}
+
+/**
+ * Alt+click on the post-to-chat icon of an inline check (`@Check[perception|dc:22]`, in a journal, a sheet or the
+ * chat) rolls it for the whole party instead: the GM's secret party check card, against the link's DC. Caught before
+ * PF2e's own listener sees the click.
+ */
+export function registerPartyInlineChecks() {
+  document.addEventListener("click", (event) => {
+    if (!event.altKey || !game.user?.isGM) return;
+    const repost = event.target.closest?.("i[data-pf2-repost]");
+    const link = repost?.closest("a[data-pf2-check], span[data-pf2-check]");
+    const check = link ? inlineCheck(link.dataset) : null;
+    const members = check ? partyMembers() : [];
+    if (!members.some((actor) => statisticFor(actor, check.slug))) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    void rollPartyCheck(members, check.slug, { dc: check.dc });
+  }, { capture: true });
 }
 
 /** A click in a GM strip, in the frames or the empty dock: true when the strip took it. */

@@ -9,7 +9,7 @@ import { openSearch } from "./ui/search.js";
 import { registerShown, showPointed } from "./ui/show-players.js";
 import { nextPanel } from "./ui/keys.js";
 import { registerRibbon } from "./ui/ribbon.js";
-import { registerParty } from "./ui/party.js";
+import { registerParty, registerPartyInlineChecks } from "./ui/party.js";
 import { isCardOpen, registerCreatureCard } from "./ui/creature-card.js";
 import { registerTargetCard } from "./ui/target-card.js";
 import { registerClock, registerDiceTray } from "./ui/clock.js";
@@ -116,6 +116,7 @@ Hooks.once("ready", () => {
   }, { capture: true });
   if (game.tooltip) quickTips(document.body, game.tooltip);
   watchPictures();
+  registerPartyInlineChecks();
   // Hidden for good, also when the dock is turned off.
   if (setting("hideMacroBar")) document.body.classList.add("docker-hide-hotbar");
   const dockShows = () => setting("dockShow") && Boolean(Dock.instance?.actor);
