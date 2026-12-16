@@ -53,15 +53,19 @@ const t = (key) => game.i18n.localize(`${I18N}.Dock.${key}`);
 const altIndex = (target) => (target.dataset.alt === "" || target.dataset.alt === undefined ? undefined : Number(target.dataset.alt));
 const slotTarget = (target) => ({ entryId: target.dataset.entry, kind: target.dataset.kind, rank: Number(target.dataset.rank) });
 
-// A party member the GM picked from the empty dock, shown until a token is selected.
+// A creature picked without selecting its token (off this scene, or the token tool not in use), shown until a token is
+// selected.
 let picked = null;
 export const pickActor = (actor) => { picked = actor ?? null; };
 
-/** The actor the dock follows: the first controlled token this user owns, else one the GM picked, else their assigned character. */
+/**
+ * The actor the dock follows: one picked by hand while this user still owns it, else the first controlled token they
+ * own, else their assigned character.
+ */
 export function dockActor() {
+  if (picked && (picked.isOwner || game.user?.isGM)) return picked;
   const token = canvas?.tokens?.controlled?.find((entry) => entry.actor?.isOwner && DOCK_TYPES.includes(entry.actor.type));
   if (token) return token.actor;
-  if (picked && game.user?.isGM) return picked;
   const character = game.user?.character;
   return character?.isOwner ? character : null;
 }
@@ -440,12 +444,22 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     return token ? targetView(token, { user: game.user })?.name ?? null : now.isOwner || game.user.isGM ? now.name : null;
   }
 
-  /** Show another creature: select its token, or follow it directly when it has none on this scene. */
+  /** Show another creature from the faces above the dock. */
   async lookAt(uuid) {
-    const token = canvas?.tokens?.placeables?.find((entry) => entry.actor?.uuid === uuid);
-    if (token?.control({ releaseOthers: true })) return;
-    const actor = await fromUuid(uuid);
-    if (actor?.isOwner) this.follow(actor);
+    this.show(await fromUuid(uuid));
+  }
+
+  /**
+   * Show a creature this user owns: select its token, or, when it has none on this scene or selecting fails (another
+   * tool in use), keep it in the dock until a token is selected. Its token already selected (with another creature
+   * shown) counts as picked again.
+   */
+  show(actor) {
+    if (!actor?.isOwner && !game.user?.isGM) return;
+    const token = canvas?.tokens?.placeables?.find((entry) => entry.actor === actor && entry.visible !== false);
+    if (token && !token.controlled && token.control({ releaseOthers: true })) return;
+    pickActor(token?.controlled ? null : actor);
+    this.follow(actor);
   }
 
   _onRender(context, options) {
@@ -860,13 +874,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const actor = game.actors?.get(target.dataset.actor);
     if (!actor) return;
     const token = tokenFor(actor);
-    if (token?.control) {
-      token.control({ releaseOthers: true });
-      void canvas.animatePan?.({ x: token.center.x, y: token.center.y });
-      return;
-    }
-    pickActor(actor);
-    this.follow(actor);
+    this.show(actor);
+    if (token) void canvas.animatePan?.({ x: token.center.x, y: token.center.y });
   }
 
   /** Follow a new actor, or hide when there is none. */
@@ -991,10 +1000,15 @@ export function registerDock() {
   const update = () => follow();
   const follow = () => dock.follow(setting("dockShow") ? dockActor() : null);
 
-  // Selecting a token ends a pick from the empty dock.
+  // Selecting a token ends a pick; so does the picked creature going away.
   Hooks.on("controlToken", (_token, controlled) => {
     if (controlled) pickActor(null);
     setTimeout(update, 0);
+  });
+  Hooks.on("deleteActor", (actor) => {
+    if (actor !== picked) return;
+    pickActor(null);
+    update();
   });
   Hooks.on("updateActor", (actor) => refreshFor(actor));
   Hooks.on(`${MODULE_ID}.recordChanged`, (actor) => refreshFor(actor));

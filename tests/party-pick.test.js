@@ -36,7 +36,7 @@ test("with nothing selected the dock stays for the GM who has a party to pick fr
   assert.equal(emptyStays({ pinned: true, gm: false, party: 0 }), true);
 });
 
-test("a member picked without a token fills the GM's dock until a token is selected", () => {
+test("a creature picked by hand fills the dock until a token is selected, for the GM and for its owner", () => {
   const member = { isOwner: true, type: "character" };
   const token = { actor: { isOwner: true, type: "npc" } };
   globalThis.canvas = { tokens: { controlled: [] } };
@@ -45,13 +45,16 @@ test("a member picked without a token fills the GM's dock until a token is selec
   pickActor(member);
   assert.equal(dockActor(), member);
   canvas.tokens.controlled = [token];
-  assert.equal(dockActor(), token.actor, "a selected token comes first");
+  assert.equal(dockActor(), member, "a pick stays over a token selected before it (a familiar off the map, its owner still selected)");
   pickActor(null);
+  assert.equal(dockActor(), token.actor, "once the pick ends, the selected token");
   canvas.tokens.controlled = [];
-  assert.equal(dockActor(), null);
-  game.user = { isGM: false, character: null };
-  pickActor(member);
-  assert.equal(dockActor(), null, "only the GM picks");
+  const own = { isOwner: true, type: "familiar" };
+  game.user = { isGM: false, character: { isOwner: true, type: "character" } };
+  pickActor(own);
+  assert.equal(dockActor(), own, "a player's pick of their own creature stays too");
+  pickActor({ isOwner: false, type: "character" });
+  assert.equal(dockActor(), game.user.character, "not one they don't own");
   pickActor(null);
   delete globalThis.canvas;
 });
@@ -67,4 +70,30 @@ test("the GM's party checks sit under the prompt, on the left of the empty dock"
   const html = emptyDockHtml({ macros: null, party, partyStrip: '<div class="docker-pc">checks</div>' }, { tab: null }, tr);
   assert.match(html, /<span class="docker-empty-left"><span class="docker-empty-note">[\s\S]*?NoCreaturePick<\/span><div class="docker-pc">checks<\/div><\/span><span class="docker-pick">/);
   assert.doesNotMatch(emptyDockHtml({ macros: null, party }, { tab: null }, tr), /docker-pc/);
+});
+
+test("switching from the faces: back to a token already selected, or kept in the dock when selecting fails", async () => {
+  const { Dock } = await import("../scripts/ui/dock.js");
+  const hero = { isOwner: true, type: "character" };
+  const familiar = { isOwner: true, type: "familiar" };
+  const heroToken = { actor: hero, visible: true, controlled: true, control: () => true };
+  globalThis.canvas = { tokens: { controlled: [heroToken], placeables: [heroToken] } };
+  globalThis.game = { ...globalThis.game, user: { isGM: false, character: hero } };
+  const followed = [];
+  const dock = { follow: (actor) => followed.push(actor) };
+  // The familiar has no token: it stays in the dock though the hero is still selected.
+  Dock.prototype.show.call(dock, familiar);
+  assert.equal(dockActor(), familiar);
+  // The hero again: their token is already selected, so selecting it changes nothing; the pick ends instead.
+  Dock.prototype.show.call(dock, hero);
+  assert.equal(dockActor(), hero);
+  assert.deepEqual(followed, [familiar, hero]);
+  // Another tool in use: Foundry won't select the token, so the creature is kept in the dock instead.
+  heroToken.controlled = false;
+  heroToken.control = () => false;
+  canvas.tokens.controlled = [];
+  Dock.prototype.show.call(dock, hero);
+  assert.equal(dockActor(), hero);
+  pickActor(null);
+  delete globalThis.canvas;
 });

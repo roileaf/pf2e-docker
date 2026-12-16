@@ -1,7 +1,7 @@
 // The creature card: should I target this? Distance, what helps, its defenses, and the few things to do with it.
 // Tokens, the initiative tracker and the party frames all open this one card. It follows its token, keeps itself
 // up to date, and closes with Escape, a click elsewhere or a second click on the same creature.
-import { DOCK_TYPES, MODULE_ID } from "../constants.js";
+import { DOCK_TYPES, I18N, MODULE_ID } from "../constants.js";
 import { combaterRecallOffer, onCombaterChange } from "../foundry/combater.js";
 import { namesakeNumbers, ringOf, tokensSetNames } from "../foundry/creature.js";
 import { applyHp } from "../foundry/gm.js";
@@ -176,7 +176,15 @@ export function pickCreature({ token = null, actor = token?.actor, combatant = n
   const own = !game.user.isGM && actor?.isOwner;
   if (!own && openCard({ token, actor, combatant }, anchor)) {
     if (token) void panTo(token);
+    return;
+  }
+  // A player's own creature goes to the dock, token or not (selecting can fail with another tool in use).
+  const dock = own && setting("dockShow") ? current?.getDock() : null;
+  if (dock) {
+    dock.show(actor);
+    if (token) void panTo(token);
   } else if (token) void focusToken(token);
+  else if (own) ui.notifications.info(game.i18n.format(`${I18N}.Warn.NotHere`, { name: actor.name }));
 }
 
 export const isCardOpen = (token) => current?.shows(token) ?? false;

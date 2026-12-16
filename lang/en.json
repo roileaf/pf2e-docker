@@ -438,6 +438,7 @@
       "OverReaction": "{name}: your reaction was already used this round.",
       "Loaded": "{weapon} is already fully loaded.",
       "SlotGone": "{name} isn't available right now.",
+      "NotHere": "{name} has no token on this scene",
       "PageFull": "That page is full.",
       "NoShortcut": "That can't be a shortcut.",
       "ShortcutOther": "That belongs to another creature. Drag it from this one's sheet or dock.",
