@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.35
+
+- **Switching between your own creatures works when one isn't on the map.** A player clicking their own creature with no token on this scene in the party frames now gets it in the dock (before, nothing happened; with the dock off, a message says it has no token here). Going back from a familiar or companion to your character from the faces above the dock works again, as does switching while the ruler or another tool is in use. A creature picked by hand stays in the dock until a token is selected, for players as well as the GM.
+
 ## 1.3.34
 
 - **Recall Knowledge cards compare the roll with the creature's DCs** (thanks to Tom Cabanski). With one creature targeted, the card marks each skill and Lore result against the creature's identification DCs, for the standard DC and for broad and specific Lore. Pick a later attempt to see how the same roll does against the higher DCs, with no reroll. The GM gets notes for Dubious Knowledge and Unmistakable Lore. Players see the DCs and results only when "Dock: share the roll needed with players" is on. With several targets, a player character or no target, the card lists the totals as before.
