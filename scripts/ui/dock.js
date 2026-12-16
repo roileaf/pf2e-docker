@@ -46,6 +46,7 @@ import { ringOf } from "../foundry/creature.js";
 import { imageMenu } from "./show-image.js";
 import { cardOn, targetView } from "./target-card.js";
 import { halfTyped, refocus, typedField } from "./typing.js";
+import { groupActors, groupChipsNow, groupMenu, selectGroup } from "./groups.js";
 
 const REFRESH_DELAY = 60;
 const VERDICT_DELAY = 350;
@@ -124,6 +125,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       // Not "tab": ApplicationV2 reserves that action name for its own tab groups.
       dockTab: Dock.#tab,
       pickMember: Dock.#pickMember,
+      pickGroup: (_event, target) => selectGroup(target.dataset.group, { dock: Dock.instance, next: true }),
       collapse: Dock.#collapse,
       macro: (event, target) => runSlot(Dock.instance, { macro: target.dataset.uuid }, event),
       newMacro: () => newMacro(),
@@ -370,7 +372,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   }
 
   async _renderHTML() {
-    if (!this.actor) return staysEmpty() ? emptyDockHtml({ macros: macrosInDock() ? { pages: macroPages(game.user) } : null, party: game.user?.isGM ? pickableParty() : [], partyStrip: dockStripHtml(), rp: rpNow() }, { tab: this.ui.tab, scale: setting("dockScale") }, t) : "";
+    if (!this.actor) return staysEmpty() ? emptyDockHtml({ macros: macrosInDock() ? { pages: macroPages(game.user) } : null, party: game.user?.isGM ? pickableParty() : [], partyStrip: dockStripHtml(), rp: rpNow(), groups: groupChipsNow(this) }, { tab: this.ui.tab, scale: setting("dockScale") }, t) : "";
     const record = readRecord(this.actor);
     const { actor } = this;
     // Fighting, exploring or downtime brings up that mode's bar, unless the user turns bars by hand.
@@ -390,6 +392,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     data.trackerShown = setting("ribbonEnabled") && setting("ribbonShow");
     data.target = targetOf(actor);
     data.heads = headsFor(actor);
+    data.groups = groupChipsNow(this);
     data.rp = rpNow();
     data.initiative = data.moment === "init" ? initiativeChoices(actor) : null;
     data.iconsOnly = setting("dockIconsOnly");
@@ -406,7 +409,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const owner = turn?.kind ? bondOf(actor)?.owner : null;
     data.bond = owner ? { kind: turn.kind, owner: owner.name } : null;
     if (data.economy && turn?.kind === "minion") Object.assign(data.economy, { base: 2, noReaction: true });
-    this.watched = new Set([owner?.uuid, ...data.heads.map((h) => h.uuid), ...[...(game.user?.targets ?? [])].map((token) => token.actor?.uuid)]);
+    this.watched = new Set([owner?.uuid, ...data.heads.map((h) => h.uuid), ...groupActors().map((a) => a.uuid), ...[...(game.user?.targets ?? [])].map((token) => token.actor?.uuid)]);
     const combatant = combatantFor(this.actor);
     data.plan = combaterPlan(combatant);
     data.planTools = combaterPlanTools(combatant);
@@ -636,6 +639,14 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     // The GM's party strip, in the empty dock.
     this.element.addEventListener("click", stripClick);
     this.element.addEventListener("contextmenu", stripContext);
+    // A group chip: rename, save the selection into it, or forget it.
+    this.element.addEventListener("contextmenu", (event) => {
+      const chip = event.target.closest?.('[data-action="pickGroup"]');
+      if (!chip) return;
+      event.preventDefault();
+      event.stopPropagation();
+      groupMenu(chip, chip.dataset.group);
+    });
     // The GM takes someone out of the RP queue.
     this.element.addEventListener("contextmenu", (event) => {
       const chip = event.target.closest?.('[data-action="rpChoose"]');
@@ -1004,6 +1015,8 @@ export function registerDock() {
   Hooks.on("controlToken", (_token, controlled) => {
     if (controlled) pickActor(null);
     setTimeout(update, 0);
+    // The group chips say which group is selected.
+    dock.scheduleRefresh();
   });
   Hooks.on("deleteActor", (actor) => {
     if (actor !== picked) return;
@@ -1011,6 +1024,9 @@ export function registerDock() {
     update();
   });
   Hooks.on("updateActor", (actor) => refreshFor(actor));
+  Hooks.on("updateUser", (user, change) => {
+    if (user === game.user && change.flags?.[MODULE_ID]) dock.scheduleRefresh();
+  });
   Hooks.on(`${MODULE_ID}.recordChanged`, (actor) => refreshFor(actor));
   onCombaterChange(() => dock.scheduleRefresh());
   onRpChange(() => dock.scheduleRefresh());

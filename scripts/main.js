@@ -2,6 +2,7 @@ import { MODULE_ID } from "./constants.js";
 import { registerSettings, setting } from "./settings.js";
 import { Dock, dockActor, registerDock } from "./ui/dock.js";
 import { registerHotbarKeys } from "./ui/hotbar.js";
+import { registerGroupKeys } from "./ui/groups.js";
 import { registerRanges } from "./ui/ranges.js";
 import { loadWeaponArt } from "./foundry/weapon-art.js";
 import { openSearch } from "./ui/search.js";
@@ -75,6 +76,7 @@ Hooks.once("init", () => {
     else dock.scheduleRefresh();
   });
   registerHotbarKeys(() => Dock.instance);
+  registerGroupKeys(() => Dock.instance);
   game.keybindings.register(MODULE_ID, "focusDock", {
     name: "PF2E_DOCKER.Keys.FocusDock",
     hint: "PF2E_DOCKER.Keys.FocusDockHint",

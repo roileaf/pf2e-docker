@@ -101,7 +101,17 @@ export function face(src, { ratio = 0, tone = "good", temp = 0, color = null } =
 /** On the dock's top edge: the tabs and the handle. Creatures to switch to sit in a row of their own above, so the tabs keep the width. */
 function headsRow(data, tabs, t) {
   const heads = (data.heads ?? []).map((h) => `<button type="button" class="docker-head ${h.on ? "docker-on" : ""}" data-action="lookAt" data-uuid="${esc(h.uuid)}" aria-pressed="${h.on}">${face(h.img, h)}<span>${esc(h.name)}</span><b class="docker-tone-text-${h.tone}">${h.hp}</b>${h.now ? `<em>${esc(t("Now"))}</em>` : ""}</button>`).join("");
-  return `${heads ? `<div class="docker-faces">${heads}</div>` : ""}<div class="docker-heads">${tabs}<span class="docker-grip"><i class="fa-solid fa-grip-lines"></i></span><span class="docker-zoom"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></span></div>`;
+  return `${groupsRow(data.groups)}${heads ? `<div class="docker-faces">${heads}</div>` : ""}<div class="docker-heads">${tabs}<span class="docker-grip"><i class="fa-solid fa-grip-lines"></i></span><span class="docker-zoom"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></span></div>`;
+}
+
+/** Control groups: a chip each, with its key, name, which of them the dock shows, and how hurt they are. */
+export function groupsRow(groups = []) {
+  const chips = groups.map((g) => {
+    const count = g.place ? `${g.place}/${g.count}` : g.count > 1 && !g.name.includes("×") ? `×${g.count}` : "";
+    const hp = g.ratio === null ? "" : `<i class="docker-group-hp docker-tone-text-${esc(g.tone)}" style="--hp:${Math.round(g.ratio * 100)}%"></i>`;
+    return `<button type="button" class="docker-group${g.on ? " docker-on" : ""}" data-action="pickGroup" data-group="${esc(g.n)}" aria-pressed="${g.on}" ${g.hint ? tip(g.hint) : ""}><b>${esc(g.n)}</b><span>${esc(g.name)}</span>${count ? `<small>${count}</small>` : ""}${hp}</button>`;
+  }).join("");
+  return chips ? `<div class="docker-groups">${chips}</div>` : "";
 }
 
 /* ---------- RP Frame's scene ---------- */
@@ -939,7 +949,7 @@ export function emptyDockHtml(data, ui, t = (key) => key) {
   const drawer = tab ? `<div class="docker-drawer docker-k-macros">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}"></div>`).join("")}<div class="docker-pane">${macros(data, t)}</div></div>` : "";
   const tabs = data.macros ? `<nav class="docker-tabs"><button type="button" class="docker-k-macros${tab ? " docker-on" : ""}" data-action="dockTab" data-tab="macros" aria-expanded="${Boolean(tab)}">${esc(t("Tabs.macros"))}</button></nav>` : "";
   return `<div class="docker-wrap docker-unfilled" style="--docker-scale:${Number(ui.scale) || 1}">
-    ${drawer}${headsRow({}, tabs, t)}${rpStrip(data.rp, t)}
+    ${drawer}${headsRow({ groups: data.groups }, tabs, t)}${rpStrip(data.rp, t)}
     <div class="docker-dock docker-m-explore"><div class="docker-status"><span class="docker-empty-left"><span class="docker-empty-note"><i class="fa-solid fa-arrow-pointer"></i>${esc(t(pick ? "NoCreaturePick" : "NoCreature"))}</span>${data.partyStrip ?? ""}</span>${pick}</div></div>
   </div>`;
 }

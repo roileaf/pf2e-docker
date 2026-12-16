@@ -414,6 +414,16 @@ body.docker-dock-left #ui-left-column-1 { padding-bottom: var(--docker-corner-li
 .docker-head > span:not(.docker-face) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .docker-head .docker-face { width: 26px; height: 26px; }
 .docker-head em { padding: 0 6px; border-radius: 4px; background: var(--docker-pale); color: #14181f; font-size: 12px; font-style: normal; font-weight: 700; line-height: 17px; }
+/* control groups: a chip each above the faces */
+.docker-groups { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 0 10px 4px; }
+.docker-group { pointer-events: auto; position: relative; display: flex !important; flex-wrap: nowrap; align-items: center; gap: 6px; width: auto; max-width: 170px; padding: 3px 9px 5px 4px !important; background: var(--docker-panel) !important; border: 1px solid var(--docker-line) !important; border-radius: 8px; color: var(--docker-muted) !important; font-size: 12px; line-height: 18px; overflow: hidden; }
+.docker-group:hover { color: var(--docker-fg) !important; background: var(--docker-panel-2) !important; }
+.docker-group.docker-on { color: var(--docker-fg) !important; border-color: var(--docker-line-hi) !important; background: var(--docker-panel-2) !important; }
+.docker-group > b { display: grid; place-items: center; min-width: 18px; height: 18px; border-radius: 5px; background: var(--docker-panel-2); color: var(--docker-fg); font-size: 12px; }
+.docker-group.docker-on > b { background: var(--docker-pale); color: #14181f; }
+.docker-group > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.docker-group > small { color: var(--docker-dim); font-size: 12px; }
+.docker-group-hp { position: absolute; left: 0; bottom: 0; height: 2px; width: var(--hp); background: currentColor; }
 .docker-grip { margin-left: auto; display: grid; place-items: center; width: 56px; height: 18px; color: var(--docker-dim); font-size: 12px; cursor: grab; touch-action: none; }
 .docker-zoom { display: grid; place-items: center; width: 24px; height: 18px; color: var(--docker-dim); font-size: 10px; cursor: ew-resize; touch-action: none; }
 .docker-grip:hover, .docker-zoom:hover { color: var(--docker-fg); }

@@ -1176,6 +1176,36 @@
       "Rerolled": "Rerolled with a hero point; was {was}",
       "NoHeroPoints": "{name} has no hero points left"
     },
-    "ScaleHint": "Drag to resize · double-click to reset"
+    "ScaleHint": "Drag to resize · double-click to reset",
+    "Groups": {
+      "Group": "Group {n}",
+      "Hint": "click to select; click again for the next one; right-click to rename",
+      "Saved": "Group {n}: {count} saved",
+      "Cleared": "Group {n} cleared",
+      "Rename": "Rename group",
+      "SaveHere": "Save the selection here",
+      "Delete": "Delete group",
+      "KeySelectHint": "Press twice quickly to go to the group as well.",
+      "KeySave1": "PF2e Docker: save the selection as group 1",
+      "KeySelect1": "PF2e Docker: select group 1",
+      "KeySave2": "PF2e Docker: save the selection as group 2",
+      "KeySelect2": "PF2e Docker: select group 2",
+      "KeySave3": "PF2e Docker: save the selection as group 3",
+      "KeySelect3": "PF2e Docker: select group 3",
+      "KeySave4": "PF2e Docker: save the selection as group 4",
+      "KeySelect4": "PF2e Docker: select group 4",
+      "KeySave5": "PF2e Docker: save the selection as group 5",
+      "KeySelect5": "PF2e Docker: select group 5",
+      "KeySave6": "PF2e Docker: save the selection as group 6",
+      "KeySelect6": "PF2e Docker: select group 6",
+      "KeySave7": "PF2e Docker: save the selection as group 7",
+      "KeySelect7": "PF2e Docker: select group 7",
+      "KeySave8": "PF2e Docker: save the selection as group 8",
+      "KeySelect8": "PF2e Docker: select group 8",
+      "KeySave9": "PF2e Docker: save the selection as group 9",
+      "KeySelect9": "PF2e Docker: select group 9",
+      "KeySave0": "PF2e Docker: save the selection as group 0",
+      "KeySelect0": "PF2e Docker: select group 0"
+    }
   }
 }
