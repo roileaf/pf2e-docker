@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.37
+
+- **Party faces show with animated tokens.** A character whose token is a video (`.webm`) or a random-image wildcard path showed a broken picture in the GM's empty dock, the party frames and the combat tracker; their portrait is shown instead. A picture that fails to load for any other reason shows Foundry's default silhouette rather than a broken image.
+
 ## 1.3.36
 
 - **Tapping your own creature selects its token even when another module hides it from you.** A familiar or companion whose token a vision or hiding module draws hidden from its own owner is now selected when you tap it in the faces above the dock or in the party frames, instead of only showing in the dock. Tokens the GM has hidden are still left alone.
