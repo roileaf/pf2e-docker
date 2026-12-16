@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.41
+
+- **An action rolled with another skill stays in its group.** Giving an action a skill the character is untrained in (Demoralize with Performance, say) moved it behind its group's "Show more" and greyed it out, as if it couldn't be used. A skill you chose for an action now keeps it on show.
+
 ## 1.3.40
 
 - **Roll a skill action with another skill.** For a feat that lets an action use a different skill (a bard who Demoralizes with Performance): right-click the action in the Skills tab, choose **Roll with another skill…** and pick the skill. It is kept for that character: a click rolls the action with it, it shows that skill's modifier, the action also appears under that skill's filter, and dragging it to a dock slot keeps the skill, so the slot rolls it the same way. The usual skill stays in the right-click menu, along with **Stop rolling with…** to undo it.
