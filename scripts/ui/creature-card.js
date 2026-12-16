@@ -12,7 +12,7 @@ import { setting } from "../settings.js";
 import { dockArea } from "./dock-place.js";
 import { esc, tip } from "./dock-view.js";
 import { attachKeyboard, focusKey, usingKeyboard } from "./keys.js";
-import { focusToken, panTo, tokenFor } from "./overlay.js";
+import { focusToken, panTo, seenBy, tokenFor } from "./overlay.js";
 import { badgeRects, cardOn, cardPosition, healthText, hitOn, t, targetView, tokenRect } from "./target-card.js";
 
 const SAVES = ["fortitude", "reflex", "will"];
@@ -157,7 +157,7 @@ export function toggleCard(token, button) {
 
 /** Says so, as Foundry's own tracker does, when this user can't see the token. */
 function unseen(token) {
-  if (!token || token.visible !== false) return false;
+  if (!token || seenBy(token)) return false;
   ui.notifications.warn("COMBATANT.WarnNonVisibleToken", { localize: true });
   return true;
 }

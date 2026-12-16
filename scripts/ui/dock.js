@@ -40,7 +40,7 @@ import { attachSkills, fitSkills, openSkillMenu, saveSkillLayout, skillLayout } 
 import { decorateVerdicts, verdictIndex } from "./verdicts.js";
 import { openHpPopover } from "./hp-popover.js";
 import { CLOSES, closeAfter, closing, drawerOf } from "./drawer.js";
-import { closeLostHints, layoutChanged, seenTargets, tokenFor } from "./overlay.js";
+import { closeLostHints, layoutChanged, seenBy, seenTargets, tokenFor } from "./overlay.js";
 import { Party, dockStripHtml, partyMembers, partyView, stripClick, stripContext } from "./party.js";
 import { ringOf } from "../foundry/creature.js";
 import { imageMenu } from "./show-image.js";
@@ -456,7 +456,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
    */
   show(actor) {
     if (!actor?.isOwner && !game.user?.isGM) return;
-    const token = canvas?.tokens?.placeables?.find((entry) => entry.actor === actor && entry.visible !== false);
+    const token = canvas?.tokens?.placeables?.find((entry) => entry.actor === actor && seenBy(entry));
     if (token && !token.controlled && token.control({ releaseOthers: true })) return;
     pickActor(token?.controlled ? null : actor);
     this.follow(actor);

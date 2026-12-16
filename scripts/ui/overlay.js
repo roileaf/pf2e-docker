@@ -277,11 +277,17 @@ export function makeDraggable(element, owner = {}) {
   return { reapply: () => apply(spot) };
 }
 
+/**
+ * Whether this user can see a token, or should: their own creature's token counts unless the GM hid it, even when
+ * another module (vision, hiding) draws it hidden from them.
+ */
+export const seenBy = (token) => token.visible !== false || Boolean(token.actor?.isOwner && !token.document?.hidden);
+
 /** The token on the current scene for an actor: a controlled one first, else any this user can see. */
 export function tokenFor(actor) {
   if (!actor || !globalThis.canvas?.tokens) return null;
   return canvas.tokens.controlled.find((token) => token.actor === actor)
-    ?? canvas.tokens.placeables.find((token) => token.actor === actor && token.visible)
+    ?? canvas.tokens.placeables.find((token) => token.actor === actor && seenBy(token))
     ?? null;
 }
 

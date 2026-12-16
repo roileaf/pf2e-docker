@@ -97,3 +97,21 @@ test("switching from the faces: back to a token already selected, or kept in the
   pickActor(null);
   delete globalThis.canvas;
 });
+
+test("switching from the faces selects your own token even when another module draws it hidden, but not one the GM hid", async () => {
+  const { Dock } = await import("../scripts/ui/dock.js");
+  const familiar = { isOwner: true, type: "familiar" };
+  const selected = [];
+  const token = (hidden) => ({ actor: familiar, visible: false, controlled: false, document: { hidden }, control: () => selected.push(hidden) > 0 });
+  const dock = { follow: () => {} };
+  globalThis.game = { ...globalThis.game, user: { isGM: false } };
+  globalThis.canvas = { tokens: { controlled: [], placeables: [token(true), token(false)] } };
+  Dock.prototype.show.call(dock, familiar);
+  assert.deepEqual(selected, [false], "the token the GM hid is passed over; the one a module hides is selected");
+  canvas.tokens.placeables = [token(true)];
+  Dock.prototype.show.call(dock, familiar);
+  assert.deepEqual(selected, [false], "only a GM-hidden token: nothing selected");
+  assert.equal(dockActor(), familiar, "kept in the dock instead");
+  pickActor(null);
+  delete globalThis.canvas;
+});
