@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.2
+
+- **Ticked players are cleared after showing a picture.** When you show a journal picture to only some players, the ticks reset once it is sent, so the next picture starts with nobody ticked.
+
 ## 1.4.1
 
 - **The scene journal's pictures in the Journals tab.** Image pages and the pictures inside its text pages, the linked page's first, as thumbnails under This scene:
