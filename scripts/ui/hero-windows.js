@@ -98,7 +98,8 @@ function openWindow(key, { title, cls = "", draw, onClick, onOpen = () => {}, on
     }
   }, { signal: controller.signal });
   onOpen(handle, controller.signal);
-  box.querySelector("[data-hc]:not([data-hc=close]), input")?.focus();
+  // The search box, else the window's main button, else its first.
+  (box.querySelector(".docker-ha-search") ?? box.querySelector("button.docker-hc-go:not(:disabled)") ?? box.querySelector("[data-hc]:not([data-hc=close])"))?.focus();
   return handle;
 }
 

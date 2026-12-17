@@ -37,3 +37,13 @@ test("no hero actions without Toolbelt, with the tool off, or for a creature tha
     delete globalThis.game;
   }
 });
+
+test("the deck's journal pages are found, and only those are answered without Foundry", async () => {
+  const { deckPages, knownPages } = await import("../scripts/foundry/hero-actions.js");
+  const page = "Compendium.pf2e.journals.JournalEntry.J.JournalEntryPage.P";
+  assert.deepEqual(deckPages([{ description: `@UUID[${page}]` }, { documentUuid: page }, { documentUuid: "Compendium.pf2e.x.Item.I" }, { description: "none" }]), [page]);
+  const original = (uuid) => `foundry:${uuid}`;
+  const lookup = knownPages(new Map([[page, "the page"]]), original);
+  assert.equal(lookup(page), "the page");
+  assert.equal(lookup("Actor.a"), "foundry:Actor.a");
+});

@@ -196,3 +196,44 @@ export const useHeroAction = (actor, uuid) => api()?.useHeroAction(actor, uuid);
 export const heroActionToChat = (actor, uuid) => api()?.sendActionToChat(actor, uuid);
 export const discardHeroAction = (actor, uuid) => api()?.discardHeroActions(actor, [uuid]);
 export const drawHeroActions = (actor) => api()?.drawHeroActions(actor);
+
+/** The compendium journal pages a deck's cards point at. */
+export function deckPages(results = []) {
+  const pages = new Set();
+  for (const result of results) {
+    const uuid = result?.documentUuid ?? /@UUID\[([\w.-]+)\]/.exec(result?.description ?? "")?.[1];
+    if (uuid?.startsWith("Compendium.") && uuid.includes(".JournalEntryPage.")) pages.add(uuid);
+  }
+  return [...pages];
+}
+
+/** Answers fromUuidSync for `pages` (uuid → page) and leaves every other call to `original`. */
+export const knownPages = (pages, original) => function fromUuidSync(uuid, options) {
+  return pages.get(uuid) ?? original.call(this, uuid, options);
+};
+
+const deckLookup = new Map();
+let lookupOn = false;
+
+/**
+ * Foundry 14's fromUuidSync throws for any page inside a compendium journal, and that is how Toolbelt names the cards
+ * it draws (here, or on the GM's side for a player's draw). Loads the deck's pages once and lets fromUuidSync answer
+ * for those pages alone; every other call goes on as before.
+ */
+export async function loadHeroDeckPages() {
+  if (!heroActionsOn()) return;
+  try {
+    const table = await api().getDeckTable();
+    deckLookup.clear();
+    await Promise.all(deckPages(table?.results ?? []).map(async (uuid) => {
+      const page = await globalThis.fromUuid(uuid).catch(() => null);
+      if (page) deckLookup.set(uuid, page);
+    }));
+  } catch (error) {
+    console.warn("PF2e Docker | couldn't load the hero point deck", error);
+  }
+  if (!lookupOn && deckLookup.size) {
+    globalThis.fromUuidSync = knownPages(deckLookup, globalThis.fromUuidSync);
+    lookupOn = true;
+  }
+}

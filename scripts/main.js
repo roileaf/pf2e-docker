@@ -24,6 +24,7 @@ import { registerHeroRerolls } from "./foundry/gm.js";
 import { renderRecallCard, rerenderRecallCards } from "./ui/recall-card.js";
 import { watchPictures } from "./ui/pictures.js";
 import { watchHeroHands } from "./ui/hero-windows.js";
+import { loadHeroDeckPages } from "./foundry/hero-actions.js";
 import { applyTheme } from "./ui/theme.js";
 import { quickTips } from "./ui/quick-tips.js";
 
@@ -119,6 +120,8 @@ Hooks.once("ready", () => {
   watchPictures();
   registerPartyInlineChecks();
   watchHeroHands();
+  void loadHeroDeckPages();
+  Hooks.on("updateSetting", (doc) => doc.key?.startsWith("pf2e-toolbelt.heroActions.") && void loadHeroDeckPages());
   // Hidden for good, also when the dock is turned off.
   if (setting("hideMacroBar")) document.body.classList.add("docker-hide-hotbar");
   const dockShows = () => setting("dockShow") && Boolean(Dock.instance?.actor);
