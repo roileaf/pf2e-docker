@@ -180,7 +180,7 @@ function imageMenu(thumb) {
     const { players, picked } = who();
     const some = players.length ? [
       `<p class="docker-menu-note">${esc(tj("OnlyTo"))}</p>`,
-      ...players.map((p) => itemHtml({ value: `user:${p.id}`, label: p.name, cls: `docker-journal-who${p.on ? " is-on" : ""}`, icon: p.on ? "fa-solid fa-square-check" : "fa-regular fa-square" })),
+      ...players.map((p) => itemHtml({ value: `user:${p.id}`, label: p.name, cls: `docker-journal-who${p.on ? " is-on" : ""}`, icon: p.on ? "fa-solid fa-square-check" : "fa-regular fa-square", disabled: !p.online, note: p.online ? "" : tj("Offline") })),
       itemHtml({ value: "some", label: game.i18n.format(`${I18N}.Dock.Journals.ShowSome`, { count: picked.length }), icon: "fa-solid fa-user-check", disabled: !picked.length }),
     ] : [];
     return [

@@ -89,13 +89,13 @@ export function journalImages(pages = [], max = 24) {
 }
 
 /**
- * Who a picture can be shown to: the players online, by name, each marked when chosen. `picked`: the chosen ones
- * still online, in that order; someone who left is not sent to.
+ * Who a picture can be shown to: every player, by name, those online first, each marked when chosen and online.
+ * `picked`: the chosen ones online; a picture cannot reach someone who is not connected.
  */
 export function audience(users = [], chosen = new Set()) {
   const players = users
-    .filter((u) => u.active && !u.isGM)
-    .map((u) => ({ id: u.id, name: u.name, color: u.color ?? "", on: chosen.has(u.id) }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .filter((u) => !u.isGM)
+    .map((u) => ({ id: u.id, name: u.name, online: Boolean(u.active), on: Boolean(u.active) && chosen.has(u.id) }))
+    .sort((a, b) => Number(b.online) - Number(a.online) || a.name.localeCompare(b.name));
   return { players, picked: players.filter((p) => p.on).map((p) => p.id) };
 }

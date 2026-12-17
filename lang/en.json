@@ -668,6 +668,7 @@
         "LookImage": "Look at it yourself",
         "OpenPage": "Open its page",
         "OnlyTo": "Or only to:",
+        "Offline": "Not connected",
         "ShowSome": "Show to ticked players ({count})",
         "ShownTo": "Showed {title} to {names}."
       },
