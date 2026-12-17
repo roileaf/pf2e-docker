@@ -26,7 +26,7 @@ import { conditionMenuHtml, conditionRows } from "./condition-menu.js";
 import { playsStarfinder, systemId } from "../foundry/system.js";
 import { attachDetails } from "./details.js";
 import { attachKeyboard } from "./keys.js";
-import { toggleCard } from "./creature-card.js";
+import { toggleCard, toggleCreatureCard } from "./creature-card.js";
 import { attachMacros, macroPages, newMacro } from "./macros.js";
 import { DRAGGABLE, attachHotbar, intoFight, barMode, barOwner, barPages, barTurn, canUndoBar, dragShortcut, followMode, runSlot, showPage, slotKeysShown, slotsShown, turnPage, undoBar, viewMode, viewedMode } from "./hotbar.js";
 import { openDurationInput, openMenu } from "./menu.js";
@@ -677,6 +677,15 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       event.preventDefault();
       event.stopPropagation();
       groupMenu(chip, chip.dataset.group);
+    });
+    // A party member in the GM's empty dock: their card, as from the tracker.
+    this.element.addEventListener("contextmenu", (event) => {
+      const member = event.target.closest?.('[data-action="pickMember"]');
+      const actor = member && game.actors?.get(member.dataset.actor);
+      if (!actor) return;
+      event.preventDefault();
+      event.stopPropagation();
+      toggleCreatureCard({ token: tokenFor(actor), actor }, member);
     });
     // The GM takes someone out of the RP queue.
     this.element.addEventListener("contextmenu", (event) => {

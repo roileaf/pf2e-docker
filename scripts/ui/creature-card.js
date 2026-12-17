@@ -155,6 +155,13 @@ export function toggleCard(token, button) {
   else current?.open({ token }, button, { above: true });
 }
 
+/** A creature's card above `button` (a party member in the GM's empty dock), or closed if it shows already. */
+export function toggleCreatureCard(creature, button) {
+  const actor = creature.token?.actor ?? creature.actor;
+  if (current?.element && current.creature?.actor === actor) current.close();
+  else current?.open(creature, button, { above: true });
+}
+
 /** Says so, as Foundry's own tracker does, when this user can't see the token. */
 function unseen(token) {
   if (!token || seenBy(token)) return false;
