@@ -124,7 +124,7 @@ export function showJournalImage({ src, title = "", page = "" }, share = true, u
   ui.notifications.info(game.i18n.format(`${I18N}.Dock.Journals.ShownTo`, { title: name, names }));
 }
 
-// The players ticked last, so showing the next picture to the same ones is one click.
+// The players ticked in the menu open; cleared once the picture is shown to them.
 const chosen = new Set();
 
 /**
@@ -201,7 +201,11 @@ function imageMenu(thumb) {
         return void (chosen.has(id) ? chosen.delete(id) : chosen.add(id));
       }
       if (value === "page") return void openJournal(image.page);
-      if (value === "some") return void showJournalImage(image, true, who().picked);
+      if (value === "some") {
+        const users = who().picked;
+        chosen.clear();
+        return void showJournalImage(image, true, users);
+      }
       showJournalImage(image, value === "share");
     },
   });
