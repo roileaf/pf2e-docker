@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.0
+
+- **A Journals tab for the GM**, beside Macros, both in the empty dock and with a token selected:
+  - **Search** every journal and page as you type; each result shows its journal or folders. Arrows and Enter, or click; Shift pins instead of opening.
+  - **This scene:** the scene's journal (and page) one click away, with **Link a journal** / **Change** to pick another from a search, or unlink it.
+  - **Pinned:** drag journals or pages here from the sidebar; drop one on a pin to put it before it.
+  - **Recent:** the journals you opened lately, filled in by itself.
+  - Right-click any of them to open it, show it to the players, pin or unpin it, link it to the scene, or forget it. Each GM has their own pins and recent list.
+  - Quick with big worlds: the search reads an index built once and kept until a journal changes, and typing redraws only the results.
+- **A better journal picker in the scene settings.** One field in place of Foundry's two menus: type to search every journal and page, pick a journal or one page of it, with Open and Unlink beside it and a preview of the page under it. It saves the same way as before.
+- **Carousel tracker names stay on their card.** In the Carousel look, a long name (Blue Dragon (Adult), Hobgoblin General) ran over the next cards; it now ends in an ellipsis, and the full name shows on hover.
+
 ## 1.3.47
 
 - **Drawing hero actions works on Foundry 14.** With PF2e Toolbelt's Hero Actions, a draw failed with an error whenever one of the drawn cards had no label in the deck's table. Docker now loads the Hero Point Deck's pages when the game starts, so Toolbelt can name every card it draws, for the GM and for players.
