@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.43
+
+- **Hero Actions from PF2e Toolbelt on the Actions tab** (thanks to Adramach). With Toolbelt's Hero Actions turned on, a character's drawn actions are a group of their own: click one to use it for a hero point, hover it for its text, right-click to post it to chat or discard it. Draw, Discard, Trade and (for the GM) Give sit beside them, as Toolbelt allows.
+
 ## 1.3.42
 
 - **Every skill of an action can go on the bar.** In the Skills tab, right-click an action and drag any of its skills from the menu (Demoralize's "Stealth: +3", say) onto a slot: that slot rolls the action with that skill. Right-clicking a skill action's slot lists its skills too, to roll it once with another one; a plain click still rolls with the slot's own.
