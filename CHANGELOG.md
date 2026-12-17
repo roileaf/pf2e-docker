@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.44
+
+- **Give works from the dock on Foundry 14.** PF2e Toolbelt's Give (hero actions) failed before its window opened, with "fromUuidSync was invoked on UUID 'Compendium.pf2e.journals…' which references an Embedded Document": Foundry 14 refuses that lookup for the Hero Point Deck's pages. The dock's Give now loads the deck first, so the window opens with every card named. Toolbelt's own Give button on the character sheet still has the problem until Toolbelt fixes it.
+
 ## 1.3.43
 
 - **Hero Actions from PF2e Toolbelt on the Actions tab** (thanks to Adramach). With Toolbelt's Hero Actions turned on, a character's drawn actions are a group of their own: click one to use it for a hero point, hover it for its text, right-click to post it to chat or discard it. Draw, Discard, Trade and (for the GM) Give sit beside them, as Toolbelt allows.
