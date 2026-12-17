@@ -11,7 +11,7 @@ import { readyingIndex } from "../domain/weapon.js";
 import { signed } from "../foundry/actor-data.js";
 
 // From what a turn needs most to what is mainly for outside a fight, then the user's own macros.
-export const TABS = Object.freeze(["strikes", "actions", "spells", "inventory", "skills", "exploration", "macros"]);
+export const TABS = Object.freeze(["strikes", "actions", "spells", "inventory", "skills", "exploration", "macros", "journals"]);
 const RING = 2 * Math.PI * 54; // a full ring on a 54px radius
 
 export function esc(value) {
@@ -906,10 +906,35 @@ function macros(data, t) {
   }).join("");
 }
 
-const PANES = { strikes, actions, spells, skills, exploration, inventory, macros };
+/**
+ * The GM's journals (foundry/journals.js journalTab): a search over every journal and page, this scene's journal, the
+ * pinned ones (dropped here from the sidebar) and the ones opened lately. Results fill in as you type, without a redraw.
+ */
+export function journals(data, t) {
+  const j = data.journals;
+  const tile = (c, where) => card({
+    action: "journal", attrs: `data-uuid="${esc(c.uuid)}" data-where="${where}" draggable="true"`, icon: c.page ? "file-lines" : "book-open", name: c.name, sub: c.sub ? esc(c.sub) : "", cls: "docker-journal",
+  });
+  const head = (key) => `<h4>${esc(t(`Journals.${key}`))}</h4>`;
+  const link = j.canLink ? `<button type="button" class="docker-card docker-journal docker-journal-link" data-action="journalLink">${iconTile("link")}<span class="docker-card-name"><b>${esc(t(j.scene.length ? "Journals.Change" : "Journals.Link"))}</b></span></button>` : "";
+  const scene = `<div class="docker-group docker-journal-scene"><div class="docker-group-name">${head("Scene")}</div><div class="docker-grid">${j.scene.map((c) => tile(c, "scene")).join("")}${link}</div></div>`;
+  const pins = `<div class="docker-group docker-journal-pins" data-journal-drop><div class="docker-group-name">${head("Pinned")}</div><div class="docker-grid">${j.pinned.map((c) => tile(c, "pin")).join("") || `<p class="docker-empty-note">${esc(t("Journals.DropHere"))}</p>`}</div></div>`;
+  const recent = j.recent.length ? group(head("Recent"), j.recent.map((c) => tile(c, "recent"))) : "";
+  return `<div class="docker-journal-find"><i class="fa-solid fa-magnifying-glass"></i><input type="search" class="docker-journal-search" placeholder="${esc(t("Journals.Search"))}" aria-label="${esc(t("Journals.Search"))}" autocomplete="off"></div>
+    <div class="docker-journal-results" hidden></div><div class="docker-journal-lists">${scene}${pins}${recent}</div>`;
+}
+
+/** Search results as rows: the name, then where it is (its journal for a page, else its folders). Pure. */
+export function journalRowsHtml(items, t, active = 0) {
+  if (!items.length) return `<p class="docker-empty-note">${esc(t("Journals.NoMatch"))}</p>`;
+  return items.map((it, i) => `<button type="button" class="docker-journal-row${i === active ? " docker-on" : ""}" data-action="journal" data-uuid="${esc(it.uuid)}" data-where="find" draggable="true"><i class="fa-solid fa-${it.kind === "page" ? "file-lines" : "book-open"}"></i><b>${esc(it.name)}</b><small>${esc(it.kind === "page" ? it.entry : it.path)}</small></button>`).join("");
+}
+
+const PANES = { strikes, actions, spells, skills, exploration, inventory, macros, journals };
 // A tab this creature has no use for is left out; a caster's or an explorer's that is only empty now stays, closed.
 const USABLE = {
   macros: (data) => data.macros,
+  journals: (data) => data.journals,
   spells: (data) => data.caster || data.spells?.length,
   exploration: (data) => exploreShown(data) && (!hasAbilities(data) || data.exploration?.length),
   // Familiars neither strike nor carry gear; a creature with no strike or blast has nothing to show there.
@@ -965,9 +990,10 @@ export function emptyDockHtml(data, ui, t = (key) => key) {
   const portrait = (img, ring, hp) => `<span class="docker-pick-portrait${hp ? "" : ` docker-pick-tone-${esc(ring?.tone ?? "good")}`}"><img src="${esc(img)}" alt=""></span>`;
   const members = (data.party ?? []).map(({ id, name, img, ring, away, hint, hp }) => `<button type="button" class="docker-pick-pm${away ? " docker-pick-away" : ""}" data-action="pickMember" data-actor="${esc(id)}" ${hint ? tip(hint) : `aria-label="${esc(name)}"`}>${portrait(img, ring, hp)}<small>${esc(String(name).split(/\s+/)[0])}</small>${hp ? `<b class="docker-pick-hp docker-tone-text-${esc(hp.tone)}">${hp.value}/${hp.max}</b>` : ""}</button>`).join("");
   const pick = members ? `<span class="docker-pick">${members}</span>` : "";
-  const tab = data.macros && ui.tab === "macros" ? "macros" : null;
-  const drawer = tab ? `<div class="docker-drawer docker-k-macros">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}"></div>`).join("")}<div class="docker-pane">${macros(data, t)}</div></div>` : "";
-  const tabs = data.macros ? `<nav class="docker-tabs"><button type="button" class="docker-k-macros${tab ? " docker-on" : ""}" data-action="dockTab" data-tab="macros" aria-expanded="${Boolean(tab)}">${esc(t("Tabs.macros"))}</button></nav>` : "";
+  const kinds = ["macros", "journals"].filter((key) => data[key]);
+  const tab = kinds.includes(ui.tab) ? ui.tab : null;
+  const drawer = tab ? `<div class="docker-drawer docker-k-${tab}">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}"></div>`).join("")}<div class="docker-pane">${PANES[tab](data, t)}</div></div>` : "";
+  const tabs = kinds.length ? `<nav class="docker-tabs">${kinds.map((key) => `<button type="button" class="docker-k-${key}${tab === key ? " docker-on" : ""}" data-action="dockTab" data-tab="${key}" aria-expanded="${tab === key}">${esc(t(`Tabs.${key}`))}</button>`).join("")}</nav>` : "";
   return `<div class="docker-wrap docker-unfilled" style="--docker-scale:${Number(ui.scale) || 1}">
     ${drawer}${headsRow({ groups: data.groups }, tabs, t)}${rpStrip(data.rp, t)}
     <div class="docker-dock docker-m-explore"><div class="docker-status"><span class="docker-empty-left"><span class="docker-empty-note"><i class="fa-solid fa-arrow-pointer"></i>${esc(t(pick ? "NoCreaturePick" : "NoCreature"))}</span>${data.partyStrip ?? ""}</span>${pick}</div></div>

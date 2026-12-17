@@ -25,6 +25,7 @@ import { renderRecallCard, rerenderRecallCards } from "./ui/recall-card.js";
 import { watchPictures } from "./ui/pictures.js";
 import { watchHeroHands } from "./ui/hero-windows.js";
 import { loadHeroDeckPages } from "./foundry/hero-actions.js";
+import { registerSceneJournalPicker, watchOpenedJournals } from "./ui/journals.js";
 import { applyTheme } from "./ui/theme.js";
 import { quickTips } from "./ui/quick-tips.js";
 
@@ -121,6 +122,8 @@ Hooks.once("ready", () => {
   registerPartyInlineChecks();
   watchHeroHands();
   void loadHeroDeckPages();
+  watchOpenedJournals();
+  registerSceneJournalPicker();
   Hooks.on("updateSetting", (doc) => doc.key?.startsWith("pf2e-toolbelt.heroActions.") && void loadHeroDeckPages());
   // Hidden for good, also when the dock is turned off.
   if (setting("hideMacroBar")) document.body.classList.add("docker-hide-hotbar");

@@ -29,6 +29,8 @@ import { attachDetails } from "./details.js";
 import { attachKeyboard } from "./keys.js";
 import { toggleCard, toggleCreatureCard } from "./creature-card.js";
 import { attachMacros, macroPages, newMacro } from "./macros.js";
+import { attachJournals, openLinkPicker } from "./journals.js";
+import { journalTab, openJournal, pinJournal } from "../foundry/journals.js";
 import { DRAGGABLE, attachHotbar, intoFight, barMode, barOwner, barPages, barTurn, canUndoBar, dragShortcut, followMode, runSlot, showPage, slotKeysShown, slotsShown, turnPage, undoBar, viewMode, viewedMode } from "./hotbar.js";
 import { openDurationInput, openMenu } from "./menu.js";
 import { attachPlanAdd } from "./plan-add.js";
@@ -298,6 +300,9 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       heroTrade: () => openHeroTrade(Dock.instance?.actor),
       heroGive: () => openHeroGive([Dock.instance?.actor].filter(Boolean)),
       heroHand: () => openHeroHand(Dock.instance?.actor),
+      // The GM's Journals tab: open one (Shift pins it), or link one to the scene.
+      journal: (event, target) => (event.shiftKey ? pinJournal(target.dataset.uuid) : openJournal(target.dataset.uuid)),
+      journalLink: (_event, target) => openLinkPicker(target),
       heroDiscard: (_event, target) => {
         const actor = Dock.instance?.actor;
         const items = (Dock.instance?.data?.heroActions?.actions ?? []).map((a) => ({ value: a.uuid, label: a.name, icon: "fa-solid fa-diamond" }));
@@ -384,7 +389,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   }
 
   async _renderHTML() {
-    if (!this.actor) return staysEmpty() ? emptyDockHtml({ macros: macrosInDock() ? { pages: macroPages(game.user) } : null, party: game.user?.isGM ? pickableParty() : [], partyStrip: dockStripHtml(), rp: rpNow(), groups: groupChipsNow(this) }, { tab: this.ui.tab, scale: setting("dockScale") }, t) : "";
+    if (!this.actor) return staysEmpty() ? emptyDockHtml({ macros: macrosInDock() ? { pages: macroPages(game.user) } : null, journals: game.user?.isGM ? journalTab() : null, party: game.user?.isGM ? pickableParty() : [], partyStrip: dockStripHtml(), rp: rpNow(), groups: groupChipsNow(this) }, { tab: this.ui.tab, scale: setting("dockScale") }, t) : "";
     const record = readRecord(this.actor);
     const { actor } = this;
     // Fighting, exploring or downtime brings up that mode's bar, unless the user turns bars by hand.
@@ -411,6 +416,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     data.slotNames = setting("dockSlotNames");
     data.slotKeys = slotKeysShown();
     data.macros = macrosInDock() ? { pages: macroPages(game.user) } : null;
+    data.journals = game.user?.isGM ? journalTab() : null;
     data.barUndo = Boolean(data.hotbar) && canUndoBar(actor);
     data.pages = data.hotbar ? barPages(actor) : null;
     // Another mode's bar or another page: the slots animate in once drawn. Not when the dock shows someone else.
@@ -653,6 +659,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     this.keys.mark();
     attachHotbar(this);
     attachMacros(this);
+    attachJournals(this);
     attachSkills(this);
     attachShown(this);
     this.element.addEventListener("focusout", () => {

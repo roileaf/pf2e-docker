@@ -46,7 +46,7 @@ test("every block is closed and no section is there twice", () => {
 
 test("every kind of thing has a colour of its own", () => {
   const colours = [...css.matchAll(/^\.docker-k-(\w+) \{ --k: (#[0-9a-f]{6}); \}/gm)];
-  assert.deepEqual(colours.map((m) => m[1]).sort(), ["actions", "exploration", "inventory", "macros", "reactions", "skills", "spells", "strikes"]);
+  assert.deepEqual(colours.map((m) => m[1]).sort(), ["actions", "exploration", "inventory", "journals", "macros", "reactions", "skills", "spells", "strikes"]);
   assert.equal(new Set(colours.map((m) => m[2])).size, colours.length);
 });
 

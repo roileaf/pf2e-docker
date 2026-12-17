@@ -329,6 +329,7 @@
 .docker-parchment .docker-k-skills { --k: #3a4bb0; }
 .docker-parchment .docker-k-exploration { --k: #4a6b14; }
 .docker-parchment .docker-k-macros { --k: #a02d6e; }
+.docker-parchment .docker-k-journals { --k: #1d6b55; }
 .docker-parchment .docker-k-reactions { --k: #2c4fa3; }
 .docker-parchment .docker-rb-opposition .docker-rb-name { color: #9a2a1e; }
 .docker-parchment .docker-range { color: #2c4f7a; }
@@ -347,6 +348,7 @@
 .docker-k-skills { --k: #8c9eff; }
 .docker-k-exploration { --k: #a3c765; }
 .docker-k-macros { --k: #e58cc0; }
+.docker-k-journals { --k: #7fd1b9; }
 .docker-k-reactions { --k: #8fb2ff; }
 
 /* ---------- the dock ----------
@@ -2056,3 +2058,43 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-ha-preview .docker-hc { width: 100%; min-height: 0; }
 .docker-ha-preview .docker-hc-effect { overflow: visible; }
 .docker-ha-preview > .docker-ha-empty { margin: 0; padding: 40px 16px; border: 1px dashed var(--docker-line); border-radius: 10px; font-size: 13px; }
+
+/* ---------- journals: the GM's Journals tab, its search, and the scene's journal picker ---------- */
+.docker-journal-find { position: relative; display: flex; align-items: center; margin: 0 0 6px; }
+.docker-journal-find > i { position: absolute; left: 9px; color: var(--docker-muted, #999); font-size: 12px; pointer-events: none; }
+.docker-journal-find input.docker-journal-search { flex: 1; height: 28px; margin: 0; padding: 0 8px 0 28px; border: 1px solid var(--docker-line, #555); border-radius: 6px; background: var(--docker-ink, #0004); color: var(--docker-fg, inherit); font: inherit; font-size: 13px; }
+.docker-journal-find input.docker-journal-search:focus { outline: none; border-color: var(--docker-brass, #c9a227); box-shadow: none; }
+.docker-journal-results { display: grid; gap: 1px; max-height: 300px; overflow: auto; contain: content; }
+.docker-journal-results[hidden], .docker-journal-lists[hidden] { display: none; }
+.docker-journal-row { display: grid; grid-template-columns: 16px minmax(0, 1fr) minmax(0, auto); align-items: center; gap: 8px; width: 100%; height: auto; min-height: 0; margin: 0; padding: 4px 8px; border: 0; border-radius: 5px; background: none; color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; box-shadow: none; }
+.docker-journal-row > i { color: var(--docker-brass, #c9a227); font-size: 12px; text-align: center; }
+.docker-journal-row b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.docker-journal-row small { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--docker-muted, #999); font-size: 11px; text-align: right; }
+.docker-journal-row:hover, .docker-journal-row.docker-on { background: var(--docker-panel-2, #0003); }
+.docker-journal-row.docker-on { box-shadow: inset 2px 0 0 var(--docker-brass, #c9a227); }
+.docker-journal-pins.docker-group .docker-empty-note { margin: 4px 0; }
+.docker-journal-link .docker-card-name b { color: var(--docker-muted); }
+/* the popup that links a journal to the scene */
+.docker-menu.docker-journal-pick { width: 360px; padding: 8px; gap: 6px; }
+.docker-menu.docker-journal-pick > header { padding: 0 2px 4px; color: var(--docker-muted); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+.docker-menu.docker-journal-pick .docker-journal-results { max-height: 280px; }
+.docker-menu.docker-journal-pick .docker-journal-unlink { display: flex; align-items: center; gap: 6px; height: auto; min-height: 0; padding: 4px 8px; color: var(--docker-bad); }
+/* the scene settings: one field in place of Foundry's two menus, a list to search under it, and a preview of the page */
+.docker-sj-hidden { display: none !important; }
+.docker-sj-pick { position: relative; }
+.docker-sj-row { display: flex; gap: 4px; }
+.docker-sj .docker-sj-field { flex: 1; display: flex; align-items: center; gap: 7px; min-width: 0; height: var(--input-height, 32px); margin: 0; padding: 0 10px; border: 1px solid var(--color-border, #7a7971); border-radius: 4px; background: var(--color-bg-option, #0002); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.docker-sj .docker-sj-field b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.docker-sj-sep { opacity: 0.6; }
+.docker-sj-placeholder { opacity: 0.6; font-style: italic; }
+.docker-sj-caret { margin-left: auto; font-size: 11px; opacity: 0.7; }
+.docker-sj .docker-sj-btn { flex: none; width: var(--input-height, 32px); height: var(--input-height, 32px); margin: 0; padding: 0; display: grid; place-items: center; }
+.docker-sj-drop { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); padding: 8px; border: 1px solid var(--color-border, #7a7971); border-radius: 6px; background: var(--color-cool-5, #1c1d22); box-shadow: 0 10px 24px -6px #000c; color: var(--color-light-2, #ddd); }
+.docker-sj-drop[hidden] { display: none; }
+.docker-sj-drop .docker-journal-find input.docker-journal-search { background: #0006; border-color: #fff3; color: inherit; }
+.docker-sj-drop .docker-journal-row:hover, .docker-sj-drop .docker-journal-row.docker-on { background: #ffffff14; }
+.docker-sj-preview { max-height: 240px; overflow: auto; padding: 8px 12px; border: 1px solid var(--color-border, #7a7971); border-radius: 6px; background: #0001; font-size: 13px; contain: content; }
+.docker-sj-preview[hidden] { display: none; }
+.docker-sj-preview h4 { margin: 0 0 6px; padding: 0; border: 0; font-size: 14px; }
+.docker-sj-preview img { display: block; max-width: 100%; max-height: 200px; margin: 0 auto; border: 0; }
+.docker-sj-none { opacity: 0.7; font-style: italic; }

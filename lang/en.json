@@ -637,7 +637,31 @@
       "Damage": "Damage",
       "Critical": "Crit",
       "YourActions": "Your actions",
-      "BasicActions": "Basic actions",
+      "BasicActions": "Basic actions",
+      "Journals": {
+        "Search": "Find a journal or page",
+        "NoMatch": "No journal matches.",
+        "Scene": "This scene",
+        "Pinned": "Pinned",
+        "Recent": "Recent",
+        "DropHere": "Drag journals or pages here from the sidebar to pin them.",
+        "Link": "Link a journal",
+        "Change": "Change",
+        "LinkTitle": "Journal for {scene}",
+        "LinkHere": "Link to this scene",
+        "Unlink": "Unlink",
+        "Open": "Open",
+        "Show": "Show to players",
+        "Pin": "Pin",
+        "Unpin": "Unpin",
+        "Forget": "Forget",
+        "OnlyJournals": "Only journals and journal pages can be pinned here.",
+        "SceneField": "Journal",
+        "SceneHint": "Notes for the GM about this scene: a journal, or one page of it. Type to search every journal and page.",
+        "NoneLinked": "None: click to pick one",
+        "NoPages": "This journal has no pages.",
+        "NoPreview": "No preview for this kind of page."
+      },
       "HeroActions": {
         "Title": "Hero actions",
         "Hint": "Click to use it for a hero point. Right-click to post it to chat or discard it.",
@@ -764,7 +788,8 @@
         "spells": "Spells",
         "skills": "Skills",
         "inventory": "Inventory",
-        "macros": "Macros"
+        "macros": "Macros",
+          "journals": "Journals"
       },
       "Macros": {
         "Hint": "Click to run, right-click to edit or remove. Drag to reorder, or onto one of the dock's slots.",

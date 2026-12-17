@@ -1,0 +1,64 @@
+// Journals for the GM: finding one by name, and the lists of pinned and recently opened ones. Pure.
+
+/**
+ * Every journal and page as one list to search: { uuid, name, kind: "entry"|"page", entry, path }. `entries`:
+ * [{ uuid, name, path, pages: [{ uuid, name }] }], `path` the folders it sits in ("Adventure / Act 1").
+ */
+export function journalIndex(entries = []) {
+  // What a search reads is folded once here, not on every key pressed.
+  const item = (uuid, name, kind, e) => ({ uuid, name, kind, entry: e.name, path: e.path ?? "", key: fold(name), all: `${fold(name)} ${fold(e.name)} ${fold(e.path)}` });
+  return entries.flatMap((e) => [item(e.uuid, e.name, "entry", e), ...(e.pages ?? []).map((p) => item(p.uuid, p.name, "page", e))]);
+}
+
+const fold = (text) => String(text ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+const WORD_START = /[\s./_\-–—(,:]/;
+
+/** How well one word fits a title: 0 at the start of one of its words, 1 inside one, 2 not in it. */
+function fit(title, word) {
+  let at = title.indexOf(word);
+  if (at === -1) return 2;
+  for (; at !== -1; at = title.indexOf(word, at + 1)) if (at === 0 || WORD_START.test(title[at - 1])) return 0;
+  return 1;
+}
+
+const natural = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+/**
+ * The index filtered by a search, best first. Every word must be found in the name, its journal or its folders. A page
+ * is titled by its journal and its name. Words that start a word of the title come first ("hex 2" finds Hex 2.06
+ * before Hex 0.02), then words inside it, then those found only in the folders; a journal before its pages, and
+ * numbers in their order. At most `limit`.
+ */
+export function searchJournals(index, query, limit = 30) {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const scored = [];
+  for (const item of index) {
+    const name = item.key ?? fold(item.name);
+    const all = item.all ?? `${name} ${fold(item.entry)} ${fold(item.path)}`;
+    if (!words.every((w) => all.includes(w))) continue;
+    const title = item.kind === "page" ? `${fold(item.entry)} ${name}` : name;
+    let rank = 0;
+    for (const w of words) rank += fit(title, w);
+    scored.push({ item, rank: rank * 2 + (item.kind === "page" ? 1 : 0), title });
+  }
+  return scored.sort((a, b) => a.rank - b.rank || natural.compare(a.title, b.title)).slice(0, limit).map((s) => s.item);
+}
+
+/** A list with `entry` ({ uuid, name }) first and no repeat of it, at most `max` long. */
+export function pushRecent(list = [], entry, max = 8) {
+  if (!entry?.uuid) return list;
+  return [{ uuid: entry.uuid, name: entry.name }, ...list.filter((x) => x.uuid !== entry.uuid)].slice(0, max);
+}
+
+/** The pins with `entry` added at the end (or before `before`), or moved there if already pinned. */
+export function placePin(list = [], entry, before = null) {
+  if (!entry?.uuid) return list;
+  const rest = list.filter((x) => x.uuid !== entry.uuid);
+  const at = before ? rest.findIndex((x) => x.uuid === before) : -1;
+  const item = { uuid: entry.uuid, name: entry.name };
+  return at === -1 ? [...rest, item] : [...rest.slice(0, at), item, ...rest.slice(at)];
+}
+
+export const dropPin = (list = [], uuid) => list.filter((x) => x.uuid !== uuid);
