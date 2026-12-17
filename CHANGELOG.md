@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.3
+
+- **Tabs that don't fit move into a More menu.** When every tab shows on a narrow dock, the names were cut short (Stri…, Acti…). Now the last tabs go into a **More** menu at the end of the strip, so the others keep their names in full. The open tab always stays on the strip; pick one from More and it takes a place there.
+
 ## 1.4.2
 
 - **Ticked players are cleared after showing a picture.** When you show a journal picture to only some players, the ticks reset once it is sent, so the next picture starts with nobody ticked.
