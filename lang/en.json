@@ -651,6 +651,7 @@
         "Use": "Use",
         "Chat": "Post to chat",
         "ChatShort": "Chat",
+        "PreviewHint": "Point at a card to read it.",
         "Hand": "Hand",
         "HandTitle": "{name}: hero actions",
         "Trigger": "Trigger",

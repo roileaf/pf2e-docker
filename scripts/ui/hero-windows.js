@@ -17,7 +17,15 @@ const t = (key, data = {}) => Object.entries(data).reduce((text, [k, v]) => text
  * One card. `card`: { uuid, name, trigger, effect }. `cls`: extra classes; `badges`: small tags under the name (HTML);
  * `tools`: buttons at its foot (HTML). Pure.
  */
-export function heroCardHtml(card, { cls = "", badges = "", tools = "", pick = false } = {}) {
+export function heroCardHtml(card, { cls = "", badges = "", tools = "", pick = false, compact = false } = {}) {
+  if (compact) {
+    // A tile: the name and when to play it; the whole card shows in the window's preview.
+    const when = card.trigger ? card.trigger.replace(/<[^>]*>/g, "") : String(card.effect ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    return `<article class="docker-hc docker-hc-tile ${cls}" data-uuid="${esc(card.uuid)}"${pick ? ' tabindex="0" role="button"' : ""}>
+      <header><i class="fa-solid fa-diamond"></i><b>${esc(card.name)}</b>${pick ? '<i class="docker-hc-check fa-solid fa-check"></i>' : ""}</header>
+      <p class="docker-hc-when">${esc(when)}</p>${badges ? `<div class="docker-hc-badges">${badges}</div>` : ""}
+    </article>`;
+  }
   const trigger = card.trigger ? `<div class="docker-hc-trigger"><small>${esc(t("Trigger"))}</small>${card.trigger}</div>` : "";
   return `<article class="docker-hc ${cls}" data-uuid="${esc(card.uuid)}"${pick ? ' tabindex="0" role="button"' : ""}>
     <header><i class="fa-solid fa-diamond"></i><b>${esc(card.name)}</b>${pick ? '<i class="docker-hc-check fa-solid fa-check"></i>' : ""}</header>
@@ -105,6 +113,24 @@ function follow(signal, actors, update) {
 
 const loaded = async (hand) => Promise.all(hand.map((card) => heroCard(card.uuid, card.name)));
 
+/** The preview pane: the whole card, or a hint until a tile is pointed at. */
+const previewHtml = (card) => `<aside class="docker-ha-preview">${card ? heroCardHtml(card) : `<p class="docker-ha-empty">${esc(t("PreviewHint"))}</p>`}</aside>`;
+
+/** Shows the full card of whichever tile the pointer or focus is on; `state.preview` keeps it through redraws. */
+function withPreview(box, signal, find, state) {
+  const show = (event) => {
+    const uuid = event.target.closest?.(".docker-hc-tile[data-uuid]")?.dataset.uuid;
+    if (!uuid || uuid === state.preview) return;
+    const card = find(uuid);
+    const pane = box.querySelector(".docker-ha-preview");
+    if (!card || !pane) return;
+    state.preview = uuid;
+    pane.outerHTML = previewHtml(card);
+  };
+  box.addEventListener("pointerover", show, { signal });
+  box.addEventListener("focusin", show, { signal });
+}
+
 /* ---------- a character's hand ---------- */
 
 /** The hand of `actor`, each card with Use, Chat and Discard; Draw, Trade and (for the GM) Give at the foot. */
@@ -171,7 +197,7 @@ export async function openHeroGive(chosen = []) {
   const targets = new Set(chosen.filter((actor) => people.includes(actor)).map((actor) => actor.id));
   if (!targets.size && people.length) targets.add(people[0].id);
   const picked = new Set();
-  const state = { query: "", showDrawn: false, markDrawn: true, chat: true };
+  const state = { query: "", showDrawn: false, markDrawn: true, chat: true, preview: null };
   const byId = (id) => people.find((actor) => actor.id === id);
 
   const grid = () => {
@@ -186,8 +212,8 @@ export async function openHeroGive(chosen = []) {
         deck.unique && card.drawn ? `<span class="docker-hc-tag">${esc(t("Drawn"))}</span>` : "",
         who.length ? `<span class="docker-hc-tag docker-hc-held">${esc(t("HeldBy", { names: who.map((id) => byId(id)?.name.split(/\s+/)[0]).join(", ") }))}</span>` : "",
       ].join("");
-      const cls = [picked.has(card.uuid) ? "docker-hc-picked" : "", all ? "docker-hc-dim" : "", "docker-hc-small"].filter(Boolean).join(" ");
-      return heroCardHtml(card, { cls, badges, pick: true });
+      const cls = [picked.has(card.uuid) ? "docker-hc-picked" : "", all ? "docker-hc-dim" : ""].filter(Boolean).join(" ");
+      return heroCardHtml(card, { cls, badges, pick: true, compact: true });
     }).join("")}</div>`;
   };
 
@@ -196,7 +222,7 @@ export async function openHeroGive(chosen = []) {
     const body = `<div class="docker-ha-bar"><span class="docker-ha-label">${esc(t("GiveTo"))}</span><span class="docker-ha-whos">${chips}</span></div>
       <div class="docker-ha-bar"><input type="search" class="docker-ha-search" placeholder="${esc(t("Search"))}" value="${esc(state.query)}" aria-label="${esc(t("Search"))}">
       ${deck.unique ? `<label class="docker-ha-check"><input type="checkbox" data-hc-opt="showDrawn"${state.showDrawn ? " checked" : ""}> ${esc(t("ShowDrawn"))}</label>` : ""}</div>
-      <div class="docker-ha-grid-wrap">${grid()}</div>`;
+      <div class="docker-ha-split"><div class="docker-ha-grid-wrap">${grid()}</div>${previewHtml(deck.cards.find((card) => card.uuid === state.preview))}</div>`;
     const foot = [
       `<span class="docker-ha-sum">${esc(t("Picked", { n: picked.size }))}</span>`,
       `<span class="docker-ha-grow"></span>`,
@@ -212,6 +238,8 @@ export async function openHeroGive(chosen = []) {
     cls: "docker-ha-give",
     draw,
     onOpen: (h, signal) => {
+      const byUuid = new Map(deck.cards.map((card) => [card.uuid, card]));
+      withPreview(h.box, signal, (uuid) => byUuid.get(uuid), state);
       // Typing filters the cards without drawing the search box again, so it keeps its focus.
       h.box.addEventListener("input", (event) => {
         if (!event.target.matches(".docker-ha-search")) return;
@@ -266,7 +294,8 @@ export async function openHeroTrade(actor) {
   }
   const mine = await loaded(handOf(actor));
   const theirs = new Map(await Promise.all(partners.map(async (p) => [p.actor.id, p.hidden ? [] : await loaded(p.hand)])));
-  const state = { give: null, with: partners[0].actor.id, take: null, choose: false };
+  const state = { give: null, with: partners[0].actor.id, take: null, choose: false, preview: null };
+  const findCard = (uuid) => mine.find((card) => card.uuid === uuid) ?? [...theirs.values()].flat().find((card) => card.uuid === uuid);
   const partner = () => partners.find((p) => p.actor.id === state.with);
 
   const draw = () => {
@@ -276,11 +305,12 @@ export async function openHeroTrade(actor) {
     const tabs = partners.map(({ actor: other, hand }) => `<button type="button" class="docker-ha-who${other.id === state.with ? " docker-on" : ""}" data-hc="with" data-id="${esc(other.id)}"><img src="${esc(other.img)}" alt=""><span>${esc(other.name.split(/\s+/)[0])}</span><small>${hand.length}</small></button>`).join("");
     const their = p.hidden
       ? `<p class="docker-ha-note">${esc(t("Hidden"))}</p><div class="docker-hc-row">${p.hand.map(back).join("")}</div>`
-      : `<div class="docker-hc-row${theyChoose ? " docker-hc-faded" : ""}">${theirs.get(p.actor.id).map((card) => heroCardHtml(card, { cls: `docker-hc-small${state.take === card.uuid && !theyChoose ? " docker-hc-picked" : ""}`, pick: !theyChoose })).join("")}</div>`;
+      : `<div class="docker-hc-list${theyChoose ? " docker-hc-faded" : ""}">${theirs.get(p.actor.id).map((card) => heroCardHtml(card, { cls: state.take === card.uuid && !theyChoose ? "docker-hc-picked" : "", pick: true, compact: true })).join("")}</div>`;
     const choose = !p.hidden && !p.actor.isOwner ? `<label class="docker-ha-check"><input type="checkbox" data-hc-opt="choose"${state.choose ? " checked" : ""}> ${esc(t("LetChoose"))}</label>` : "";
-    const body = `<div class="docker-ha-side" data-side="mine"><h4>${esc(t("YourCard"))}</h4><div class="docker-hc-row">${mine.map((card) => heroCardHtml(card, { cls: `docker-hc-small${state.give === card.uuid ? " docker-hc-picked" : ""}`, pick: true })).join("")}</div></div>
+    const body = `<div class="docker-ha-side" data-side="mine"><h4>${esc(t("YourCard"))}</h4><div class="docker-hc-list">${mine.map((card) => heroCardHtml(card, { cls: state.give === card.uuid ? "docker-hc-picked" : "", pick: true, compact: true })).join("")}</div></div>
       <div class="docker-ha-swap"><i class="fa-solid fa-right-left"></i></div>
-      <div class="docker-ha-side" data-side="theirs"><h4>${esc(t("TheirCard"))}</h4><div class="docker-ha-whos">${tabs}</div>${choose}${their}</div>`;
+      <div class="docker-ha-side" data-side="theirs"><h4>${esc(t("TheirCard"))}</h4><div class="docker-ha-whos">${tabs}</div>${choose}${their}</div>
+      ${previewHtml(findCard(state.preview))}`;
     const ready = state.give && (theyChoose || state.take);
     const foot = `<span class="docker-ha-grow"></span>${tool("offer", "handshake", t(p.actor.isOwner && !theyChoose ? "Swap" : "Offer"), { disabled: !ready, cls: "docker-hc-go" })}`;
     return { body, foot };
@@ -290,11 +320,14 @@ export async function openHeroTrade(actor) {
     title: t("TradeTitle", { name: actor.name }),
     cls: "docker-ha-trade",
     draw,
-    onOpen: (h, signal) => h.box.addEventListener("change", (event) => {
-      if (event.target.dataset?.hcOpt !== "choose") return;
-      state.choose = event.target.checked;
-      h.redraw();
-    }, { signal }),
+    onOpen: (h, signal) => {
+      withPreview(h.box, signal, findCard, state);
+      h.box.addEventListener("change", (event) => {
+        if (event.target.dataset?.hcOpt !== "choose") return;
+        state.choose = event.target.checked;
+        h.redraw();
+      }, { signal });
+    },
     onClick: async (target) => {
       const kind = target.dataset.hc;
       if (kind === "with") {

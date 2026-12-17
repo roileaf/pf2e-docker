@@ -2015,7 +2015,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-hc[role="button"] { cursor: pointer; transition: transform 0.12s, border-color 0.12s; }
 .docker-hc[role="button"]:hover { transform: translateY(-2px); border-color: var(--docker-brass); }
 .docker-hc[role="button"]:focus-visible { outline: 2px solid var(--docker-arcane); outline-offset: 2px; }
-.docker-hc-check { display: none; color: var(--docker-ink); }
+.docker-hc .docker-hc-check { display: none; color: var(--docker-ink); }
 .docker-hc.docker-hc-picked { border-color: var(--docker-brass-hi); box-shadow: inset 0 0 0 2px var(--docker-brass), 0 0 0 2px var(--docker-brass-lo), 0 4px 14px #0006; }
 .docker-hc.docker-hc-picked .docker-hc-check { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--docker-brass-hi); font-size: 11px; }
 .docker-hc.docker-hc-dim { opacity: 0.45; }
@@ -2027,7 +2027,8 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-ha-hand .docker-ha-body { min-width: min(520px, 90vw); }
 .docker-ha-give { width: min(1100px, 100%); }
 .docker-ha-give .docker-ha-body { grid-template-rows: auto auto minmax(0, 1fr); }
-.docker-ha-trade .docker-ha-body { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; }
+.docker-ha-trade { width: min(1000px, 100%); }
+.docker-ha-trade .docker-ha-body { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 260px; align-items: start; }
 .docker-ha-side { display: grid; gap: 8px; align-content: start; }
 .docker-ha-side h4 { margin: 0; color: var(--docker-muted); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; border: 0; }
 .docker-ha-side .docker-hc-row { justify-content: flex-start; }
@@ -2035,4 +2036,20 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-ha-reveal .docker-hc-flip { animation: docker-hc-flip 0.55s cubic-bezier(.2,.7,.3,1.2) both; animation-delay: calc(var(--i, 0) * 0.18s); }
 @keyframes docker-hc-flip { from { opacity: 0; transform: perspective(700px) rotateY(80deg) translateY(16px) scale(0.92); } }
 @media (prefers-reduced-motion: reduce) { .docker-ha-shade, .docker-ha-reveal .docker-hc-flip { animation: none; } .docker-hc[role="button"] { transition: none; } }
-@media (max-width: 760px) { .docker-ha-trade .docker-ha-body { grid-template-columns: 1fr; } .docker-ha-swap { justify-self: center; transform: rotate(90deg); } }
+@media (max-width: 760px) { .docker-ha-trade .docker-ha-body, .docker-ha-split { grid-template-columns: 1fr; } .docker-ha-preview { display: none; } .docker-ha-swap { justify-self: center; transform: rotate(90deg); } }
+
+/* tiles: name and trigger only, the whole card in the preview beside them */
+.docker-hc.docker-hc-tile { width: auto; min-height: 0; gap: 4px; padding: 7px 10px 8px; background: var(--docker-panel-2); box-shadow: none; border-color: var(--docker-line); }
+.docker-hc.docker-hc-tile > header { padding-bottom: 0; border-bottom: 0; }
+.docker-hc.docker-hc-tile > header b { font-size: 16px; }
+.docker-hc-when { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0; color: var(--docker-muted); font-size: 12px; line-height: 1.3; }
+.docker-hc-tile.docker-hc-picked .docker-hc-when { color: var(--docker-pale); }
+.docker-hc-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+.docker-hc-list { display: grid; gap: 6px; }
+.docker-ha-give .docker-ha-body { grid-template-rows: auto auto minmax(0, 1fr); overflow: hidden; }
+.docker-ha-split { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 12px; min-height: 0; }
+.docker-ha-grid-wrap { min-height: 0; overflow: auto; padding: 2px 4px 2px 2px; }
+.docker-ha-preview { position: sticky; top: 0; align-self: start; min-height: 0; max-height: 100%; overflow: auto; }
+.docker-ha-preview .docker-hc { width: 100%; min-height: 0; }
+.docker-ha-preview .docker-hc-effect { overflow: visible; }
+.docker-ha-preview > .docker-ha-empty { margin: 0; padding: 40px 16px; border: 1px dashed var(--docker-line); border-radius: 10px; font-size: 13px; }
