@@ -952,10 +952,12 @@ function tabsRow(data, tab, empty, t) {
   const tabs = tabsOf(data).map((key) => {
     const name = esc(t(hasAbilities(data) && key === "actions" ? "Tabs.abilities" : `Tabs.${key}`));
     return empty.has(key)
-      ? `<button type="button" class="docker-tab-empty" disabled ${tip(t(`Empty.${key[0].toUpperCase()}${key.slice(1)}`))}>${name}</button>`
-      : `<button type="button" class="docker-k-${key}${key === tab ? " docker-on" : ""}" data-action="dockTab" data-tab="${key}" aria-expanded="${key === tab}">${name}</button>`;
+      ? `<button type="button" class="docker-tab-empty" disabled ${tip(t(`Empty.${key[0].toUpperCase()}${key.slice(1)}`))} data-key="${key}">${name}</button>`
+      : `<button type="button" class="docker-k-${key}${key === tab ? " docker-on" : ""}" data-action="dockTab" data-tab="${key}" aria-expanded="${key === tab}" data-key="${key}">${name}</button>`;
   }).join("");
-  return `<nav class="docker-tabs">${tabs}
+  // Shown only when the names don't all fit: the last tabs move into it (see tab-fit.js).
+  const more = `<button type="button" class="docker-tabs-more" data-action="tabsMore" aria-haspopup="menu">${esc(t("Tabs.more"))}<i class="fa-solid fa-caret-down"></i></button>`;
+  return `<nav class="docker-tabs">${tabs}${more}
       <button type="button" class="docker-search-open" data-action="search" ${tip(t("SearchHint"))} aria-label="${esc(t("Find"))}"><i class="fa-solid fa-magnifying-glass"></i></button>
       ${data.barUndo ? `<button type="button" class="docker-bar-undo" data-action="undoBar" ${tip(t("UndoBar"))} aria-label="${esc(t("UndoBar"))}"><i class="fa-solid fa-rotate-left"></i></button>` : ""}
       ${foldButton(false, t)}

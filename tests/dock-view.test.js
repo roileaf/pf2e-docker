@@ -494,3 +494,19 @@ test("no Strikes tab on a creature with no strikes or blasts; an open one falls 
   assert.match(html, /class="docker-k-actions docker-on"/);
   assert.match(dockHtml({ ...data(), strikes: [], blasts: [{ id: "b" }] }, { tab: null }), /data-tab="strikes"/, "a kineticist's blast is a strike");
 });
+
+test("tabs that don't fit go into a More menu, never the open one", async () => {
+  const { fitTabs, tabsOut } = await import("../scripts/ui/tab-fit.js");
+  // A strip room for three names: each tab overflows while more than three are on it.
+  const cls = (on) => { const set = new Set(on ? ["docker-on"] : []); return { add: (c) => set.add(c), remove: (c) => set.delete(c), contains: (c) => set.has(c), toggle: () => {} }; };
+  const tabs = ["strikes", "actions", "spells", "skills", "macros"].map((key, i) => ({ dataset: { key }, classList: cls(i === 4), textContent: key, disabled: false, clientWidth: 50 }));
+  const shown = () => tabs.filter((b) => !b.classList.contains("docker-tab-out")).length;
+  for (const b of tabs) Object.defineProperty(b, "scrollWidth", { get: () => (shown() > 3 ? 80 : 40) });
+  const more = { classList: cls(false) };
+  const nav = { querySelector: () => more, querySelectorAll: () => tabs };
+  const root = { querySelector: () => nav, querySelectorAll: () => tabs.filter((b) => b.classList.contains("docker-tab-out")) };
+  fitTabs(root);
+  assert.equal(more.classList.contains("is-shown"), true);
+  assert.deepEqual(tabsOut(root).map((x) => x.key), ["spells", "skills"]);
+  assert.equal(tabs[4].classList.contains("docker-tab-out"), false, "the open tab stays");
+});

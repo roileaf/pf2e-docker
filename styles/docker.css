@@ -814,6 +814,10 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-wrap .docker-tabs > button:hover { color: var(--docker-fg); background: var(--docker-panel-2); }
 .docker-wrap .docker-tabs > button.docker-on { color: #fff; background: linear-gradient(color-mix(in srgb, var(--k) 42%, var(--docker-panel)), color-mix(in srgb, var(--k) 14%, var(--docker-panel))); }
 .docker-wrap .docker-tabs > button.docker-tab-empty { color: var(--docker-off); background: none; cursor: default; }
+/* the names don't all fit: the last tabs move into More */
+.docker-wrap .docker-tabs > button.docker-tab-out, .docker-wrap .docker-tabs > button.docker-tabs-more:not(.is-shown) { display: none; }
+.docker-wrap .docker-tabs > button.docker-tabs-more { flex-shrink: 0; }
+.docker-wrap .docker-tabs > button.docker-tabs-more i { margin-left: 4px; }
 .docker-wrap .docker-collapse { padding: 6px 10px; border-radius: 6px; color: var(--docker-muted); }
 .docker-wrap .docker-collapse:hover { color: var(--docker-fg); background: var(--docker-panel-2); }
 .docker-end { display: flex; align-items: center; gap: 10px; margin-left: auto; }

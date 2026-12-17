@@ -22,6 +22,7 @@ import {
 } from "../foundry/use.js";
 import { attachPlace, createFold, readFolded, readHideSkillStrip, readShowUntrained, readSkillPick, saveFolded, saveHideSkillStrip, saveShowUntrained, saveSkillPick } from "./dock-place.js";
 import { dockHtml, emptyDockHtml } from "./dock-view.js";
+import { fitTabs, tabsOut } from "./tab-fit.js";
 import { filterSkill, pickedFilter, pickTime } from "../domain/skills.js";
 import { conditionMenuHtml, conditionRows } from "./condition-menu.js";
 import { playsStarfinder, systemId } from "../foundry/system.js";
@@ -128,6 +129,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     actions: {
       // Not "tab": ApplicationV2 reserves that action name for its own tab groups.
       dockTab: Dock.#tab,
+      tabsMore: Dock.#tabsMore,
       pickMember: Dock.#pickMember,
       pickGroup: (_event, target) => selectGroup(target.dataset.group, { dock: Dock.instance, next: true }),
       collapse: Dock.#collapse,
@@ -509,6 +511,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     });
     if (setting("dockCorner") === "left") requestAnimationFrame(() => this.liftAboveHotbar());
     fitSkills(this);
+    fitTabs(this.element);
     guide(this);
     layoutChanged();
   }
@@ -655,6 +658,16 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   _onFirstRender(context, options) {
     super._onFirstRender?.(context, options);
     this.lifetime = new AbortController();
+    // The dock grows or shrinks (zoom, the window): the tabs' names may fit again, or no longer. Only a change of width.
+    let width = 0;
+    const watch = new ResizeObserver(([entry]) => {
+      const now = Math.round(entry.contentRect.width);
+      if (now === width) return;
+      width = now;
+      fitTabs(this.element);
+    });
+    watch.observe(this.element);
+    this.lifetime.signal.addEventListener("abort", () => watch.disconnect());
     this.place = attachPlace(this.element, { onChange: layoutChanged, onScale: (scale) => void game.settings.set(MODULE_ID, "dockScale", scale), signal: this.lifetime.signal });
     this.hideDetails = attachDetails(this.element, () => this.actor, (target) => showHint(this, target));
     this.keys = attachKeyboard(this.element);
@@ -1024,6 +1037,18 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const { tab } = target.dataset;
     this.ui.tab = this.ui.tab === tab ? null : tab;
     void this.render();
+  }
+
+  /** The tabs that didn't fit, in a menu; picking one opens it, and it takes a place on the strip. */
+  static #tabsMore(_event, target) {
+    openMenu(target, {
+      title: target.textContent.trim(),
+      items: tabsOut(this.element).map(({ key, label, disabled }) => ({ value: key, label, disabled, cls: `docker-k-${key}` })),
+      onPick: (key) => {
+        this.ui.tab = key;
+        void this.render();
+      },
+    });
   }
 
   static #collapse() {
