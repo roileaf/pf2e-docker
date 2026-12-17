@@ -1616,7 +1616,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-clock-count { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; border-radius: 8px; background: var(--docker-veil); font-size: 11px; line-height: 17px; }
 .docker-clock-count i { font-size: 10px; color: var(--docker-warn); }
 .docker-clock-pass { display: flex; gap: 4px; }
-.docker-clock-pass button { flex: 1; justify-content: center; text-align: center; }
+.docker-clock-pass button { flex: 1; justify-content: center; text-align: center; min-width: 0; padding-inline: 4px; white-space: nowrap; }
 
 /* dice tray */
 #pf2e-docker-dice { bottom: calc(8px + var(--docker-dice-lift, 0px)); right: var(--docker-right, 320px); }

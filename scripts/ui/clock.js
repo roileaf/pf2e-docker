@@ -10,7 +10,7 @@ import { Overlay, trayLift } from "./overlay.js";
 const t = (key) => game.i18n.localize(`${I18N}.${key}`);
 
 // Seconds the GM's buttons pass.
-const STEPS = [[600, "Clock.TenMinutes"], [3600, "Clock.Hour"], [28800, "Clock.EightHours"], ["day", "Clock.Day"]];
+const STEPS = [[60, "Clock.Minute"], [600, "Clock.TenMinutes"], [3600, "Clock.Hour"], [28800, "Clock.EightHours"], ["day", "Clock.Day"]];
 
 /** Hurt party members still immune to Treat Wounds (the system's effect), the soonest to be treated first. */
 export function treatWaits(members) {

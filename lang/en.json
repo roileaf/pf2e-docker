@@ -276,7 +276,7 @@
       },
       "clockPassTime": {
         "Name": "Clock: change the time (GM)",
-        "Hint": "Outside encounters, buttons on the clock pass 10 minutes, 1 hour or 8 hours (right-click one to go back), and clicking the time lets you type a new one."
+        "Hint": "Outside encounters, buttons on the clock pass 1 minute, 10 minutes, 1 hour, 8 hours or a day (right-click one to go back), and clicking the time lets you type a new one."
       },
       "dockBarFollowsMode": {
         "Name": "Dock: bar follows the mode",
@@ -1219,6 +1219,7 @@
       "Weather": "Click to change the weather",
       "Held": "Time is stopped while the game is paused.",
       "Treat": "Treat {name} again at {time}",
+      "Minute": "+1 min",
       "TenMinutes": "+10 min",
       "Hour": "+1 hour",
       "EightHours": "+8 h",
