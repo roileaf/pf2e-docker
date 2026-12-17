@@ -115,6 +115,51 @@ export function showJournalImage({ src, title = "", page = "" }, share = true) {
   return share ? popout.shareImage() : popout.render({ force: true });
 }
 
+/**
+ * Pointing at a picture shows it larger above it, after a short pause so passing over the row shows nothing. One
+ * element, kept and moved, so hovering adds nothing to the page.
+ */
+function peekOnHover(root, signal) {
+  let peek = null;
+  let timer = 0;
+  let current = null;
+  const hide = () => {
+    clearTimeout(timer);
+    current = null;
+    peek?.classList.remove("is-on");
+  };
+  const place = (thumb) => {
+    const box = thumb.getBoundingClientRect();
+    const own = peek.getBoundingClientRect();
+    const left = Math.min(Math.max(8, box.left + box.width / 2 - own.width / 2), innerWidth - own.width - 8);
+    const above = box.top - own.height - 8;
+    peek.style.left = `${left}px`;
+    peek.style.top = `${above >= 8 ? above : box.bottom + 8}px`;
+  };
+  const show = (thumb) => {
+    peek ??= Object.assign(document.createElement("div"), { className: "docker-journal-peek", innerHTML: "<img alt=\"\"><span></span>" });
+    if (!peek.isConnected) document.body.append(peek);
+    const img = peek.querySelector("img");
+    peek.querySelector("span").textContent = thumb.dataset.name ?? "";
+    const ready = () => thumb === current && (peek.classList.add("is-on"), place(thumb));
+    if (img.getAttribute("src") === thumb.dataset.src && img.complete) return ready();
+    img.onload = ready;
+    img.src = thumb.dataset.src;
+  };
+  root.addEventListener("pointerover", (event) => {
+    const thumb = event.target.closest?.('[data-action="journalImage"]');
+    if (!thumb || thumb === current) return;
+    hide();
+    current = thumb;
+    timer = setTimeout(() => show(thumb), 250);
+  }, { signal });
+  root.addEventListener("pointerout", (event) => {
+    if (current && !current.contains(event.relatedTarget)) hide();
+  }, { signal });
+  for (const type of ["pointerdown", "contextmenu", "wheel"]) root.addEventListener(type, hide, { signal, passive: true });
+  signal?.addEventListener("abort", () => { hide(); peek?.remove(); });
+}
+
 /** Right-click a picture: show it to the players, or look at it yourself. */
 function imageMenu(thumb) {
   const image = { src: thumb.dataset.src, title: thumb.dataset.name, page: thumb.dataset.page };
@@ -138,6 +183,7 @@ export function attachJournals(dock) {
   const root = dock.element;
   const inTab = () => dock.ui.tab === "journals";
   const signal = dock.lifetime?.signal;
+  peekOnHover(root, signal);
   // The search lives in the pane: wired each time the pane is drawn, found by delegation.
   root.addEventListener("focusin", (event) => {
     const input = event.target.closest?.(".docker-journal-search");

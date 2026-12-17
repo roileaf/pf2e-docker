@@ -303,8 +303,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       // The GM's Journals tab: open one (Shift pins it), or link one to the scene.
       journal: (event, target) => (event.shiftKey ? pinJournal(target.dataset.uuid) : openJournal(target.dataset.uuid)),
       journalLink: (_event, target) => openLinkPicker(target),
-      // A click shows the picture to the players; Shift+click only to you.
-      journalImage: (event, target) => showJournalImage({ src: target.dataset.src, title: target.dataset.name, page: target.dataset.page }, !event.shiftKey),
+      // A click opens the picture for you; right-click shows it to the players, among other things.
+      journalImage: (_event, target) => showJournalImage({ src: target.dataset.src, title: target.dataset.name, page: target.dataset.page }, false),
       heroDiscard: (_event, target) => {
         const actor = Dock.instance?.actor;
         const items = (Dock.instance?.data?.heroActions?.actions ?? []).map((a) => ({ value: a.uuid, label: a.name, icon: "fa-solid fa-diamond" }));

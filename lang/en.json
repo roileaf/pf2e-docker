@@ -663,7 +663,7 @@
         "NoPreview": "No preview for this kind of page.",
         "Images": "Images",
         "Image": "Image",
-        "ImageHint": "Click: show to the players. Shift+click: look yourself. Right-click for more.",
+        "ImageHint": "Click to open it. Right-click to show it to the players.",
         "ShowImage": "Show to the players",
         "LookImage": "Look at it yourself",
         "OpenPage": "Open its page"
