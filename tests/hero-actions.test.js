@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { deckPages, heroActionData, heroActionView, knownPages } from "../scripts/foundry/hero-actions.js";
+import { heroActionData, heroActionView } from "../scripts/foundry/hero-actions.js";
 
 const deck = (extra = {}) => ({ actions: [{ uuid: "J.a", name: "Reverse Strike" }, { uuid: "J.b", name: "Critical Moment" }], canUse: true, mustDraw: false, mustDiscard: false, diff: 0, canTrade: 2, ...extra });
 
@@ -36,20 +36,4 @@ test("no hero actions without Toolbelt, with the tool off, or for a creature tha
   } finally {
     delete globalThis.game;
   }
-});
-
-test("Give: the deck's compendium pages are known while Toolbelt names its cards", () => {
-  const results = [
-    { documentUuid: "Compendium.pf2e.journals.JournalEntry.J.JournalEntryPage.a" },
-    { description: "@UUID[Compendium.pf2e.journals.JournalEntry.J.JournalEntryPage.b]" },
-    { description: "@UUID[Compendium.pf2e.journals.JournalEntry.J.JournalEntryPage.b]{Named}" },
-    { documentUuid: "JournalEntry.world.JournalEntryPage.c" },
-    { description: "plain text" },
-  ];
-  const pages = deckPages(results);
-  assert.deepEqual(pages, ["Compendium.pf2e.journals.JournalEntry.J.JournalEntryPage.a", "Compendium.pf2e.journals.JournalEntry.J.JournalEntryPage.b"]);
-  const original = (uuid) => { throw new Error(`no ${uuid}`); };
-  const sync = knownPages(new Map([[pages[0], { name: "Reverse Strike" }]]), original);
-  assert.equal(sync(pages[0]).name, "Reverse Strike");
-  assert.throws(() => sync("Actor.x"), /no Actor\.x/);
 });

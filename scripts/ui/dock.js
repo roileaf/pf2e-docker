@@ -7,7 +7,8 @@ import { conditionList, dockData, storyPoints, toggleList, watchSpellEntries } f
 import { blastDamage, readBlasts, rollBlast, setBlastType } from "../foundry/blasts.js";
 import { bondOf } from "../foundry/bond.js";
 import { carryOptions, setCarry, setQuantity, toggleInvested } from "../foundry/gear.js";
-import { discardHeroAction, drawHeroActions, giveHeroActions, heroActionToChat, tradeHeroAction, useHeroAction } from "../foundry/hero-actions.js";
+import { discardHeroAction, heroActionToChat, useHeroAction } from "../foundry/hero-actions.js";
+import { drawFor, openHeroGive, openHeroHand, openHeroTrade } from "./hero-windows.js";
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
 import { autoFillCombater, clearCombaterPlan, mayChangeReaction, reactionBlock, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterRecallOffer, combaterTactic, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, spendInCombater, undoCombaterClear } from "../foundry/combater.js";
 import { openStepMenu } from "./step-menu.js";
@@ -293,9 +294,10 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       ammoLoaded: () => {},
       itemAction: (event, target) => useItemAction(Dock.instance?.actor, target.dataset.id, event),
       heroAction: (_event, target) => useHeroAction(Dock.instance?.actor, target.dataset.uuid),
-      heroDraw: () => drawHeroActions(Dock.instance?.actor),
-      heroTrade: () => tradeHeroAction(Dock.instance?.actor),
-      heroGive: () => giveHeroActions(Dock.instance?.actor),
+      heroDraw: () => drawFor(Dock.instance?.actor),
+      heroTrade: () => openHeroTrade(Dock.instance?.actor),
+      heroGive: () => openHeroGive([Dock.instance?.actor].filter(Boolean)),
+      heroHand: () => openHeroHand(Dock.instance?.actor),
       heroDiscard: (_event, target) => {
         const actor = Dock.instance?.actor;
         const items = (Dock.instance?.data?.heroActions?.actions ?? []).map((a) => ({ value: a.uuid, label: a.name, icon: "fa-solid fa-diamond" }));

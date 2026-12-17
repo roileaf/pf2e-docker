@@ -691,6 +691,7 @@ function heroSection(hero, t, section) {
     action: "heroAction", attrs: `data-uuid="${esc(a.uuid)}" data-hint="${esc(hint)}"`, detail: `hero:${a.uuid}`, icon: "diamond", name: a.name, cls: hero.usable ? "" : "docker-expended",
   }));
   const tool = (action, icon, label) => card({ action, attrs: "", icon, name: label, cls: "docker-hero-tool" });
+  if (hero.actions.length) cards.push(tool("heroHand", "layer-group", t("HeroActions.Hand")));
   if (hero.draw) cards.push(tool("heroDraw", "plus", `${t("HeroActions.Draw")} (${hero.draw})`));
   if (hero.discard) cards.push(tool("heroDiscard", "trash", `${t("HeroActions.Discard")} (${hero.discard})`));
   if (hero.canTrade) cards.push(tool("heroTrade", "right-left", t("HeroActions.Trade")));

@@ -1,5 +1,5 @@
 /* PF2e Docker. Sits over the canvas, so it keeps one dark look in both Foundry themes. */
-#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states {
+#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade {
   --docker-ink: #0d1016;
   --docker-panel: #151a23;
   --docker-panel-2: #1f2632;
@@ -34,7 +34,7 @@
 }
 
 /* the same in plain greys */
-.docker-charcoal :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) {
+.docker-charcoal :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
   --docker-ink: #0e0e10;
   --docker-panel: #19191b;
   --docker-panel-2: #262629;
@@ -52,7 +52,7 @@
 }
 
 /* crimson: Pathfinder red */
-.docker-crimson :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) {
+.docker-crimson :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
   --docker-ink: #140b0b;
   --docker-panel: #1f1112;
   --docker-panel-2: #2b1719;
@@ -79,7 +79,7 @@
 }
 
 /* verdant: forest green */
-.docker-verdant :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) {
+.docker-verdant :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
   --docker-ink: #0b120d;
   --docker-panel: #132017;
   --docker-panel-2: #1c2c21;
@@ -106,7 +106,7 @@
 }
 
 /* midnight: deep indigo */
-.docker-midnight :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) {
+.docker-midnight :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
   --docker-ink: #090b1a;
   --docker-panel: #10142b;
   --docker-panel-2: #191e3b;
@@ -133,7 +133,7 @@
 }
 
 /* ember: forge brown */
-.docker-ember :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) {
+.docker-ember :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
   --docker-ink: #140d07;
   --docker-panel: #20160d;
   --docker-panel-2: #2c1f13;
@@ -160,7 +160,7 @@
 }
 
 /* arcane: wizard violet */
-.docker-arcane :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) {
+.docker-arcane :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
   --docker-ink: #110a17;
   --docker-panel: #1b1124;
   --docker-panel-2: #261932;
@@ -187,7 +187,7 @@
 }
 
 /* glacier: icy teal */
-.docker-glacier :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) {
+.docker-glacier :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
   --docker-ink: #081216;
   --docker-panel: #0f1d22;
   --docker-panel-2: #172930;
@@ -214,7 +214,7 @@
 }
 
 /* starfield: Starfinder cyan */
-.docker-starfield :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) {
+.docker-starfield :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
   --docker-ink: #05080d;
   --docker-panel: #0b1119;
   --docker-panel-2: #121b27;
@@ -241,7 +241,7 @@
 }
 
 /* abyssal: near-black sea */
-.docker-abyssal :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) {
+.docker-abyssal :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
   --docker-ink: #050606;
   --docker-panel: #0b0d0d;
   --docker-panel-2: #131717;
@@ -268,7 +268,7 @@
 }
 
 /* parchment: light, for bright maps */
-.docker-parchment :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) {
+.docker-parchment :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
   --docker-ink: #e4d6b6;
   --docker-panel: #f1e6cc;
   --docker-panel-2: #e8dab9;
@@ -295,7 +295,7 @@
 }
 
 /* contrast: black and white, easiest to read */
-.docker-contrast :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) {
+.docker-contrast :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) {
   --docker-ink: #000000;
   --docker-panel: #000000;
   --docker-panel-2: #141414;
@@ -322,7 +322,7 @@
 }
 
 /* parchment is light: the kinds' own colours and a few dark-only touches go deeper to read on it */
-.docker-parchment :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states) .docker-k-strikes, .docker-parchment .docker-k-strikes { --k: #a3263a; }
+.docker-parchment :is(#pf2e-docker-dock, .docker-overlay, .docker-target, .docker-tag, .docker-menu, .docker-detail, .docker-info, .docker-plan-add, .docker-search, .docker-hp-pop, .docker-states, .docker-ha-shade) .docker-k-strikes, .docker-parchment .docker-k-strikes { --k: #a3263a; }
 .docker-parchment .docker-k-actions { --k: #136b80; }
 .docker-parchment .docker-k-spells { --k: #7a2fa0; }
 .docker-parchment .docker-k-inventory { --k: #8a4b14; }
@@ -1956,3 +1956,83 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-recall-card .rk-pill[data-degree=failure] { background: var(--color-pf-text-failure, rgb(255, 69, 0)); }
 .docker-recall-card .rk-pill[data-degree=criticalFailure] { background: var(--color-pf-text-critical-failure, rgb(255, 0, 0)); }
 .docker-recall-card.rk-compact .rk-best-from { margin-inline-start: auto; font-size: 0.9em; opacity: 0.85; }
+
+/* ---------- hero actions: Docker's own windows for PF2e Toolbelt's Hero Actions ---------- */
+.docker-ha-shade { position: fixed; inset: 0; z-index: 999; display: grid; place-items: center; padding: 24px; background: #0008; font-family: var(--font-sans, "Signika", sans-serif); font-size: 14px; line-height: 1.35; color: var(--docker-fg); animation: docker-ha-in 0.15s ease-out; }
+@keyframes docker-ha-in { from { opacity: 0; } }
+.docker-ha { display: flex; flex-direction: column; max-width: min(1100px, 100%); max-height: min(86vh, 100%); background: var(--docker-panel); border: 1px solid var(--docker-line); border-radius: 12px; box-shadow: 0 18px 48px #000a; overflow: hidden; }
+.docker-ha-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 8px 16px; border-bottom: 1px solid var(--docker-line); }
+.docker-ha-head b { flex: 1; font-size: 16px; letter-spacing: 0.02em; }
+.docker-ha button { width: auto; height: auto; min-height: 0; margin: 0; line-height: 1.2; font: inherit; box-shadow: none; }
+.docker-ha .docker-ha-close { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--docker-muted); cursor: pointer; }
+.docker-ha .docker-ha-close:hover { background: var(--docker-panel-2); color: var(--docker-fg); }
+.docker-ha-body { display: grid; gap: 10px; padding: 14px 16px; overflow: auto; min-height: 0; }
+.docker-ha-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--docker-line); background: var(--docker-ink); }
+.docker-ha-grow { flex: 1; }
+.docker-ha-foot > button, .docker-hc footer > button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid var(--docker-line); border-radius: 6px; background: var(--docker-panel-2); color: var(--docker-pale); cursor: pointer; }
+.docker-ha-foot > button:hover:not(:disabled), .docker-hc footer > button:hover:not(:disabled) { border-color: var(--docker-line-hi); color: var(--docker-fg); }
+.docker-ha button.docker-hc-go { border-color: var(--docker-brass); background: var(--docker-brass-lo); color: var(--docker-brass-hi); font-weight: 700; }
+.docker-ha button:disabled { opacity: 0.45; cursor: default; }
+.docker-ha-note { margin: 0; padding: 6px 10px; border-radius: 6px; background: color-mix(in srgb, var(--docker-warn) 14%, transparent); color: var(--docker-warn); font-size: 13px; }
+.docker-ha-empty { margin: 12px 0; color: var(--docker-muted); text-align: center; }
+.docker-ha-points { display: inline-flex; gap: 4px; }
+.docker-ha-points i { width: 12px; height: 12px; border: 2px solid var(--docker-brass); border-radius: 50%; box-sizing: border-box; }
+.docker-ha-points i.docker-on { background: var(--docker-brass); }
+.docker-ha-check { display: inline-flex; align-items: center; gap: 5px; color: var(--docker-muted); font-size: 13px; cursor: pointer; white-space: nowrap; }
+.docker-ha-check input { margin: 0; }
+.docker-ha-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.docker-ha-label { color: var(--docker-muted); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+.docker-ha-search { flex: 1; min-width: 200px; height: 30px; padding: 0 10px; border: 1px solid var(--docker-line); border-radius: 6px; background: var(--docker-ink); color: var(--docker-fg); font: inherit; }
+.docker-ha-search:focus { outline: none; border-color: var(--docker-arcane); }
+.docker-ha-whos { display: flex; flex-wrap: wrap; gap: 6px; }
+.docker-ha .docker-ha-who { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 3px; border: 1px solid var(--docker-line); border-radius: 999px; background: var(--docker-panel-2); color: var(--docker-muted); cursor: pointer; }
+.docker-ha .docker-ha-who img { width: 26px; height: 26px; border: 0; border-radius: 50%; object-fit: cover; object-position: top; }
+.docker-ha .docker-ha-who small { min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--docker-ink); font-size: 11px; text-align: center; }
+.docker-ha .docker-ha-who.docker-on { border-color: var(--docker-brass); background: var(--docker-brass-lo); color: var(--docker-brass-hi); }
+
+/* a card */
+.docker-hc { position: relative; display: flex; flex-direction: column; gap: 6px; width: 230px; min-height: 300px; padding: 10px 12px 12px; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--docker-brass) 45%, var(--docker-line)); border-radius: 10px; background: linear-gradient(180deg, color-mix(in srgb, var(--docker-brass) 10%, var(--docker-panel-2)) 0, var(--docker-panel-2) 64px, var(--docker-ink) 100%); box-shadow: inset 0 0 0 3px var(--docker-ink), 0 4px 14px #0006; color: var(--docker-pale); font-size: 13px; }
+.docker-hc > header { display: flex; align-items: center; gap: 7px; padding-bottom: 6px; border-bottom: 1px solid color-mix(in srgb, var(--docker-brass) 35%, transparent); }
+.docker-hc > header > i:first-child { color: var(--docker-brass); font-size: 12px; }
+.docker-hc > header b { flex: 1; color: var(--docker-fg); font-family: var(--font-serif, "Modesto Condensed", serif); font-size: 19px; font-weight: 700; line-height: 1.05; letter-spacing: 0.01em; }
+.docker-hc-trigger { padding: 6px 8px; border-left: 3px solid var(--docker-brass); border-radius: 4px; background: color-mix(in srgb, var(--docker-brass) 10%, transparent); font-size: 12.5px; }
+.docker-hc-trigger small { display: block; color: var(--docker-brass-hi); font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.docker-hc-trigger p, .docker-hc-effect p { margin: 0 0 4px; }
+.docker-hc-effect { flex: 1; min-height: 0; overflow: auto; }
+.docker-hc-effect > :last-child { margin-bottom: 0; }
+.docker-hc footer { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; padding-top: 6px; }
+.docker-hc footer > button { flex: 1; justify-content: center; padding: 4px 6px; font-size: 12px; }
+.docker-hc-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+.docker-hc-tag { padding: 1px 6px; border-radius: 4px; background: var(--docker-ink); color: var(--docker-muted); font-size: 11px; }
+.docker-hc-tag.docker-hc-held { background: color-mix(in srgb, var(--docker-arcane) 18%, transparent); color: var(--docker-arcane); }
+.docker-hc-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.docker-hc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.docker-hc-grid .docker-hc, .docker-hc.docker-hc-small { width: auto; min-height: 0; }
+.docker-hc.docker-hc-small { width: 200px; }
+.docker-hc-grid .docker-hc { width: auto; }
+.docker-hc-small .docker-hc-effect { max-height: 120px; font-size: 12px; }
+.docker-hc-small > header b { font-size: 16px; }
+.docker-hc[role="button"] { cursor: pointer; transition: transform 0.12s, border-color 0.12s; }
+.docker-hc[role="button"]:hover { transform: translateY(-2px); border-color: var(--docker-brass); }
+.docker-hc[role="button"]:focus-visible { outline: 2px solid var(--docker-arcane); outline-offset: 2px; }
+.docker-hc-check { display: none; color: var(--docker-ink); }
+.docker-hc.docker-hc-picked { border-color: var(--docker-brass-hi); box-shadow: inset 0 0 0 2px var(--docker-brass), 0 0 0 2px var(--docker-brass-lo), 0 4px 14px #0006; }
+.docker-hc.docker-hc-picked .docker-hc-check { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--docker-brass-hi); font-size: 11px; }
+.docker-hc.docker-hc-dim { opacity: 0.45; }
+.docker-hc-faded { opacity: 0.4; pointer-events: none; }
+.docker-hc.docker-hc-back { display: grid; place-items: center; width: 120px; min-height: 160px; background: repeating-linear-gradient(45deg, var(--docker-brass-lo) 0 8px, var(--docker-ink) 8px 16px); }
+.docker-hc.docker-hc-back i { color: var(--docker-brass); font-size: 28px; }
+
+/* the windows */
+.docker-ha-hand .docker-ha-body { min-width: min(520px, 90vw); }
+.docker-ha-give { width: min(1100px, 100%); }
+.docker-ha-give .docker-ha-body { grid-template-rows: auto auto minmax(0, 1fr); }
+.docker-ha-trade .docker-ha-body { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; }
+.docker-ha-side { display: grid; gap: 8px; align-content: start; }
+.docker-ha-side h4 { margin: 0; color: var(--docker-muted); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; border: 0; }
+.docker-ha-side .docker-hc-row { justify-content: flex-start; }
+.docker-ha-swap { align-self: center; color: var(--docker-brass); font-size: 22px; }
+.docker-ha-reveal .docker-hc-flip { animation: docker-hc-flip 0.55s cubic-bezier(.2,.7,.3,1.2) both; animation-delay: calc(var(--i, 0) * 0.18s); }
+@keyframes docker-hc-flip { from { opacity: 0; transform: perspective(700px) rotateY(80deg) translateY(16px) scale(0.92); } }
+@media (prefers-reduced-motion: reduce) { .docker-ha-shade, .docker-ha-reveal .docker-hc-flip { animation: none; } .docker-hc[role="button"] { transition: none; } }
+@media (max-width: 760px) { .docker-ha-trade .docker-ha-body { grid-template-columns: 1fr; } .docker-ha-swap { justify-self: center; transform: rotate(90deg); } }
