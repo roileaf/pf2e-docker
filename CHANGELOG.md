@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.46
+
+- **Docker's own windows for PF2e Toolbelt's Hero Actions.** Toolbelt still keeps the rules and the cards; Docker gives them a proper look:
+  - **Hand:** the new **Hand** button in the Actions tab's Hero actions section opens a character's cards in full, with the trigger set apart, and Use, Chat and Discard on each card. Draw, Trade and (for the GM) Give sit at its foot, with the hero points beside them. It updates as the hand changes.
+  - **Give (GM):** the whole Hero Point Deck as compact cards (name and trigger) with a full-card preview beside them. Search by name or text, see who already holds each card, pick several and give them to one or more party members at once, optionally marking them drawn and posting to chat.
+  - **Trade:** your cards and another character's side by side. Pick one of each, or let them choose. If you control both characters it swaps at once; otherwise Toolbelt's usual trade request goes to the other player.
+  - **New cards flip in:** when a character draws, is given or trades for cards, their player sees the new cards turn face up.
+- Giving hero actions no longer goes through Toolbelt's Give dialog, so it works on Foundry 14 without the earlier workaround.
+
 ## 1.3.45
 
 - **The GM's empty dock shows each party member's portrait.** With no token selected, the party under "Select a token, or pick" now shows the picture from each character's sheet (the token's when the sheet has only a stand-in), larger and upright, instead of a small round token with a health ring: the hit points are written under it already. A member whose hit points aren't shown gets an edge in their health's colour.
