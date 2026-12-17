@@ -682,6 +682,22 @@ const group = (name, cards, cls = "") => `<div class="docker-group"><div class="
 
 const more = (action, label) => `<button type="button" class="docker-skills-more" data-action="${action}">${esc(label)}</button>`;
 
+/** PF2e Toolbelt's Hero Actions: a card each, then drawing, discarding, trading and (for the GM) giving. */
+function heroSection(hero, t, section) {
+  if (!hero) return "";
+  const why = hero.noPoint ? t("HeroActions.NoPoint") : hero.discard ? t("HeroActions.MustDiscard") : "";
+  const hint = [why, t("HeroActions.Hint")].filter(Boolean).join("\n");
+  const cards = hero.actions.map((a) => card({
+    action: "heroAction", attrs: `data-uuid="${esc(a.uuid)}" data-hint="${esc(hint)}"`, detail: `hero:${a.uuid}`, icon: "diamond", name: a.name, cls: hero.usable ? "" : "docker-expended",
+  }));
+  const tool = (action, icon, label) => card({ action, attrs: "", icon, name: label, cls: "docker-hero-tool" });
+  if (hero.draw) cards.push(tool("heroDraw", "plus", `${t("HeroActions.Draw")} (${hero.draw})`));
+  if (hero.discard) cards.push(tool("heroDiscard", "trash", `${t("HeroActions.Discard")} (${hero.discard})`));
+  if (hero.canTrade) cards.push(tool("heroTrade", "right-left", t("HeroActions.Trade")));
+  if (hero.isGM) cards.push(tool("heroGive", "gift", t("HeroActions.Give")));
+  return section(t("HeroActions.Title"), cards);
+}
+
 function actions(data, t, ui = {}) {
   const ownCard = (a) => card({ action: "itemAction", attrs: `data-id="${esc(a.id)}"`, detail: `item:${a.id}`, img: a.img, name: a.name, sub: a.frequency?.max ? `${a.frequency.value}/${a.frequency.max}` : "", cls: a.frequency?.max && !a.frequency.value ? "docker-expended" : "", cost: glyph(a.glyph) });
   const basicCard = (a) => card({ action: "basicAction", attrs: `data-slug="${esc(a.slug)}"`, detail: `action:${a.slug}`, img: a.img, slug: a.slug, name: a.name, cost: glyph(a.glyph) });
@@ -695,7 +711,8 @@ function actions(data, t, ui = {}) {
   const passiveCard = (p) => card({ action: "itemAction", attrs: `data-id="${esc(p.id)}"`, detail: `item:${p.id}`, img: p.img, name: p.name, sub: p.radius ? `${p.radius} ft` : "", cls: `docker-passive${p.aura ? " docker-aura" : ""}` });
   // Always on: under the actions, so the tab still shows what a monster can do at a glance.
   const own = section(t(hasAbilities(data) ? "Tabs.abilities" : "YourActions"), ownActions(data).filter((a) => !elsewhere || a.glyph !== "R").sort((x, y) => place(x) - place(y)).map(ownCard))
-    + section(t("Groups.Passives"), (data.passives ?? []).map(passiveCard));
+    + section(t("Groups.Passives"), (data.passives ?? []).map(passiveCard))
+    + heroSection(data.heroActions, t, section);
 
   // System actions by what they are for.
   // Delay and Ready are in the menu beside End turn when Combater offers it.

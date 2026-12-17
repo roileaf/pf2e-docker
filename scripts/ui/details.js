@@ -6,6 +6,7 @@ import { reachRow, reloadRow } from "../domain/strike-art.js";
 import { setting } from "../settings.js";
 import { dockArea } from "./dock-place.js";
 import { entryStats } from "../foundry/actor-data.js";
+import { heroActionText } from "../foundry/hero-actions.js";
 import { entryLabel, esc } from "./dock-view.js";
 
 const SHOW_DELAY = 250;
@@ -61,6 +62,7 @@ export function resolveDetail(actor, detail) {
     return { item: item ?? null };
   }
   if (kind === "action") return { action: game.pf2e?.actions?.get?.(key) ?? null };
+  if (kind === "hero") return { hero: key };
   return null;
 }
 
@@ -126,9 +128,15 @@ const footHtml = (hint) => (hint ? `<footer>${lines(hint)}</footer>` : "");
 export const bareCard = ({ name, line = "", note = null, hint = "" }) => `<header><b>${esc(name)}</b></header>${lineHtml(line)}${noteHtml(note)}${footHtml(hint)}`;
 
 /** Card HTML for a resolved target. */
-async function cardHtml({ item, action }, hint, rank = null, verdict = null, line = "", { reach = true } = {}) {
+async function cardHtml({ item, action, hero }, hint, rank = null, verdict = null, line = "", { reach = true } = {}) {
   let name; let img; let glyph; let level = ""; let traits; let meta = []; let description;
-  if (item) {
+  if (hero) {
+    const text = await heroActionText(hero);
+    if (!text) return null;
+    name = text.name;
+    traits = [];
+    description = await enrich(text.description);
+  } else if (item) {
     name = item.name;
     img = item.img;
     glyph = item.type === "spell" ? "" : actionGlyph(itemCost(item));

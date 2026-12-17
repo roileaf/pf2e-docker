@@ -7,6 +7,7 @@ import { barFor } from "../ui/hotbar.js";
 import { blastList, readBlasts } from "./blasts.js";
 import { ownConditions } from "./creature.js";
 import { gearData } from "./gear.js";
+import { heroActionData } from "./hero-actions.js";
 import { turnEntry } from "./moment.js";
 
 const SAVES = ["fortitude", "reflex", "will"];
@@ -616,6 +617,7 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
     blasts: formulas ? await blastList(actor) : readBlasts(actor),
     actions: actionList(actor),
     passives: passiveList(actor),
+    heroActions: heroActionData(actor, storyPoints(actor)?.value ?? null),
     basicActions: movesWith(basicActionList(), actor),
     exploration: explorationList(actor),
     endTurn: isOwnTurn(actor),

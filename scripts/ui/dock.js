@@ -7,6 +7,7 @@ import { conditionList, dockData, storyPoints, toggleList, watchSpellEntries } f
 import { blastDamage, readBlasts, rollBlast, setBlastType } from "../foundry/blasts.js";
 import { bondOf } from "../foundry/bond.js";
 import { carryOptions, setCarry, setQuantity, toggleInvested } from "../foundry/gear.js";
+import { discardHeroAction, drawHeroActions, giveHeroActions, heroActionToChat, tradeHeroAction, useHeroAction } from "../foundry/hero-actions.js";
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
 import { autoFillCombater, clearCombaterPlan, mayChangeReaction, reactionBlock, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterRecallOffer, combaterTactic, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, spendInCombater, undoCombaterClear } from "../foundry/combater.js";
 import { openStepMenu } from "./step-menu.js";
@@ -291,6 +292,15 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       // The loaded count only reacts to right-click (unload); a stray left-click does nothing.
       ammoLoaded: () => {},
       itemAction: (event, target) => useItemAction(Dock.instance?.actor, target.dataset.id, event),
+      heroAction: (_event, target) => useHeroAction(Dock.instance?.actor, target.dataset.uuid),
+      heroDraw: () => drawHeroActions(Dock.instance?.actor),
+      heroTrade: () => tradeHeroAction(Dock.instance?.actor),
+      heroGive: () => giveHeroActions(Dock.instance?.actor),
+      heroDiscard: (_event, target) => {
+        const actor = Dock.instance?.actor;
+        const items = (Dock.instance?.data?.heroActions?.actions ?? []).map((a) => ({ value: a.uuid, label: a.name, icon: "fa-solid fa-diamond" }));
+        openMenu(target, { title: t("HeroActions.DiscardWhich"), items, onPick: (uuid) => void discardHeroAction(actor, uuid) });
+      },
       basicAction: (event, target) => {
         const actor = Dock.instance?.actor;
         const { slug, statistic, variant } = target.dataset;
@@ -591,6 +601,27 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   }
 
   /** Where to put an item: in hand, on, away, in one of the containers, or on the ground. */
+  /** A hero action's right-click: use it, show it to the table, or give it up. */
+  heroMenu(target) {
+    const { actor } = this;
+    const uuid = target.dataset.uuid;
+    if (!actor || !uuid) return;
+    const usable = this.data?.heroActions?.usable;
+    openMenu(target, {
+      title: target.querySelector(".docker-card-name b")?.textContent ?? t("HeroActions.Title"),
+      items: [
+        { value: "use", label: t("HeroActions.Use"), icon: "fa-solid fa-diamond", disabled: !usable },
+        { value: "chat", label: t("HeroActions.Chat"), icon: "fa-solid fa-comment" },
+        { value: "discard", label: t("HeroActions.Discard"), icon: "fa-solid fa-trash" },
+      ],
+      onPick: (value) => {
+        if (value === "use") void useHeroAction(actor, uuid);
+        else if (value === "chat") void heroActionToChat(actor, uuid);
+        else if (value === "discard") void discardHeroAction(actor, uuid);
+      },
+    });
+  }
+
   carryMenu(target) {
     const { actor } = this;
     const item = actor?.items.get(target.dataset.id);
@@ -672,6 +703,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       if (kind === "condition") changeCondition(this.actor, target.dataset.slug, false);
       else if (kind === "effect") void changeEffect(this.actor, target.dataset.id, -1);
       else if (kind === "basicAction" && target.closest(".docker-skills")) openSkillMenu(this, target);
+      else if (kind === "heroAction") this.heroMenu(target);
       else if (kind === "consumable" || kind === "carry") this.carryMenu(target);
       else if (kind === "openSheet" && imageMenu(target, this.actor)) this.hideDetails?.();
       else if (kind === "ammoLoaded") void unloadWeapon(this.actor, Number(target.dataset.index));
@@ -1028,6 +1060,10 @@ export function registerDock() {
     if (user === game.user && change.flags?.[MODULE_ID]) dock.scheduleRefresh();
   });
   Hooks.on(`${MODULE_ID}.recordChanged`, (actor) => refreshFor(actor));
+  // PF2e Toolbelt's Hero Actions turned on or off, or their trading.
+  Hooks.on("updateSetting", (doc) => {
+    if (doc.key?.startsWith("pf2e-toolbelt.heroActions.")) dock.scheduleRefresh();
+  });
   onCombaterChange(() => dock.scheduleRefresh());
   onRpChange(() => dock.scheduleRefresh());
   for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(hook, (item) => refreshFor(item.parent));

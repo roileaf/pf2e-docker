@@ -452,6 +452,19 @@ test("passives are listed under the actions, an aura tinted with its radius; a c
   assert.doesNotMatch(dockHtml({ ...data(), passives: [] }, { tab: "actions" }), /Groups\.Passives/);
 });
 
+test("Toolbelt's hero actions are a group of their own on the actions tab", () => {
+  const heroActions = { actions: [{ uuid: "J.a", name: "Reverse Strike" }], usable: true, noPoint: false, draw: 1, discard: 0, canTrade: true, isGM: false };
+  const html = dockHtml({ ...data(), heroActions }, { tab: "actions" });
+  assert.match(html, /HeroActions\.Title/);
+  assert.match(html, /class="docker-card " data-action="heroAction" data-detail="hero:J\.a" data-uuid="J\.a"/);
+  assert.match(html, /data-action="heroDraw"[^>]*>.*Draw \(1\)/s);
+  assert.match(html, /data-action="heroTrade"/);
+  assert.doesNotMatch(html, /data-action="heroGive"/);
+  const spent = dockHtml({ ...data(), heroActions: { ...heroActions, usable: false, noPoint: true } }, { tab: "actions" });
+  assert.match(spent, /class="docker-card docker-expended" data-action="heroAction"/);
+  assert.doesNotMatch(dockHtml({ ...data(), heroActions: null }, { tab: "actions" }), /HeroActions\.Title/);
+});
+
 test("an item's bulk is a small weight mark on its amount's lower edge, not a line of its own", () => {
   const gear = { coins: [], bulk: null, invested: null, groups: [{ kind: "carried", label: "Carried", items: [{ id: "e1", name: "Elixir of Life (Minor)", img: "e.webp", usable: true, quantity: 4, countable: true, bulk: "L", invested: null, glyph: "1" }] }] };
   const html = dockHtml({ ...data(), gear }, { tab: "inventory" });
