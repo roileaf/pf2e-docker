@@ -666,7 +666,10 @@
         "ImageHint": "Click to open it. Right-click to show it to the players.",
         "ShowImage": "Show to the players",
         "LookImage": "Look at it yourself",
-        "OpenPage": "Open its page"
+        "OpenPage": "Open its page",
+        "OnlyTo": "Or only to:",
+        "ShowSome": "Show to ticked players ({count})",
+        "ShownTo": "Showed {title} to {names}."
       },
       "HeroActions": {
         "Title": "Hero actions",

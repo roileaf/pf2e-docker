@@ -85,3 +85,17 @@ test("the Journals tab shows the scene journal's pictures, ready to show the pla
   assert.match(html, /loading="lazy"/);
   assert.doesNotMatch(journals({ journals: { scene: [], images: [], canLink: false, pinned: [], recent: [] } }, (k) => k), /journalImage/);
 });
+
+test("a picture goes only to the ticked players who are online", async () => {
+  const { audience } = await import("../scripts/domain/journals.js");
+  const users = [
+    { id: "g", name: "GM", active: true, isGM: true },
+    { id: "b", name: "Bea", active: true, isGM: false },
+    { id: "a", name: "Ari", active: true, isGM: false },
+    { id: "z", name: "Zed", active: false, isGM: false },
+  ];
+  const { players, picked } = audience(users, new Set(["b", "z"]));
+  assert.deepEqual(players.map((p) => [p.id, p.on]), [["a", false], ["b", true]]);
+  assert.deepEqual(picked, ["b"]);
+  assert.deepEqual(audience(users).picked, []);
+});

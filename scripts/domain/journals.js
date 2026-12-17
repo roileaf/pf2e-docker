@@ -87,3 +87,15 @@ export function journalImages(pages = [], max = 24) {
   }
   return out;
 }
+
+/**
+ * Who a picture can be shown to: the players online, by name, each marked when chosen. `picked`: the chosen ones
+ * still online, in that order; someone who left is not sent to.
+ */
+export function audience(users = [], chosen = new Set()) {
+  const players = users
+    .filter((u) => u.active && !u.isGM)
+    .map((u) => ({ id: u.id, name: u.name, color: u.color ?? "", on: chosen.has(u.id) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return { players, picked: players.filter((p) => p.on).map((p) => p.id) };
+}

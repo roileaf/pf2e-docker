@@ -1,12 +1,12 @@
 // The GM's journals in the dock (the Journals tab), the same search to link a journal to the scene, and a better
 // journal picker in Foundry's scene settings, with a preview of the page.
 import { I18N } from "../constants.js";
-import { searchJournals } from "../domain/journals.js";
+import { audience, searchJournals } from "../domain/journals.js";
 import {
   droppedJournal, forgetJournal, isPinned, linkSceneJournal, noteOpened, openJournal, pinJournal, unpinJournal, watchJournalChanges, worldJournals,
 } from "../foundry/journals.js";
 import { esc, journalRowsHtml } from "./dock-view.js";
-import { openMenu } from "./menu.js";
+import { itemHtml, openMenu } from "./menu.js";
 
 const t = (key) => game.i18n.localize(`${I18N}.Dock.${key}`);
 const tj = (key) => t(`Journals.${key}`);
@@ -109,11 +109,23 @@ export function openLinkPicker(anchor, scene = canvas?.scene) {
 
 /* ---------- showing a journal's pictures ---------- */
 
-/** A picture of a journal, in Foundry's image window: to everyone (`share`), or only to you. */
-export function showJournalImage({ src, title = "", page = "" }, share = true) {
-  const popout = new foundry.applications.apps.ImagePopout({ src, uuid: page || undefined, showTitle: Boolean(title), window: { title: title || tj("Image") } });
-  return share ? popout.shareImage() : popout.render({ force: true });
+/**
+ * A picture of a journal, in Foundry's image window: to every player (`share`), only to you, or, with `users`, only
+ * to those players.
+ */
+export function showJournalImage({ src, title = "", page = "" }, share = true, users = null) {
+  const name = title || tj("Image");
+  const popout = new foundry.applications.apps.ImagePopout({ src, uuid: page || undefined, showTitle: Boolean(title), window: { title: name } });
+  if (!share) return popout.render({ force: true });
+  if (!users) return popout.shareImage();
+  // Foundry sends it to only these players, but its own notice would say all of them.
+  game.socket.emit("shareImage", { image: src, title: name, uuid: page || undefined, showTitle: Boolean(title), users });
+  const names = users.map((id) => game.users.get(id)?.name).filter(Boolean).join(", ");
+  ui.notifications.info(game.i18n.format(`${I18N}.Dock.Journals.ShownTo`, { title: name, names }));
 }
+
+// The players ticked last, so showing the next picture to the same ones is one click.
+const chosen = new Set();
 
 /**
  * Pointing at a picture shows it larger above it, after a short pause so passing over the row shows nothing. One
@@ -160,17 +172,38 @@ function peekOnHover(root, signal) {
   signal?.addEventListener("abort", () => { hide(); peek?.remove(); });
 }
 
-/** Right-click a picture: show it to the players, or look at it yourself. */
+/** Right-click a picture: show it to every player or only the ticked ones, look at it yourself, or open its page. */
 function imageMenu(thumb) {
   const image = { src: thumb.dataset.src, title: thumb.dataset.name, page: thumb.dataset.page };
+  const who = () => audience(game.users.contents, chosen);
+  const body = () => {
+    const { players, picked } = who();
+    const some = players.length ? [
+      `<p class="docker-menu-note">${esc(tj("OnlyTo"))}</p>`,
+      ...players.map((p) => itemHtml({ value: `user:${p.id}`, label: p.name, cls: `docker-journal-who${p.on ? " is-on" : ""}`, icon: p.on ? "fa-solid fa-square-check" : "fa-regular fa-square" })),
+      itemHtml({ value: "some", label: game.i18n.format(`${I18N}.Dock.Journals.ShowSome`, { count: picked.length }), icon: "fa-solid fa-user-check", disabled: !picked.length }),
+    ] : [];
+    return [
+      itemHtml({ value: "share", label: tj("ShowImage"), icon: "fa-solid fa-eye" }),
+      ...some,
+      itemHtml({ value: "look", label: tj("LookImage"), icon: "fa-solid fa-magnifying-glass-plus" }),
+      ...(image.page ? [itemHtml({ value: "page", label: tj("OpenPage"), icon: "fa-solid fa-file-lines" })] : []),
+    ].join("");
+  };
   openMenu(thumb, {
     title: image.title || tj("Image"),
-    items: [
-      { value: "share", label: tj("ShowImage"), icon: "fa-solid fa-eye" },
-      { value: "look", label: tj("LookImage"), icon: "fa-solid fa-magnifying-glass-plus" },
-      ...(image.page ? [{ value: "page", label: tj("OpenPage"), icon: "fa-solid fa-file-lines" }] : []),
-    ],
-    onPick: (value) => void (value === "page" ? openJournal(image.page) : showJournalImage(image, value === "share")),
+    body,
+    // Ticking a player keeps the menu open, to tick the next one.
+    stays: (value) => value.startsWith("user:"),
+    onPick: (value) => {
+      if (value.startsWith("user:")) {
+        const id = value.slice(5);
+        return void (chosen.has(id) ? chosen.delete(id) : chosen.add(id));
+      }
+      if (value === "page") return void openJournal(image.page);
+      if (value === "some") return void showJournalImage(image, true, who().picked);
+      showJournalImage(image, value === "share");
+    },
   });
 }
 
