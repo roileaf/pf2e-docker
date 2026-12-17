@@ -64,6 +64,9 @@ test("each member shows their hit points under the name, in their health's colou
   const html = emptyDockHtml({ macros: null, party: withHp }, { tab: null }, tr);
   assert.match(html, /<small>Celdar<\/small><b class="docker-pick-hp docker-tone-text-good">63\/63<\/b><\/button>/);
   assert.match(html, /<small>Silva<\/small><\/button>/, "nothing for hit points the GM can't read");
+  // The numbers say the health, so that picture fills its circle; the other keeps its ring.
+  assert.match(html, /class="docker-pick-pm docker-pick-bare" data-action="pickMember" data-actor="c"/);
+  assert.match(html, /class="docker-pick-pm docker-pick-away" data-action="pickMember" data-actor="s"/);
 });
 
 test("the GM's party checks sit under the prompt, on the left of the empty dock", () => {
