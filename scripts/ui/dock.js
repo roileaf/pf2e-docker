@@ -81,7 +81,7 @@ function pickableParty() {
   return partyView(partyMembers(), { gm: true }).map((m) => ({
     id: m.id,
     name: m.name,
-    img: m.img,
+    img: m.portrait ?? m.img,
     ring: ringOf(m.health),
     hp: m.health?.reveal ? { value: m.health.value, max: m.health.max, tone: m.health.tone } : null,
     away: !m.onScene,

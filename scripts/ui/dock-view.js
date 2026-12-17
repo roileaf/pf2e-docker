@@ -959,9 +959,10 @@ export function dockHtml(data, ui, t = (key) => key) {
  * how to fill it. `ui` = { tab, scale }.
  */
 export function emptyDockHtml(data, ui, t = (key) => key) {
-  // The GM's party, to fill the dock with a click: the first word of the name, and the hit points; dimmed when not on
-  // the scene. The picture fills its circle where the numbers show the health, and keeps a health ring where they don't.
-  const members = (data.party ?? []).map(({ id, name, img, ring, away, hint, hp }) => `<button type="button" class="docker-pick-pm${hp ? " docker-pick-bare" : ""}${away ? " docker-pick-away" : ""}" data-action="pickMember" data-actor="${esc(id)}" ${hint ? tip(hint) : `aria-label="${esc(name)}"`}>${face(img, ring)}<small>${esc(String(name).split(/\s+/)[0])}</small>${hp ? `<b class="docker-pick-hp docker-tone-text-${esc(hp.tone)}">${hp.value}/${hp.max}</b>` : ""}</button>`).join("");
+  // The GM's party, to fill the dock with a click: each one's portrait, the first word of the name and the hit points;
+  // dimmed when not on the scene. Without numbers to read, the portrait's edge takes the colour of their health.
+  const portrait = (img, ring, hp) => `<span class="docker-pick-portrait${hp ? "" : ` docker-pick-tone-${esc(ring?.tone ?? "good")}`}"><img src="${esc(img)}" alt=""></span>`;
+  const members = (data.party ?? []).map(({ id, name, img, ring, away, hint, hp }) => `<button type="button" class="docker-pick-pm${away ? " docker-pick-away" : ""}" data-action="pickMember" data-actor="${esc(id)}" ${hint ? tip(hint) : `aria-label="${esc(name)}"`}>${portrait(img, ring, hp)}<small>${esc(String(name).split(/\s+/)[0])}</small>${hp ? `<b class="docker-pick-hp docker-tone-text-${esc(hp.tone)}">${hp.value}/${hp.max}</b>` : ""}</button>`).join("");
   const pick = members ? `<span class="docker-pick">${members}</span>` : "";
   const tab = data.macros && ui.tab === "macros" ? "macros" : null;
   const drawer = tab ? `<div class="docker-drawer docker-k-macros">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}"></div>`).join("")}<div class="docker-pane">${macros(data, t)}</div></div>` : "";

@@ -12,11 +12,11 @@ const party = [
   { id: "s", name: "Silva of the <Woods>", img: "s.webp", ring: { ratio: 0.5, tone: "warn" }, away: true, hint: "Away" },
 ];
 
-test("the empty dock shows the party, each a button with a health ring and a short name", () => {
+test("the empty dock shows the party, each a button with their portrait and a short name", () => {
   const html = emptyDockHtml({ macros: null, party }, { tab: null }, tr);
   assert.match(html, /NoCreaturePick/);
   assert.equal(html.match(/data-action="pickMember"/g).length, 2);
-  assert.match(html, /<button type="button" class="docker-pick-pm" data-action="pickMember" data-actor="c" aria-label="Celdar Stoneplow">.*docker-tone-good.*<small>Celdar<\/small><\/button>/s);
+  assert.match(html, /<button type="button" class="docker-pick-pm" data-action="pickMember" data-actor="c" aria-label="Celdar Stoneplow"><span class="docker-pick-portrait docker-pick-tone-good"><img src="c.webp" alt=""><\/span><small>Celdar<\/small><\/button>/);
   assert.match(html, /class="docker-pick-pm docker-pick-away" data-action="pickMember" data-actor="s"/);
   assert.match(html, /<small>Silva<\/small>/, "the first word of the name");
   assert.doesNotMatch(html, /<Woods>/);
@@ -64,9 +64,9 @@ test("each member shows their hit points under the name, in their health's colou
   const html = emptyDockHtml({ macros: null, party: withHp }, { tab: null }, tr);
   assert.match(html, /<small>Celdar<\/small><b class="docker-pick-hp docker-tone-text-good">63\/63<\/b><\/button>/);
   assert.match(html, /<small>Silva<\/small><\/button>/, "nothing for hit points the GM can't read");
-  // The numbers say the health, so that picture fills its circle; the other keeps its ring.
-  assert.match(html, /class="docker-pick-pm docker-pick-bare" data-action="pickMember" data-actor="c"/);
-  assert.match(html, /class="docker-pick-pm docker-pick-away" data-action="pickMember" data-actor="s"/);
+  // The numbers say the health; without them the edge of the portrait takes its colour.
+  assert.match(html, /<span class="docker-pick-portrait"><img src="c.webp" alt=""><\/span><small>Celdar/);
+  assert.match(html, /<span class="docker-pick-portrait docker-pick-tone-warn"><img src="s.webp" alt=""><\/span><small>Silva/);
 });
 
 test("the GM's party checks sit under the prompt, on the left of the empty dock", () => {

@@ -28,6 +28,8 @@ const QUICK_CHECKS = ["perception", "stealth"];
 const QUICK_SAVES = [["fortitude", "Fortitude"], ["reflex", "Reflex"], ["will", "Will"]];
 const t = (key) => game.i18n.localize(`${I18N}.Party.${key}`);
 const signed = (n) => (Number(n) >= 0 ? `+${n}` : String(n));
+// Foundry's and the system's stand-in pictures, which say nothing about who it is.
+const STOCK_PORTRAIT = /(?:^|\/)(?:icons\/svg\/mystery-man|default-icons\/[^/]+)\.(?:svg|webp)$/;
 
 export function partyMembers() {
   const party = game.actors?.party?.members;
@@ -57,6 +59,8 @@ export function partyView(members, { activeActor = null, gm = false, skip = null
       id: actor.id,
       name: actor.name,
       img: stillImage(token?.document?.texture?.src, actor.prototypeToken?.texture?.src, actor.img),
+      // The sheet's own picture, for a place with room for a whole portrait; the token where there is none.
+      portrait: stillImage(STOCK_PORTRAIT.test(actor.img ?? "") ? null : actor.img, token?.document?.texture?.src, actor.prototypeToken?.texture?.src),
       // How hurt they are is shown to the whole table; exact numbers only to those who may open the sheet.
       health: creatureHealth(actor, { reveal: mayRead(actor, user) }),
       note: fighting ? (Number.isFinite(distance) ? `${Math.round(distance)} ${canvas.scene?.grid?.units ?? ""}`.trim() : "") : activities(actor),

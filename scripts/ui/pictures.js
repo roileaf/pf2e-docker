@@ -6,7 +6,7 @@ export function watchPictures(root = document) {
   root.addEventListener("error", ({ target }) => {
     if (target.tagName !== "IMG") return;
     // A portrait that won't load (moved, or blocked by the host) gets the stock silhouette, once.
-    if (target.matches(".docker-face img, .docker-rb-art img") && !target.getAttribute("src")?.endsWith(NO_FACE)) {
+    if (target.matches(".docker-face img, .docker-rb-art img, .docker-pick-portrait img") && !target.getAttribute("src")?.endsWith(NO_FACE)) {
       target.src = NO_FACE;
       return;
     }

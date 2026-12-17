@@ -385,10 +385,12 @@ body.docker-dock-left #ui-left-column-1 { padding-bottom: var(--docker-corner-li
 .docker-wrap .docker-pick-pm { display: grid; justify-items: center; gap: 2px; width: 62px; height: auto; min-height: 0; margin: 0; padding: 2px; font: inherit; color: var(--docker-muted); background: none; border: 1px solid transparent; border-radius: 8px; box-shadow: none; cursor: pointer; }
 .docker-wrap .docker-pick-pm:hover { color: var(--docker-fg); border-color: var(--docker-line-hi); background: var(--docker-panel-2); }
 .docker-wrap .docker-pick-pm:focus-visible { outline: 2px solid var(--docker-arcane); outline-offset: 1px; }
-.docker-pick-pm .docker-face { width: 48px; height: 48px; }
-/* The hit points are written under it, so no ring: the picture takes the whole circle. */
-.docker-pick-bare .docker-face svg { display: none; }
-.docker-pick-bare .docker-face img { inset: 0; width: 100%; height: 100%; box-shadow: 0 0 0 1px var(--docker-line-hi); }
+/* The portrait, upright; the hit points are written under it. */
+.docker-pick-portrait { display: block; width: 46px; height: 58px; border-radius: 6px; overflow: hidden; background: var(--docker-ink); box-shadow: 0 0 0 1px var(--docker-line-hi); }
+.docker-pick-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border: 0; }
+.docker-pick-tone-good { box-shadow: 0 0 0 2px var(--docker-good); }
+.docker-pick-tone-warn { box-shadow: 0 0 0 2px var(--docker-warn); }
+.docker-pick-tone-bad { box-shadow: 0 0 0 2px var(--docker-bad); }
 .docker-pick-pm small { max-width: 58px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
 .docker-pick-away { opacity: 0.5; }
 
