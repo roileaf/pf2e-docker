@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.1
+
+- **The scene journal's pictures in the Journals tab.** Image pages and the pictures inside its text pages, the linked page's first, as thumbnails under This scene:
+  - **Point at one** to see it larger.
+  - **Click** to open it for yourself.
+  - **Right-click** to show it to every player, or tick some of the players online and show it only to them (the ticks are kept for the next picture), or to open its page.
+  - Read once per journal and kept until a journal changes, so the dock stays quick.
+
 ## 1.4.0
 
 - **A Journals tab for the GM**, beside Macros, both in the empty dock and with a token selected:
