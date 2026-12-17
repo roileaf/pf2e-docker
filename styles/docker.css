@@ -1402,7 +1402,10 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb-carousel .docker-rb-defeated .docker-rb-art img { filter: grayscale(1) brightness(0.6); }
 .docker-rb-init { position: absolute; top: 3px; left: 3px; min-width: 18px; height: 18px; padding: 0 3px; box-sizing: border-box; border: 1px solid var(--docker-brass); border-radius: 9px; background: color-mix(in srgb, var(--docker-ink) 88%, transparent); color: var(--docker-brass-hi); font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; }
 .docker-rb-label { position: relative; z-index: 1; display: block; margin: -11px 3px 0; padding: 2px 3px; border-radius: 3px; background: var(--docker-panel-2); box-shadow: 0 0 0 1px var(--edge), 0 2px 4px #0009; }
-.docker-rb-carousel .docker-rb-label .docker-rb-name { display: flex; justify-content: center; }
+/* the card centres what it holds, which would size the label to the whole name: stretched, it keeps to the card and the
+   name ends in an ellipsis */
+.docker-rb-carousel .docker-rb-label { justify-self: stretch; min-width: 0; }
+.docker-rb-carousel .docker-rb-label .docker-rb-name { display: flex; justify-content: center; min-width: 0; }
 .docker-rb-carousel .docker-rb-note { margin-top: 2px; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
 .docker-rb-carousel .docker-rb-meter { display: block; width: auto; height: 4px; margin: 2px 6px 0; }
 .docker-rb-carousel .docker-rb:not(.docker-rb-current) .docker-rb-ext .combater-tracker-pips { display: none; }
