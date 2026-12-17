@@ -58,4 +58,45 @@ export const heroActionToChat = (actor, uuid) => api()?.sendActionToChat(actor, 
 export const discardHeroAction = (actor, uuid) => api()?.discardHeroActions(actor, [uuid]);
 export const drawHeroActions = (actor) => api()?.drawHeroActions(actor);
 export const tradeHeroAction = (actor) => api()?.tradeHeroAction(actor);
-export const giveHeroActions = (actor) => api()?.giveHeroActions(actor);
+/** The compendium journal pages a deck's cards point at, which Toolbelt's Give can't name on its own. */
+export function deckPages(results = []) {
+  const pages = new Set();
+  for (const result of results) {
+    const uuid = result?.documentUuid ?? /@UUID\[([\w.-]+)\]/.exec(result?.description ?? "")?.[1];
+    if (uuid?.startsWith("Compendium.") && uuid.includes(".JournalEntryPage.")) pages.add(uuid);
+  }
+  return [...pages];
+}
+
+/**
+ * Answers fromUuidSync for `pages` (uuid → page) and leaves every other call to `original`. Foundry 14's fromUuidSync
+ * throws for any page inside a compendium journal, which is how Toolbelt's Give names a deck's cards.
+ */
+export const knownPages = (pages, original) => function fromUuidSync(uuid, options) {
+  return pages.get(uuid) ?? original.call(this, uuid, options);
+};
+
+export async function giveHeroActions(actor) {
+  const tool = api();
+  if (!tool) return;
+  const pages = new Map();
+  try {
+    const table = await tool.getDeckTable();
+    await Promise.all(deckPages(table?.results ?? []).map(async (uuid) => {
+      const page = await globalThis.fromUuid(uuid).catch(() => null);
+      if (page) pages.set(uuid, page);
+    }));
+  } catch (error) {
+    console.warn("PF2e Docker | couldn't load the hero point deck", error);
+  }
+  if (!pages.size) return tool.giveHeroActions(actor);
+  // Only while Toolbelt's Give window is up.
+  const original = globalThis.fromUuidSync;
+  const patched = knownPages(pages, original);
+  globalThis.fromUuidSync = patched;
+  try {
+    return await tool.giveHeroActions(actor);
+  } finally {
+    if (globalThis.fromUuidSync === patched) globalThis.fromUuidSync = original;
+  }
+}
