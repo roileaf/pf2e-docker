@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.47
+
+- **Drawing hero actions works on Foundry 14.** With PF2e Toolbelt's Hero Actions, a draw failed with an error whenever one of the drawn cards had no label in the deck's table. Docker now loads the Hero Point Deck's pages when the game starts, so Toolbelt can name every card it draws, for the GM and for players.
+- The hero action windows start on their main button, so Enter takes the new cards ("Got it") or gives the picked ones.
+
 ## 1.3.46
 
 - **Docker's own windows for PF2e Toolbelt's Hero Actions.** Toolbelt still keeps the rules and the cards; Docker gives them a proper look:
