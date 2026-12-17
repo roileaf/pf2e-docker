@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.45
+
+- **The GM's empty dock shows each party member's portrait.** With no token selected, the party under "Select a token, or pick" now shows the picture from each character's sheet (the token's when the sheet has only a stand-in), larger and upright, instead of a small round token with a health ring: the hit points are written under it already. A member whose hit points aren't shown gets an edge in their health's colour.
+- **Right-click a party member there for their card**, the same card as clicking them in the tracker or the party frames; right-click again to close it. It works for members with no token on the scene too. A click still selects them.
+
 ## 1.3.44
 
 - **Give works from the dock on Foundry 14.** PF2e Toolbelt's Give (hero actions) failed before its window opened, with "fromUuidSync was invoked on UUID 'Compendium.pf2e.journals…' which references an Embedded Document": Foundry 14 refuses that lookup for the Hero Point Deck's pages. The dock's Give now loads the deck first, so the window opens with every card named. Toolbelt's own Give button on the character sheet still has the problem until Toolbelt fixes it.
