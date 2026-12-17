@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.4
+
+- **A +1 min button on the clock**, beside +10 min, +1 hour, +8 h and +1 day. Right-click it to go back a minute.
+
 ## 1.4.3
 
 - **Tabs that don't fit move into a More menu.** When every tab shows on a narrow dock, the names were cut short (Stri…, Acti…). Now the last tabs go into a **More** menu at the end of the strip, so the others keep their names in full. The open tab always stays on the strip; pick one from More and it takes a place there.
