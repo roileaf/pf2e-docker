@@ -29,7 +29,7 @@ import { attachDetails } from "./details.js";
 import { attachKeyboard } from "./keys.js";
 import { toggleCard, toggleCreatureCard } from "./creature-card.js";
 import { attachMacros, macroPages, newMacro } from "./macros.js";
-import { attachJournals, openLinkPicker } from "./journals.js";
+import { attachJournals, openLinkPicker, showJournalImage } from "./journals.js";
 import { journalTab, openJournal, pinJournal } from "../foundry/journals.js";
 import { DRAGGABLE, attachHotbar, intoFight, barMode, barOwner, barPages, barTurn, canUndoBar, dragShortcut, followMode, runSlot, showPage, slotKeysShown, slotsShown, turnPage, undoBar, viewMode, viewedMode } from "./hotbar.js";
 import { openDurationInput, openMenu } from "./menu.js";
@@ -303,6 +303,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       // The GM's Journals tab: open one (Shift pins it), or link one to the scene.
       journal: (event, target) => (event.shiftKey ? pinJournal(target.dataset.uuid) : openJournal(target.dataset.uuid)),
       journalLink: (_event, target) => openLinkPicker(target),
+      // A click shows the picture to the players; Shift+click only to you.
+      journalImage: (event, target) => showJournalImage({ src: target.dataset.src, title: target.dataset.name, page: target.dataset.page }, !event.shiftKey),
       heroDiscard: (_event, target) => {
         const actor = Dock.instance?.actor;
         const items = (Dock.instance?.data?.heroActions?.actions ?? []).map((a) => ({ value: a.uuid, label: a.name, icon: "fa-solid fa-diamond" }));

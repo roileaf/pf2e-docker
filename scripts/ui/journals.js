@@ -107,6 +107,28 @@ export function openLinkPicker(anchor, scene = canvas?.scene) {
   input.focus();
 }
 
+/* ---------- showing a journal's pictures ---------- */
+
+/** A picture of a journal, in Foundry's image window: to everyone (`share`), or only to you. */
+export function showJournalImage({ src, title = "", page = "" }, share = true) {
+  const popout = new foundry.applications.apps.ImagePopout({ src, uuid: page || undefined, showTitle: Boolean(title), window: { title: title || tj("Image") } });
+  return share ? popout.shareImage() : popout.render({ force: true });
+}
+
+/** Right-click a picture: show it to the players, or look at it yourself. */
+function imageMenu(thumb) {
+  const image = { src: thumb.dataset.src, title: thumb.dataset.name, page: thumb.dataset.page };
+  openMenu(thumb, {
+    title: image.title || tj("Image"),
+    items: [
+      { value: "share", label: tj("ShowImage"), icon: "fa-solid fa-eye" },
+      { value: "look", label: tj("LookImage"), icon: "fa-solid fa-magnifying-glass-plus" },
+      ...(image.page ? [{ value: "page", label: tj("OpenPage"), icon: "fa-solid fa-file-lines" }] : []),
+    ],
+    onPick: (value) => void (value === "page" ? openJournal(image.page) : showJournalImage(image, value === "share")),
+  });
+}
+
 /* ---------- the dock's Journals tab ---------- */
 
 const dockHooked = new WeakSet();
@@ -156,6 +178,12 @@ export function attachJournals(dock) {
     if (before !== uuid) void pinJournal(uuid, before === dragged ? null : before);
   });
   root.addEventListener("contextmenu", (event) => {
+    const thumb = event.target.closest?.('[data-action="journalImage"]');
+    if (thumb) {
+      event.preventDefault();
+      event.stopPropagation();
+      return void imageMenu(thumb);
+    }
     const tile = event.target.closest?.('[data-action="journal"]');
     if (!tile) return;
     event.preventDefault();

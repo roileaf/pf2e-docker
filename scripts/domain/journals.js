@@ -62,3 +62,28 @@ export function placePin(list = [], entry, before = null) {
 }
 
 export const dropPin = (list = [], uuid) => list.filter((x) => x.uuid !== uuid);
+
+const IMG = /<img\b[^>]*?\bsrc\s*=\s*(["'])(.*?)\1[^>]*>/gi;
+const ALT = /\balt\s*=\s*(["'])(.*?)\1/i;
+const unescape = (text) => String(text ?? "").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+
+/**
+ * The pictures in a journal's pages, in page order, each once: an image page's picture, and every <img> in a text
+ * page. `pages`: [{ uuid, name, type, src, html }]. Gives [{ src, title, page }]: the image page's name, else the
+ * picture's alt text, else its page's name.
+ */
+export function journalImages(pages = [], max = 24) {
+  const seen = new Set();
+  const out = [];
+  const add = (src, title, page) => {
+    const clean = unescape(src).trim();
+    if (!clean || clean.startsWith("data:") || seen.has(clean) || out.length >= max) return;
+    seen.add(clean);
+    out.push({ src: clean, title: title || "", page });
+  };
+  for (const p of pages) {
+    if (p.type === "image") add(p.src ?? "", p.name, p.uuid);
+    else if (p.html) for (const m of String(p.html).matchAll(IMG)) add(m[2], unescape(ALT.exec(m[0])?.[2] ?? "") || p.name, p.uuid);
+  }
+  return out;
+}

@@ -63,3 +63,25 @@ test("search results show a page's journal and a journal's folders", () => {
   assert.match(rows, /docker-journal-row docker-on/);
   assert.match(journalRowsHtml([], (k) => k), /Journals\.NoMatch/);
 });
+
+test("a journal's pictures: image pages and pictures in text, in page order, each once", async () => {
+  const { journalImages } = await import("../scripts/domain/journals.js");
+  const pages = [
+    { uuid: "P1", name: "Handout: the map", type: "image", src: "maps/marsh.webp" },
+    { uuid: "P2", name: "Great Hall", type: "text", html: `<p>Text</p><img src="art/hall.webp" alt="The hall at night"><img src='maps/marsh.webp'><img class="x" src="art/a&amp;b.png">` },
+    { uuid: "P3", name: "Empty", type: "text", html: "<p>no pictures</p><img src=\"data:image/png;base64,AAA\">" },
+  ];
+  assert.deepEqual(journalImages(pages), [
+    { src: "maps/marsh.webp", title: "Handout: the map", page: "P1" },
+    { src: "art/hall.webp", title: "The hall at night", page: "P2" },
+    { src: "art/a&b.png", title: "Great Hall", page: "P2" },
+  ]);
+  assert.equal(journalImages(pages, 1).length, 1);
+});
+
+test("the Journals tab shows the scene journal's pictures, ready to show the players", () => {
+  const html = journals({ journals: { scene: [], images: [{ src: "maps/marsh.webp", title: "Map", page: "P1" }], canLink: false, pinned: [], recent: [] } }, (k) => k);
+  assert.match(html, /data-action="journalImage" data-src="maps\/marsh\.webp" data-name="Map" data-page="P1"/);
+  assert.match(html, /loading="lazy"/);
+  assert.doesNotMatch(journals({ journals: { scene: [], images: [], canLink: false, pinned: [], recent: [] } }, (k) => k), /journalImage/);
+});

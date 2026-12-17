@@ -1,7 +1,7 @@
 // The GM's journals: the world's journals and pages to search, the ones pinned to the dock and the ones opened lately
 // (kept on the user, so each GM has their own), and the journal linked to the scene.
 import { MODULE_ID } from "../constants.js";
-import { dropPin, journalIndex, placePin, pushRecent } from "../domain/journals.js";
+import { dropPin, journalImages, journalIndex, placePin, pushRecent } from "../domain/journals.js";
 
 const FLAG = "journals";
 
@@ -28,6 +28,7 @@ export function watchJournalChanges(onChange = () => {}) {
     Hooks.on(hook, (doc) => {
       if (hook.endsWith("Folder") && doc?.type !== "JournalEntry") return;
       cached = null;
+      pictures.clear();
       onChange();
     });
   }
@@ -62,6 +63,25 @@ export function sceneJournal(scene = canvas?.scene) {
   return [journalCard(entry.uuid), ...(page ? [journalCard(page.uuid)] : [])];
 }
 
+const pictures = new Map();
+
+/**
+ * The pictures of the scene's journal, its linked page's first: read from the pages once, then kept until a journal
+ * changes, so the dock redraws without reading them again.
+ */
+export function sceneImages(scene = canvas?.scene) {
+  const entry = scene?.journal;
+  if (!entry) return [];
+  const key = `${entry.id}:${scene.journalEntryPage ?? ""}`;
+  if (pictures.has(key)) return pictures.get(key);
+  const pages = entry.pages.contents.filter((p) => p.testUserPermission(game.user, "OBSERVER")).sort((a, b) => a.sort - b.sort);
+  const first = pages.findIndex((p) => p.id === scene.journalEntryPage);
+  if (first > 0) pages.unshift(...pages.splice(first, 1));
+  const found = journalImages(pages.map((p) => ({ uuid: p.uuid, name: p.name, type: p.type, src: p.src, html: p.type === "text" ? p.text?.content : "" })));
+  pictures.set(key, found);
+  return found;
+}
+
 /** What the Journals tab shows: this scene's journal, the pins and the recent ones (less those already shown). */
 export function journalTab() {
   const { pinned, recent } = stored();
@@ -69,6 +89,7 @@ export function journalTab() {
   const shown = new Set([...scene, ...pinned].map((x) => x.uuid));
   return {
     scene,
+    images: sceneImages(),
     sceneName: canvas?.scene?.name ?? "",
     canLink: Boolean(canvas?.scene) && game.user.isGM,
     pinned: pinned.map((p) => journalCard(p.uuid, p.name)).filter((c) => !c.gone),

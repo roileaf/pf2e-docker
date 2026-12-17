@@ -660,7 +660,13 @@
         "SceneHint": "Notes for the GM about this scene: a journal, or one page of it. Type to search every journal and page.",
         "NoneLinked": "None: click to pick one",
         "NoPages": "This journal has no pages.",
-        "NoPreview": "No preview for this kind of page."
+        "NoPreview": "No preview for this kind of page.",
+        "Images": "Images",
+        "Image": "Image",
+        "ImageHint": "Click: show to the players. Shift+click: look yourself. Right-click for more.",
+        "ShowImage": "Show to the players",
+        "LookImage": "Look at it yourself",
+        "OpenPage": "Open its page"
       },
       "HeroActions": {
         "Title": "Hero actions",

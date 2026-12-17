@@ -918,10 +918,12 @@ export function journals(data, t) {
   const head = (key) => `<h4>${esc(t(`Journals.${key}`))}</h4>`;
   const link = j.canLink ? `<button type="button" class="docker-card docker-journal docker-journal-link" data-action="journalLink">${iconTile("link")}<span class="docker-card-name"><b>${esc(t(j.scene.length ? "Journals.Change" : "Journals.Link"))}</b></span></button>` : "";
   const scene = `<div class="docker-group docker-journal-scene"><div class="docker-group-name">${head("Scene")}</div><div class="docker-grid">${j.scene.map((c) => tile(c, "scene")).join("")}${link}</div></div>`;
+  // The scene journal's pictures: a click shows one to the players.
+  const images = j.images?.length ? `<div class="docker-group docker-journal-images"><div class="docker-group-name">${head("Images")}</div><div class="docker-journal-thumbs">${j.images.map((im) => `<button type="button" class="docker-journal-thumb" data-action="journalImage" data-src="${esc(im.src)}" data-name="${esc(im.title)}" data-page="${esc(im.page)}" ${tip(im.title ? `${im.title}\n${t("Journals.ImageHint")}` : t("Journals.ImageHint"))}><img src="${esc(im.src)}" alt="" loading="lazy" decoding="async" draggable="false"></button>`).join("")}</div></div>` : "";
   const pins = `<div class="docker-group docker-journal-pins" data-journal-drop><div class="docker-group-name">${head("Pinned")}</div><div class="docker-grid">${j.pinned.map((c) => tile(c, "pin")).join("") || `<p class="docker-empty-note">${esc(t("Journals.DropHere"))}</p>`}</div></div>`;
   const recent = j.recent.length ? group(head("Recent"), j.recent.map((c) => tile(c, "recent"))) : "";
   return `<div class="docker-journal-find"><i class="fa-solid fa-magnifying-glass"></i><input type="search" class="docker-journal-search" placeholder="${esc(t("Journals.Search"))}" aria-label="${esc(t("Journals.Search"))}" autocomplete="off"></div>
-    <div class="docker-journal-results" hidden></div><div class="docker-journal-lists">${scene}${pins}${recent}</div>`;
+    <div class="docker-journal-results" hidden></div><div class="docker-journal-lists">${scene}${images}${pins}${recent}</div>`;
 }
 
 /** Search results as rows: the name, then where it is (its journal for a page, else its folders). Pure. */
