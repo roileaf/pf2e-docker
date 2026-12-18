@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.5.0
+
+- **Treat Wounds and Battle Medicine have Docker's own window**, in place of PF2e Workbench's macro dialog; Workbench is no longer needed for them:
+  - **Who:** everyone on your side, with their hit points, distance, and how long they're still immune to you. Those you target start picked; Ward Medic lets you pick more.
+  - **DC cards:** each DC with what it heals (and on a critical), and a bar with your odds of each outcome. It starts on the highest DC where you have at least an even chance.
+  - **Switches** for Risky Surgery, Mortal Healing, Assurance and Battle Medic's Baton, when you have them, and a row naming your other feats at work and what each does here.
+  - The check is the system's own roll. The healing, any harm, and the immunity effect are applied for you, through the GM for creatures you don't own, and one card in chat says what happened.
+  - The rules follow Workbench's: Medic Dedication, Robust Health, Godless Healing, Magic Hands, Forensic Medicine, Continual Recovery, Ward Medic, Chirurgeon, Natural Medicine and Clever Improviser.
+  - **Roll the healing myself:** a switch for players who like rolling their own dice. The healing then waits on a button in the chat card.
+  - **A world setting to keep the odds from players**, for tables that prefer it. The GM always sees them.
+- **Who is immune, at a glance.** The Battle Medicine and Treat Wounds cards say whether your target can take it ("Can take it", "Immune 50 min"), greyed out when it can't. Hovering them lists who on your side is immune, with their picture and the time left.
+- **Treat Condition** (the Medic archetype) opens a window of its own: who has a condition it can reduce, which one, the DC of its source, and what each outcome would leave. The condition goes down or up for you, and it costs its 2 actions.
+- **After updating, restart the world** (not just F5) so the GM can apply a player's healing to creatures the player doesn't own.
+
 ## 1.4.4
 
 - **A +1 min button on the clock**, beside +10 min, +1 hour, +8 h and +1 day. Right-click it to go back a minute.
