@@ -511,6 +511,8 @@
       "ShortcutNoSource": "{name} was made on this creature and has no original to put on again. Drag it from the Items sidebar instead."
     },
     "Dock": {
+      "BattleReady": "{n}/{max} can take it",
+      "BattleImmune": "All immune",
       "AC": "AC",
       "Perception": "Perception",
       "Speed": "Speed",

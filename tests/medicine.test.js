@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assuranceTotal, dcTiers, degreeOf, healerSkills, immunityName, maxTargets, odds, treatment } from "../scripts/domain/medicine.js";
+import { battleReadiness, assuranceTotal, dcTiers, degreeOf, healerSkills, immunityName, maxTargets, odds, treatment } from "../scripts/domain/medicine.js";
 
 const set = (...slugs) => new Set(slugs);
 const tier = (rank) => dcTiers()[rank - 1];
@@ -73,4 +73,12 @@ test("degrees of success and the odds of each", () => {
   assert.equal(chances.reduce((a, b) => a + b), 100);
   assert.deepEqual(chances, [5, 40, 50, 5]);
   assert.equal(assuranceTotal(6), 16);
+});
+
+test("Battle Medicine card: how many of the hurt can still take it", () => {
+  const p = (hp, max, immune = false) => ({ hp, max, immune });
+  assert.equal(battleReadiness([p(10, 10), p(5, 5)]), null);
+  assert.deepEqual(battleReadiness([p(10, 10), p(3, 5), p(1, 8, true)]), { hurt: 2, ready: 1 });
+  assert.deepEqual(battleReadiness([p(1, 8, true)]), { hurt: 1, ready: 0 });
+  assert.deepEqual(battleReadiness([p(1, 8, true)], true), { hurt: 1, ready: 1 });
 });

@@ -100,6 +100,16 @@ export function odds(mod, dc, oneBetter = false) {
 /** Assurance: 10 + the proficiency bonus, no roll, no other modifiers. */
 export const assuranceTotal = (proficiency) => 10 + (Number(proficiency) || 0);
 
+/**
+ * For the Battle Medicine card: of the wounded on the healer's side (the healer too), how many it can still treat.
+ * One immune to this healer counts while Medic Dedication can still treat them. Null when no one is hurt.
+ */
+export function battleReadiness(patients, medicAvailable = false) {
+  const hurt = patients.filter((p) => p.hp < p.max);
+  if (!hurt.length) return null;
+  return { hurt: hurt.length, ready: hurt.filter((p) => !p.immune || medicAvailable).length };
+}
+
 /** "1 hour", "10 minutes", "1 day": how long an immunity lasts, for the card. */
 export function lasting({ value, unit } = {}) {
   if (!value) return "";

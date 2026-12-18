@@ -1,4 +1,8 @@
 // Reads a PF2e actor into the plain view data the dock draws. No writes happen here.
+import { battleMarker } from "./medicine.js";
+
+// A marker that fails to work out stays off; it never takes the dock down with it.
+const safely = (fn) => { try { return fn(); } catch (error) { console.warn("pf2e-docker |", error); return null; } };
 import { VALUED_CONDITIONS } from "../constants.js";
 import { actionGlyph, consumableGlyph, itemCost, spellCost } from "../domain/glyphs.js";
 import { healthTone, hpRatio } from "../domain/health.js";
@@ -363,6 +367,7 @@ export function actionList(actor) {
       cost,
       frequency: item.system?.frequency?.max ? { value: num(item.system.frequency.value), max: num(item.system.frequency.max) } : null,
       attack: values(item.system?.traits?.value).includes("attack"),
+      medicine: (item.slug ?? item.system?.slug) === "battle-medicine" ? safely(() => battleMarker(actor)) : null,
     }));
 }
 

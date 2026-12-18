@@ -700,7 +700,9 @@ function heroSection(hero, t, section) {
 }
 
 function actions(data, t, ui = {}) {
-  const ownCard = (a) => card({ action: "itemAction", attrs: `data-id="${esc(a.id)}"`, detail: `item:${a.id}`, img: a.img, name: a.name, sub: a.frequency?.max ? `${a.frequency.value}/${a.frequency.max}` : "", cls: a.frequency?.max && !a.frequency.value ? "docker-expended" : "", cost: glyph(a.glyph) });
+  // Battle Medicine says how many on your side it can still treat; greyed when the wounded are all immune to you.
+  const medicine = (m) => (m.ready ? t("BattleReady").replace("{n}", m.ready).replace("{max}", m.hurt) : t("BattleImmune"));
+  const ownCard = (a) => card({ action: "itemAction", attrs: `data-id="${esc(a.id)}"`, detail: `item:${a.id}`, img: a.img, name: a.name, sub: a.medicine ? esc(medicine(a.medicine)) : a.frequency?.max ? `${a.frequency.value}/${a.frequency.max}` : "", cls: (a.frequency?.max && !a.frequency.value) || (a.medicine && !a.medicine.ready) ? "docker-expended" : "", cost: glyph(a.glyph) });
   const basicCard = (a) => card({ action: "basicAction", attrs: `data-slug="${esc(a.slug)}"`, detail: `action:${a.slug}`, img: a.img, slug: a.slug, name: a.name, cost: glyph(a.glyph) });
   const section = (title, cards) => (cards.length ? group(`<h4>${esc(title)}</h4>`, cards) : "");
 
