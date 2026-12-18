@@ -101,14 +101,21 @@ export function odds(mod, dc, oneBetter = false) {
 export const assuranceTotal = (proficiency) => 10 + (Number(proficiency) || 0);
 
 /**
- * For the Battle Medicine card: of the wounded on the healer's side (the healer too), how many it can still treat.
- * One immune to this healer counts while Medic Dedication can still treat them. Null when no one is hurt.
+ * For the Battle Medicine card. `target`: the one creature targeted, and whether it can take it from this healer
+ * (one immune still can while Medic Dedication is unused). `immune`: who on the side is immune to this healer, soonest
+ * free first, for the hover. `left`: seconds, or null when the effect has no end.
  */
-export function battleReadiness(patients, medicAvailable = false) {
-  const hurt = patients.filter((p) => p.hp < p.max);
-  if (!hurt.length) return null;
-  return { hurt: hurt.length, ready: hurt.filter((p) => !p.immune || medicAvailable).length };
+export function battleStatus(patients, medicAvailable = false) {
+  const picked = patients.filter((p) => p.targeted);
+  const one = picked.length === 1 ? picked[0] : null;
+  const target = one ? { name: one.name, immune: Boolean(one.immune), left: one.immune?.left ?? null, can: !one.immune || medicAvailable } : null;
+  const immune = patients.filter((p) => p.immune).map((p) => ({ name: p.name, left: p.immune.left ?? null }))
+    .sort((a, b) => (a.left ?? Infinity) - (b.left ?? Infinity) || a.name.localeCompare(b.name));
+  return { target, immune, medic: medicAvailable };
 }
+
+/** "52 min", "3 h": a time left, short. */
+export const shortLeft = (seconds) => (seconds == null ? null : seconds >= 3600 ? { unit: "h", n: Math.ceil(seconds / 3600) } : { unit: "min", n: Math.max(1, Math.ceil(seconds / 60)) });
 
 /** "1 hour", "10 minutes", "1 day": how long an immunity lasts, for the card. */
 export function lasting({ value, unit } = {}) {

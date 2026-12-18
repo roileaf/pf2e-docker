@@ -6,6 +6,7 @@
 import { exploreShown, isNextStep, oddsOf, ownActions, railOf, slotFace, spellFace } from "../domain/bar.js";
 import { timeLeft } from "../domain/duration.js";
 import { lostActions } from "../domain/economy.js";
+import { shortLeft } from "../domain/medicine.js";
 import { filterSkill, hasAbilities, isUntrained, pickedFilter, skillGroups } from "../domain/skills.js";
 import { readyingIndex } from "../domain/weapon.js";
 import { signed } from "../foundry/actor-data.js";
@@ -700,9 +701,23 @@ function heroSection(hero, t, section) {
 }
 
 function actions(data, t, ui = {}) {
-  // Battle Medicine says how many on your side it can still treat; greyed when the wounded are all immune to you.
-  const medicine = (m) => (m.ready ? t("BattleReady").replace("{n}", m.ready).replace("{max}", m.hurt) : t("BattleImmune"));
-  const ownCard = (a) => card({ action: "itemAction", attrs: `data-id="${esc(a.id)}"`, detail: `item:${a.id}`, img: a.img, name: a.name, sub: a.medicine ? esc(medicine(a.medicine)) : a.frequency?.max ? `${a.frequency.value}/${a.frequency.max}` : "", cls: (a.frequency?.max && !a.frequency.value) || (a.medicine && !a.medicine.ready) ? "docker-expended" : "", cost: glyph(a.glyph) });
+  // Battle Medicine says whether the target can take it from you (greyed when not); its hover, who is immune to it.
+  const fill = (text, values) => Object.entries(values).reduce((out, [key, value]) => out.replaceAll(`{${key}}`, value), text);
+  const left = (seconds) => {
+    const time = shortLeft(seconds);
+    return time ? fill(t(time.unit === "h" ? "BattleLeftH" : "BattleLeftMin"), { n: time.n }) : "";
+  };
+  const medicineSub = ({ target }) => {
+    if (!target) return "";
+    const key = !target.immune ? "BattleCan" : target.can ? "BattleMedic" : "BattleImmuneTo";
+    return fill(t(key), { name: target.name, time: left(target.left) }).trim();
+  };
+  const medicineNote = ({ immune, medic }) => {
+    if (!immune.length) return t("BattleNobody");
+    const who = immune.map((p) => (p.left == null ? p.name : `${p.name} (${left(p.left)})`)).join(", ");
+    return [fill(t("BattleWho"), { list: who }), medic ? t("BattleMedicNote") : ""].filter(Boolean).join("\n");
+  };
+  const ownCard = (a) => card({ action: "itemAction", attrs: `data-id="${esc(a.id)}"${a.medicine ? ` data-medic-note="${esc(medicineNote(a.medicine))}"` : ""}`, detail: `item:${a.id}`, img: a.img, name: a.name, sub: a.medicine?.target ? esc(medicineSub(a.medicine)) : a.frequency?.max ? `${a.frequency.value}/${a.frequency.max}` : "", cls: (a.frequency?.max && !a.frequency.value) || (a.medicine?.target && !a.medicine.target.can) ? "docker-expended" : "", cost: glyph(a.glyph) });
   const basicCard = (a) => card({ action: "basicAction", attrs: `data-slug="${esc(a.slug)}"`, detail: `action:${a.slug}`, img: a.img, slug: a.slug, name: a.name, cost: glyph(a.glyph) });
   const section = (title, cards) => (cards.length ? group(`<h4>${esc(title)}</h4>`, cards) : "");
 

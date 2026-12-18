@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { battleReadiness, assuranceTotal, dcTiers, degreeOf, healerSkills, immunityName, maxTargets, odds, treatment } from "../scripts/domain/medicine.js";
+import { battleStatus, shortLeft, assuranceTotal, dcTiers, degreeOf, healerSkills, immunityName, maxTargets, odds, treatment } from "../scripts/domain/medicine.js";
 
 const set = (...slugs) => new Set(slugs);
 const tier = (rank) => dcTiers()[rank - 1];
@@ -75,10 +75,15 @@ test("degrees of success and the odds of each", () => {
   assert.equal(assuranceTotal(6), 16);
 });
 
-test("Battle Medicine card: how many of the hurt can still take it", () => {
-  const p = (hp, max, immune = false) => ({ hp, max, immune });
-  assert.equal(battleReadiness([p(10, 10), p(5, 5)]), null);
-  assert.deepEqual(battleReadiness([p(10, 10), p(3, 5), p(1, 8, true)]), { hurt: 2, ready: 1 });
-  assert.deepEqual(battleReadiness([p(1, 8, true)]), { hurt: 1, ready: 0 });
-  assert.deepEqual(battleReadiness([p(1, 8, true)], true), { hurt: 1, ready: 1 });
+test("Battle Medicine card: the target, and who is immune", () => {
+  const p = (name, immune = null, targeted = false) => ({ name, immune, targeted });
+  const none = battleStatus([p("A"), p("B")]);
+  assert.deepEqual(none, { target: null, immune: [], medic: false });
+  const s = battleStatus([p("A", { left: 7200 }, true), p("B", { left: 600 }), p("C")]);
+  assert.deepEqual(s.target, { name: "A", immune: true, left: 7200, can: false });
+  assert.deepEqual(s.immune.map((x) => x.name), ["B", "A"]);
+  assert.equal(battleStatus([p("A", { left: 60 }, true)], true).target.can, true);
+  assert.equal(battleStatus([p("A", null, true), p("B", null, true)]).target, null);
+  assert.deepEqual(shortLeft(3000), { unit: "min", n: 50 });
+  assert.deepEqual(shortLeft(5000), { unit: "h", n: 2 });
 });

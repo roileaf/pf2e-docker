@@ -511,8 +511,14 @@
       "ShortcutNoSource": "{name} was made on this creature and has no original to put on again. Drag it from the Items sidebar instead."
     },
     "Dock": {
-      "BattleReady": "{n}/{max} can take it",
-      "BattleImmune": "All immune",
+      "BattleCan": "Can take it",
+      "BattleImmuneTo": "Immune {time}",
+      "BattleMedic": "Immune, Medic can",
+      "BattleWho": "Immune to your Battle Medicine: {list}.",
+      "BattleNobody": "No one on your side is immune to your Battle Medicine.",
+      "BattleMedicNote": "Medic Dedication can still treat one of them.",
+      "BattleLeftH": "{n} h",
+      "BattleLeftMin": "{n} min",
       "AC": "AC",
       "Perception": "Perception",
       "Speed": "Speed",

@@ -2,7 +2,7 @@
 // healing or harm, the immunity effect, and a card in chat. The rules are in domain/medicine.js. A player can't change
 // another player's character, so what they do to someone they don't own is sent to the GM, who applies it.
 import { I18N, MODULE_ID } from "../constants.js";
-import { assuranceTotal, battleReadiness, dcTiers, degreeOf, healerSkills, immunityName, maxTargets, treatment } from "../domain/medicine.js";
+import { assuranceTotal, battleStatus, dcTiers, degreeOf, healerSkills, immunityName, maxTargets, treatment } from "../domain/medicine.js";
 
 const SOCKET = `module.${MODULE_ID}`;
 const say = (key, data) => (data ? game.i18n.format(`${I18N}.Medicine.${key}`, data) : game.i18n.localize(`${I18N}.Medicine.${key}`));
@@ -114,13 +114,13 @@ export function patientsOf(healer) {
     .sort((a, b) => Number(b.targeted) - Number(a.targeted) || a.distance - b.distance || a.name.localeCompare(b.name));
 }
 
-/** The Battle Medicine card's marker: who on this creature's side it can still treat, or null (no one hurt, or no feat). */
+/** The Battle Medicine card's marker: whether the target can take it, and who is immune to it. Null without the feat. */
 export function battleMarker(actor) {
   if (!actor?.itemTypes?.feat?.some?.((feat) => feat.slug === "battle-medicine")) return null;
   const healer = healerOf(actor);
   if (!healer?.token) return null;
-  const side = patientsOf(healer).filter((p) => p.self || !p.targeted || p.token.document.disposition === healer.token.document.disposition);
-  return battleReadiness(side.map((p) => ({ hp: p.hp, max: p.max, immune: Boolean(p.immune.battle) })), healer.feats.has("medic-dedication") && !healer.medicUsed);
+  const patients = patientsOf(healer).map((p) => ({ name: p.name, targeted: p.targeted, immune: p.immune.battle }));
+  return battleStatus(patients, healer.feats.has("medic-dedication") && !healer.medicUsed);
 }
 
 /** How many it can treat at once, with this skill's rank. */

@@ -175,7 +175,10 @@ export async function detailCard(actor, detail, rank = null) {
 
 /** Combater's verdict on a button, else its range (ranges.js). */
 function noteOf({ dataset, classList }) {
-  return dataset.verdict ? { text: dataset.verdict, works: !classList.contains("docker-v-no") } : { text: dataset.rangeNote, works: !classList.contains("docker-r-out") };
+  if (dataset.verdict) return { text: dataset.verdict, works: !classList.contains("docker-v-no") };
+  // Battle Medicine: who is immune to it.
+  if (dataset.medicNote) return { text: dataset.medicNote, works: true };
+  return { text: dataset.rangeNote, works: !classList.contains("docker-r-out") };
 }
 
 /** Whether a button shows only its picture. */

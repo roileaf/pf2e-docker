@@ -1100,11 +1100,11 @@ export function registerDock() {
     pickActor(null);
     update();
   });
-  // Battle Medicine's card counts who on the side can still take it: an ally's hit points or immunity moves that count.
+  // Battle Medicine's card follows the target and who is immune to it.
   const medic = () => dock.actor?.itemTypes?.feat?.some?.((feat) => feat.slug === "battle-medicine");
-  Hooks.on("updateActor", (actor, change) => {
-    refreshFor(actor);
-    if (change.system?.attributes?.hp && !dock.concerns(actor) && medic()) dock.scheduleRefresh();
+  Hooks.on("updateActor", (actor) => refreshFor(actor));
+  Hooks.on("targetToken", (user) => {
+    if (user === game.user && medic()) dock.scheduleRefresh();
   });
   for (const hook of ["createItem", "deleteItem"]) Hooks.on(hook, (item) => {
     if (item.type === "effect" && item.name?.startsWith?.("Battle Medicine") && !dock.concerns(item.parent) && medic()) dock.scheduleRefresh();
