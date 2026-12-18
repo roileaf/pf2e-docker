@@ -36,7 +36,8 @@ export function featSlugs(actor) {
   return out;
 }
 
-const effectNamed = (actor, name) => list(actor?.itemTypes?.effect).find((effect) => effect.name === name) ?? null;
+// An immunity or cooldown still running: one that ran out but wasn't removed (the system can leave them) doesn't count.
+const effectNamed = (actor, name) => list(actor?.itemTypes?.effect).find((effect) => effect.name === name && !effect.remainingDuration?.expired) ?? null;
 
 /** Seconds left on an effect, or null when it doesn't run out. */
 function secondsLeft(effect) {
@@ -235,8 +236,9 @@ async function applyHere({ target, heal, harm, immunity }) {
   if (harm > 0) await actor.applyDamage({ damage: harm, token });
   if (heal > 0) await actor.applyDamage({ damage: -heal, token });
   if (immunity) {
-    const old = effectNamed(actor, immunity.name);
-    if (old) await old.delete();
+    // The new one replaces any before it, run out or not.
+    const old = list(actor.itemTypes?.effect).filter((effect) => effect.name === immunity.name).map((effect) => effect.id);
+    if (old.length) await actor.deleteEmbeddedDocuments("Item", old);
     await actor.createEmbeddedDocuments("Item", [immunity]);
   }
 }
