@@ -2213,3 +2213,5 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .dmw-outcome b { color: var(--docker-fg); }
 .docker-medicine-card .dm-cond { width: 20px; height: 20px; border: 0; }
 @media (max-width: 640px) { .dmw-outcomes { grid-template-columns: repeat(2, 1fr); } }
+
+.docker-medicine-card .dm-roll { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; font-weight: 700; }

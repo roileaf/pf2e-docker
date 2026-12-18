@@ -19,6 +19,9 @@
       "Feet": "{n} ft",
       "Immune": "Immune {time}",
       "MedicAgain": "Immune, but Medic Dedication works",
+      "OwnDice": "Roll the healing myself",
+      "OwnDiceNote": "The card waits for you to roll it",
+      "RollHealing": "Roll healing: {formula}",
       "TreatCondition": "Treat Condition",
       "NoConditions": "No one you could treat has a condition Treat Condition reduces.",
       "WhichCondition": "Condition",
@@ -403,6 +406,10 @@
       "medicineOddsShared": {
         "Name": "Treat Wounds: show players their odds",
         "Hint": "The Treat Wounds and Battle Medicine window shows the chance of each outcome on every DC. Turn this off to keep the odds to the GM."
+      },
+      "medicineOwnDice": {
+        "Name": "Treat Wounds: roll the healing dice myself",
+        "Hint": "Treat Wounds and Battle Medicine leave the healing on a button in the chat card, for you to roll. Also a switch in their window."
       },
       "recallCardStyle": {
         "Name": "Recall Knowledge card",

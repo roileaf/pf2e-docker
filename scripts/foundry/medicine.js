@@ -204,7 +204,9 @@ export async function treat(healer, patients, o) {
     let heal = 0;
     let harm = 0;
     const healing = result.degree >= 2 ? (result.degree === 3 ? plan.heal.crit : plan.heal.success) : null;
-    if (healing) {
+    // Rolling their own: the healing waits on the card's button (rollPendingHeal).
+    const pending = healing && o.ownDice ? healing : null;
+    if (healing && !pending) {
       const roll = await new (DamageRoll())(`(${healing})[healing]`).evaluate();
       rolls.push(roll);
       heal = roll.total;
@@ -227,7 +229,7 @@ export async function treat(healer, patients, o) {
       cooldowns.push(await immunityData(true, healer.name, rank > 2 ? { value: 1, unit: "hours" } : null, MEDIC_USED));
     }
     if (o.battle && o.baton) cooldowns.push(await immunityData(true, healer.name, { value: 60, unit: "minutes" }, BATON_USED));
-    const outcome = { patient, plan, result, heal, harm, rolls, immunity, medic };
+    const outcome = { patient, plan, result, heal, harm, rolls, immunity, medic, pending };
     await apply({ target: patient.token.document.uuid, heal, harm, immunity }, cooldowns.filter(Boolean), healer.actor);
     await postCard(healer, outcome, o);
     outcomes.push(outcome);
@@ -333,14 +335,15 @@ const esc = (text) => foundry.utils.escapeHTML(String(text ?? ""));
 
 /** One card for one patient: what was done, how it went, what it healed or cost, and how long they're immune. */
 async function postCard(healer, outcome, o) {
-  const { patient, plan, result, heal, harm, rolls, immunity, medic } = outcome;
+  const { patient, plan, result, heal, harm, rolls, immunity, medic, pending } = outcome;
   const what = o.battle ? say("Battle") : say("Treat");
   const degree = result.degree;
   const lasts = immunity?.system?.duration;
   const lines = [
     heal ? `<div class="dm-line dm-heal"><i class="fa-solid fa-heart-pulse"></i>${esc(say("Healed", { n: heal }))}<small>${esc(rolls[0]?.formula ?? "")}</small></div>` : "",
     harm ? `<div class="dm-line dm-harm"><i class="fa-solid fa-droplet"></i>${esc(say("Hurt", { n: harm }))}${plan.risky ? `<small>${esc(say("RiskyHurt"))}</small>` : ""}</div>` : "",
-    !heal && !harm ? `<div class="dm-line">${esc(say("NoHealing"))}</div>` : "",
+    pending ? `<button type="button" class="dm-roll" data-medicine-roll><i class="fa-solid fa-dice"></i>${esc(say("RollHealing", { formula: pending }))}</button>` : "",
+    !heal && !harm && !pending ? `<div class="dm-line">${esc(say("NoHealing"))}</div>` : "",
     lasts?.value ? `<div class="dm-line dm-immune"><i class="fa-solid fa-shield-halved"></i>${esc(say("ImmuneFor", { name: patient.name, time: say(`Lasts.${lasts.unit}${lasts.value === 1 ? "One" : ""}`, { n: lasts.value }) }))}</div>` : "",
     medic ? `<div class="dm-line"><i class="fa-solid fa-user-doctor"></i>${esc(say("MedicUsed"))}</div>` : "",
   ].join("");
@@ -352,5 +355,29 @@ async function postCard(healer, outcome, o) {
   const speaker = ChatMessage.implementation.getSpeaker({ actor: healer.actor, token: healer.token?.document });
   // The dice show as they would for any roll; the card itself is ours, not the system's damage card.
   if (game.dice3d) for (const roll of rolls) await game.dice3d.showForRoll(roll, game.user, true);
-  await ChatMessage.implementation.create({ content, speaker, flags: { [MODULE_ID]: { medicine: { degree, heal, harm } } } });
+  await ChatMessage.implementation.create({ content, speaker, flags: { [MODULE_ID]: { medicine: { degree, heal, harm, ...(pending ? { pending: { formula: pending, target: patient.token.document.uuid, name: patient.name } } : {}) } } } });
+}
+
+/**
+ * A treatment card waiting on its healing roll: the button is for whoever made the treatment (or the GM). The roll is
+ * the healing's own, with Dice So Nice; it is applied as any other, and the card then says what it healed.
+ */
+export function renderMedicineCard(message, html) {
+  const button = html.querySelector?.("[data-medicine-roll]");
+  if (!button) return;
+  const pending = message.getFlag(MODULE_ID, "medicine")?.pending;
+  if (!pending || !(message.isAuthor || game.user.isGM)) {
+    button.disabled = true;
+    return;
+  }
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    const roll = await new (DamageRoll())(`(${pending.formula})[healing]`).evaluate();
+    if (game.dice3d) await game.dice3d.showForRoll(roll, game.user, true);
+    const healer = ChatMessage.implementation.getSpeakerActor(message.speaker);
+    await apply({ target: pending.target, heal: roll.total, harm: 0, immunity: null }, [], healer);
+    const line = `<div class="dm-line dm-heal"><i class="fa-solid fa-heart-pulse"></i>${esc(say("Healed", { n: roll.total }))}<small>${esc(roll.formula)}</small></div>`;
+    const content = message.content.replace(/<button type="button" class="dm-roll"[\s\S]*?<\/button>/, line);
+    await message.update({ content, [`flags.${MODULE_ID}.medicine.heal`]: roll.total, [`flags.${MODULE_ID}.medicine.pending`]: null });
+  });
 }

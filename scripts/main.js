@@ -25,7 +25,7 @@ import { renderRecallCard, rerenderRecallCards } from "./ui/recall-card.js";
 import { watchPictures } from "./ui/pictures.js";
 import { watchHeroHands } from "./ui/hero-windows.js";
 import { loadHeroDeckPages } from "./foundry/hero-actions.js";
-import { listenForMedicine } from "./foundry/medicine.js";
+import { listenForMedicine, renderMedicineCard } from "./foundry/medicine.js";
 import { registerSceneJournalPicker, watchOpenedJournals } from "./ui/journals.js";
 import { applyTheme } from "./ui/theme.js";
 import { quickTips } from "./ui/quick-tips.js";
@@ -40,6 +40,7 @@ Hooks.once("init", () => {
   registerSecretMode();
   registerHeroRerolls();
   Hooks.on("renderChatMessageHTML", renderRecallCard);
+Hooks.on("renderChatMessageHTML", renderMedicineCard);
   registerSettings((key) => {
     if (key === "dockTheme") {
       applyTheme();

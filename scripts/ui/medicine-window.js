@@ -49,6 +49,8 @@ export function openMedicine(actor, { battle = null, run = (fn) => fn() } = {}) 
     assurance: false,
     baton: false,
     tools: healer.toolkit,
+    // Rolling the healing dice themselves: remembered for next time.
+    ownDice: setting("medicineOwnDice") === true,
     chosen: new Set(),
   };
   // The GM always sees the odds; players unless the GM turned them off.
@@ -124,6 +126,7 @@ export function openMedicine(actor, { battle = null, run = (fn) => fn() } = {}) 
       !state.battle && healer.feats.has("mortal-healing") ? toggle("mortal", say("Mortal"), state.mortal, say("MortalNote")) : "",
       sk.assurance ? toggle("assurance", say("Assurance"), state.assurance, say("AssuranceNote", { total: sk.assuranceTotal })) : "",
       state.battle && healer.baton ? toggle("baton", say("Baton"), state.baton, say("BatonNote")) : "",
+      toggle("ownDice", say("OwnDice"), state.ownDice, say("OwnDiceNote")),
     ].join("");
     // What the healer's feats (and the first patient's) do in this treatment.
     const featName = (slug, actor) => actor?.itemTypes?.feat?.find?.((feat) => (feat.slug ?? feat.system?.slug) === slug)?.name ?? slug;
@@ -178,10 +181,11 @@ export function openMedicine(actor, { battle = null, run = (fn) => fn() } = {}) 
         state[key] = !state[key];
         if (key === "risky" && state.risky) state.mortal = false;
         if (key === "mortal" && state.mortal) state.risky = false;
+        if (key === "ownDice") void game.settings.set("pf2e-docker", "medicineOwnDice", state.ownDice);
       } else if (kind === "go") {
         const chosen = patients.filter((p) => state.chosen.has(p.id));
         const tier = tiers().find((t) => t.rank === state.rank);
-        const options = { battle: state.battle, skill: skill(), tier, dcMod: state.dcMod, risky: state.risky, mortal: state.mortal, assurance: state.assurance, baton: state.baton, event };
+        const options = { battle: state.battle, skill: skill(), tier, dcMod: state.dcMod, risky: state.risky, mortal: state.mortal, assurance: state.assurance, baton: state.baton, ownDice: state.ownDice, event };
         win.close();
         void run(() => treat(healer, chosen, options).then((done) => (done.length ? done : null)), state.battle);
         return;

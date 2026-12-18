@@ -30,6 +30,8 @@ const SETTINGS = {
   rollNeededShared: { scope: "world", type: Boolean, default: false },
   // Treat Wounds and Battle Medicine: the odds of each outcome on the DC cards. The GM always sees them.
   medicineOddsShared: { scope: "world", type: Boolean, default: true },
+  // Treat Wounds and Battle Medicine: the healing waits on a button in the chat card, for the player to roll.
+  medicineOwnDice: { scope: "client", type: Boolean, default: false },
   recallCardStyle: { scope: "client", type: String, default: "detailed", choices: ["detailed", "compact"] },
   statScaleEnabled: { scope: "world", type: Boolean, default: true },
   quickHpEnabled: { scope: "world", type: Boolean, default: true },
