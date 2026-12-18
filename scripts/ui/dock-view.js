@@ -700,23 +700,32 @@ function heroSection(hero, t, section) {
   return section(t("HeroActions.Title"), cards);
 }
 
-function actions(data, t, ui = {}) {
-  // Battle Medicine says whether the target can take it from you (greyed when not); its hover, who is immune to it.
+/**
+ * Battle Medicine and Treat Wounds: what the target is to it (on the card, greyed when it can't take it), and who is
+ * immune (the hover's Immune block, details.js). `m`: battleStatus. `kind`: "Battle" or "Treat".
+ */
+function medicineMarks(m, t, kind) {
+  if (!m) return { attrs: "", sub: "", out: false };
   const fill = (text, values) => Object.entries(values).reduce((out, [key, value]) => out.replaceAll(`{${key}}`, value), text);
   const left = (seconds) => {
     const time = shortLeft(seconds);
     return time ? fill(t(time.unit === "h" ? "BattleLeftH" : "BattleLeftMin"), { n: time.n }) : "";
   };
-  const medicineSub = ({ target }) => {
-    if (!target) return "";
-    const key = !target.immune ? "BattleCan" : target.can ? "BattleMedic" : "BattleImmuneTo";
-    return fill(t(key), { name: target.name, time: left(target.left) }).trim();
+  const target = m.target;
+  const sub = target ? fill(t(!target.immune ? "BattleCan" : target.can ? "BattleMedic" : "BattleImmuneTo"), { time: left(target.left) }).trim() : "";
+  const note = !m.immune.length ? t(`${kind}Nobody`) : m.medic ? t("BattleMedicNote") : "";
+  const immune = JSON.stringify(m.immune.map((p) => ({ name: p.name, img: p.img, time: left(p.left) })));
+  return { attrs: ` data-medic-note="${esc(note)}" data-medic-immune="${esc(immune)}"`, sub, out: Boolean(target && !target.can) };
+}
+
+function actions(data, t, ui = {}) {
+  const battle = (a) => medicineMarks(a.medicine, t, "Battle");
+  const treat = (a) => medicineMarks(a.slug === "treat-wounds" ? data.treatWounds : null, t, "Treat");
+  const ownCard = (a) => card({ action: "itemAction", attrs: `data-id="${esc(a.id)}"${battle(a).attrs}`, detail: `item:${a.id}`, img: a.img, name: a.name, sub: battle(a).sub ? esc(battle(a).sub) : a.frequency?.max ? `${a.frequency.value}/${a.frequency.max}` : "", cls: (a.frequency?.max && !a.frequency.value) || battle(a).out ? "docker-expended" : "", cost: glyph(a.glyph) });
+  const basicCard = (a) => {
+    const marks = treat(a);
+    return card({ action: "basicAction", attrs: `data-slug="${esc(a.slug)}"${marks.attrs}`, detail: `action:${a.slug}`, img: a.img, slug: a.slug, name: a.name, sub: esc(marks.sub), cls: marks.out ? "docker-expended" : "", cost: glyph(a.glyph) });
   };
-  const medicineNote = ({ immune, medic }) => (!immune.length ? t("BattleNobody") : medic ? t("BattleMedicNote") : "");
-  // Drawn as the hover's Immune block (details.js).
-  const medicineImmune = ({ immune }) => JSON.stringify(immune.map((p) => ({ name: p.name, img: p.img, time: left(p.left) })));
-  const ownCard = (a) => card({ action: "itemAction", attrs: `data-id="${esc(a.id)}"${a.medicine ? ` data-medic-note="${esc(medicineNote(a.medicine))}" data-medic-immune="${esc(medicineImmune(a.medicine))}"` : ""}`, detail: `item:${a.id}`, img: a.img, name: a.name, sub: a.medicine?.target ? esc(medicineSub(a.medicine)) : a.frequency?.max ? `${a.frequency.value}/${a.frequency.max}` : "", cls: (a.frequency?.max && !a.frequency.value) || (a.medicine?.target && !a.medicine.target.can) ? "docker-expended" : "", cost: glyph(a.glyph) });
-  const basicCard = (a) => card({ action: "basicAction", attrs: `data-slug="${esc(a.slug)}"`, detail: `action:${a.slug}`, img: a.img, slug: a.slug, name: a.name, cost: glyph(a.glyph) });
   const section = (title, cards) => (cards.length ? group(`<h4>${esc(title)}</h4>`, cards) : "");
 
   // Your own actions in one group, the cheapest first: every tile shows its cost.
@@ -783,11 +792,12 @@ const RANKS = ["U", "T", "E", "M", "L"];
 const MAP_STEPS = ["", "−5", "−10"];
 
 /** One thing a skill is for: its cost, then the roll needed against the target, or the bonus while that isn't known. */
-function skillAction(a, labels, t) {
+function skillAction(a, labels, t, data = {}) {
+  const marks = medicineMarks(a.slug === "treat-wounds" ? data.treatWounds : null, t, "Treat");
   const penalty = a.map ? `<span class="docker-map-tag" ${tip(t("MapApplies"))}>${MAP_STEPS[a.map]}</span>` : "";
-  const cls = `${a.untrained ? " docker-untrained" : ""}${a.hidden ? " docker-hidden-act" : ""}`;
+  const cls = `${a.untrained ? " docker-untrained" : ""}${a.hidden ? " docker-hidden-act" : ""}${marks.out ? " docker-medic-out" : ""}`;
   const hint = [a.statistic ? `${labels.get(a.statistic)} ${a.mod}` : "", t("SkillActHint")].filter(Boolean).join(" · ");
-  return `<button type="button" class="docker-chip docker-skill-act${cls}" data-action="basicAction" data-slug="${esc(a.slug)}"${a.statistic ? ` data-statistic="${esc(a.statistic)}"` : ""} data-detail="action:${esc(a.slug)}"${a.attack ? ` data-attack="1"` : ""} data-label="${esc(a.name)}" data-hint="${esc(hint)}"><span class="docker-chip-name">${esc(a.name)}</span>${glyph(a.glyph)}${penalty}${a.mod ? `<b>${needHtml(a.need) || esc(a.mod)}</b>` : ""}</button>`;
+  return `<button type="button" class="docker-chip docker-skill-act${cls}" data-action="basicAction" data-slug="${esc(a.slug)}"${a.statistic ? ` data-statistic="${esc(a.statistic)}"` : ""} data-detail="action:${esc(a.slug)}"${a.attack ? ` data-attack="1"` : ""} data-label="${esc(a.name)}" data-hint="${esc(hint)}"${marks.attrs}><span class="docker-chip-name">${esc(a.name)}</span>${glyph(a.glyph)}${penalty}${marks.sub ? `<small class="docker-medic-tag">${esc(marks.sub)}</small>` : ""}${a.mod ? `<b>${needHtml(a.need) || esc(a.mod)}</b>` : ""}</button>`;
 }
 
 /**
@@ -831,7 +841,7 @@ function skills(data, t, ui = {}) {
   const first = by ? `<button type="button" class="docker-chip docker-skill-first" data-action="${by === "perception" ? "perception" : "skill"}" data-slug="${esc(by)}" data-label="${esc(labels.get(by))}"><span class="docker-chip-name">${esc(t("SkillRoll").replace("{name}", labels.get(by)))}</span><b>${signed(mod)}</b></button>` : "";
   const list = [
     first,
-    ...on.filter((g) => g.actions.length).map((g) => `<div class="docker-skill-group docker-sg-${g.key}" data-group="${g.key}">${g.actions.map((a) => skillAction(a, labels, t)).join("")}</div>`),
+    ...on.filter((g) => g.actions.length).map((g) => `<div class="docker-skill-group docker-sg-${g.key}" data-group="${g.key}">${g.actions.map((a) => skillAction(a, labels, t, data)).join("")}</div>`),
     waiting ? more("allSkills", ui.allSkills ? t("ShowFewerSkills") : `${t("ShowMoreSkills")} (${waiting})`) : "",
     data.skillLayout ? more("skillsReset", t("SkillsReset")) : "",
   ].join("");

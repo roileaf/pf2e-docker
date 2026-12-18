@@ -123,6 +123,14 @@ export function battleMarker(actor) {
   return battleStatus(patients, healer.feats.has("medic-dedication") && !healer.medicUsed);
 }
 
+/** The same for Treat Wounds: anyone trained to treat wounds, whoever treated the creature last. */
+export function treatMarker(actor) {
+  const healer = healerOf(actor);
+  if (!healer?.token) return null;
+  const patients = patientsOf(healer).map((p) => ({ name: p.name, img: p.img, targeted: p.targeted, immune: p.immune.treat }));
+  return battleStatus(patients, false);
+}
+
 /** How many it can treat at once, with this skill's rank. */
 export const capacity = (healer, battle, rank) => maxTargets(battle, healer.feats, rank);
 

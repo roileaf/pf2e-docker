@@ -1,5 +1,5 @@
 // Reads a PF2e actor into the plain view data the dock draws. No writes happen here.
-import { battleMarker } from "./medicine.js";
+import { battleMarker, treatMarker } from "./medicine.js";
 
 // A marker that fails to work out stays off; it never takes the dock down with it.
 const safely = (fn) => { try { return fn(); } catch (error) { console.warn("pf2e-docker |", error); return null; } };
@@ -621,6 +621,8 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
     strikes: formulas ? await addDamageFormulas(actor, strikeList(actor)) : strikeList(actor),
     blasts: formulas ? await blastList(actor) : readBlasts(actor),
     actions: actionList(actor),
+    // Treat Wounds' marks on its card and chip: the target, and who is immune.
+    treatWounds: safely(() => treatMarker(actor)),
     passives: passiveList(actor),
     heroActions: heroActionData(actor, storyPoints(actor)?.value ?? null),
     basicActions: movesWith(basicActionList(), actor),

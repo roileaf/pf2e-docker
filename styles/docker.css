@@ -2188,3 +2188,8 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-detail-immune img { width: 24px; height: 24px; border: 0; border-radius: 50%; object-fit: cover; object-position: top; background: var(--docker-ink); }
 .docker-detail-immune span { overflow: hidden; color: var(--docker-fg); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .docker-detail-immune small { padding: 0 7px; border-radius: 8px; background: var(--docker-ink); color: var(--docker-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* Treat Wounds' chip: what the target is to it, and greyed when it can't take it */
+.docker-skill-act .docker-medic-tag { padding: 0 6px; border-radius: 8px; background: var(--docker-ink); color: var(--docker-muted); font-size: 12px; white-space: nowrap; }
+.docker-skill-act.docker-medic-out { opacity: 0.55; }
+.docker-skill-act.docker-medic-out .docker-medic-tag { color: var(--docker-warn); }

@@ -516,6 +516,7 @@
       "BattleMedic": "Immune, Medic can",
       "BattleImmuneHead": "Immune",
       "BattleNobody": "No one on your side is immune to your Battle Medicine.",
+      "TreatNobody": "No one on your side is immune to Treat Wounds.",
       "BattleMedicNote": "Medic Dedication can still treat one of them.",
       "BattleLeftH": "{n} h",
       "BattleLeftMin": "{n} min",

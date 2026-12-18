@@ -1100,14 +1100,11 @@ export function registerDock() {
     pickActor(null);
     update();
   });
-  // Battle Medicine's card follows the target and who is immune to it.
-  const medic = () => dock.actor?.itemTypes?.feat?.some?.((feat) => feat.slug === "battle-medicine");
   Hooks.on("updateActor", (actor) => refreshFor(actor));
-  Hooks.on("targetToken", (user) => {
-    if (user === game.user && medic()) dock.scheduleRefresh();
-  });
+  // Battle Medicine and Treat Wounds say who is immune to them: an immunity coming or going on someone else.
+  const immunity = (item) => item.type === "effect" && (item.name === "Treat Wounds" || item.name?.startsWith?.("Battle Medicine by "));
   for (const hook of ["createItem", "deleteItem"]) Hooks.on(hook, (item) => {
-    if (item.type === "effect" && item.name?.startsWith?.("Battle Medicine") && !dock.concerns(item.parent) && medic()) dock.scheduleRefresh();
+    if (immunity(item) && !dock.concerns(item.parent)) dock.scheduleRefresh();
   });
   Hooks.on("updateUser", (user, change) => {
     if (user === game.user && change.flags?.[MODULE_ID]) dock.scheduleRefresh();
