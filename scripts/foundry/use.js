@@ -5,6 +5,7 @@ import { coverUse, includedActions, mapIndex, spend, turnCharge } from "../domai
 import { readyingIndex } from "../domain/weapon.js";
 import { setting } from "../settings.js";
 import { openMedicine } from "../ui/medicine-window.js";
+import { openTreatCondition } from "../ui/treat-condition-window.js";
 import { postRecallCard, recallTracks } from "../ui/recall-card.js";
 import { areaOf, storyPoints } from "./actor-data.js";
 import { recallIsSecret, rollFor } from "./secret-rolls.js";
@@ -250,6 +251,8 @@ export async function useItemAction(actor, itemId, event) {
   if (!item) return;
   const cost = itemCost(item);
   if (MEDICINE_SLUGS.has(item.slug) && (await useMedicine(actor, cost, item.name, event, item.slug))) return;
+  // Treat Condition (the Medic archetype) opens its own window; its 2 actions are paid when it is done.
+  if (item.slug === "treat-condition" && openTreatCondition(actor, { run: (fn) => pay(actor, { type: "action", value: 2 }, { label: item.name }, fn) })) return;
   const attack = (item.system?.traits?.value ?? []).includes("attack");
   // Always on: shown in chat, no action spent.
   if (!cost) return game.pf2e.rollItemMacro(item.uuid, event);

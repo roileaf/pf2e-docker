@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { battleStatus, featsAtWork, shortLeft, assuranceTotal, dcTiers, degreeOf, healerSkills, immunityName, maxTargets, odds, treatment } from "../scripts/domain/medicine.js";
+import { battleStatus, conditionShift, featsAtWork, levelDc, shortLeft, treatableConditions, assuranceTotal, dcTiers, degreeOf, healerSkills, immunityName, maxTargets, odds, treatment } from "../scripts/domain/medicine.js";
 
 const set = (...slugs) => new Set(slugs);
 const tier = (rank) => dcTiers()[rank - 1];
@@ -97,4 +97,13 @@ test("the medicine window names the feats at work", () => {
   assert.deepEqual(keys({ battle: true, feats, tier: { rank: 1 }, medicFree: true }), ["FeatMedicNone", "FeatMedicAgain"]);
   const patient = { name: "Valeros", level: 7, feats: new Set(["robust-health"]) };
   assert.deepEqual(featsAtWork({ patient }), [{ slug: "robust-health", key: "FeatRobust", data: { name: "Valeros", n: 7 } }]);
+});
+
+test("Treat Condition: what it reduces, the DC of a source, and what each degree does", () => {
+  assert.deepEqual(treatableConditions(), ["clumsy", "enfeebled", "sickened"]);
+  assert.deepEqual(treatableConditions(new Set(["holistic-care"])).slice(3), ["frightened", "stupefied", "stunned"]);
+  assert.equal(levelDc(0), 14);
+  assert.equal(levelDc(5), 20);
+  assert.equal(levelDc(-1), 13);
+  assert.deepEqual([0, 1, 2, 3].map(conditionShift), [1, 0, -1, -2]);
 });

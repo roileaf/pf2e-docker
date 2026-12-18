@@ -2200,3 +2200,16 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .dmw-feat i { align-self: center; color: #6fcf8f; font-size: 12px; }
 .dmw-feat b { color: var(--docker-fg); }
 .dmw-feat small { color: var(--docker-muted); font-size: 12px; }
+
+/* Treat Condition's window */
+.dmw-conds { display: flex; flex-wrap: wrap; gap: 6px; }
+.docker-ha .dmw-cond { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--docker-line); border-radius: 8px; background: var(--docker-panel-2); color: var(--docker-pale); font-weight: 700; cursor: pointer; }
+.docker-ha .dmw-cond img { width: 22px; height: 22px; border: 0; }
+.docker-ha .dmw-cond b { min-width: 20px; padding: 0 6px; border-radius: 8px; background: var(--docker-ink); text-align: center; }
+.docker-ha .dmw-cond.docker-on { border-color: #6fcf8f; background: color-mix(in srgb, #6fcf8f 14%, var(--docker-panel-2)); color: var(--docker-fg); }
+.dmw-outcomes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.dmw-outcome { display: grid; gap: 2px; padding: 6px 10px; border: 1px solid var(--docker-line); border-radius: 8px; background: var(--docker-panel-2); }
+.dmw-outcome small { font-size: 12px; }
+.dmw-outcome b { color: var(--docker-fg); }
+.docker-medicine-card .dm-cond { width: 20px; height: 20px; border: 0; }
+@media (max-width: 640px) { .dmw-outcomes { grid-template-columns: repeat(2, 1fr); } }

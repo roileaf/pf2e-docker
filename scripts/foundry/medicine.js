@@ -2,7 +2,7 @@
 // healing or harm, the immunity effect, and a card in chat. The rules are in domain/medicine.js. A player can't change
 // another player's character, so what they do to someone they don't own is sent to the GM, who applies it.
 import { I18N, MODULE_ID } from "../constants.js";
-import { assuranceTotal, battleStatus, dcTiers, degreeOf, healerSkills, immunityName, maxTargets, treatment } from "../domain/medicine.js";
+import { assuranceTotal, battleStatus, conditionShift, levelDc, treatableConditions, dcTiers, degreeOf, healerSkills, immunityName, maxTargets, treatment } from "../domain/medicine.js";
 
 const SOCKET = `module.${MODULE_ID}`;
 const say = (key, data) => (data ? game.i18n.format(`${I18N}.Medicine.${key}`, data) : game.i18n.localize(`${I18N}.Medicine.${key}`));
@@ -263,9 +263,66 @@ async function applyHere({ target, heal, harm, immunity }) {
 /** The GM applies what a player's treatment does to creatures the player doesn't own. Once: the active GM. */
 export function listenForMedicine() {
   game.socket?.on(SOCKET, (message) => {
-    if (message?.type !== "medicine.apply" || game.user !== game.users.activeGM) return;
-    void applyHere(message.change);
+    if (game.user !== game.users.activeGM) return;
+    if (message?.type === "medicine.apply") void applyHere(message.change);
+    if (message?.type === "medicine.condition") void shiftHere(message.change);
   });
+}
+
+/* ---------- Treat Condition ---------- */
+
+/**
+ * Who Treat Condition can help: those the healer could treat, each with the conditions on them it reduces
+ * ({ slug, name, img, value, dc }: `dc` from the source's level when the system knows the source). One that stays as
+ * long as something keeps giving it (locked) can't be treated; nor a stunned that runs on a duration.
+ */
+export function conditionPatients(healer) {
+  const treatable = new Set(treatableConditions(healer.feats));
+  return patientsOf(healer).map((patient) => {
+    const conditions = list(patient.token.actor?.itemTypes?.condition)
+      .filter((condition) => treatable.has(slugOf(condition)) && !condition.isLocked && Number(condition.value) > 0)
+      .map((condition) => {
+        const source = condition.origin ?? null;
+        // The system's name carries the value ("Enfeebled 2"): without it.
+        return { slug: slugOf(condition), name: condition.name.replace(/\s+\d+$/, ""), img: condition.img, value: Number(condition.value), dc: source && source !== patient.token.actor ? levelDc(source.level) : null };
+      });
+    return { ...patient, conditions };
+  }).filter((patient) => patient.conditions.length);
+}
+
+/** One counteract check with Medicine against `dc`; the condition goes down (or up) by what it rolled, and a card says so. */
+export async function treatCondition(healer, patient, condition, dc, event) {
+  const statistic = healer.actor.skills?.medicine;
+  const roll = await statistic?.roll({ dc: { value: dc, visibility: "all" }, extraRollOptions: ["action:treat-condition", "counteract"], event, label: say("TreatCondition") });
+  if (!roll) return null;
+  const degree = roll.degreeOfSuccess ?? 1;
+  const by = conditionShift(degree);
+  const change = { target: patient.token.document.uuid, slug: condition.slug, by };
+  if (by) {
+    if (patient.token.actor?.isOwner) await shiftHere(change);
+    else if (game.users.activeGM) game.socket.emit(SOCKET, { type: "medicine.condition", change, by: game.user.id });
+    else ui.notifications.warn(say("NoGM"));
+  }
+  const after = Math.max(0, condition.value + by);
+  const line = by < 0 ? (after ? say("ConditionDown", { name: condition.name, from: condition.value, to: after }) : say("ConditionGone", { name: condition.name }))
+    : by > 0 ? say("ConditionUp", { name: condition.name, from: condition.value, to: after }) : say("ConditionSame", { name: condition.name });
+  const content = `<div class="docker-medicine-card">
+    <header><img src="${esc(patient.img)}" alt=""><div><b>${esc(say("TreatCondition"))}</b><span>${esc(say("OnWhom", { healer: healer.name, name: patient.name }))}</span></div></header>
+    <div class="dm-result" data-degree="${DEGREE_KEYS[degree]}"><span>${esc(say(DEGREES[degree]))}</span><small>${esc(say("RolledVs", { total: roll.total, dc }))}</small></div>
+    <div class="dm-line ${by < 0 ? "dm-heal" : by > 0 ? "dm-harm" : ""}"><img class="dm-cond" src="${esc(condition.img)}" alt="">${esc(line)}</div>
+  </div>`;
+  const speaker = ChatMessage.implementation.getSpeaker({ actor: healer.actor, token: healer.token?.document });
+  await ChatMessage.implementation.create({ content, speaker, flags: { [MODULE_ID]: { treatCondition: { degree, slug: condition.slug, by } } } });
+  return { degree, by };
+}
+
+async function shiftHere({ target, slug, by }) {
+  const actor = (await fromUuid(target))?.actor;
+  if (!actor || !by) return;
+  for (let i = 0; i < Math.abs(by); i += 1) {
+    if (by < 0) await actor.decreaseCondition(slug);
+    else await actor.increaseCondition(slug);
+  }
 }
 
 /* ---------- the card ---------- */

@@ -148,3 +148,23 @@ export function lasting({ value, unit } = {}) {
   const one = { minutes: "minute", hours: "hour", days: "day", rounds: "round" }[unit] ?? unit;
   return `${value} ${value === 1 ? one : `${one}s`}`;
 }
+
+/* ---------- Treat Condition (the Medic archetype) ---------- */
+
+/** The conditions Treat Condition reduces; Holistic Care adds three. */
+export function treatableConditions(feats = new Set()) {
+  const out = ["clumsy", "enfeebled", "sickened"];
+  if (feats.has("holistic-care")) out.push("frightened", "stupefied", "stunned");
+  return out;
+}
+
+const LEVEL_DCS = [14, 15, 16, 18, 19, 20, 22, 23, 24, 26, 27, 28, 30, 31, 32, 34, 35, 36, 38, 39, 40, 42, 44, 46, 48, 50];
+
+/** The DC for a level (Player Core, "DCs by level"): a condition's source, when we know it. */
+export function levelDc(level) {
+  const n = Math.round(Number(level) || 0);
+  return n < 0 ? 13 : LEVEL_DCS[Math.min(25, n)];
+}
+
+/** How the condition's value moves on each degree: −2, −1, nothing, +1. */
+export const conditionShift = (degree) => [1, 0, -1, -2][degree] ?? 0;
