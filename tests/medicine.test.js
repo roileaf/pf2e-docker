@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { battleStatus, shortLeft, assuranceTotal, dcTiers, degreeOf, healerSkills, immunityName, maxTargets, odds, treatment } from "../scripts/domain/medicine.js";
+import { battleStatus, featsAtWork, shortLeft, assuranceTotal, dcTiers, degreeOf, healerSkills, immunityName, maxTargets, odds, treatment } from "../scripts/domain/medicine.js";
 
 const set = (...slugs) => new Set(slugs);
 const tier = (rank) => dcTiers()[rank - 1];
@@ -86,4 +86,15 @@ test("Battle Medicine card: the target, and who is immune", () => {
   assert.equal(battleStatus([p("A", null, true), p("B", null, true)]).target, null);
   assert.deepEqual(shortLeft(3000), { unit: "min", n: 50 });
   assert.deepEqual(shortLeft(5000), { unit: "h", n: 2 });
+});
+
+test("the medicine window names the feats at work", () => {
+  const keys = (o) => featsAtWork(o).map((f) => f.key);
+  const feats = new Set(["medic-dedication", "ward-medic", "continual-recovery", "risky-surgery"]);
+  const expert = { rank: 2 };
+  assert.deepEqual(keys({ feats, rank: 3, tier: expert }), ["FeatMedicHp", "FeatWard", "FeatContinual"]);
+  assert.deepEqual(featsAtWork({ feats, rank: 3, tier: expert })[1].data, { n: 4 });
+  assert.deepEqual(keys({ battle: true, feats, tier: { rank: 1 }, medicFree: true }), ["FeatMedicNone", "FeatMedicAgain"]);
+  const patient = { name: "Valeros", level: 7, feats: new Set(["robust-health"]) };
+  assert.deepEqual(featsAtWork({ patient }), [{ slug: "robust-health", key: "FeatRobust", data: { name: "Valeros", n: 7 } }]);
 });

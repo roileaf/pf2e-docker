@@ -2,7 +2,7 @@
 // what each heals and the odds of each outcome, and the healer's options as switches. The rules are in
 // domain/medicine.js, the rolling and healing in foundry/medicine.js.
 import { I18N } from "../constants.js";
-import { odds, treatment } from "../domain/medicine.js";
+import { featsAtWork, odds, treatment } from "../domain/medicine.js";
 import { capacity, healerOf, patientsOf, tiersFor, treat } from "../foundry/medicine.js";
 import { setting } from "../settings.js";
 import { esc, tip } from "./dock-view.js";
@@ -125,6 +125,13 @@ export function openMedicine(actor, { battle = null, run = (fn) => fn() } = {}) 
       sk.assurance ? toggle("assurance", say("Assurance"), state.assurance, say("AssuranceNote", { total: sk.assuranceTotal })) : "",
       state.battle && healer.baton ? toggle("baton", say("Baton"), state.baton, say("BatonNote")) : "",
     ].join("");
+    // What the healer's feats (and the first patient's) do in this treatment.
+    const featName = (slug, actor) => actor?.itemTypes?.feat?.find?.((feat) => (feat.slug ?? feat.system?.slug) === slug)?.name ?? slug;
+    const working = featsAtWork({ battle: state.battle, feats: healer.feats, level: healer.level, rank: sk.rank, tier: tiers().find((tier) => tier.rank === state.rank), patient: first, medicFree: medicFree() });
+    const featRow = working.map(({ slug, key, data }) => {
+      const owner = ["robust-health", "godless-healing"].includes(slug) ? first?.token?.actor : healer.actor;
+      return `<span class="dmw-feat"><i class="fa-solid fa-star"></i><b>${esc(featName(slug, owner))}</b><small>${esc(say(key, data))}</small></span>`;
+    }).join("");
     const dc = `<span class="dmw-mod"><span class="docker-ha-label">${esc(say("DcMod"))}</span><button type="button" data-hc="mod" data-by="-1" aria-label="-1"><i class="fa-solid fa-minus"></i></button><b>${state.dcMod > 0 ? "+" : ""}${state.dcMod}</b><button type="button" data-hc="mod" data-by="1" aria-label="+1"><i class="fa-solid fa-plus"></i></button></span>`;
     const count = state.chosen.size;
     const ready = count > 0 && (healer.toolkit || state.tools);
@@ -134,7 +141,8 @@ export function openMedicine(actor, { battle = null, run = (fn) => fn() } = {}) 
         <div class="dmw-whos">${who}</div>
         <div class="docker-ha-bar"><span class="docker-ha-label">${esc(say("Dc"))}</span>${dc}</div>
         <div class="dmw-tiers">${cards}</div>
-        ${switches ? `<div class="dmw-switches">${switches}</div>` : ""}`,
+        ${switches ? `<div class="dmw-switches">${switches}</div>` : ""}
+        ${featRow ? `<div class="docker-ha-bar"><span class="docker-ha-label">${esc(say("YourFeats"))}</span></div><div class="dmw-feats">${featRow}</div>` : ""}`,
       foot: `<span class="docker-ha-grow"></span><button type="button" data-hc="close">${esc(say("Cancel"))}</button>
         <button type="button" class="docker-hc-go" data-hc="go" ${ready ? "" : "disabled"}><i class="fa-solid ${state.battle ? "fa-hand-holding-medical" : "fa-kit-medical"}"></i>${esc(count > 1 ? say("GoMany", { n: count }) : state.battle ? say("Battle") : say("Treat"))}${state.battle ? ' <span class="action-glyph">1</span>' : ""}</button>`,
     };

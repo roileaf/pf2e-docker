@@ -2193,3 +2193,10 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-skill-act .docker-medic-tag { padding: 0 6px; border-radius: 8px; background: var(--docker-ink); color: var(--docker-muted); font-size: 12px; white-space: nowrap; }
 .docker-skill-act.docker-medic-out { opacity: 0.55; }
 .docker-skill-act.docker-medic-out .docker-medic-tag { color: var(--docker-warn); }
+
+/* The medicine window's feats at work */
+.dmw-feats { display: flex; flex-wrap: wrap; gap: 6px; }
+.dmw-feat { display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 10px; border: 1px solid var(--docker-line); border-radius: 14px; background: var(--docker-panel-2); color: var(--docker-pale); font-size: 12px; }
+.dmw-feat i { align-self: center; color: #6fcf8f; font-size: 12px; }
+.dmw-feat b { color: var(--docker-fg); }
+.dmw-feat small { color: var(--docker-muted); font-size: 12px; }

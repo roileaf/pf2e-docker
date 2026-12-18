@@ -114,6 +114,31 @@ export function battleStatus(patients, medicAvailable = false) {
   return { target, immune, medic: medicAvailable };
 }
 
+/**
+ * The feats at work in this treatment, for the window's feats row: { slug, key, data } with `key` the string that says
+ * what each does here. `healer`: the healer's feat slugs, level and skill rank; `patient`: the first one chosen
+ * (their own feats change it too). Risky Surgery, Mortal Healing, Assurance and the Baton have switches instead.
+ */
+export function featsAtWork({ battle = false, feats = new Set(), level = 0, rank = 1, tier = null, patient = null, medicFree = false }) {
+  const out = [];
+  const add = (slug, key, data = {}) => out.push({ slug, key, data });
+  if (feats.has("medic-dedication")) {
+    const hp = tier ? (tier.rank - 1) * 5 : 0;
+    add("medic-dedication", hp ? "FeatMedicHp" : "FeatMedicNone", { hp });
+    if (battle && medicFree) add("medic-dedication", "FeatMedicAgain");
+  }
+  if (!battle && feats.has("ward-medic")) add("ward-medic", "FeatWard", { n: maxTargets(false, feats, rank) });
+  if (!battle && feats.has("continual-recovery")) add("continual-recovery", "FeatContinual");
+  if (!battle && feats.has("magic-hands")) add("magic-hands", "FeatMagicHands", { n: level });
+  if (battle && feats.has("forensic-medicine-methodology")) add("forensic-medicine-methodology", "FeatForensic", { n: level });
+  if (feats.has("chirurgeon")) add("chirurgeon", "FeatChirurgeon");
+  if (feats.has("natural-medicine")) add("natural-medicine", "FeatNatural");
+  const theirs = patient?.feats ?? new Set();
+  if (theirs.has("robust-health")) add("robust-health", "FeatRobust", { name: patient.name, n: patient.level ?? 0 });
+  if (theirs.has("godless-healing")) add("godless-healing", "FeatGodless", { name: patient.name });
+  return out;
+}
+
 /** "52 min", "3 h": a time left, short. */
 export const shortLeft = (seconds) => (seconds == null ? null : seconds >= 3600 ? { unit: "h", n: Math.ceil(seconds / 3600) } : { unit: "min", n: Math.max(1, Math.ceil(seconds / 60)) });
 
