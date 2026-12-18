@@ -1238,8 +1238,8 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-ribbon button[hidden] { display: none; }
 .docker-rb-controls { flex: none; display: flex; align-items: center; gap: 4px; padding-left: 8px; }
 .docker-rb-controls button { display: grid; place-items: center; min-width: 26px; height: 28px; }
-.docker-rb-controls .docker-movelock-warn { color: var(--docker-warn); }
-.docker-rb-controls .docker-movelock-block { color: var(--docker-bad); }
+.docker-ribbon .docker-rb-controls button.docker-movelock-warn { color: var(--docker-warn); }
+.docker-ribbon .docker-rb-controls button.docker-movelock-block { color: var(--docker-bad); }
 .docker-ribbon button.docker-rb-next, .docker-ribbon button.docker-rb-begin { background: var(--docker-brass-lo); border-color: var(--docker-brass); color: var(--docker-brass); font-weight: 700; }
 .docker-ribbon button.docker-rb-next { min-width: 38px; font-size: 14px; }
 .docker-ribbon button.docker-rb-begin { font-size: 13px; }
