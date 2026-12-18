@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { attachPlace, dockArea, panelSpan, stretch, zoomed } from "../scripts/ui/dock-place.js";
+import { attachPlace, dockArea, moveFor, panelSpan, spotOf, stretch, zoomed } from "../scripts/ui/dock-place.js";
 import { dockHtml } from "../scripts/ui/dock-view.js";
 
 test("the size grip follows the pointer and keeps to the setting's steps and limits", () => {
@@ -43,6 +43,28 @@ test("what the dock covers is the dock with its open panel", () => {
   assert.equal(dockArea(root(box(0, 0, 0, 0))), null);
 });
 
+test("a moved dock is remembered by the window edges nearest it", () => {
+  const view = { width: 1920, height: 1080 };
+  assert.deepEqual(spotOf({ left: 101, top: 590, right: 855, bottom: 772 }, view), { h: "left", x: 101, v: "bottom", y: 308 });
+  assert.deepEqual(spotOf({ left: 1100, top: 40, right: 1854, bottom: 222 }, view), { h: "right", x: 66, v: "top", y: 40 });
+  assert.deepEqual(spotOf({ left: -3.4, top: 0, right: 750.6, bottom: 182 }, view), { h: "left", x: 0, v: "top", y: 0 }, "whole pixels, never off the screen");
+});
+
+test("a remembered spot comes back the same distance from its edges, whatever the window or the dock's home", () => {
+  const home = { left: 601, top: 890, width: 754, height: 182 };
+  const wide = { width: 1920, height: 1080 };
+  assert.deepEqual(moveFor({ h: "left", x: 101, v: "bottom", y: 308 }, home, wide), { x: -500, y: -300 });
+  // The sidebar opened: the dock's home moved left, the dock didn't.
+  assert.deepEqual(moveFor({ h: "left", x: 101, v: "bottom", y: 308 }, { ...home, left: 451 }, wide), { x: -350, y: -300 });
+  // A smaller window: still 101px from the left, 308px from the bottom.
+  const small = { width: 1400, height: 900 };
+  const smallHome = { left: 343, top: 710, width: 754, height: 182 };
+  assert.deepEqual(moveFor({ h: "left", x: 101, v: "bottom", y: 308 }, smallHome, small), { x: -242, y: -300 });
+  assert.deepEqual(moveFor({ h: "right", x: 66, v: "top", y: 40 }, smallHome, small), { x: 237, y: -670 });
+  // Too small for that: as near as the screen allows, the spot itself unchanged.
+  assert.deepEqual(moveFor({ h: "left", x: 900, v: "top", y: 0 }, smallHome, small), { x: 303, y: -710 });
+});
+
 /** Enough of a page to drag the dock's handles. */
 function page(stored = {}) {
   const heard = {};
@@ -54,18 +76,80 @@ function page(stored = {}) {
   body.style.setProperty("--docker-left", "100px");
   body.style.setProperty("--docker-right", "320px");
   globalThis.document = { body };
-  const rect = { left: 500, top: 500, right: 1230, bottom: 1072, width: 730, height: 572 };
+  // Where the dock sits unmoved; the page draws it where its move puts it.
+  const home = { left: 500, top: 500, width: 730, height: 572 };
+  const moved = (axis) => Number.parseFloat(root.style.getPropertyValue(`--docker-move-${axis}`)) || 0;
+  const rect = () => {
+    const left = home.left + moved("x");
+    const top = home.top + moved("y");
+    return { left, top, right: left + home.width, bottom: top + home.height, width: home.width, height: home.height };
+  };
   const parts = {
-    ".docker-wrap": styled({ getBoundingClientRect: () => rect }),
+    ".docker-wrap": styled({ getBoundingClientRect: rect }),
     ".docker-pane": styled({ offsetHeight: 300 }),
-    ".docker-drawer": styled({ offsetWidth: 730, getBoundingClientRect: () => rect }),
+    ".docker-drawer": styled({ offsetWidth: 730, getBoundingClientRect: rect }),
   };
   parts[".docker-wrap"].style.setProperty("--docker-scale", "1");
   const root = styled({ addEventListener: on, querySelector: (q) => parts[q] ?? null });
   const handle = (kind, edge) => { const element = { dataset: { edge } }; element.closest = (q) => (q === kind ? element : null); return element; };
   const fire = (type, target, x = 0, y = 0) => (heard[type] ?? []).forEach((fn) => fn({ button: 0, target, clientX: x, clientY: y, preventDefault() {} }));
-  return { root, parts, stored, handle, fire };
+  return { root, parts, stored, handle, fire, home, rect };
 }
+
+test("the dock comes back where it was dragged after a reload, a resize or the sidebar opening, and only a drag saves", () => {
+  const { root, stored, handle, fire, rect } = page();
+  const place = attachPlace(root);
+  place.apply();
+  const grip = handle(".docker-grip");
+  fire("pointerdown", grip, 860, 520);
+  fire("pointermove", grip, 460, 820);
+  fire("pointerup", grip);
+  assert.deepEqual(rect().left, 100);
+  const spot = stored["pf2e-docker.dockSpot"];
+  assert.deepEqual(JSON.parse(spot), { h: "left", x: 100, v: "bottom", y: 0 });
+
+  // A reload in a smaller window, with the sidebar open: its home is elsewhere.
+  const again = page(stored);
+  Object.assign(window, { innerWidth: 1400, innerHeight: 900 });
+  Object.assign(again.home, { left: 200, top: 320 });
+  const reloaded = attachPlace(again.root);
+  reloaded.apply();
+  assert.equal(again.rect().left, 100);
+  assert.equal(900 - again.rect().bottom, 0);
+
+  // Too narrow for it: it is kept on screen, and what was saved stays.
+  window.innerWidth = 700;
+  again.home.left = 0;
+  reloaded.apply();
+  assert.equal(again.rect().left, 0);
+  assert.equal(again.stored["pf2e-docker.dockSpot"], spot);
+  const held = again.handle(".docker-grip");
+  again.fire("pointerdown", held, 300, 600);
+  again.fire("pointerup", held);
+  assert.equal(again.stored["pf2e-docker.dockSpot"], spot, "a click on the handle doesn't save the squeezed spot");
+
+  fire("dblclick", grip);
+  assert.equal(stored["pf2e-docker.dockSpot"], undefined, "a double-click puts it home");
+});
+
+test("a spot saved by an older version is kept where it shows once the screen has settled", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { root, stored, rect, home } = page({ "pf2e-docker.dockMove": JSON.stringify({ x: -400, y: -100 }) });
+  const place = attachPlace(root);
+  place.apply();
+  assert.equal(rect().left, 100);
+  assert.equal(stored["pf2e-docker.dockSpot"], undefined, "not before the sidebar and controls have their size");
+  // Foundry's controls took their room: the home moved, and the old offset with it.
+  home.left = 512;
+  place.apply();
+  t.mock.timers.tick(1500);
+  assert.equal(rect().left, 112);
+  assert.equal(stored["pf2e-docker.dockMove"], undefined);
+  assert.deepEqual(JSON.parse(stored["pf2e-docker.dockSpot"]), { h: "left", x: 112, v: "bottom", y: 108 });
+  home.left = 300;
+  place.apply();
+  assert.equal(rect().left, 112, "from then on by the window's edges");
+});
 
 test("dragging the size grip shows the size at once and keeps it when let go", () => {
   const { root, parts, handle, fire } = page();

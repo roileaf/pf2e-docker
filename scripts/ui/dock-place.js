@@ -3,7 +3,9 @@
 import { MODULE_ID } from "../constants.js";
 import { DOCK_SCALE } from "../settings.js";
 
-const MOVE = `${MODULE_ID}.dockMove`;
+const SPOT = `${MODULE_ID}.dockSpot`;
+// What older versions saved: how far the dock was from its home, which moves with the window and the sidebar.
+const OLD_MOVE = `${MODULE_ID}.dockMove`;
 const HEIGHT = `${MODULE_ID}.drawerHeight`;
 const WIDTH = `${MODULE_ID}.drawerWidth`;
 const FOLDED = `${MODULE_ID}.dockFolded`;
@@ -13,6 +15,7 @@ const SKILL_STRIP = `${MODULE_ID}.hideSkillStrip`;
 const MIN_DRAWER = 90;
 const MIN_ABOVE = 120;
 const MIN_WIDE = 360;
+const MIGRATE_DELAY = 1500;
 
 function read(key) {
   try {
@@ -76,6 +79,31 @@ export function clampMove({ x, y }, home, view) {
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
+/**
+ * Where a moved dock is, to find it again in another window: how far it is from the side and from the top or bottom
+ * of the window nearest it. Its home, the middle of the map, moves with the window and the sidebar; this doesn't.
+ */
+export function spotOf(box, view) {
+  const left = box.left;
+  const right = view.width - box.right;
+  const top = box.top;
+  const bottom = view.height - box.bottom;
+  const gap = (value) => Math.max(0, Math.round(value));
+  return {
+    ...(left <= right ? { h: "left", x: gap(left) } : { h: "right", x: gap(right) }),
+    ...(top < bottom ? { v: "top", y: gap(top) } : { v: "bottom", y: gap(bottom) }),
+  };
+}
+
+/** How far to move the dock from its home to put it back at `spot`, as near as this screen allows. */
+export function moveFor(spot, home, view) {
+  const left = spot.h === "right" ? view.width - spot.x - home.width : spot.x;
+  const top = spot.v === "top" ? spot.y : view.height - spot.y - home.height;
+  return clampMove({ x: left - home.left, y: top - home.top }, home, view);
+}
+
+const isSpot = (spot) => ["left", "right"].includes(spot?.h) && ["top", "bottom"].includes(spot?.v) && Number.isFinite(spot.x) && Number.isFinite(spot.y);
+
 /** The dock's size once its grip was dragged `dx` pixels. It grows from its middle, so each side gets half. */
 export function zoomed(scale, dx, width) {
   const { min, max, step } = DOCK_SCALE;
@@ -118,7 +146,9 @@ export function dockArea(root) {
  * the size that was dragged to.
  */
 export function attachPlace(root, { onChange = () => {}, onScale = () => {}, signal } = {}) {
-  let move = read(MOVE) ?? { x: 0, y: 0 };
+  let spot = isSpot(read(SPOT)) ? read(SPOT) : null;
+  let oldMove = spot ? null : read(OLD_MOVE);
+  let migrating = null;
   let height = Number(read(HEIGHT)) || null;
   let width = Number(read(WIDTH)) || null;
   let applied = { x: 0, y: 0 };
@@ -129,14 +159,41 @@ export function attachPlace(root, { onChange = () => {}, onScale = () => {}, sig
   const zoom = (scale) => {
     for (const element of [root, part("wrap")]) element?.style.setProperty("--docker-scale", String(scale));
   };
-  const put = (wanted) => {
+  const view = () => ({ width: window.innerWidth, height: window.innerHeight });
+  /** Where the dock would sit unmoved, on this screen and with what is in it now; null while it shows nothing. */
+  const home = () => {
     const box = part("wrap")?.getBoundingClientRect();
-    if (!box?.width) return;
-    const home = { left: box.left - applied.x, top: box.top - applied.y, width: box.width, height: box.height };
-    applied = clampMove(wanted, home, { width: window.innerWidth, height: window.innerHeight });
+    if (!box?.width) return null;
+    return { left: box.left - applied.x, top: box.top - applied.y, width: box.width, height: box.height };
+  };
+  const put = (wanted, from = home()) => {
+    if (!from) return;
+    applied = clampMove(wanted, from, view());
     root.style.setProperty("--docker-move-x", `${applied.x}px`);
     root.style.setProperty("--docker-move-y", `${applied.y}px`);
   };
+  /** Back where it was left. Clamped to this screen only: the spot that was saved stays for a bigger one. */
+  const settle = () => {
+    const from = home();
+    if (!from) return;
+    if (oldMove) {
+      // Saved by an older version: shown as it was, then kept where it shows by the window's edges. Once Foundry's
+      // controls and sidebar have their size: until then its home, and so where it shows, isn't final.
+      put({ x: Number(oldMove.x) || 0, y: Number(oldMove.y) || 0 }, from);
+      migrating ??= setTimeout(() => {
+        migrating = null;
+        const now = home();
+        if (!oldMove || !now || drag) return;
+        put(oldMove, now);
+        oldMove = null;
+        save(OLD_MOVE, null);
+        if (applied.x || applied.y) save(SPOT, spot = spotOf(shifted(now), view()));
+      }, MIGRATE_DELAY);
+      return;
+    }
+    put(spot ? moveFor(spot, from, view()) : { x: 0, y: 0 }, from);
+  };
+  const shifted = (from) => ({ left: from.left + applied.x, top: from.top + applied.y, right: from.left + applied.x + from.width, bottom: from.top + applied.y + from.height });
   const tall = () => {
     const pane = part("pane");
     if (!pane) return;
@@ -163,7 +220,8 @@ export function attachPlace(root, { onChange = () => {}, onScale = () => {}, sig
     // A redraw while the grip is held brings back the size from before.
     if (drag?.kind === "scale") zoom(drag.now);
     tall();
-    put(move);
+    // While dragged, it stays under the pointer.
+    if (drag?.kind !== "move") settle();
     wide();
   };
 
@@ -182,8 +240,8 @@ export function attachPlace(root, { onChange = () => {}, onScale = () => {}, sig
   window.addEventListener("pointermove", (event) => {
     if (!drag) return;
     if (drag.kind === "move") {
+      drag.moved = true;
       put({ x: event.clientX - drag.x, y: event.clientY - drag.y });
-      move = applied;
       wide();
     } else if (drag.kind === "scale") {
       drag.now = zoomed(drag.scale, event.clientX - drag.x, drag.width);
@@ -203,8 +261,13 @@ export function attachPlace(root, { onChange = () => {}, onScale = () => {}, sig
     if (!drag) return;
     const done = drag;
     drag = null;
-    if (done.kind === "move") save(MOVE, move);
-    else if (done.kind === "scale") {
+    if (done.kind === "move") {
+      if (done.moved) oldMove = null;
+      // A click on the handle saves nothing: a dock kept on a small screen keeps its spot for a bigger one.
+      const from = done.moved ? home() : null;
+      // Where it was let go, on this screen; its spot comes back in any other.
+      if (from) save(SPOT, spot = applied.x || applied.y ? spotOf(shifted(from), view()) : null);
+    } else if (done.kind === "scale") {
       if (done.now !== done.scale) onScale(done.now);
     } else {
       save(HEIGHT, height);
@@ -215,8 +278,10 @@ export function attachPlace(root, { onChange = () => {}, onScale = () => {}, sig
     const at = (name) => event.target.closest?.(`.docker-${name}`);
     const edge = at("resize")?.dataset.edge;
     if (at("grip")) {
-      move = { x: 0, y: 0 };
-      save(MOVE, null);
+      spot = null;
+      save(SPOT, null);
+      oldMove = null;
+      save(OLD_MOVE, null);
     } else if (at("zoom")) {
       zoom(1);
       onScale(1);
