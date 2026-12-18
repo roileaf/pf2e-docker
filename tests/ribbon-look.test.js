@@ -55,3 +55,21 @@ test("four settings of one's own, the usual look by default, and each redraws th
   const main = readFileSync(new URL("../scripts/main.js", import.meta.url), "utf8");
   for (const key of ["ribbonPicture", "ribbonOpacity", "ribbonCurrent", "ribbonControls"]) assert.match(main, new RegExp(`${key}: "ribbon"`));
 });
+
+test("the GM's switch for players moving outside their turn: the mode on show, a hover, none for players", () => {
+  const view = ribbonView(combat(), { isGM: true });
+  for (const [mode, icon] of [["off", "person-walking"], ["warn", "triangle-exclamation"], ["block", "lock"]]) {
+    const html = ribbonHtml(view, tr, { moveLock: { mode, hint: `now ${mode}` } });
+    assert.match(html, new RegExp(`class="docker-rb-movelock docker-movelock-${mode}" data-action="moveLock" data-tooltip="now ${mode}"`));
+    assert.match(html, new RegExp(`fa-${icon}"`));
+    assert.doesNotMatch(html, /title=/);
+  }
+  assert.match(ribbonHtml(ribbonView({ ...combat(), started: false }, { isGM: true }), tr, { moveLock: { mode: "warn", hint: "x" } }), /data-action="moveLock"/, "also before the encounter starts");
+  assert.doesNotMatch(ribbonHtml(ribbonView(combat(), { isGM: false }), tr, {}), /moveLock/);
+  const registered = {};
+  globalThis.game = { settings: { register: (_m, key, config) => { registered[key] = config; }, get: () => null } };
+  registerSettings();
+  assert.deepEqual([registered.combatMoveLock.scope, registered.combatMoveLock.default, Object.keys(registered.combatMoveLock.choices)], ["world", "off", ["off", "warn", "block"]]);
+  const main = readFileSync(new URL("../scripts/main.js", import.meta.url), "utf8");
+  assert.match(main, /combatMoveLock: "ribbon"/, "the switch redraws the tracker");
+});

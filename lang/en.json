@@ -405,7 +405,10 @@
       },
       "combatMoveLock": {
         "Name": "Encounters: players move only on their turn",
-        "Hint": "While an encounter runs, a player can't move a token unless it's that token's turn. An eidolon, familiar or minion moves on its master's turn, and a summoner on the eidolon's. Tokens with no part in the encounter move freely, and the GM can always move any token."
+        "Hint": "While an encounter runs, what happens when a player moves a token outside its turn. Warn: the move goes through, and the GM is told who moved what. Block: it doesn't move. An eidolon, familiar or minion moves on its master's turn, and a summoner on the eidolon's. Tokens with no part in the encounter move freely, and the GM can always move any token. Also a button in the GM's encounter controls.",
+        "off": "Off",
+        "warn": "Warn",
+        "block": "Block"
       },
       "medicineOddsShared": {
         "Name": "Treat Wounds: show players their odds",
@@ -538,6 +541,8 @@
       "OverActions": "{name}: that makes {spent} actions this turn, out of {budget}. Right-click an action glyph to give one back, or Ctrl+Shift-click to use something without counting it.",
       "OverReaction": "{name}: your reaction was already used this round.",
       "NotYourTurn": "It isn't this token's turn. It can move on its own turn.",
+      "NotYourTurnTold": "It isn't this token's turn. The move goes through, and the GM is told.",
+      "MovedOutOfTurn": "{user} moved {token} outside its turn.",
       "Loaded": "{weapon} is already fully loaded.",
       "SlotGone": "{name} isn't available right now.",
       "NotHere": "{name} has no token on this scene",
@@ -1166,6 +1171,7 @@
       "Link": "Link encounter to this scene",
       "Unlink": "Unlink encounter from the scene",
       "ClearMovement": "Clear movement histories",
+      "MoveLock": "Players moving outside their turn: {mode}\nClick: {next}",
       "More": "Encounter",
       "Initiative": "Initiative",
       "RoundStart": "Round {n}",

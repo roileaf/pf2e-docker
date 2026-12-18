@@ -14,3 +14,22 @@ export function mayMove({ enabled, isGM, started, inCombat = [], token, current 
   if (token.masterId && token.masterId === current.actorId) return true;
   return Boolean(current.shares && current.masterId && current.masterId === token.actorId);
 }
+
+/** The setting's modes, in the order the GM's toggle steps through them. */
+export const MOVE_LOCK_MODES = Object.freeze(["off", "warn", "block"]);
+
+/** The setting's value as a mode. Worlds from before the modes kept a switch: on is "block". */
+export function moveLockMode(value) {
+  if (value === true || value === "true") return "block";
+  return MOVE_LOCK_MODES.includes(value) ? value : "off";
+}
+
+/** The mode after this one: off, warn, block, and round again. */
+export const nextMoveLock = (mode) => MOVE_LOCK_MODES[(MOVE_LOCK_MODES.indexOf(moveLockMode(mode)) + 1) % MOVE_LOCK_MODES.length];
+
+/** What happens to a move: "allow", "warn" (it goes through and the GM hears of it) or "block". Takes mayMove's facts and `mode`. */
+export function moveVerdict({ mode, ...facts }) {
+  const lock = moveLockMode(mode);
+  if (lock === "off" || mayMove({ ...facts, enabled: true })) return "allow";
+  return lock;
+}

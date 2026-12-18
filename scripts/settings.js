@@ -95,8 +95,9 @@ const SETTINGS = {
   targetIntelEnabled: { scope: "world", type: Boolean, default: true },
   targetIntelShow: { scope: "client", type: Boolean, default: true },
   actionAutoSpend: { scope: "client", type: Boolean, default: true },
-  // While an encounter runs, players move a token only on its turn (or its master's). The GM always can. Off by default.
-  combatMoveLock: { scope: "world", type: Boolean, default: false },
+  // While an encounter runs, players' tokens outside their turn (or their master's): moves go through, go through with
+  // word to the GM, or are stopped. The GM always moves freely. Was a switch: on reads as "block" (domain/turn-lock.js).
+  combatMoveLock: { scope: "world", type: String, default: "off", choices: ["off", "warn", "block"] },
 };
 
 export function registerSettings(onChange) {

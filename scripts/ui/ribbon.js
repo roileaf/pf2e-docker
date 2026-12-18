@@ -15,6 +15,8 @@ import { healthHidden, onVisionerChange } from "../foundry/visioner.js";
 import { encounterRating } from "../foundry/gm.js";
 import { reorderInitiative, turnOrder } from "../domain/initiative.js";
 import { initiativeChoices, rollInitiativeWith } from "../foundry/use.js";
+import { cycleMoveLock, moveLockNow } from "../foundry/turn-lock.js";
+import { nextMoveLock } from "../domain/turn-lock.js";
 import { Dock } from "./dock.js";
 import { esc, face, stillImage, tip, tipHtml, tipName } from "./dock-view.js";
 import { attachKeyboard } from "./keys.js";
@@ -90,6 +92,15 @@ export function ribbonView(combat, user, { rating = null, tools = false, tokenNa
     linked: Boolean(combat.scene),
     rating: isGM && tools ? rating : null,
   };
+}
+
+const MOVE_LOCK_ICONS = { off: "person-walking", warn: "triangle-exclamation", block: "lock" };
+
+/** The GM's toggle for players moving outside their turn: the mode now and its hover. */
+function moveLockButton() {
+  const mode = moveLockNow();
+  const label = (m) => game.i18n.localize(`${I18N}.Settings.combatMoveLock.${m}`);
+  return { mode, hint: game.i18n.format(`${I18N}.Ribbon.MoveLock`, { mode: label(mode), next: label(nextMoveLock(mode)) }) };
 }
 
 const button = (action, icon, title, cls = "") => `<button type="button" class="${cls}" data-action="${action}" ${tipName(title)}><i class="fa-solid fa-${icon}"></i></button>`;
@@ -185,7 +196,7 @@ function hpBar(e) {
   return `<span class="docker-rb-hp docker-tone-${esc(tone)}" style="width: ${width}%${color ? `; background: ${esc(color)}` : ""}"></span>`;
 }
 
-export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElsewhere = false, look = {} } = {}) {
+export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElsewhere = false, look = {}, moveLock = null } = {}) {
   if (!view) return "";
   const style = RIBBON_STYLES.includes(look.style) ? look.style : "strip";
   const runs = style === "refined" ? sideRuns(view.entries) : [];
@@ -239,9 +250,11 @@ export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElse
     // Rarely used controls live in one menu; the list rides on the button so it is easy to read back.
     const more = (actions) => `<button type="button" class="docker-rb-more" data-action="ribbonMore" data-items="${actions.filter(Boolean).join(" ")}" ${tipName(tr("More"))}><i class="fa-solid fa-ellipsis-vertical"></i></button>`;
     const always = [view.unrolled && "rollAll", "toggleSceneLink", "clearMovement"];
+    // Players moving outside their turn: off, warn, block. A click goes to the next.
+    const lock = moveLock ? button("moveLock", MOVE_LOCK_ICONS[moveLock.mode] ?? MOVE_LOCK_ICONS.off, moveLock.hint, `docker-rb-movelock docker-movelock-${moveLock.mode}`) : "";
     controls = view.started
-      ? `${button("previousTurn", "backward-step", tr("Previous"))}<button type="button" class="docker-rb-next" data-action="nextTurn" ${tipName(tr("Next"))}><i class="fa-solid fa-forward-step"></i></button>${more(["previousRound", "nextRound", view.unrolledNpcs && "rollNPC", ...always, "endCombat"])}`
-      : `${view.unrolledNpcs ? button("rollNPC", "dice-d20", tr("RollNpcs")) : ""}<button type="button" class="docker-rb-begin" data-action="startCombat">${esc(tr("Begin"))}</button>${more(always)}`;
+      ? `${button("previousTurn", "backward-step", tr("Previous"))}<button type="button" class="docker-rb-next" data-action="nextTurn" ${tipName(tr("Next"))}><i class="fa-solid fa-forward-step"></i></button>${lock}${more(["previousRound", "nextRound", view.unrolledNpcs && "rollNPC", ...always, "endCombat"])}`
+      : `${view.unrolledNpcs ? button("rollNPC", "dice-d20", tr("RollNpcs")) : ""}<button type="button" class="docker-rb-begin" data-action="startCombat">${esc(tr("Begin"))}</button>${lock}${more(always)}`;
   } else if (view.myTurn && !endTurnElsewhere) {
     controls = `<button type="button" class="docker-rb-begin" data-action="nextTurn">${esc(tr("EndTurn"))}</button>`;
   }
@@ -314,6 +327,7 @@ export class Ribbon extends Overlay {
       },
       toggleSceneLink: () => game.combat?.toggleSceneLink?.(),
       clearMovement: () => game.combat?.clearMovementHistories?.(),
+      moveLock: () => game.user?.isGM && cycleMoveLock(),
     },
   };
 
@@ -323,7 +337,7 @@ export class Ribbon extends Overlay {
     if (rating) rating.size = game.combat.combatants.contents.filter((c) => c.actor?.type === "character" && c.actor.hasPlayerOwner).length;
     const style = setting("ribbonStyle");
     const endingsOf = (c) => (style !== "strip" && c.actor ? soonestEndings([...conditionList(c.actor), ...effectList(c.actor)]) : []);
-    return ribbonHtml(ribbonView(game.combat, game.user, { rating, tools, tokenNames: tokensSetNames(), reactionOf: (c) => (isTracking(c.actor) ? Boolean(readRecord(c.actor)?.reactionUsed) : null), picture: setting("ribbonPicture"), endingsOf }), t, { ...this.#shownElsewhere(), look: { current: setting("ribbonCurrent"), controls: setting("ribbonControls"), opacity: setting("ribbonOpacity"), style } });
+    return ribbonHtml(ribbonView(game.combat, game.user, { rating, tools, tokenNames: tokensSetNames(), reactionOf: (c) => (isTracking(c.actor) ? Boolean(readRecord(c.actor)?.reactionUsed) : null), picture: setting("ribbonPicture"), endingsOf }), t, { ...this.#shownElsewhere(), look: { current: setting("ribbonCurrent"), controls: setting("ribbonControls"), opacity: setting("ribbonOpacity"), style }, moveLock: game.user?.isGM ? moveLockButton() : null });
   }
 
   /**

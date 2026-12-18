@@ -60,3 +60,32 @@ test("two tokens of one creature: only the one whose turn it is moves", () => {
   const other = { ...goblin, combatantId: "c-goblin-2" };
   assert.equal(mayMove({ ...base, token: other, current: goblin }), false);
 });
+
+test("the modes: off lets every move through, warn lets it through and tells, block stops it", async () => {
+  const { moveVerdict } = await import("../scripts/domain/turn-lock.js");
+  const outOfTurn = { ...base, token: fighter, current: goblin };
+  assert.equal(moveVerdict({ ...outOfTurn, mode: "off" }), "allow");
+  assert.equal(moveVerdict({ ...outOfTurn, mode: "warn" }), "warn");
+  assert.equal(moveVerdict({ ...outOfTurn, mode: "block" }), "block");
+  for (const mode of ["warn", "block"]) {
+    assert.equal(moveVerdict({ ...base, mode, token: fighter, current: fighter }), "allow");
+    assert.equal(moveVerdict({ ...outOfTurn, mode, isGM: true }), "allow");
+    assert.equal(moveVerdict({ ...outOfTurn, mode, started: false }), "allow");
+  }
+});
+
+test("a world that had the old switch on blocks; anything unknown is off", async () => {
+  const { moveLockMode } = await import("../scripts/domain/turn-lock.js");
+  assert.equal(moveLockMode(true), "block");
+  assert.equal(moveLockMode("true"), "block");
+  assert.equal(moveLockMode(false), "off");
+  assert.equal(moveLockMode(undefined), "off");
+  assert.equal(moveLockMode("bogus"), "off");
+  assert.equal(moveLockMode("warn"), "warn");
+});
+
+test("the GM's toggle steps off, warn, block and round again", async () => {
+  const { nextMoveLock } = await import("../scripts/domain/turn-lock.js");
+  assert.deepEqual(["off", "warn", "block"].map(nextMoveLock), ["warn", "block", "off"]);
+  assert.equal(nextMoveLock(true), "off");
+});
