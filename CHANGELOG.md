@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.0
+
+- **Players move only on their turn** (#9). A new world setting, *Encounters: players move only on their turn*, decides what happens when a player moves a token outside its turn while an encounter runs:
+  - **Off** (the default): nothing changes.
+  - **Warn:** the move goes through, the player is told it isn't that token's turn, and the GM is told who moved what.
+  - **Block:** the token doesn't move.
+  - An eidolon, familiar or minion moves on its master's turn, and a summoner on the eidolon's. Tokens with no part in the encounter move freely, the GM can always move any token, and movement is free again once the encounter ends.
+- **A quick switch for the GM** on the initiative tracker, next to the turn buttons: one click goes Off → Warn → Block, with a walking figure, an amber warning or a red lock to show which. It changes the same world setting.
+
 ## 1.5.0
 
 - **Treat Wounds and Battle Medicine have Docker's own window**, in place of PF2e Workbench's macro dialog; Workbench is no longer needed for them:
