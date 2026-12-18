@@ -46,7 +46,7 @@ const open = new Map();
  * front. `draw()`: { body, foot } HTML. `onClick(button, event)` for `[data-hc]` and card clicks. Esc, the cross or a
  * click on the backdrop close it.
  */
-function openWindow(key, { title, cls = "", draw, onClick, onOpen = () => {}, onClose = () => {} }) {
+export function openWindow(key, { title, cls = "", draw, onClick, onOpen = () => {}, onClose = () => {} }) {
   open.get(key)?.close();
   const shade = document.createElement("div");
   shade.className = "docker-ha-shade";

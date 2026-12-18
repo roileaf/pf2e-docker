@@ -4,6 +4,7 @@ import { consumableCost, costSpend, spellCost, itemCost } from "../domain/glyphs
 import { coverUse, includedActions, mapIndex, spend, turnCharge } from "../domain/economy.js";
 import { readyingIndex } from "../domain/weapon.js";
 import { setting } from "../settings.js";
+import { openMedicine } from "../ui/medicine-window.js";
 import { postRecallCard, recallTracks } from "../ui/recall-card.js";
 import { areaOf, storyPoints } from "./actor-data.js";
 import { recallIsSecret, rollFor } from "./secret-rolls.js";
@@ -232,41 +233,23 @@ export async function rollSkill(actor, slug, event) {
   return rollFor({ statistic: slug, lore: Boolean(skill?.lore) }, event, (event) => skill?.roll({ event }));
 }
 
-const MEDICINE_MACRO = "XDY DO_NOT_IMPORT Treat Wounds and Battle Medicine";
-const MEDICINE_PACKS = { pf2e: "xdy-pf2e-workbench.asymonous-benefactor-macros-internal", sf2e: "xdy-pf2e-workbench.asymonous-benefactor-macros-internal-sf2e" };
 export const MEDICINE_SLUGS = new Set(["treat-wounds", "battle-medicine"]);
 
 /**
- * PF2e Workbench's Treat Wounds and Battle Medicine macro: it asks which, picks the DC, heals the target and
- * gives the immunity effect. Null when Workbench (or its macro) isn't there.
+ * Treat Wounds and Battle Medicine open the dock's own window, whichever was clicked; Battle Medicine costs an action
+ * when it is done, Treat Wounds (10 minutes) none.
  */
-async function medicineMacro() {
-  const pack = game.packs?.get?.(MEDICINE_PACKS[game.system?.id] ?? MEDICINE_PACKS.pf2e);
-  if (!pack) return null;
-  try {
-    const [macro] = await pack.getDocuments({ name: MEDICINE_MACRO });
-    return macro ?? null;
-  } catch (error) {
-    console.warn("pf2e-docker | Workbench medicine macro failed to load", error);
-    return null;
-  }
-}
-
-/** Run Treat Wounds or Battle Medicine through Workbench's macro, paying `cost`. False when the macro isn't there. */
-async function useMedicineMacro(actor, cost, label, event) {
-  const macro = await medicineMacro();
-  if (!macro) return false;
-  const token = actor.getActiveTokens?.(true, true)?.[0] ?? null;
-  const speaker = ChatMessage.implementation.getSpeaker({ actor, token });
-  await pay(actor, cost, { label }, async () => (await macro.execute({ actor, token, speaker, event })) ?? true);
-  return true;
+async function useMedicine(actor, _cost, _label, _event, slug) {
+  const battle = slug === "battle-medicine";
+  const label = (on) => game.i18n.localize(`${I18N}.Medicine.${on ? "Battle" : "Treat"}`);
+  return openMedicine(actor, { battle, run: (fn, on) => pay(actor, on ? { type: "action", value: 1 } : null, { label: label(on) }, fn) }) || true;
 }
 
 export async function useItemAction(actor, itemId, event) {
   const item = actor.items.get(itemId);
   if (!item) return;
   const cost = itemCost(item);
-  if (MEDICINE_SLUGS.has(item.slug) && (await useMedicineMacro(actor, cost, item.name, event))) return;
+  if (MEDICINE_SLUGS.has(item.slug) && (await useMedicine(actor, cost, item.name, event, item.slug))) return;
   const attack = (item.system?.traits?.value ?? []).includes("attack");
   // Always on: shown in chat, no action spent.
   if (!cost) return game.pf2e.rollItemMacro(item.uuid, event);
@@ -395,7 +378,7 @@ export async function useBasicAction(actor, slug, event, statistic, mapOverride,
   // Exploration and downtime activities cost nothing from the turn.
   const cost = !action.cost ? null
     : action.cost === "reaction" ? { type: "reaction" } : action.cost === "free" ? { type: "free" } : { type: "action", value: action.cost };
-  if (MEDICINE_SLUGS.has(slug) && (await useMedicineMacro(actor, cost, game.i18n.localize(action.name), event))) return;
+  if (MEDICINE_SLUGS.has(slug) && (await useMedicine(actor, cost, game.i18n.localize(action.name), event, slug))) return;
   const attack = [...(action.traits ?? [])].includes("attack");
   // Attack actions (Trip, Grapple, Shove…) take the turn's multiple attack penalty like a Strike does.
   // An override comes from the right-click menu; a negative number is the penalty itself.
