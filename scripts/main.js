@@ -29,6 +29,7 @@ import { listenForMedicine, renderMedicineCard } from "./foundry/medicine.js";
 import { registerSceneJournalPicker, watchOpenedJournals } from "./ui/journals.js";
 import { applyTheme } from "./ui/theme.js";
 import { quickTips } from "./ui/quick-tips.js";
+import { registerTurnLock } from "./foundry/turn-lock.js";
 
 // Overlays by the client setting that shows or hides them.
 const overlays = {};
@@ -127,6 +128,7 @@ Hooks.once("ready", () => {
   watchOpenedJournals();
   listenForMedicine();
   registerSceneJournalPicker();
+  registerTurnLock();
   Hooks.on("updateSetting", (doc) => doc.key?.startsWith("pf2e-toolbelt.heroActions.") && void loadHeroDeckPages());
   // Hidden for good, also when the dock is turned off.
   if (setting("hideMacroBar")) document.body.classList.add("docker-hide-hotbar");

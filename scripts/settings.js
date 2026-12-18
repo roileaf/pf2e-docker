@@ -95,6 +95,8 @@ const SETTINGS = {
   targetIntelEnabled: { scope: "world", type: Boolean, default: true },
   targetIntelShow: { scope: "client", type: Boolean, default: true },
   actionAutoSpend: { scope: "client", type: Boolean, default: true },
+  // While an encounter runs, players move a token only on its turn (or its master's). The GM always can. Off by default.
+  combatMoveLock: { scope: "world", type: Boolean, default: false },
 };
 
 export function registerSettings(onChange) {

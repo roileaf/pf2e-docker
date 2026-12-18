@@ -403,6 +403,10 @@
         "Name": "Dock: share the roll needed with players",
         "Hint": "With a target, the bar shows the d20 roll that succeeds, worked out from its AC and DCs. The GM always sees it; turn this on to show it to players too. Players who can see a Recall Knowledge roll will also see the creature’s DCs and comparison results when available."
       },
+      "combatMoveLock": {
+        "Name": "Encounters: players move only on their turn",
+        "Hint": "While an encounter runs, a player can't move a token unless it's that token's turn. An eidolon, familiar or minion moves on its master's turn, and a summoner on the eidolon's. Tokens with no part in the encounter move freely, and the GM can always move any token."
+      },
       "medicineOddsShared": {
         "Name": "Treat Wounds: show players their odds",
         "Hint": "The Treat Wounds and Battle Medicine window shows the chance of each outcome on every DC. Turn this off to keep the odds to the GM."
@@ -533,6 +537,7 @@
     "Warn": {
       "OverActions": "{name}: that makes {spent} actions this turn, out of {budget}. Right-click an action glyph to give one back, or Ctrl+Shift-click to use something without counting it.",
       "OverReaction": "{name}: your reaction was already used this round.",
+      "NotYourTurn": "It isn't this token's turn. It can move on its own turn.",
       "Loaded": "{weapon} is already fully loaded.",
       "SlotGone": "{name} isn't available right now.",
       "NotHere": "{name} has no token on this scene",
@@ -743,7 +748,7 @@
       "Damage": "Damage",
       "Critical": "Crit",
       "YourActions": "Your actions",
-      "BasicActions": "Basic actions",
+      "BasicActions": "Basic actions",
       "Journals": {
         "Search": "Find a journal or page",
         "NoMatch": "No journal matches.",
