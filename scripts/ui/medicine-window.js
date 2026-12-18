@@ -22,6 +22,9 @@ function short(seconds) {
  * Opens the window for `actor`. `battle`: start on Battle Medicine. `run(fn, battle)`: wraps the treatment, so the
  * dock can pay the action Battle Medicine costs. False when this creature can't treat anyone.
  */
+// Risky Surgery's +2 circumstance bonus to the check (the roll gets it from the feat's own toggle).
+const riskyBonus = (plan) => (plan.risky ? 2 : 0);
+
 export function openMedicine(actor, { battle = null, run = (fn) => fn() } = {}) {
   const healer = healerOf(actor);
   if (!healer) {
@@ -68,7 +71,7 @@ export function openMedicine(actor, { battle = null, run = (fn) => fn() } = {}) 
     if (!showOdds) return usable[0]?.rank ?? 1;
     const good = usable.filter((tier) => {
       const plan = planFor(tier);
-      const chance = odds(skill().mod, plan.dc, plan.oneBetter);
+      const chance = odds(skill().mod + riskyBonus(plan), plan.dc, plan.oneBetter);
       return chance[2] + chance[3] >= 50;
     });
     return (good.at(-1) ?? usable[0])?.rank ?? 1;
@@ -106,7 +109,7 @@ export function openMedicine(actor, { battle = null, run = (fn) => fn() } = {}) 
     const first = patients.find((p) => state.chosen.has(p.id)) ?? null;
     const cards = tiers().map((tier) => {
       const plan = planFor(tier, first);
-      const chance = state.assurance || !showOdds ? null : odds(sk.mod, plan.dc, plan.oneBetter);
+      const chance = state.assurance || !showOdds ? null : odds(sk.mod + riskyBonus(plan), plan.dc, plan.oneBetter);
       const assured = state.assurance ? (sk.assuranceTotal >= plan.dc + 10 || (plan.oneBetter && sk.assuranceTotal >= plan.dc) ? 3 : sk.assuranceTotal >= plan.dc ? 2 : sk.assuranceTotal <= plan.dc - 10 ? 0 : 1) : null;
       const bar = !showOdds && !state.assurance ? "" : chance ? `<span class="dmw-odds" ${tip(say("OddsTip", { cf: chance[0], f: chance[1], s: chance[2], c: chance[3] }))}>${chance.map((n, i) => (n ? `<i class="dmw-d${i}" style="flex:${n}"></i>` : "")).join("")}</span><small>${esc(say("Chance", { n: chance[2] + chance[3] }))}</small>`
         : `<small class="dmw-d${assured}-text">${esc(say(["CritFail", "Fail", "Success", "Crit"][assured]))}</small>`;
