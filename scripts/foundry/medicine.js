@@ -119,7 +119,7 @@ export function battleMarker(actor) {
   if (!actor?.itemTypes?.feat?.some?.((feat) => feat.slug === "battle-medicine")) return null;
   const healer = healerOf(actor);
   if (!healer?.token) return null;
-  const patients = patientsOf(healer).map((p) => ({ name: p.name, targeted: p.targeted, immune: p.immune.battle }));
+  const patients = patientsOf(healer).map((p) => ({ name: p.name, img: p.img, targeted: p.targeted, immune: p.immune.battle }));
   return battleStatus(patients, healer.feats.has("medic-dedication") && !healer.medicUsed);
 }
 

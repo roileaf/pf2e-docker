@@ -128,7 +128,7 @@ const footHtml = (hint) => (hint ? `<footer>${lines(hint)}</footer>` : "");
 export const bareCard = ({ name, line = "", note = null, hint = "" }) => `<header><b>${esc(name)}</b></header>${lineHtml(line)}${noteHtml(note)}${footHtml(hint)}`;
 
 /** Card HTML for a resolved target. */
-async function cardHtml({ item, action, hero }, hint, rank = null, verdict = null, line = "", { reach = true } = {}) {
+async function cardHtml({ item, action, hero }, hint, rank = null, verdict = null, line = "", { reach = true, extra = "" } = {}) {
   let name; let img; let glyph; let level = ""; let traits; let meta = []; let description;
   if (hero) {
     const text = await heroActionText(hero);
@@ -161,7 +161,7 @@ async function cardHtml({ item, action, hero }, hint, rank = null, verdict = nul
   return `<header>${img ? `<img src="${esc(img)}" alt="">` : ""}<b>${esc(name)}</b>${glyph ? `<span class="action-glyph">${esc(glyph)}</span>` : ""}${level ? `<small>${esc(level)}</small>` : ""}</header>
     ${traits.length ? `<div class="docker-detail-traits">${traits.map((trait) => `<span class="docker-trait" ${traitTooltip(trait)}>${esc(traitLabel(trait))}</span>`).join("")}</div>` : ""}
     ${meta.length ? `<dl>${meta.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}
-    ${lineHtml(line)}${noteHtml(verdict)}
+    ${lineHtml(line)}${noteHtml(verdict)}${extra}
     <div class="docker-detail-body">${description || `<em>${esc(loc(`${I18N}.Dock.Details.NoDescription`))}</em>`}</div>
     ${footHtml(hint)}`;
 }
@@ -171,6 +171,15 @@ export async function detailCard(actor, detail, rank = null) {
   const resolved = resolveDetail(actor, detail);
   if (!resolved?.item && !resolved?.action) return null;
   return cardHtml(resolved, "", rank);
+}
+
+/** Battle Medicine: who is immune to it, each with picture, name and time left (dock-view.js puts the list on the button). */
+function immuneBlock(json) {
+  let who;
+  try { who = JSON.parse(json || "[]"); } catch { return ""; }
+  if (!Array.isArray(who) || !who.length) return "";
+  const rows = who.map((p) => `<li>${p.img ? `<img src="${esc(p.img)}" alt="">` : ""}<span>${esc(p.name)}</span>${p.time ? `<small>${esc(p.time)}</small>` : ""}</li>`).join("");
+  return `<div class="docker-detail-immune"><h5><i class="fa-solid fa-shield-heart"></i>${esc(loc(`${I18N}.Dock.BattleImmuneHead`))}</h5><ul>${rows}</ul></div>`;
 }
 
 /** Combater's verdict on a button, else its range (ranges.js). */
@@ -314,7 +323,7 @@ export function attachDetails(root, getActor, extraHint = () => "") {
     try {
       const own = target.dataset.hint ?? (resolved.item?.sheet ? loc(`${I18N}.Dock.Details.ShiftHint`) : "");
       const hint = [own, extraHint(target)].filter(Boolean).join("\n");
-      html = await cardHtml(resolved, hint, Number(target.dataset.group) || Number(target.dataset.rank) || null, noteOf(target), line, { reach: Boolean(target.dataset.verdict) || !target.dataset.rangeNote });
+      html = await cardHtml(resolved, hint, Number(target.dataset.group) || Number(target.dataset.rank) || null, noteOf(target), line, { reach: Boolean(target.dataset.verdict) || !target.dataset.rangeNote, extra: immuneBlock(target.dataset.medicImmune) });
     } catch (error) {
       console.error("PF2e Docker | details card failed", target.dataset.detail, error);
       return;

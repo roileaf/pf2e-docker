@@ -514,7 +514,7 @@
       "BattleCan": "Can take it",
       "BattleImmuneTo": "Immune {time}",
       "BattleMedic": "Immune, Medic can",
-      "BattleWho": "Immune to your Battle Medicine: {list}.",
+      "BattleImmuneHead": "Immune",
       "BattleNobody": "No one on your side is immune to your Battle Medicine.",
       "BattleMedicNote": "Medic Dedication can still treat one of them.",
       "BattleLeftH": "{n} h",

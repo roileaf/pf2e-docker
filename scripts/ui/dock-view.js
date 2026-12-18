@@ -712,12 +712,10 @@ function actions(data, t, ui = {}) {
     const key = !target.immune ? "BattleCan" : target.can ? "BattleMedic" : "BattleImmuneTo";
     return fill(t(key), { name: target.name, time: left(target.left) }).trim();
   };
-  const medicineNote = ({ immune, medic }) => {
-    if (!immune.length) return t("BattleNobody");
-    const who = immune.map((p) => (p.left == null ? p.name : `${p.name} (${left(p.left)})`)).join(", ");
-    return [fill(t("BattleWho"), { list: who }), medic ? t("BattleMedicNote") : ""].filter(Boolean).join("\n");
-  };
-  const ownCard = (a) => card({ action: "itemAction", attrs: `data-id="${esc(a.id)}"${a.medicine ? ` data-medic-note="${esc(medicineNote(a.medicine))}"` : ""}`, detail: `item:${a.id}`, img: a.img, name: a.name, sub: a.medicine?.target ? esc(medicineSub(a.medicine)) : a.frequency?.max ? `${a.frequency.value}/${a.frequency.max}` : "", cls: (a.frequency?.max && !a.frequency.value) || (a.medicine?.target && !a.medicine.target.can) ? "docker-expended" : "", cost: glyph(a.glyph) });
+  const medicineNote = ({ immune, medic }) => (!immune.length ? t("BattleNobody") : medic ? t("BattleMedicNote") : "");
+  // Drawn as the hover's Immune block (details.js).
+  const medicineImmune = ({ immune }) => JSON.stringify(immune.map((p) => ({ name: p.name, img: p.img, time: left(p.left) })));
+  const ownCard = (a) => card({ action: "itemAction", attrs: `data-id="${esc(a.id)}"${a.medicine ? ` data-medic-note="${esc(medicineNote(a.medicine))}" data-medic-immune="${esc(medicineImmune(a.medicine))}"` : ""}`, detail: `item:${a.id}`, img: a.img, name: a.name, sub: a.medicine?.target ? esc(medicineSub(a.medicine)) : a.frequency?.max ? `${a.frequency.value}/${a.frequency.max}` : "", cls: (a.frequency?.max && !a.frequency.value) || (a.medicine?.target && !a.medicine.target.can) ? "docker-expended" : "", cost: glyph(a.glyph) });
   const basicCard = (a) => card({ action: "basicAction", attrs: `data-slug="${esc(a.slug)}"`, detail: `action:${a.slug}`, img: a.img, slug: a.slug, name: a.name, cost: glyph(a.glyph) });
   const section = (title, cards) => (cards.length ? group(`<h4>${esc(title)}</h4>`, cards) : "");
 

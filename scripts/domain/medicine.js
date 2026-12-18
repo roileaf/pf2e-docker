@@ -109,7 +109,7 @@ export function battleStatus(patients, medicAvailable = false) {
   const picked = patients.filter((p) => p.targeted);
   const one = picked.length === 1 ? picked[0] : null;
   const target = one ? { name: one.name, immune: Boolean(one.immune), left: one.immune?.left ?? null, can: !one.immune || medicAvailable } : null;
-  const immune = patients.filter((p) => p.immune).map((p) => ({ name: p.name, left: p.immune.left ?? null }))
+  const immune = patients.filter((p) => p.immune).map((p) => ({ name: p.name, img: p.img ?? null, left: p.immune.left ?? null }))
     .sort((a, b) => (a.left ?? Infinity) - (b.left ?? Infinity) || a.name.localeCompare(b.name));
   return { target, immune, medic: medicAvailable };
 }

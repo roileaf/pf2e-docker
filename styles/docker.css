@@ -2179,3 +2179,12 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-medicine-card .dm-line small { margin-inline-start: auto; opacity: 0.7; }
 .docker-medicine-card .dm-heal { font-size: 1.15em; font-weight: 700; color: var(--color-pf-text-critical-success, #2a7a2a); }
 .docker-medicine-card .dm-harm { font-weight: 700; color: var(--color-pf-text-critical-failure, #b22); }
+
+/* Battle Medicine's hover: who is immune to it */
+.docker-detail-immune { padding: 6px 8px; border-left: 2px solid var(--docker-warn); border-radius: 0 6px 6px 0; background: color-mix(in srgb, var(--docker-warn) 9%, transparent); }
+.docker-detail-immune h5 { display: flex; font-family: inherit; align-items: center; gap: 6px; margin: 0 0 5px; border: 0; color: var(--docker-warn); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.docker-detail-immune ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.docker-detail-immune li { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 8px; }
+.docker-detail-immune img { width: 24px; height: 24px; border: 0; border-radius: 50%; object-fit: cover; object-position: top; background: var(--docker-ink); }
+.docker-detail-immune span { overflow: hidden; color: var(--docker-fg); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.docker-detail-immune small { padding: 0 7px; border-radius: 8px; background: var(--docker-ink); color: var(--docker-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
