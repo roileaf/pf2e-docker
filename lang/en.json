@@ -376,6 +376,10 @@
         "Name": "Dock: share the roll needed with players",
         "Hint": "With a target, the bar shows the d20 roll that succeeds, worked out from its AC and DCs. The GM always sees it; turn this on to show it to players too. Players who can see a Recall Knowledge roll will also see the creature’s DCs and comparison results when available."
       },
+      "medicineOddsShared": {
+        "Name": "Treat Wounds: show players their odds",
+        "Hint": "The Treat Wounds and Battle Medicine window shows the chance of each outcome on every DC. Turn this off to keep the odds to the GM."
+      },
       "recallCardStyle": {
         "Name": "Recall Knowledge card",
         "Hint": "How the Recall Knowledge chat card looks to you. Detailed: Mod and Total columns, a table each for skills and Lore. Compact: the best result on top, one short table, coloured result pills.",

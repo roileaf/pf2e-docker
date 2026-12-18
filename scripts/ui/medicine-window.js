@@ -4,6 +4,7 @@
 import { I18N } from "../constants.js";
 import { odds, treatment } from "../domain/medicine.js";
 import { capacity, healerOf, patientsOf, tiersFor, treat } from "../foundry/medicine.js";
+import { setting } from "../settings.js";
 import { esc, tip } from "./dock-view.js";
 import { openWindow } from "./hero-windows.js";
 
@@ -47,6 +48,8 @@ export function openMedicine(actor, { battle = null, run = (fn) => fn() } = {}) 
     tools: healer.toolkit,
     chosen: new Set(),
   };
+  // The GM always sees the odds; players unless the GM turned them off.
+  const showOdds = Boolean(game.user?.isGM) || setting("medicineOddsShared") !== false;
   const skill = () => healer.skills[state.skill];
   const cap = () => capacity(healer, state.battle, skill().rank);
   const immuneOf = (p) => (state.battle ? p.immune.battle : p.immune.treat);
@@ -61,6 +64,8 @@ export function openMedicine(actor, { battle = null, run = (fn) => fn() } = {}) 
   // The highest DC with even odds or better, else the lowest: what most healers would pick.
   const bestRank = () => {
     const usable = tiers().filter((tier) => tier.reach);
+    // With the odds hidden, picking by them would give them away: the lowest, as Workbench does.
+    if (!showOdds) return usable[0]?.rank ?? 1;
     const good = usable.filter((tier) => {
       const plan = planFor(tier);
       const chance = odds(skill().mod, plan.dc, plan.oneBetter);
@@ -101,9 +106,9 @@ export function openMedicine(actor, { battle = null, run = (fn) => fn() } = {}) 
     const first = patients.find((p) => state.chosen.has(p.id)) ?? null;
     const cards = tiers().map((tier) => {
       const plan = planFor(tier, first);
-      const chance = state.assurance ? null : odds(sk.mod, plan.dc, plan.oneBetter);
+      const chance = state.assurance || !showOdds ? null : odds(sk.mod, plan.dc, plan.oneBetter);
       const assured = state.assurance ? (sk.assuranceTotal >= plan.dc + 10 || (plan.oneBetter && sk.assuranceTotal >= plan.dc) ? 3 : sk.assuranceTotal >= plan.dc ? 2 : sk.assuranceTotal <= plan.dc - 10 ? 0 : 1) : null;
-      const bar = chance ? `<span class="dmw-odds" ${tip(say("OddsTip", { cf: chance[0], f: chance[1], s: chance[2], c: chance[3] }))}>${chance.map((n, i) => (n ? `<i class="dmw-d${i}" style="flex:${n}"></i>` : "")).join("")}</span><small>${esc(say("Chance", { n: chance[2] + chance[3] }))}</small>`
+      const bar = !showOdds && !state.assurance ? "" : chance ? `<span class="dmw-odds" ${tip(say("OddsTip", { cf: chance[0], f: chance[1], s: chance[2], c: chance[3] }))}>${chance.map((n, i) => (n ? `<i class="dmw-d${i}" style="flex:${n}"></i>` : "")).join("")}</span><small>${esc(say("Chance", { n: chance[2] + chance[3] }))}</small>`
         : `<small class="dmw-d${assured}-text">${esc(say(["CritFail", "Fail", "Success", "Crit"][assured]))}</small>`;
       return `<button type="button" class="dmw-tier${tier.rank === state.rank ? " docker-on" : ""}" data-hc="tier" data-rank="${tier.rank}" ${tier.reach ? "" : `disabled ${tip(say("NeedsRank", { rank: rankName(tier.rank) }))}`}>
         <span class="dmw-rank">${esc(rankName(tier.rank))}</span><b>${esc(say("DC", { dc: plan.dc }))}</b>

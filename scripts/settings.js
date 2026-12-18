@@ -28,6 +28,8 @@ const SETTINGS = {
   // Edited in a window of its own: see ui/secret-rolls.js.
   secretRolls: { scope: "world", config: false, type: Array, default: [] },
   rollNeededShared: { scope: "world", type: Boolean, default: false },
+  // Treat Wounds and Battle Medicine: the odds of each outcome on the DC cards. The GM always sees them.
+  medicineOddsShared: { scope: "world", type: Boolean, default: true },
   recallCardStyle: { scope: "client", type: String, default: "detailed", choices: ["detailed", "compact"] },
   statScaleEnabled: { scope: "world", type: Boolean, default: true },
   quickHpEnabled: { scope: "world", type: Boolean, default: true },
