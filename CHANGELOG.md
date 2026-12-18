@@ -1,3 +1,7 @@
+## 1.6.1
+
+- **A moved dock stays where you put it.** It was kept relative to the middle of the map, which shifts with the window's size and the sidebar, so after logging in with a different window, or with the sidebar open, the dock turned up somewhere else. It now keeps its distance from the nearest edges of the window. A window too small for that only squeezes it onto the screen; your spot comes back in a bigger one. A dock moved with an older version keeps the spot it shows the first time you load this one.
+
 # Changelog
 
 ## 1.6.0
