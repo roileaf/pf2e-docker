@@ -521,6 +521,17 @@ export function preparedWithExpended(prepared, slot, expended) {
   return [...prepared].map((entry, index) => (index === slot ? { ...entry, expended } : { ...entry }));
 }
 
+/**
+ * Foundry's Dead status (the skull): the creature's tokens get it as their overlay, and in an encounter it is marked
+ * defeated too, as the tracker's own button does. `dead`: on or off.
+ */
+export async function setDead(actor, dead) {
+  if (!actor?.isOwner) return;
+  const combatant = actor.combatant ?? game.combat?.combatants?.find?.((c) => c.actor === actor) ?? null;
+  if (combatant && Boolean(combatant.isDefeated ?? combatant.defeated) !== dead) await combatant.update({ defeated: dead });
+  if (Boolean(actor.statuses?.has?.("dead")) !== dead) await actor.toggleStatusEffect?.("dead", { active: dead, overlay: true });
+}
+
 export async function changeCondition(actor, slug, up) {
   if (up) await actor.increaseCondition(slug);
   else await actor.decreaseCondition(slug);

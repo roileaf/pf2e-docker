@@ -18,7 +18,7 @@ import { acAgainst, attackChoices, exploreShown, nextAttack } from "../domain/ba
 import { budgetFor, changeReaction, combatantFor, isTracking, readRecord, turnFor, writeRecord } from "../foundry/economy-store.js";
 import {
   changeEffect, setRollToggle,
-  castSpell, changeCondition, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, recallKnowledge, variantChoices, statisticChoices, initiativeChoices, rollInitiativeWith, rollRecoveryAndApply, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction,
+  castSpell, changeCondition, setDead, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, recallKnowledge, variantChoices, statisticChoices, initiativeChoices, rollInitiativeWith, rollRecoveryAndApply, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction,
 } from "../foundry/use.js";
 import { attachPlace, createFold, readFolded, readHideSkillStrip, readShowUntrained, readSkillPick, saveFolded, saveHideSkillStrip, saveShowUntrained, saveSkillPick } from "./dock-place.js";
 import { dockHtml, emptyDockHtml } from "./dock-view.js";
@@ -26,7 +26,7 @@ import { setAdjustment, setAlliance } from "../foundry/gm.js";
 import { nextAdjustment, nextAlliance } from "../domain/sides.js";
 import { fitTabs, tabsOut } from "./tab-fit.js";
 import { filterSkill, pickedFilter, pickTime } from "../domain/skills.js";
-import { conditionMenuHtml, conditionRows } from "./condition-menu.js";
+import { DEAD, conditionMenuHtml, conditionRows } from "./condition-menu.js";
 import { playsStarfinder, systemId } from "../foundry/system.js";
 import { attachDetails } from "./details.js";
 import { attachKeyboard } from "./keys.js";
@@ -120,6 +120,15 @@ function targetOf(actor) {
   // As on the creature card: only for players, and not about the party.
   const offer = view.player ? combaterRecallOffer(actor, targets[0]) : null;
   return { name: view.name ?? game.i18n.localize(`${I18N}.Target.Unknown`), distance: view.distance, more: targets.length - 1, card: cardOn(), recall: view.player ? { blocked: offer?.blocked ? offer.hint : "" } : null, ...targetFacts(from, targets[0], { known }) };
+}
+
+/** Foundry's Dead status for the condition menu: its name and skull, and whether the creature has it. */
+function deadStatus(actor) {
+  // Foundry 14 keeps the statuses by id; older ones as a list.
+  const all = CONFIG.statusEffects ?? {};
+  const status = Array.isArray(all) ? all.find((s) => s.id === "dead") : all.dead;
+  if (!status) return null;
+  return { label: game.i18n.localize(status.name ?? status.label ?? "EFFECT.StatusDead"), img: status.img ?? status.icon ?? "icons/svg/skull.svg", on: Boolean(actor?.statuses?.has?.("dead")) };
 }
 
 export class Dock extends foundry.applications.api.ApplicationV2 {
@@ -928,12 +937,12 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     openMenu(target, {
       title: t("AddConditionHint"),
       cls: "docker-menu-grid docker-cond-menu",
-      body: () => conditionMenuHtml(conditionRows(names, actor ? conditionList(actor) : [], { starfinder: playsStarfinder() }), t, systemId()),
+      body: () => conditionMenuHtml(conditionRows(names, actor ? conditionList(actor) : [], { starfinder: playsStarfinder(), dead: deadStatus(actor) }), t, systemId()),
       // Adding persistent damage opens the system's own window.
       stays: (value) => value !== "raise:persistent-damage",
-      onPick: (value) => actor && changeCondition(actor, slugOf(value), value.startsWith("raise:")),
-      onContext: (value) => forTime(slugOf(value)),
-      onDrag: (value, event) => dragShortcut(Dock.instance, event, conditionShortcut(slugOf(value), names[slugOf(value)])),
+      onPick: (value) => actor && (slugOf(value) === DEAD ? setDead(actor, value.startsWith("raise:")) : changeCondition(actor, slugOf(value), value.startsWith("raise:"))),
+      onContext: (value) => slugOf(value) !== DEAD && forTime(slugOf(value)),
+      onDrag: (value, event) => slugOf(value) !== DEAD && dragShortcut(Dock.instance, event, conditionShortcut(slugOf(value), names[slugOf(value)])),
     });
   }
 
