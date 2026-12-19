@@ -115,7 +115,7 @@ function buttons(v, tr) {
   const row = [
     v.target ? (aid ? icon : text)("target", "crosshairs", v.aimed ? "Targeted" : "Aim", v.aimed) : "",
     v.recall ? text("recall", "brain", "Recall", false, false, v.recallBlocked) : "",
-    v.intelOpen ? icon("intel", "book-open", "Intel") : "",
+    v.intelOpen ? text("intel", "book-open", "Intel") : "",
     v.treat ? text("treat", "kit-medical", "Treat") : "",
     v.select ? icon("select", "arrow-pointer", "Select") : "",
     v.ping ? icon("ping", "signal-stream", "Ping") : "",

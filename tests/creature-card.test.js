@@ -282,7 +282,7 @@ test("the card opens Combater's Intel once the party has learned something, stri
   const view = cardView(ogre(), { user: player, from, recall: true, intel: true });
   assert.equal(view.intelOpen, true);
   assert.equal(view.recall, true, "more can still be learned");
-  assert.match(cardHtml(view, tr), /data-card="intel"/);
+  assert.match(cardHtml(view, tr), /data-card="intel"[^>]*><i class="fa-solid fa-book-open"><\/i>Intel</);
   setup({ modules: combater(null) });
   assert.equal(cardView(ogre(), { user: player, from, intel: true }).intelOpen, false, "nothing learned yet");
   setup({ modules: combater({ facts, note: "" }) });
