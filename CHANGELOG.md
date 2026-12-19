@@ -1,12 +1,21 @@
-## 1.6.1
-
-- **A moved dock stays where you put it.** It was kept relative to the middle of the map, which shifts with the window's size and the sidebar, so after logging in with a different window, or with the sidebar open, the dock turned up somewhere else. It now keeps its distance from the nearest edges of the window. A window too small for that only squeezes it onto the screen; your spot comes back in a bigger one. A dock moved with an older version keeps the spot it shows the first time you load this one.
-
 # Changelog
+
+## 1.7.0
+
+- **Side and elite/weak switches for the GM.** With an NPC in the dock, two buttons beside its stats change it with a click: Enemy → Neutral → Ally (its tokens' dispositions follow), and Normal → Elite → Weak through the system's own adjustment. Shift-click goes back.
+- **Neutral creatures look neutral on the tracker.** PF2e keeps a neutral creature's side as empty, and the tracker read that as an enemy.
+- **Dead in the condition menu.** Foundry's dead status, with its skull, is listed among the conditions; in an encounter it marks the creature defeated too.
+- **Known intel on the creature card.** Once the party has learned something about a creature, the card has an Intel button that opens PF2e Combater's read-only Intel window: everything learned, strikes and actions included. Needs PF2e Combater 3.10.0.
+- **Recall Knowledge stays on the creature card** whenever you have a character, whether or not the dock shows it, however much is already known.
+- **An empty Macros tab says how to add one**, with a New macro button in plain sight.
 
 ## 1.6.2
 
 - **Actions now run the macro PF2e Toolbelt's Actionable links to them**, the same as the sheet's Use button (for example a Quick Alchemy macro). If the macro is cancelled, no action is spent.
+
+## 1.6.1
+
+- **A moved dock stays where you put it.** It was kept relative to the middle of the map, which shifts with the window's size and the sidebar, so after logging in with a different window, or with the sidebar open, the dock turned up somewhere else. It now keeps its distance from the nearest edges of the window. A window too small for that only squeezes it onto the screen; your spot comes back in a bigger one. A dock moved with an older version keeps the spot it shows the first time you load this one.
 
 ## 1.6.0
 
