@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.2
+
+- **The search finds conditions.** Type a condition's name (Dead included) and pick what to do: add it, raise or lower it, take it away, or add it for a set time (1 round to 1 day), the same as right-clicking it in the condition menu. The time can be typed too: "prone 1 min".
+
 ## 1.7.1
 
 - **A clearer creature card.** AC, saves and Perception are tiles that show what the party has learned in PF2e Combater's Intel: the number, or the band (Low, Mid, High) when the GM reveals bands, AC included (needs PF2e Combater 3.10.1). Low is green, High red. What's known (weaknesses, resistances, immunities, senses) sits under a *Known intel* header as chips, with an *Open* button for the whole Intel window.
