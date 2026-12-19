@@ -2,6 +2,8 @@
 import { I18N, MODULE_ID } from "../constants.js";
 import { storyPoints } from "./actor-data.js";
 
+import { dispositionFor } from "../domain/sides.js";
+
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const DEGREES = ["criticalFailure", "failure", "success", "criticalSuccess"];
 
@@ -190,4 +192,21 @@ export function encounterRating(combat) {
   const levels = foes.filter((a) => a.type !== "hazard").map((a) => a.level ?? 0);
   const result = calc(partyLevel, party.length, levels, hazards, { pwol: game.pf2e?.settings?.variants?.pwol?.enabled ?? false });
   return result ? { rating: result.rating, xp: result.totalXP, partyLevel } : null;
+}
+
+/** Puts a creature on a side (PF2e's alliance, null for neutral), its tokens' dispositions to match. */
+export async function setAlliance(actor, alliance) {
+  if (!actor?.isOwner) return;
+  await actor.update({ "system.details.alliance": alliance });
+  const disposition = dispositionFor(alliance);
+  if (!actor.isToken && actor.prototypeToken) await actor.update({ "prototypeToken.disposition": disposition });
+  for (const token of actor.getActiveTokens?.(false, true) ?? []) {
+    if (token.disposition !== disposition && token.isOwner) await token.update({ disposition });
+  }
+}
+
+/** Makes an NPC elite, weak or normal (null), through the system's own adjustment. */
+export async function setAdjustment(actor, adjustment) {
+  if (!actor?.isOwner || typeof actor.applyAdjustment !== "function") return;
+  await actor.applyAdjustment(adjustment);
 }

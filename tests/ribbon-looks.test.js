@@ -137,3 +137,12 @@ test("plates show the initiative in the picture's corner too, with conditions an
   assert.match(css, /\.docker-ribbon\.docker-rb-plates \.docker-rb :is\(\.pf2e-combater-combatant-intel, \.pf2e-combater-combatant-intel-gm\) \{ top: 24px;/);
   assert.doesNotMatch(row(html("strip"), "Ed"), /docker-rb-init/, "the strip as it was");
 });
+
+test("a neutral creature (PF2e's null alliance) is neither ally nor enemy on the tracker", () => {
+  const moo = { ...npc("Moo", 18), actor: { alliance: null, system: { attributes: { hp: { value: 72, max: 72 } } } } };
+  const unset = { ...npc("Old", 17), actor: { system: { attributes: { hp: { value: 5, max: 5 } } } } };
+  const turns = [moo, unset];
+  const view = ribbonView({ started: true, round: 1, turns, combatant: turns[0] }, { isGM: true }, { endingsOf });
+  assert.deepEqual(view.entries.map((e) => e.alliance), ["neutral", "opposition"]);
+  assert.match(ribbonHtml(view, tr), /docker-rb-neutral/);
+});

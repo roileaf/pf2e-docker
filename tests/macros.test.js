@@ -87,3 +87,10 @@ test("a full macro bar says so", async () => {
   await dropMacro(full, macro("n"), {});
   assert.deepEqual(warnings, ["BarFull"]);
 });
+
+test("with no macros the tab says so and shows how to make one, not an empty space", () => {
+  const html = dockHtml(dock({ pages: macroPages(userWith({})) }), { tab: "macros" });
+  const pane = html.slice(html.indexOf("docker-pane"));
+  assert.match(pane, /docker-macro-empty[\s\S]*Macros\.Empty[\s\S]*Macros\.EmptyHint[\s\S]*class="docker-macro-start" data-action="newMacro"/);
+  assert.doesNotMatch(dockHtml(dock({ pages: macroPages(userWith({ 1: macro("a") })) }), { tab: "macros" }), /docker-macro-empty/, "gone once there is one");
+});

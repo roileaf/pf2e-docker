@@ -4,6 +4,7 @@
 // A click opens the creature's card, which holds the rarer tools.
 import { glide, keysOf, measure, turnMotion } from "./glide.js";
 import { I18N, MODULE_ID } from "../constants.js";
+import { allianceKey } from "../domain/sides.js";
 import { setting } from "../settings.js";
 import { creatureConditions, creatureHealth, mayRead, namesakeNumbers, ringOf, tokensSetNames } from "../foundry/creature.js";
 import { healthStates, stateLabel, stateStyle } from "../domain/health.js";
@@ -68,7 +69,8 @@ export function ribbonView(combat, user, { rating = null, tools = false, tokenNa
       owner: Boolean(c.isOwner),
       sheet: Boolean(actor?.isOwner),
       npc: !actor?.hasPlayerOwner,
-      alliance: actor?.alliance ?? (actor?.hasPlayerOwner ? "party" : "opposition"),
+      // PF2e keeps a neutral creature's alliance as null.
+      alliance: actor?.alliance === undefined ? (actor?.hasPlayerOwner ? "party" : "opposition") : allianceKey(actor.alliance),
       health: !readable && healthHidden(c.token?.object) ? null : creatureHealth(actor, { reveal: readable }),
       conditions: creatureConditions(actor),
       targeted: Boolean(c.token?.object?.isTargeted),

@@ -599,6 +599,8 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
       ? `${actor.class?.name ?? ""} ${actor.level ?? ""}`.trim()
       : globalThis.game?.i18n?.format?.("PF2E.LevelN", { level: actor.level ?? "" }) ?? `Level ${actor.level ?? ""}`,
     isNpc: actor.type === "npc",
+    // The GM's switches beside an NPC's stats: its side and elite/weak.
+    sides: actor.type === "npc" && globalThis.game?.user?.isGM ? { alliance: actor.alliance ?? null, adjustment: actor.system?.attributes?.adjustment ?? null } : null,
     isFamiliar: actor.type === "familiar",
     hp: { ...hp, ratio: hpRatio(hp), tone: healthTone(hp) },
     ac: num(actor.armorClass?.value ?? actor.system?.attributes?.ac?.value),

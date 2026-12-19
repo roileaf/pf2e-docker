@@ -10,6 +10,7 @@ import { shortLeft } from "../domain/medicine.js";
 import { filterSkill, hasAbilities, isUntrained, pickedFilter, skillGroups } from "../domain/skills.js";
 import { readyingIndex } from "../domain/weapon.js";
 import { signed } from "../foundry/actor-data.js";
+import { adjustmentKey, allianceKey, nextAdjustment, nextAlliance } from "../domain/sides.js";
 
 // From what a turn needs most to what is mainly for outside a fight, then the user's own macros.
 export const TABS = Object.freeze(["strikes", "actions", "spells", "inventory", "skills", "exploration", "macros", "journals"]);
@@ -359,10 +360,24 @@ function tools(data, t) {
   const info = infoCard(data, t);
   const html = [
     life && !(life.dying > 0) && (data.moment ?? "explore") === "explore" ? button("restNight", "bed", "Rest", "RestHint") + (life.dailies ? button("dailies", "sun", "Dailies", "DailiesHint") : "") : "",
+    sideButtons(data.sides, t),
     togglesButton(data.toggles, t),
     info ? `<button type="button" class="docker-tool" data-action="openSheet" data-tooltip="${esc(info)}" data-tooltip-class="docker-info" aria-label="${esc(t("OpenSheet"))}"><i class="fa-solid fa-circle-info"></i></button>` : "",
   ].join("");
   return html && `<div class="docker-tools">${html}</div>`;
+}
+
+const SIDE_ICONS = { party: "user-group", neutral: "handshake", opposition: "hand-fist" };
+const ADJUST_ICONS = { normal: "equals", elite: "angles-up", weak: "angles-down" };
+/** The GM's switches for an NPC: its side (ally, neutral, enemy), then elite, weak or normal. Shift-click goes back. */
+function sideButtons(sides, t) {
+  if (!sides) return "";
+  const side = allianceKey(sides.alliance);
+  const adjust = adjustmentKey(sides.adjustment);
+  const hint = (now, next, key) => `${t(`${key}.${now}`)} · ${t("CycleClick")} ${t(`${key}.${next}`)}\n${t("CycleBack")}`;
+  const button = (action, cls, icon, tipText) => `<button type="button" class="docker-tool ${cls}" data-action="${action}" ${tipName(tipText)}><i class="fa-solid fa-${icon}"></i></button>`;
+  return button("cycleAlliance", `docker-side docker-side-${side}`, SIDE_ICONS[side], hint(side, allianceKey(nextAlliance(sides.alliance)), "Side"))
+    + button("cycleAdjustment", `docker-adjust docker-adjust-${adjust}`, ADJUST_ICONS[adjust], hint(adjust, adjustmentKey(nextAdjustment(sides.adjustment)), "Adjust"));
 }
 
 /** The sheet's checkboxes (roll-option toggles) as one button; the list opens as a menu. */
@@ -924,7 +939,9 @@ function macros(data, t) {
   const last = filled.at(-1)?.page ?? pages[0].page;
   // One page in use needs no heading, until the others show while dragging.
   const solo = filled.length <= 1;
-  return pages.map((p) => {
+  // No macros yet: say how to get one, with the button in plain sight. The spare pages stay, to drop on.
+  const empty = filled.length ? "" : `<div class="docker-macro-empty"><p><b>${esc(t("Macros.Empty"))}</b> ${esc(t("Macros.EmptyHint"))}</p><button type="button" class="docker-macro-start" data-action="newMacro"><i class="fa-solid fa-plus"></i>${esc(t("Macros.New"))}</button></div>`;
+  return empty + pages.map((p) => {
     const cards = [...p.macros.map(tile), ...(p.free ?? []).map(spot)].sort((x, y) => x[0] - y[0]).map(([, html]) => html);
     const cls = p.macros.length ? (solo ? " docker-macro-solo" : "") : " docker-macro-spare";
     return `<div class="docker-group${cls}"><div class="docker-group-name"><h4>${esc(t("Macros.Page").replace("{n}", p.page))}</h4></div><div class="docker-grid">${[...cards, ...(p.page === last ? [add] : [])].join("")}</div></div>`;

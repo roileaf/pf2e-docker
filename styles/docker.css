@@ -546,6 +546,8 @@ body.docker-dock-left #ui-left-column-1 { padding-bottom: var(--docker-corner-li
 .docker-tools { display: flex; }
 .docker-wrap .docker-tool { position: relative; display: grid; place-items: center; width: 24px; height: 26px; border-radius: 6px; color: var(--docker-muted); }
 .docker-wrap .docker-tool:hover { color: var(--docker-fg); background: var(--docker-panel-2); }
+.docker-wrap .docker-side-party, .docker-wrap .docker-adjust-elite { color: var(--docker-good); }
+.docker-wrap .docker-side-opposition, .docker-wrap .docker-adjust-weak { color: var(--docker-bad); }
 .docker-toggles-btn b { position: absolute; right: -1px; top: 0; font-size: 12px; line-height: 1; color: var(--docker-pale); text-shadow: 0 0 3px #000; }
 .docker-defs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; }
 .docker-def { display: grid; gap: 0; align-content: start; justify-items: center; min-width: 0; padding: 0 !important; border-radius: 6px; font-size: 12px; line-height: 1.25 !important; color: var(--docker-pale) !important; }
@@ -920,6 +922,11 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-macro img { flex: none; width: 28px; height: 28px; border: 0; border-radius: 5px; object-fit: cover; }
 .docker-wrap .docker-macro-new { border: 1px dashed var(--docker-line); background: none; color: var(--docker-muted); }
 .docker-macro-new > i { width: 28px; text-align: center; }
+.docker-macro-empty { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px dashed var(--docker-line); border-radius: 8px; color: var(--docker-muted); font-size: 13px; }
+.docker-macro-empty p { flex: 1; margin: 0; }
+.docker-macro-empty b { color: var(--docker-fg); }
+.docker-wrap .docker-macro-start { flex: none; display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 4px 12px; border-radius: 6px; background: var(--docker-panel-2); color: var(--docker-fg); font-size: 13px; }
+.docker-macro-dropping .docker-macro-empty { display: none; }
 /* Free slots and empty pages: there only while a macro is dragged over the tab, to drop on. */
 .docker-macro-slot, .docker-macro-spare, .docker-macro-solo .docker-group-name { display: none; }
 .docker-group.docker-macro-solo { display: block; }

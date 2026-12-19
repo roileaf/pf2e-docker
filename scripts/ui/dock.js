@@ -22,6 +22,8 @@ import {
 } from "../foundry/use.js";
 import { attachPlace, createFold, readFolded, readHideSkillStrip, readShowUntrained, readSkillPick, saveFolded, saveHideSkillStrip, saveShowUntrained, saveSkillPick } from "./dock-place.js";
 import { dockHtml, emptyDockHtml } from "./dock-view.js";
+import { setAdjustment, setAlliance } from "../foundry/gm.js";
+import { nextAdjustment, nextAlliance } from "../domain/sides.js";
 import { fitTabs, tabsOut } from "./tab-fit.js";
 import { filterSkill, pickedFilter, pickTime } from "../domain/skills.js";
 import { conditionMenuHtml, conditionRows } from "./condition-menu.js";
@@ -280,6 +282,14 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       search: () => openSearch(Dock.instance),
       openSheet: () => Dock.instance?.actor?.sheet?.render(true),
       recovery: (event) => rollRecoveryAndApply(Dock.instance?.actor, event),
+      cycleAlliance: (event) => {
+        const actor = Dock.instance?.actor;
+        return actor && setAlliance(actor, nextAlliance(actor.alliance ?? null, event.shiftKey));
+      },
+      cycleAdjustment: (event) => {
+        const actor = Dock.instance?.actor;
+        return actor && setAdjustment(actor, nextAdjustment(actor.system?.attributes?.adjustment ?? null, event.shiftKey));
+      },
       restNight: () => {
         const actor = Dock.instance?.actor;
         return actor && game.pf2e?.actions?.restForTheNight?.({ actors: [actor] });
