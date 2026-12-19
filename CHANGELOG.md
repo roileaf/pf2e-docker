@@ -4,6 +4,10 @@
 
 # Changelog
 
+## 1.6.2
+
+- **Actions now run the macro PF2e Toolbelt's Actionable links to them**, the same as the sheet's Use button (for example a Quick Alchemy macro). If the macro is cancelled, no action is spent.
+
 ## 1.6.0
 
 - **Players move only on their turn** (#9). A new world setting, *Encounters: players move only on their turn*, decides what happens when a player moves a token outside its turn while an encounter runs:
