@@ -369,6 +369,14 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       },
       invest: (_event, target) => toggleInvested(Dock.instance?.actor, target.dataset.id),
       condition: (event, target) => changeCondition(Dock.instance?.actor, target.dataset.slug, !event.shiftKey),
+      // From the search: add, raise, lower or take away a condition, or add it for a set time.
+      conditionSet: (_event, target) => {
+        const actor = Dock.instance?.actor;
+        const { slug, raise, duration, durationLabel } = target.dataset;
+        if (!actor || !slug) return undefined;
+        if (duration) return addTimedCondition(actor, slug, duration, durationLabel);
+        return slug === DEAD ? setDead(actor, raise === "1") : changeCondition(actor, slug, raise === "1");
+      },
       effect: (_event, target) => changeEffect(Dock.instance?.actor, target.dataset.id, 1),
       // Clicking the third point means "three"; clicking the last filled one takes it away.
       heroPoint: (_event, target) => {
@@ -910,6 +918,14 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   }
 
   /** The + chip: every condition with what the creature has now; it stays open while you change them. */
+  /** The conditions as the menu lists them: each with its name and whether, and how much, the creature has it. */
+  conditionRows() {
+    const actor = this.actor;
+    const types = CONFIG.PF2E?.conditionTypes ?? {};
+    const names = Object.fromEntries(Object.entries(types).map(([slug, label]) => [slug, game.i18n.localize(label)]));
+    return conditionRows(names, actor ? conditionList(actor) : [], { starfinder: playsStarfinder(), dead: deadStatus(actor) });
+  }
+
   static #addCondition(_event, target) {
     const actor = this.actor;
     const types = CONFIG.PF2E?.conditionTypes ?? {};
@@ -937,7 +953,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     openMenu(target, {
       title: t("AddConditionHint"),
       cls: "docker-menu-grid docker-cond-menu",
-      body: () => conditionMenuHtml(conditionRows(names, actor ? conditionList(actor) : [], { starfinder: playsStarfinder(), dead: deadStatus(actor) }), t, systemId()),
+      body: () => conditionMenuHtml(this.conditionRows(), t, systemId()),
       // Adding persistent damage opens the system's own window.
       stays: (value) => value !== "raise:persistent-damage",
       onPick: (value) => actor && (slugOf(value) === DEAD ? setDead(actor, value.startsWith("raise:")) : changeCondition(actor, slugOf(value), value.startsWith("raise:"))),

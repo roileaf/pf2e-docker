@@ -5,6 +5,8 @@ import { readyingIndex } from "../domain/weapon.js";
 import { dockData } from "../foundry/actor-data.js";
 import { budgetFor, readRecord } from "../foundry/economy-store.js";
 import { momentOf } from "../foundry/moment.js";
+import { CONDITION_DURATIONS } from "../foundry/use.js";
+import { DEAD } from "./condition-menu.js";
 import { esc } from "./dock-view.js";
 import { detailCard } from "./details.js";
 
@@ -13,6 +15,7 @@ const MAX_RESULTS = 12;
 const ICONS = {
   skill: "dice-d20", perception: "eye", save: "shield-halved", basicAction: "person-running", itemAction: "hand-sparkles",
   damage: "burst", exploration: "compass", endTurn: "hourglass-end", openSheet: "id-card", consumable: "flask",
+  conditionSet: "circle-half-stroke",
 };
 const t = (key) => game.i18n.localize(`${I18N}.Dock.${key}`);
 
@@ -87,6 +90,37 @@ export function buildCommands(data, tr = (key) => key) {
   return out;
 }
 
+/**
+ * The conditions as commands, from the condition menu's rows: add it (or raise it, lower it, take it away), or add it
+ * for a set time. `system` says whose condition icons to show. Pure, so it can be tested.
+ */
+export function conditionCommands(rows, tr = (key) => key, system = "pf2e") {
+  const fill = (key, values) => Object.entries(values).reduce((text, [k, v]) => text.replace(`{${k}}`, v), tr(key));
+  return rows.map((c) => {
+    const set = (label, raise, extra = {}) => ({ label, action: "conditionSet", dataset: { slug: c.slug, raise: raise ? "1" : "", ...extra } });
+    const value = Number(c.value) || 0;
+    const several = c.slug === "persistent-damage";
+    const now = [
+      // Not on yet, or one that can be raised: adding comes first.
+      ...(!c.on || c.valued || several ? [{ ...set(c.on && c.valued ? fill("SearchConditionRaise", { value: value + 1 }) : tr("SearchConditionAdd"), true), next: !c.on || c.valued }] : []),
+      ...(c.on ? [{ ...set(c.valued && value > 1 ? fill("SearchConditionLower", { value: value - 1 }) : tr("SearchConditionRemove"), false), next: !c.valued && !several }] : []),
+    ];
+    // A timed one is an effect that grants it; Dead and persistent damage keep their own ways.
+    const timed = c.slug === DEAD || several ? [] : CONDITION_DURATIONS.map(({ value: duration, key }) => {
+      const time = tr(`Duration.${key}`);
+      return set(fill("SearchConditionFor", { time }), true, { duration, durationLabel: time });
+    });
+    return {
+      label: c.label,
+      sub: c.on ? `${tr("SearchCondition")} · ${tr("SearchConditionOn")}${value ? ` ${value}` : ""}` : tr("SearchCondition"),
+      action: "conditionSet",
+      dataset: {},
+      img: c.img ?? `systems/${system}/icons/conditions/${c.slug}.webp`,
+      choices: [...now, ...timed],
+    };
+  });
+}
+
 const wordsOf = (query) => query.toLowerCase().split(/\s+/).filter(Boolean);
 
 /** The choice to start on: the one the query names beyond the strike ("kris dam"), else the turn's next attack. */
@@ -148,7 +182,7 @@ export const openSearch = once(async (dock) => {
   const actor = dock.actor;
   const data = await dockData(actor, { record: readRecord(actor), budget: budgetFor(actor), trackActions: true });
   data.moment = momentOf(actor);
-  const commands = buildCommands(data, t);
+  const commands = [...buildCommands(data, t), ...conditionCommands(dock.conditionRows?.() ?? [], t, game.system?.id)];
 
   const root = document.createElement("div");
   root.className = "docker-search";

@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } } };
-const { buildCommands, firstChoice, searchCommands } = await import("../scripts/ui/search.js");
+const { buildCommands, conditionCommands, firstChoice, searchCommands } = await import("../scripts/ui/search.js");
 
 const tr = (key) => key;
 const maps = [{ index: 0, label: "+14" }, { index: 1, label: "+10" }, { index: 2, label: "+6" }];
@@ -55,4 +55,27 @@ test("exploration activities can't be found in a fight", () => {
   const exploration = [{ id: "e", name: "Scout", img: "s.webp" }];
   assert.equal(found("scout", { exploration, moment: "explore" }).length, 1);
   assert.equal(found("scout", { exploration, moment: "wait" }).length, 0);
+});
+
+test("conditions are found too: add, raise, lower or remove, or add one for a set time", () => {
+  const rows = [
+    { slug: "frightened", label: "Frightened", on: true, value: 2, valued: true },
+    { slug: "prone", label: "Prone", on: false, value: null, valued: false },
+    { slug: "dead", label: "Dead", img: "skull.svg", on: false, value: null, valued: false },
+  ];
+  const conditions = conditionCommands(rows, tr);
+  const [prone] = searchCommands(conditions, "prone");
+  assert.equal(prone.label, "Prone");
+  assert.equal(prone.img, "systems/pf2e/icons/conditions/prone.webp");
+  assert.deepEqual(prone.choices[0], { label: "SearchConditionAdd", action: "conditionSet", dataset: { slug: "prone", raise: "1" }, next: true });
+  assert.deepEqual(prone.choices[1].dataset, { slug: "prone", raise: "1", duration: "1:rounds", durationLabel: "Duration.Round1" });
+  const words = { SearchConditionFor: "Add for {time}", "Duration.Minute1": "1 minute", "Duration.Minute10": "10 minutes" };
+  const [named] = searchCommands(conditionCommands(rows, (key) => words[key] ?? key), "prone");
+  assert.equal(named.choices[firstChoice(named, "prone 1 minute")].dataset.duration, "1:minutes", "the time can be typed");
+  const [scared] = searchCommands(conditions, "fright");
+  assert.deepEqual(scared.choices.slice(0, 2).map((c) => [c.label, c.dataset.raise]), [["SearchConditionRaise", "1"], ["SearchConditionLower", ""]]);
+  assert.match(scared.sub, /SearchConditionOn 2/);
+  const [dead] = searchCommands(conditions, "dead");
+  assert.deepEqual(dead.choices.map((c) => c.dataset), [{ slug: "dead", raise: "1" }], "Dead isn't timed");
+  assert.equal(dead.img, "skull.svg");
 });
