@@ -34,7 +34,7 @@ export function targetView(token, { user, from = null } = {}) {
     level: known && Number.isFinite(actor.level) ? actor.level : null,
     kind: actor.type,
     known,
-    health: (isGM || !owner) && !token.offScene && healthHidden(token) ? null : creatureHealth(actor, { reveal: known }),
+    health: (isGM || !owner) && !token.offScene && healthHidden(token) ? null : withState(creatureHealth(actor, { reveal: known }), isGM),
     conditions: creatureConditions(actor),
     distance,
     // Party members are known to the table: nothing to recall about them.
@@ -69,11 +69,15 @@ export function tagView(token, { user, from = null, hit = null, distanceShown = 
   return distance || v.health || fact ? { distance, health: v.health, fact } : null;
 }
 
+// The GM also sees the word the players see, beside the numbers.
+const withState = (health, shown) => (health && shown ? { ...health, stateShown: true } : health);
+
 export function healthText(h, tr) {
   if (!h) return "";
+  const state = `<b class="docker-tc-hp docker-tone-text-${h.state.tone}"${stateStyle(h.state)}>${esc(stateLabel(h.state, tr))}</b>`;
   return h.reveal
-    ? `<b class="docker-tc-hp docker-tone-text-${h.tone}">${h.value}/${h.max}${h.temp ? ` <span class="docker-temp">+${h.temp}</span>` : ""}</b>`
-    : `<b class="docker-tc-hp docker-tone-text-${h.state.tone}"${stateStyle(h.state)}>${esc(stateLabel(h.state, tr))}</b>`;
+    ? `${h.stateShown ? state : ""}<b class="docker-tc-hp docker-tone-text-${h.tone}">${h.value}/${h.max}${h.temp ? ` <span class="docker-temp">+${h.temp}</span>` : ""}</b>`
+    : state;
 }
 
 export function tagHtml(v, tr = t) {

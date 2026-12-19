@@ -1309,6 +1309,9 @@
       "OffGuard": "Off-guard",
       "LowestSave": "Lowest save",
       "NotLearned": "Not learned yet",
+      "BandHint": "From Recall Knowledge: compared with creatures of its level",
+      "IntelOpen": "Everything the party knows about it, strikes and actions too",
+      "Open": "Open",
       "Cover": {
         "lesser": "Lesser cover",
         "standard": "Cover",

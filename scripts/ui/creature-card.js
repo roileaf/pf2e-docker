@@ -16,23 +16,43 @@ import { focusToken, panTo, seenBy, tokenFor } from "./overlay.js";
 import { badgeRects, cardOn, cardPosition, healthText, hitOn, t, targetView, tokenRect } from "./target-card.js";
 
 const SAVES = ["fortitude", "reflex", "will"];
-const INTEL_SHOWN = ["weaknesses", "resistances", "immunities", "saves", "perception", "senses"];
+// Saves, Perception and AC go in the defense tiles; whatever of them is vaguer than a number or a band stays a row.
+const INTEL_SHOWN = ["weaknesses", "resistances", "immunities", "ac", "saves", "perception", "senses"];
+const INTEL_TONE = { weaknesses: "good", resistances: "bad", immunities: "bad" };
 const CLICK_SLOP = 5;
 const REFRESH_DELAY = 60;
 const signed = (n) => (Number(n) >= 0 ? `+${n}` : String(n));
 
-/** Save modifiers learned in Combater's Intel ("Reflex DC 22"); vaguer entries are left as text. */
-function learnedSaves(facts) {
-  const entry = facts.find((f) => f.id === "saves");
-  const mods = {};
-  const rest = (entry?.values ?? []).filter((value) => {
-    const [, name, dc] = String(value).match(/^(\S+) DC (\d+)$/i) ?? [];
-    const slug = name && SAVES.find((s) => s === name.toLowerCase());
-    if (slug) mods[slug] = Number(dc) - 10;
-    return !slug;
-  });
-  return { mods, facts: facts.flatMap((f) => (f !== entry ? [f] : rest.length ? [{ ...f, values: rest }] : [])) };
+/**
+ * Defenses learned in Combater's Intel: a number from an exact entry ("Reflex DC 22", "Perception DC 30", "AC 34"), or
+ * the band when the GM reveals bands ("Reflex: Mid", "AC: High"). Anything vaguer is left for the intel rows.
+ */
+function learnedDefenses(facts) {
+  const values = {};
+  const bands = {};
+  const read = (id, slugOf, exact, offset) => {
+    const entry = facts.find((f) => f.id === id);
+    const rest = (entry?.values ?? []).filter((value) => {
+      const [, name, number] = String(value).match(exact) ?? [];
+      if (slugOf(name)) return !Number.isFinite((values[slugOf(name)] = Number(number) - offset));
+      const [, banded, band] = String(value).match(/^(.+?): (.+)$/) ?? [];
+      if (slugOf(banded)) return !(bands[slugOf(banded)] = band.trim());
+      return true;
+    });
+    return [entry, rest];
+  };
+  const save = (name) => name && SAVES.find((s) => s === name.toLowerCase());
+  const only = (slug) => (name) => name && name.toLowerCase() === slug && slug;
+  const left = new Map([
+    read("saves", save, /^(\S+) DC (\d+)$/i, 10),
+    read("perception", only("perception"), /^(\S+) DC (\d+)$/i, 10),
+    read("ac", only("ac"), /^(\S+) (\d+)$/i, 0),
+  ].filter(([entry]) => entry));
+  return { values, bands, facts: facts.flatMap((f) => (!left.has(f) ? [f] : left.get(f).length ? [{ ...f, values: left.get(f) }] : [])) };
 }
+
+/** A band's tone for the one attacking it: low is good news. */
+const bandTone = (band) => (/low|weak/i.test(band) ? "good" : /high|extreme/i.test(band) ? "bad" : "mid");
 
 /**
  * What the card shows. The caller says what can be done: `recall` (`recallBlocked`: why not any more), `intel` (open
@@ -46,8 +66,12 @@ export function cardView(token, { user, from = null, shared = false, hit = null,
   const { actor } = token;
   const known = v.known || (shared && v.player);
   const facts = targetFacts(token.offScene ? null : from, token, { known }) ?? {};
-  const { mods, facts: intel } = learnedSaves(v.intel?.facts ?? []);
-  const saves = SAVES.map((slug) => ({ slug, mod: known ? actor.saves?.[slug]?.mod : mods[slug] })).map((s) => ({ ...s, mod: Number.isFinite(s.mod) ? s.mod : null }));
+  const { values: learned, bands, facts: intel } = learnedDefenses(v.intel?.facts ?? []);
+  const finite = (n) => (Number.isFinite(n) ? n : null);
+  const bandOf = (slug, n) => (known || n !== null ? null : bands[slug] ?? null);
+  const saves = SAVES.map((slug) => ({ slug, mod: finite(known ? actor.saves?.[slug]?.mod : learned[slug]) })).map((s) => ({ ...s, band: bandOf(s.slug, s.mod) }));
+  const ac = finite(known ? facts.ac : learned.ac);
+  const perception = finite(known ? actor.perception?.mod : learned.perception);
   const all = saves.every((s) => s.mod !== null);
   const low = all ? Math.min(...saves.map((s) => s.mod)) : null;
   const marked = !actor.hasPlayerOwner && all && saves.some((s) => s.mod !== low);
@@ -61,7 +85,12 @@ export function cardView(token, { user, from = null, shared = false, hit = null,
     offGuard: facts.offGuard && from !== token && !dying,
     cover,
     hit,
-    defenses: known || v.player ? { ac: facts.ac ?? null, saves: saves.map((s) => ({ ...s, low: marked && s.mod === low })), perception: known ? actor.perception?.mod ?? null : null } : null,
+    defenses: known || v.player ? {
+      ac, acBand: bandOf("ac", ac),
+      saves: saves.map((s) => ({ ...s, low: marked && s.mod === low })),
+      // A player sees the question mark until it is learned; the GM's own creatures need no Perception tile.
+      perception, perceptionBand: bandOf("perception", perception), showPerception: perception !== null || v.player,
+    } : null,
     recallDC: user?.isGM && !actor.hasPlayerOwner ? actor.identificationDCs?.standard?.dc ?? null : null,
     intel,
     recall: recall && v.player,
@@ -98,13 +127,25 @@ function youLine(v, tr) {
 function defenseLine(v, tr) {
   const d = v.defenses;
   if (!d) return "";
-  const cell = (label, value, low = false) => `<span${low ? ` class="docker-tc-low" ${tip(tr("LowestSave"))}` : value === null ? ` ${tip(tr("NotLearned"))}` : ""}>${esc(label)}<b>${value === null ? "?" : value}</b></span>`;
-  return `<div class="docker-tc-defs">${cell(tr("AC"), d.ac)}${d.saves.map((s) => cell(tr(`Save.${s.slug}`), s.mod === null ? null : signed(s.mod), s.low)).join("")}${d.perception === null ? "" : cell(tr("Perception"), signed(d.perception))}</div>`;
+  const cell = (label, value, low = false, band = null) => {
+    const hint = low ? ` class="docker-tc-low" ${tip(tr("LowestSave"))}`
+      : band ? ` class="docker-tc-band docker-tc-${bandTone(band)}" ${tip(tr("BandHint"))}`
+      : value === null ? ` class="docker-tc-unknown" ${tip(tr("NotLearned"))}` : "";
+    return `<span${hint}>${esc(label)}<b>${esc(band ?? (value === null ? "?" : value))}</b></span>`;
+  };
+  const perception = d.showPerception ? cell(tr("Perception"), d.perception === null ? null : signed(d.perception), false, d.perceptionBand) : "";
+  return `<div class="docker-tc-defs">${cell(tr("AC"), d.ac, false, d.acBand)}${d.saves.map((s) => cell(tr(`Save.${s.slug}`), s.mod === null ? null : signed(s.mod), s.low, s.band)).join("")}${perception}</div>`;
 }
 
-function intelLine(facts) {
-  const shown = (facts ?? []).filter((f) => INTEL_SHOWN.includes(f.id)).sort((a, b) => INTEL_SHOWN.indexOf(a.id) - INTEL_SHOWN.indexOf(b.id));
-  return shown.length ? `<div class="docker-tc-intel"><i class="fa-solid fa-brain"></i>${shown.map((f) => `<span class="docker-intel-${esc(f.id)}">${esc(f.label)} <b>${f.values.map(esc).join(", ")}</b></span>`).join("")}</div>` : "";
+/** What the party knows, a row of chips per kind, under a header that opens Combater's whole Intel window. */
+function intelLine(v, tr) {
+  const shown = (v.intel ?? []).filter((f) => INTEL_SHOWN.includes(f.id)).sort((a, b) => INTEL_SHOWN.indexOf(a.id) - INTEL_SHOWN.indexOf(b.id));
+  if (!shown.length && !v.intelOpen) return "";
+  const none = (value) => /^(none|no\b)/i.test(String(value));
+  const chip = (f, value) => `<span class="docker-tc-chip${none(value) ? " docker-tc-none" : INTEL_TONE[f.id] ? ` docker-tc-${INTEL_TONE[f.id]}` : ""}">${esc(value)}</span>`;
+  const open = v.intelOpen ? `<button type="button" data-card="intel" ${tip(tr("IntelOpen"))}>${esc(tr("Open"))}<i class="fa-solid fa-up-right-from-square"></i></button>` : "";
+  const rows = shown.map((f) => `<div class="docker-intel-${esc(f.id)}"><span>${esc(f.label)}</span><span>${f.values.map((value) => chip(f, value)).join("")}</span></div>`).join("");
+  return `<div class="docker-tc-intel"><header><span><i class="fa-solid fa-brain"></i>${esc(tr("Intel"))}</span>${open}</header>${rows}</div>`;
 }
 
 function buttons(v, tr) {
@@ -115,7 +156,6 @@ function buttons(v, tr) {
   const row = [
     v.target ? (aid ? icon : text)("target", "crosshairs", v.aimed ? "Targeted" : "Aim", v.aimed) : "",
     v.recall ? text("recall", "brain", "Recall", false, false, v.recallBlocked) : "",
-    v.intelOpen ? text("intel", "book-open", "Intel") : "",
     v.treat ? text("treat", "kit-medical", "Treat") : "",
     v.select ? icon("select", "arrow-pointer", "Select") : "",
     v.ping ? icon("ping", "signal-stream", "Ping") : "",
@@ -131,7 +171,7 @@ export function cardHtml(v, tr = t) {
   const ring = v.health?.reveal && !v.dying ? ringOf(v.health) : null;
   const level = Number.isFinite(v.level) ? ` <small>${esc(tr("Level", { level: v.level }))}</small>` : "";
   const hidden = v.tools?.nameShown === false ? `<i class="fa-solid fa-signature-slash" ${tip(tr("NameHidden"))}></i> ` : "";
-  return `<header><span>${hidden}<b>${esc(v.number ? `${v.name} ${v.number}` : v.name)}</b>${level}</span>${healthText(v.health, tr)}${ring ? `<i class="docker-tc-bar docker-tone-${ring.tone}" style="--ratio:${(ring.ratio * 100).toFixed(0)}%"></i>` : ""}</header>${dyingLine(v.dying, tr)}${youLine(v, tr)}${defenseLine(v, tr)}${intelLine(v.intel)}${buttons(v, tr)}`;
+  return `<header><span>${hidden}<b>${esc(v.number ? `${v.name} ${v.number}` : v.name)}</b>${level}</span>${healthText(v.health, tr)}${ring ? `<i class="docker-tc-bar docker-tone-${ring.tone}" style="--ratio:${(ring.ratio * 100).toFixed(0)}%"></i>` : ""}</header>${dyingLine(v.dying, tr)}${youLine(v, tr)}${defenseLine(v, tr)}${intelLine(v, tr)}${buttons(v, tr)}`;
 }
 
 /** Where the card goes when a button opened it: above the button, its right edges level, or under it at the top of the screen. */

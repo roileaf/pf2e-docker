@@ -1523,20 +1523,33 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-tc-bar { flex: 0 0 100%; height: 3px; border-radius: 2px; --docker-tone: var(--docker-good); background: linear-gradient(90deg, var(--docker-tone) var(--ratio), var(--docker-track) var(--ratio)); }
 .docker-tc-bar.docker-tone-warn { --docker-tone: var(--docker-warn); }
 .docker-tc-bar.docker-tone-bad { --docker-tone: var(--docker-bad); }
-.docker-tc-you, .docker-tc-intel { display: flex; flex-wrap: wrap; gap: 1px 10px; font-size: 12px; color: var(--docker-muted); }
-.docker-tc-you b, .docker-tc-intel b { color: var(--docker-fg); }
+.docker-tc-you { display: flex; flex-wrap: wrap; gap: 1px 10px; font-size: 12px; color: var(--docker-muted); }
+.docker-tc-you b { color: var(--docker-fg); }
 .docker-tc-you .docker-good { color: var(--docker-good); }
 .docker-tc-warn, .docker-tc-cond { color: var(--docker-warn); }
 .docker-tc-cond { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 .docker-tc-cond img { flex: none; width: 14px; height: 14px; margin: 0; border: 0; }
 .docker-tc-dying { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; padding: 3px 7px; border: 1px solid var(--docker-bad); border-radius: 6px; font-size: 12px; color: var(--docker-fg); }
 .docker-tc-dying b { font-size: 14px; color: var(--docker-bad); }
-.docker-tc-defs { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 5px; padding: 4px 0; border-block: 1px solid var(--docker-line); font-size: 12px; color: var(--docker-muted); }
-.docker-tc-defs b { margin-left: 3px; font-size: 13px; color: var(--docker-fg); }
-.docker-tc-defs .docker-tc-low, .docker-tc-defs .docker-tc-low b { color: var(--docker-good); }
-.docker-tc-intel > i { align-self: center; font-size: 12px; }
-.docker-tc-intel .docker-intel-weaknesses b { color: var(--docker-good); }
-.docker-tc-intel .docker-intel-resistances b, .docker-tc-intel .docker-intel-immunities b { color: var(--docker-bad); }
+.docker-tc-defs { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 4px; padding: 6px 0; border-block: 1px solid var(--docker-line); font-size: 11px; line-height: 1.2; color: var(--docker-muted); }
+.docker-tc-defs > span { padding: 3px 2px; border: 1px solid transparent; border-radius: 6px; text-align: center; background: var(--docker-panel-2); }
+.docker-tc-defs b { display: block; margin-top: 1px; font-size: 13px; color: var(--docker-fg); }
+.docker-tc-defs .docker-tc-unknown b { color: var(--docker-muted); }
+.docker-tc-defs .docker-tc-low { border-color: color-mix(in srgb, var(--docker-good) 55%, transparent); }
+.docker-tc-defs .docker-tc-low b, .docker-tc-defs .docker-tc-good b { color: var(--docker-good); }
+.docker-tc-defs .docker-tc-bad b { color: var(--docker-bad); }
+.docker-tc-intel { display: grid; grid-template-columns: max-content 1fr; gap: 3px 8px; font-size: 12px; color: var(--docker-muted); }
+.docker-tc-intel > header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--docker-aura); }
+.docker-tc-intel > header i { margin-right: 5px; }
+.docker-target .docker-tc-intel > header button { padding: 1px 7px; font-size: 11px; }
+.docker-tc-intel > header button i { margin: 0 0 0 4px; font-size: 10px; }
+.docker-tc-intel > div { display: contents; }
+.docker-tc-intel > div > span:first-child { padding-top: 1px; }
+.docker-tc-intel > div > span:last-child { display: flex; flex-wrap: wrap; gap: 3px; }
+.docker-tc-chip { padding: 0 7px; border-radius: 9px; color: var(--docker-fg); background: var(--docker-panel-2); }
+.docker-tc-chip.docker-tc-good { color: var(--docker-good); background: color-mix(in srgb, var(--docker-good) 14%, transparent); }
+.docker-tc-chip.docker-tc-bad { color: var(--docker-bad); background: color-mix(in srgb, var(--docker-bad) 14%, transparent); }
+.docker-tc-chip.docker-tc-none { color: var(--docker-muted); }
 .docker-tc-acts { display: flex; flex-wrap: wrap; gap: 4px; }
 .docker-tc-acts button > i { margin-right: 5px; }
 .docker-target button.docker-tc-icon { min-width: 26px; padding: 3px 5px; }

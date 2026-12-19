@@ -51,7 +51,7 @@ test("the tag: distance and health, then one useful thing", () => {
 test("the GM's tag has the exact health, and the AC when there is no roll to show", () => {
   setup();
   const html = tagHtml(tagView(ogre(), { user: gm, from }), tr);
-  assert.match(html, /30\/75/);
+  assert.match(html, /Band\.bloodied<\/b><b[^>]*>30\/75/, "the players' word beside the numbers");
   assert.match(html, /AC 21/);
 });
 
@@ -78,7 +78,7 @@ test("the card: a player sees what is known and question marks for the rest", ()
   const html = cardHtml(view, tr);
   assert.match(html, /Ogre/);
   assert.match(html, /Band\.bloodied/);
-  assert.equal((html.match(/<b>\?<\/b>/g) ?? []).length, 4, "AC and three saves");
+  assert.equal((html.match(/<b>\?<\/b>/g) ?? []).length, 5, "AC, three saves and Perception");
   assert.match(html, /data-card="recall"/);
   assert.doesNotMatch(html, /30\/75|data-card="damage"|Level/);
   assert.doesNotMatch(html, /\+15|\+9/);
@@ -119,8 +119,29 @@ test("saves learned in Combater's Intel fill their question marks, vaguer ones s
   assert.match(exact, /Save\.reflex<b>\+9<\/b>/);
   assert.match(exact, /Save\.will<b>\?<\/b>/);
   assert.doesNotMatch(exact, /Saves/, "not said twice");
-  assert.match(exact, /Weaknesses <b>Fire 5<\/b>/);
-  assert.match(card(["Reflex low"]), /Saves <b>Reflex low<\/b>/);
+  assert.match(exact, /Weaknesses<\/span><span><span class="docker-tc-chip docker-tc-good">Fire 5</);
+  assert.match(card(["Reflex low"]), /Saves<\/span><span><span class="docker-tc-chip">Reflex low</);
+  // The GM reveals bands: the cell says the band, not a question mark.
+  const banded = card(["Fortitude: Mid", "Reflex: Low", "Will DC 21"]);
+  assert.match(banded, /Save\.fortitude<b>Mid<\/b>/);
+  assert.match(banded, /docker-tc-good[^>]*>Save\.reflex<b>Low<\/b>/, "a low band is good news");
+  assert.match(banded, /Save\.will<b>\+11<\/b>/);
+  assert.doesNotMatch(banded, /Saves/, "not said twice");
+});
+
+test("AC and Perception learned in Combater's Intel fill their tiles, as numbers or bands", () => {
+  const card = (facts) => {
+    setup({ modules: { "pf2e-combater": { active: true, api: { turn: { intel: () => ({ facts }) } } } } });
+    return cardHtml(cardView(ogre(), { user: player, from }), tr);
+  };
+  const exact = card([{ id: "ac", label: "AC", values: ["AC 23"] }, { id: "perception", label: "Perception", values: ["Perception DC 24"] }]);
+  assert.match(exact, /AC<b>23<\/b>/);
+  assert.match(exact, /Perception<b>\+14<\/b>/);
+  assert.doesNotMatch(exact, /docker-intel-(ac|perception)/, "not said twice");
+  const banded = card([{ id: "ac", label: "AC", values: ["AC: High"] }, { id: "perception", label: "Perception", values: ["Perception: Mid"] }]);
+  assert.match(banded, /docker-tc-bad[^>]*>AC<b>High<\/b>/);
+  assert.match(banded, /docker-tc-mid[^>]*>Perception<b>Mid<\/b>/);
+  assert.match(card([{ id: "weaknesses", label: "Weaknesses", values: ["None"] }]), /docker-tc-chip docker-tc-none">None</);
 });
 
 test("party members: no question marks, and their numbers when their sheet is open to you", () => {
@@ -282,7 +303,7 @@ test("the card opens Combater's Intel once the party has learned something, stri
   const view = cardView(ogre(), { user: player, from, recall: true, intel: true });
   assert.equal(view.intelOpen, true);
   assert.equal(view.recall, true, "more can still be learned");
-  assert.match(cardHtml(view, tr), /data-card="intel"[^>]*><i class="fa-solid fa-book-open"><\/i>Intel</);
+  assert.match(cardHtml(view, tr), /docker-tc-intel"><header>[\s\S]*data-card="intel"[^>]*>Open</, "opened from the intel header");
   setup({ modules: combater(null) });
   assert.equal(cardView(ogre(), { user: player, from, intel: true }).intelOpen, false, "nothing learned yet");
   setup({ modules: combater({ facts, note: "" }) });
