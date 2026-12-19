@@ -274,3 +274,17 @@ test("opened from the dock, the card sits above its button", async () => {
   assert.deepEqual(cardAbove({ left: 10, right: 100, top: 700, bottom: 730 }, card, view).left, 8, "never off the left edge");
   assert.equal(cardAbove({ left: 600, right: 800, top: 40, bottom: 70 }, card, view).top, 78, "under it when the dock is at the top");
 });
+
+test("the card opens Combater's Intel once the party has learned something, strikes and actions included", () => {
+  const facts = [{ id: "strikes", label: "Strikes", values: ["Jaws", "Claw"] }, { id: "actions", label: "Actions", values: ["Subsonic Harmonics"] }];
+  const combater = (intel) => ({ "pf2e-combater": { active: true, api: { turn: { intel: () => intel, showIntel: async () => true } } } });
+  setup({ modules: combater({ facts, note: "" }) });
+  const view = cardView(ogre(), { user: player, from, recall: true, intel: true });
+  assert.equal(view.intelOpen, true);
+  assert.equal(view.recall, true, "more can still be learned");
+  assert.match(cardHtml(view, tr), /data-card="intel"/);
+  setup({ modules: combater(null) });
+  assert.equal(cardView(ogre(), { user: player, from, intel: true }).intelOpen, false, "nothing learned yet");
+  setup({ modules: combater({ facts, note: "" }) });
+  assert.equal(cardView(ogre(), { user: player, from }).intelOpen, false, "not offered without Combater's window");
+});

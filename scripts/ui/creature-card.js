@@ -2,7 +2,7 @@
 // Tokens, the initiative tracker and the party frames all open this one card. It follows its token, keeps itself
 // up to date, and closes with Escape, a click elsewhere or a second click on the same creature.
 import { DOCK_TYPES, I18N, MODULE_ID } from "../constants.js";
-import { combaterRecallOffer, onCombaterChange } from "../foundry/combater.js";
+import { combaterRecallOffer, combaterShowsIntel, onCombaterChange, showCombaterIntel } from "../foundry/combater.js";
 import { namesakeNumbers, ringOf, tokensSetNames } from "../foundry/creature.js";
 import { applyHp } from "../foundry/gm.js";
 import { encounterEntry, targetFacts } from "../foundry/moment.js";
@@ -35,11 +35,12 @@ function learnedSaves(facts) {
 }
 
 /**
- * What the card shows. The caller says what can be done: `recall` (`recallBlocked`: why not any more), `treat`, `firstAid`, `recover` (its recovery
+ * What the card shows. The caller says what can be done: `recall` (`recallBlocked`: why not any more), `intel` (open
+ * what the party learned, once something is), `treat`, `firstAid`, `recover` (its recovery
  * check), `adjust`, `target` (and whether it is `aimed` at), `select`, and for the GM `tools` ({ hidden, defeated,
  * nameShown }) while it is in an encounter. `number` tells creatures of the same name apart.
  */
-export function cardView(token, { user, from = null, shared = false, hit = null, cover = null, recall = false, recallBlocked = "", treat = false, firstAid = false, recover = false, adjust = false, target = false, aimed = false, select = false, ping = false, tools = null, number = null } = {}) {
+export function cardView(token, { user, from = null, shared = false, hit = null, cover = null, recall = false, recallBlocked = "", intel: canOpenIntel = false, treat = false, firstAid = false, recover = false, adjust = false, target = false, aimed = false, select = false, ping = false, tools = null, number = null } = {}) {
   const v = targetView(token, { user, from });
   if (!v) return null;
   const { actor } = token;
@@ -65,6 +66,8 @@ export function cardView(token, { user, from = null, shared = false, hit = null,
     intel,
     recall: recall && v.player,
     recallBlocked,
+    // Combater's Intel window: everything learned, strikes and actions too, not only what fits on the card.
+    intelOpen: canOpenIntel && Boolean(v.intel?.facts?.length),
     treat, firstAid, recover, adjust, target, aimed, select, ping, tools,
   };
 }
@@ -112,6 +115,7 @@ function buttons(v, tr) {
   const row = [
     v.target ? (aid ? icon : text)("target", "crosshairs", v.aimed ? "Targeted" : "Aim", v.aimed) : "",
     v.recall ? text("recall", "brain", "Recall", false, false, v.recallBlocked) : "",
+    v.intelOpen ? icon("intel", "book-open", "Intel") : "",
     v.treat ? text("treat", "kit-medical", "Treat") : "",
     v.select ? icon("select", "arrow-pointer", "Select") : "",
     v.ping ? icon("ping", "signal-stream", "Ping") : "",
@@ -281,6 +285,7 @@ class CreatureCard {
       cover: here ? coverFrom(from, token) : null,
       recall: canAct && here,
       recallBlocked: offer?.blocked ? offer.hint : "",
+      intel: here && combaterShowsIntel(),
       firstAid: canAct && here && ally && dying && Boolean(own?.skills?.medicine),
       recover: dying && actor.isOwner && typeof actor.rollRecovery === "function",
       number: combatant ? namesakeNumbers(game.combat, user, { tokenNames: tokensSetNames() }).get(combatant.id) ?? null : null,
@@ -367,6 +372,7 @@ class CreatureCard {
       case "target": token.setTarget(!token.isTargeted, { releaseOthers: !event.shiftKey }); break;
       // Aimed first, so the roll and the GM know who it is about.
       case "recall": aim(); use("recall-knowledge"); break;
+      case "intel": this.close(); await showCombaterIntel(token); return;
       case "treat": aim(); use("treat-wounds", { statistic: "medicine" }); break;
       case "firstAid": aim(); use("administer-first-aid", { statistic: "medicine", variant: "stabilize" }); break;
       case "recover": await rollRecoveryAndApply(token.actor, event); break;

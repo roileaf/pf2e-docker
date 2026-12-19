@@ -1311,6 +1311,7 @@
       "Aim": "Target",
       "Targeted": "Targeted",
       "Recall": "Recall Knowledge",
+      "Intel": "What the party knows about it",
       "Treat": "Treat Wounds",
       "FirstAid": "First Aid",
       "Recover": "Recovery check",

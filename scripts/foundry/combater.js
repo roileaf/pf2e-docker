@@ -211,6 +211,18 @@ export async function recallWithCombater(actor, token) {
 /** What this user has learned about a token's creature: { facts: [{ id, label, values }], note }, or null. */
 export const combaterIntel = (token) => ask("targetIntel", "intel", token);
 
+/** Whether Combater can open its read-only Intel window for another HUD (Combater 3.10). */
+export const combaterShowsIntel = () => typeof turnApi()?.showIntel === "function";
+/** Opens Combater's Intel window on what this user has learned about a token's creature. */
+export async function showCombaterIntel(token) {
+  try {
+    return Boolean(await turnApi()?.showIntel?.(token?.document ?? token));
+  } catch (error) {
+    console.warn("pf2e-docker | Combater intel failed", error);
+    return false;
+  }
+}
+
 /** Run `refresh` when Combater's count or one of its settings changes, or its window opens, closes or shows other parts. */
 export function onCombaterChange(refresh) {
   for (const hook of [`${COMBATER_ID}.turnStateChanged`, `${COMBATER_ID}.minimalPartsChanged`, `${COMBATER_ID}.componentsChanged`, "closeCombaterPanel"]) Hooks.on(hook, refresh);
