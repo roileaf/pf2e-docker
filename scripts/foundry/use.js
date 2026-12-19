@@ -11,6 +11,7 @@ import { areaOf, storyPoints } from "./actor-data.js";
 import { recallIsSecret, rollFor } from "./secret-rolls.js";
 import { combaterIncludes, combaterRecallOffer, ownAttacks, recallWithCombater, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
 import { takeCoverInVisioner } from "./visioner.js";
+import { useActionable } from "./actionable.js";
 import { isUntracked } from "./untracked.js";
 import { budgetFor, isActing, isTracking, liveTurn, ownRecord, readRecord, turnFor, writeRecord } from "./economy-store.js";
 
@@ -254,13 +255,15 @@ export async function useItemAction(actor, itemId, event) {
   // Treat Condition (the Medic archetype) opens its own window; its 2 actions are paid when it is done.
   if (item.slug === "treat-condition" && openTreatCondition(actor, { run: (fn) => pay(actor, { type: "action", value: 2 }, { label: item.name }, fn) })) return;
   const attack = (item.system?.traits?.value ?? []).includes("attack");
+  // A macro PF2e Toolbelt's Actionable links to the action runs, as from the sheet's Use button.
+  const use = () => useActionable(item, () => game.pf2e.rollItemMacro(item.uuid, event));
   // Always on: shown in chat, no action spent.
-  if (!cost) return game.pf2e.rollItemMacro(item.uuid, event);
+  if (!cost) return use();
   // The system's own "use", as from the sheet or a macro: counts down the frequency, crafts, applies effects.
   // Twin Takedown, Flurry of Blows, Sudden Charge: the Strikes and Strides made for it are paid for. Combater's
   // catalog knows them; without it, or for one it doesn't know, the item's own text says.
   const includes = cost.type === "action" ? combaterIncludes(item.slug) ?? includedActions(item.system?.description?.value) : null;
-  const result = await pay(actor, cost, { attack, label: item.name, includes }, () => game.pf2e.rollItemMacro(item.uuid, event));
+  const result = await pay(actor, cost, { attack, label: item.name, includes }, use);
   return item.slug === EXPLOIT_VULNERABILITY ? afterExploit(actor, result) : result;
 }
 
