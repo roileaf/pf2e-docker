@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.1
+
+- **A clearer creature card.** AC, saves and Perception are tiles that show what the party has learned in PF2e Combater's Intel: the number, or the band (Low, Mid, High) when the GM reveals bands, AC included (needs PF2e Combater 3.10.1). Low is green, High red. What's known (weaknesses, resistances, immunities, senses) sits under a *Known intel* header as chips, with an *Open* button for the whole Intel window.
+- **The GM sees the players' health word beside the numbers**, "Hurt 3/6", on the hover label and the card.
+
 ## 1.7.0
 
 - **Side and elite/weak switches for the GM.** With an NPC in the dock, two buttons beside its stats change it with a click: Enemy → Neutral → Ally (its tokens' dispositions follow), and Normal → Elite → Weak through the system's own adjustment. Shift-click goes back.
