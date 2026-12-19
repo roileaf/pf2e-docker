@@ -6,7 +6,7 @@ import { combaterRecallOffer, combaterShowsIntel, onCombaterChange, showCombater
 import { namesakeNumbers, ringOf, tokensSetNames } from "../foundry/creature.js";
 import { applyHp } from "../foundry/gm.js";
 import { encounterEntry, targetFacts } from "../foundry/moment.js";
-import { rollRecoveryAndApply } from "../foundry/use.js";
+import { recallKnowledge, rollRecoveryAndApply } from "../foundry/use.js";
 import { coverFrom, onVisionerChange } from "../foundry/visioner.js";
 import { setting } from "../settings.js";
 import { dockArea } from "./dock-place.js";
@@ -277,13 +277,14 @@ class CreatureCard {
     const gm = user.isGM && setting("encounterInfoEnabled") && setting("encounterInfoShow");
     const hp = actor.system?.attributes?.hp;
     const dying = Boolean(actor.hasCondition?.("dying"));
-    const offer = canAct && here && own ? combaterRecallOffer(own, token) : null;
+    const offer = here && own ? combaterRecallOffer(own, token) : null;
     const view = cardView(token, {
       user, from,
       shared: setting("rollNeededShared"),
       hit: here ? hitOn(from, token, { user }) : null,
       cover: here ? coverFrom(from, token) : null,
-      recall: canAct && here,
+      // Your character recalls whether or not the dock shows it; there is always more to learn.
+      recall: here && Boolean(own),
       recallBlocked: offer?.blocked ? offer.hint : "",
       intel: here && combaterShowsIntel(),
       firstAid: canAct && here && ally && dying && Boolean(own?.skills?.medicine),
@@ -371,7 +372,11 @@ class CreatureCard {
     switch (button.dataset.card) {
       case "target": token.setTarget(!token.isTargeted, { releaseOthers: !event.shiftKey }); break;
       // Aimed first, so the roll and the GM know who it is about.
-      case "recall": aim(); use("recall-knowledge"); break;
+      case "recall":
+        aim();
+        if (this.getDock()?.actor) use("recall-knowledge");
+        else await recallKnowledge(this.getActor());
+        break;
       case "intel": this.close(); await showCombaterIntel(token); return;
       case "treat": aim(); use("treat-wounds", { statistic: "medicine" }); break;
       case "firstAid": aim(); use("administer-first-aid", { statistic: "medicine", variant: "stabilize" }); break;
