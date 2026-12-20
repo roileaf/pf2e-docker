@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.4
+
+### Added
+
+- **Jump in while you delay.** After Delay, the dock says "Delaying" (or "Delaying · after Goblin") and shows a Jump in button where End turn was: your delayed turn comes next, when the current turn ends. Needs PF2e Combater 3.11.0.
+
 ## 1.7.3
 
 - **Reorder the tabs.** Hold a tab for a moment, then drag it along the strip to put it where you want. The order is kept (per browser); a quick click still just opens the tab.
