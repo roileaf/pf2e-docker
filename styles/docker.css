@@ -807,8 +807,11 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-foldend .docker-hb-sub:not(:has(b, span:not(.action-glyph))) { display: none; }
 .docker-foldend .docker-hb-sub { grid-column: auto; }
 
+/* with a plan: the turn and what is on you on top, then the plan with the target and End turn beside it, so neither wraps onto a line of its own */
+.docker-status:has(> .docker-planned)::after { content: ""; order: 1; flex-basis: 100%; height: 0; margin-top: -6px; }
+.docker-status > .docker-planned { order: 2; flex: 1 1 0; }
+.docker-status:has(> .docker-planned) > .docker-end { order: 3; }
 /* the tabs: one strip on the dock's top edge, which an open drawer stands on */
-.docker-status > .docker-planned { order: 1; flex-basis: 100%; }
 .docker-tabs { display: flex; min-width: 0; pointer-events: auto; background: var(--docker-panel); border: 1px solid var(--docker-line); border-bottom: 0; border-radius: 8px 8px 0 0; }
 .docker-wrap .docker-tabs > button { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; height: 27px; line-height: 27px; text-align: center; padding: 0 9px; color: color-mix(in srgb, var(--k, var(--docker-muted)) 45%, var(--docker-pale)); white-space: nowrap; }
 .docker-wrap .docker-tabs > button:first-child { border-top-left-radius: 7px; }
