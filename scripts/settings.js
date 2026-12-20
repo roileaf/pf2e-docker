@@ -19,6 +19,8 @@ const SETTINGS = {
   dockAutoFold: { scope: "client", type: Boolean, default: true },
   dockCloseDrawer: { scope: "client", type: Boolean, default: true },
   gmGlowShow: { scope: "client", type: Boolean, default: true },
+  // The tabs' order, set by dragging them on the dock.
+  dockTabOrder: { scope: "client", config: false, type: Array, default: [] },
   dockSkillOrder: { scope: "client", type: String, default: "standard", choices: ["standard", "az"] },
   dockSlotNames: { scope: "client", type: Boolean, default: false },
   dockCardPlace: { scope: "client", type: String, default: "beside", choices: ["beside", "left", "right", "above"] },

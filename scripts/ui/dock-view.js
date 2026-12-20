@@ -985,13 +985,33 @@ const USABLE = {
   strikes: (data) => !data.isFamiliar && Boolean(data.strikes?.length || data.blasts?.length),
   inventory: (data) => !data.isFamiliar && Boolean(data.gear?.groups.length || data.gear?.coins.length),
 };
-const tabsOf = (data) => TABS.filter((key) => !USABLE[key] || USABLE[key](data));
+const tabsOf = (data, order) => orderTabs(TABS.filter((key) => !USABLE[key] || USABLE[key](data)), order);
+
+/** `keys` in the user's saved order. A tab the order doesn't name stays after the one it follows by default. */
+export function orderTabs(keys, saved = []) {
+  const order = (Array.isArray(saved) ? saved : []).filter((key) => TABS.includes(key));
+  if (!order.length) return keys;
+  const rank = new Map();
+  let last = -1;
+  for (const key of TABS) {
+    const at = order.indexOf(key);
+    last = at >= 0 ? at : last + 0.001;
+    rank.set(key, last);
+  }
+  return keys.toSorted((left, right) => rank.get(left) - rank.get(right));
+}
+
+/** The order to save after a drag: the tabs shown take their new places, the ones not shown now keep theirs. */
+export function reorderedTabs(saved, shown) {
+  const queue = [...shown];
+  return orderTabs([...TABS], saved).map((key) => (shown.includes(key) ? queue.shift() : key));
+}
 
 /* ---------- the whole dock ---------- */
 
 /** The tabs on the dock's top edge, in words; their panel opens right above them. Then Find, undo and folding. */
 function tabsRow(data, tab, empty, t) {
-  const tabs = tabsOf(data).map((key) => {
+  const tabs = tabsOf(data, data.tabOrder).map((key) => {
     const name = esc(t(hasAbilities(data) && key === "actions" ? "Tabs.abilities" : `Tabs.${key}`));
     return empty.has(key)
       ? `<button type="button" class="docker-tab-empty" disabled ${tip(t(`Empty.${key[0].toUpperCase()}${key.slice(1)}`))} data-key="${key}">${name}</button>`
@@ -1013,7 +1033,7 @@ function tabsRow(data, tab, empty, t) {
 export function dockHtml(data, ui, t = (key) => key) {
   // A drawer with nothing in it is dimmed and can't be opened.
   const empty = new Set([...(data.spells?.length ? [] : ["spells"]), ...(data.exploration?.length ? [] : ["exploration"])]);
-  const tab = !ui.tab || (ui.tab === "exploration" && !exploreShown(data)) ? null : tabsOf(data).includes(ui.tab) && !empty.has(ui.tab) ? ui.tab : tabsOf(data).includes("strikes") ? "strikes" : "actions";
+  const tab = !ui.tab || (ui.tab === "exploration" && !exploreShown(data)) ? null : tabsOf(data, data.tabOrder).includes(ui.tab) && !empty.has(ui.tab) ? ui.tab : tabsOf(data).includes("strikes") ? "strikes" : "actions";
   const classes = [ui.folded ? "docker-folded" : "", data.isNpc ? "docker-npc" : "", data.hotbar ? "" : "docker-no-bar"].filter(Boolean).join(" ");
   const drawer = tab && !ui.folded ? `<div class="docker-drawer docker-k-${tab}">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}"></div>`).join("")}<div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : "";
   const filters = drawer && tab === "skills" ? skillFilters(data, t, ui) : "";

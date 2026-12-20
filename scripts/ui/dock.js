@@ -21,10 +21,11 @@ import {
   castSpell, changeCondition, setDead, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, recallKnowledge, variantChoices, statisticChoices, initiativeChoices, rollInitiativeWith, rollRecoveryAndApply, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction,
 } from "../foundry/use.js";
 import { attachPlace, createFold, readFolded, readHideSkillStrip, readShowUntrained, readSkillPick, saveFolded, saveHideSkillStrip, saveShowUntrained, saveSkillPick } from "./dock-place.js";
-import { dockHtml, emptyDockHtml } from "./dock-view.js";
+import { dockHtml, emptyDockHtml, reorderedTabs } from "./dock-view.js";
 import { setAdjustment, setAlliance } from "../foundry/gm.js";
 import { nextAdjustment, nextAlliance } from "../domain/sides.js";
 import { fitTabs, tabsOut } from "./tab-fit.js";
+import { attachTabDrag } from "./tab-drag.js";
 import { filterSkill, pickedFilter, pickTime } from "../domain/skills.js";
 import { DEAD, conditionMenuHtml, conditionRows } from "./condition-menu.js";
 import { playsStarfinder, systemId } from "../foundry/system.js";
@@ -432,6 +433,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     data.barView = viewedMode(actor);
     data.skillLayout = skillLayout(actor);
     this.ui.skillsAz = setting("dockSkillOrder") === "az";
+    data.tabOrder = setting("dockTabOrder");
     // Closed for good, or it would open by itself after the fight.
     if (this.ui.tab === "exploration" && !exploreShown(data)) this.ui.tab = null;
     data.acting = data.moment === "wait" ? this.#actingName() : null;
@@ -698,6 +700,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     this.place = attachPlace(this.element, { onChange: layoutChanged, onScale: (scale) => void game.settings.set(MODULE_ID, "dockScale", scale), signal: this.lifetime.signal });
     this.hideDetails = attachDetails(this.element, () => this.actor, (target) => showHint(this, target));
     this.keys = attachKeyboard(this.element);
+    attachTabDrag(this.element, { onDrop: (shown) => void game.settings.set(MODULE_ID, "dockTabOrder", reorderedTabs(setting("dockTabOrder"), shown)), signal: this.lifetime.signal });
     this.keys.mark();
     attachHotbar(this);
     attachMacros(this);
