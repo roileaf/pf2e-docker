@@ -130,3 +130,14 @@ test("ahead of its turn the plan is tagged for the next turn, nothing is lit and
   assert.match(topRow({ moment: "wait", hotbar: null, plan: [], planTools: { autoFill: true, ownTurn: false }, planAhead: { total: 2 } }), /docker-plan-ahead/, "also before anything is planned");
   assert.doesNotMatch(topRow({ hotbar: null, plan, planTools: { autoFill: true, ownTurn: true } }), /docker-plan-ahead/);
 });
+
+test("while delaying, the dock says so and Jump in stands where End turn was", () => {
+  const waiting = { label: "Delaying", hint: "Jump in at the end of any creature's turn.", rejoin: { label: "Jump in", hint: "Take your delayed turn when Ogre's turn ends." } };
+  for (const folded of [true, false]) {
+    const html = statusRow({ moment: "wait", name: "Kael", hp: { value: 5, max: 10, ratio: 0.5, tone: "good" }, conditions: [], acting: "Ogre", waiting }, { folded }, tr);
+    assert.match(html, /<b class="docker-moment">Delaying<\/b>/);
+    assert.match(html, /data-action="jumpIn"[^>]*>Jump in<\/button>/);
+  }
+  const already = statusRow({ moment: "wait", name: "Kael", hp: { value: 5, max: 10, ratio: 0.5, tone: "good" }, conditions: [], waiting: { ...waiting, rejoin: null } }, { folded: false }, tr);
+  assert.doesNotMatch(already, /jumpIn/, "it already comes back after this turn");
+});

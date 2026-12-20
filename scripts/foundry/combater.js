@@ -191,6 +191,10 @@ export const combaterControls = (combatant) => (combatant ? ask("turnMenu", "con
 /** Whether the menu beside End turn is where this user delays and readies. It only opens on the creature's own turn. */
 export const hasTurnMenu = (moment, controls) => setting("turnMenuEnabled") && setting("turnMenuShow") && Boolean(turnApi()?.controls) && (moment !== "turn" || Boolean(controls));
 export const runCombaterControl = (combatant, action, event) => turnApi()?.control?.(combatant.id, action, event);
+/** While the creature delays: { label, hint, rejoin: { label, hint } | null }, or null (Combater 3.11). */
+export const combaterWaiting = (combatant) => (combatant ? ask("turnMenu", "waiting", combatant.id) : null);
+/** Jump in: the delaying creature takes its turn when the current one ends. */
+export const rejoinCombater = (combatant) => (combatant ? turnApi()?.rejoin?.(combatant.id) : null);
 
 /**
  * Combater's Recall Knowledge: its question, one secret roll against every skill, and the GM's ruling, which fills in

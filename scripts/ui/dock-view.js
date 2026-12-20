@@ -206,6 +206,7 @@ function attackNote(data, t) {
 }
 
 function momentText(data, t) {
+  if (data.moment === "wait" && data.waiting) return data.waiting.label;
   if (data.moment === "wait") {
     if (!data.acting) return data.upNext ? "" : t("Moment.Wait");
     // The initiative tracker already says it.
@@ -295,8 +296,10 @@ function planRow(data, t) {
   return html && `<div class="docker-plan-row${steps ? " docker-planned" : ""}${ahead ? " docker-ahead" : ""}">${tag}${html}</div>`;
 }
 
-/** End turn, with Combater's Delay and Ready behind a small arrow. */
+/** End turn, with Combater's Delay and Ready behind a small arrow. While delaying, Jump in stands in its place. */
 export function endTurnButton(data, t) {
+  const back = data.waiting?.rejoin;
+  if (back) return `<button type="button" class="docker-end-turn docker-jump-in" data-action="jumpIn" ${tip(back.hint || back.label)}>${esc(back.label)}</button>`;
   const end = data.endTurn ? `<button type="button" class="docker-end-turn" data-action="endTurn">${esc(t("EndTurn"))}</button>` : "";
   if (!data.turnMenu) return end;
   return `<span class="docker-turn-group">${end}<button type="button" class="docker-end-turn docker-turn-more" data-action="turnMenu" ${tip(t("TurnMenu"))} aria-label="${esc(t("TurnMenu"))}"><i class="fa-solid fa-caret-up"></i></button></span>`;

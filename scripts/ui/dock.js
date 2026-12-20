@@ -10,7 +10,7 @@ import { carryOptions, setCarry, setQuantity, toggleInvested } from "../foundry/
 import { discardHeroAction, heroActionToChat, useHeroAction } from "../foundry/hero-actions.js";
 import { drawFor, openHeroGive, openHeroHand, openHeroTrade } from "./hero-windows.js";
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
-import { autoFillCombater, clearCombaterPlan, mayChangeReaction, reactionBlock, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterRecallOffer, combaterTactic, combaterVerdicts, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, spendInCombater, undoCombaterClear } from "../foundry/combater.js";
+import { autoFillCombater, clearCombaterPlan, mayChangeReaction, reactionBlock, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterRecallOffer, combaterTactic, combaterVerdicts, combaterWaiting, rejoinCombater, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, spendInCombater, undoCombaterClear } from "../foundry/combater.js";
 import { openStepMenu } from "./step-menu.js";
 import { joinCommand, onRpChange, rpCommand, rpNow } from "../foundry/rp-frame.js";
 import { sinceText } from "./dock-view.js";
@@ -266,6 +266,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       nextPlan: () => autoFillCombater(combatantFor(Dock.instance?.actor), { cycle: 1 }),
       clearPlan: () => clearCombaterPlan(combatantFor(Dock.instance?.actor)),
       undoClear: () => undoCombaterClear(combatantFor(Dock.instance?.actor)),
+      jumpIn: () => rejoinCombater(combatantFor(Dock.instance?.actor)),
       turnMenu: (_event, target) => {
         const combatant = combatantFor(Dock.instance?.actor);
         const offers = combaterControls(combatant);
@@ -472,6 +473,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const controls = combaterControls(combatant);
     data.turnMenu = Boolean(controls);
     data.turnMenuHas = hasTurnMenu(data.moment, controls);
+    data.waiting = data.moment === "wait" ? combaterWaiting(combatant) : null;
     if (data.economy) Object.assign(data.economy, { readOnly: Boolean(record.live && !record.live.canAdjust), reactionReadOnly: !mayChangeReaction(record.live), reactionBlocked: reactionBlock(record.live) });
     data.quickHp = setting("quickHpEnabled") && setting("quickHpShow") && this.actor.isOwner;
     if (setting("statScaleEnabled") && setting("statScaleShow") && (await loadScaleTables())) {
