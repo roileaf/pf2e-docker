@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.3
+
+- **Reorder the tabs.** Hold a tab for a moment, then drag it along the strip to put it where you want. The order is kept (per browser); a quick click still just opens the tab.
+- **No more empty line on the dock.** With a Combater plan, the target and End turn now sit beside the plan instead of dropping onto a line of their own when the effects fill the top row.
+
 ## 1.7.2
 
 - **The search finds conditions.** Type a condition's name (Dead included) and pick what to do: add it, raise or lower it, take it away, or add it for a set time (1 round to 1 day), the same as right-clicking it in the condition menu. The time can be typed too: "prone 1 min".
