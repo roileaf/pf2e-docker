@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.5
+
+- **Back to the party view.** As the GM, after clicking a party member in the empty dock (say on a scene without their token), press Escape or click the map to let go of them and see the party again, just as you'd release a selected token.
+
 ## 1.7.4
 
 ### Added
