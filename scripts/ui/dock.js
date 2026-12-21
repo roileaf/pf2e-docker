@@ -68,6 +68,13 @@ let picked = null;
 export const pickActor = (actor) => { picked = actor ?? null; };
 
 /**
+ * Whether a key or click lets go of a picked creature, as it would release a selected token: Escape when not typing
+ * and no menu is open, or a left click on the map. Pure.
+ */
+export const releasesPick = ({ key = null, button = null, typing = false, menu = false, onBoard = false }) =>
+  key ? key === "Escape" && !typing && !menu : button === 0 && onBoard;
+
+/**
  * The actor the dock follows: one picked by hand while this user still owns it, else the first controlled token they
  * own, else their assigned character.
  */
@@ -1135,6 +1142,18 @@ export function registerDock() {
     // The group chips say which group is selected.
     dock.scheduleRefresh();
   });
+  // Escape or a click on the map lets go of a picked creature, as it releases a selected token: back to the party.
+  const release = (detail) => {
+    if (!picked || !releasesPick(detail)) return;
+    pickActor(null);
+    update();
+  };
+  document.addEventListener("keydown", (event) => release({
+    key: event.key,
+    typing: Boolean(event.target?.closest?.("input, textarea, select, [contenteditable]")),
+    menu: Boolean(document.querySelector(".docker-menu")),
+  }));
+  document.addEventListener("pointerdown", (event) => release({ button: event.button, onBoard: event.target?.id === "board" }), { capture: true });
   Hooks.on("deleteActor", (actor) => {
     if (actor !== picked) return;
     pickActor(null);

@@ -36,6 +36,17 @@ test("with nothing selected the dock stays for the GM who has a party to pick fr
   assert.equal(emptyStays({ pinned: true, gm: false, party: 0 }), true);
 });
 
+test("Escape or a left click on the map lets go of a picked creature, as it releases a token", async () => {
+  const { releasesPick } = await import("../scripts/ui/dock.js");
+  assert.equal(releasesPick({ key: "Escape" }), true);
+  assert.equal(releasesPick({ key: "Escape", typing: true }), false, "Escape in a field only leaves the field");
+  assert.equal(releasesPick({ key: "Escape", menu: true }), false, "Escape closes the menu first");
+  assert.equal(releasesPick({ key: "a" }), false);
+  assert.equal(releasesPick({ button: 0, onBoard: true }), true);
+  assert.equal(releasesPick({ button: 2, onBoard: true }), false, "right-drag pans");
+  assert.equal(releasesPick({ button: 0, onBoard: false }), false, "a click on the dock or a window keeps it");
+});
+
 test("a creature picked by hand fills the dock until a token is selected, for the GM and for its owner", () => {
   const member = { isOwner: true, type: "character" };
   const token = { actor: { isOwner: true, type: "npc" } };
