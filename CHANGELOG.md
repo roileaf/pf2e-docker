@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.6
+
+- **A see-through tracker no longer blocks the map.** With the initiative tracker's background fully transparent, its empty spots let the mouse through: clicks there reach the map, and they no longer drag the tracker. Move it by the Round label or the space around the GM's buttons, or Alt-drag any visible part.
+
 ## 1.7.5
 
 - **Back to the party view.** As the GM, after clicking a party member in the empty dock (say on a scene without their token), press Escape or click the map to let go of them and see the party again, just as you'd release a selected token.
