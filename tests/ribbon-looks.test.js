@@ -146,3 +146,9 @@ test("a neutral creature (PF2e's null alliance) is neither ally nor enemy on the
   assert.deepEqual(view.entries.map((e) => e.alliance), ["neutral", "opposition"]);
   assert.match(ribbonHtml(view, tr), /docker-rb-neutral/);
 });
+
+test("with no background the tracker's gaps let the mouse through to the map, its pieces don't", () => {
+  assert.match(css, /\.docker-ribbon\.docker-rb-clear:not\(\.docker-rb-sorting\) \{ pointer-events: none; \}/);
+  const pieces = css.match(/\.docker-rb-clear :is\(([^)]*)\) \{ pointer-events: auto; \}/)?.[1].split(", ");
+  assert.deepEqual(pieces, [".docker-rb", ".docker-rb-round", ".docker-rb-controls", ".docker-rb-rest", ".docker-rb-wrap"]);
+});
