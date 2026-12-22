@@ -1097,7 +1097,7 @@ export function emptyDockHtml(data, ui, t = (key) => key) {
     const { html, hint } = pickFacts(member, look, t);
     const who = `<small>${esc(String(name).split(/\s+/)[0])}</small>${hp ? `<b class="docker-pick-hp docker-tone-text-${esc(hp.tone)}">${hp.value}/${hp.max}</b>` : ""}`;
     const text = look === "cards" ? `<span class="docker-pick-info"><span class="docker-pick-who">${who}</span>${html}</span>` : `${who}${html}`;
-    return `<button type="button" class="docker-pick-pm${away ? " docker-pick-away" : ""}" data-action="pickMember" data-actor="${esc(id)}" ${hint ? tip(hint) : `aria-label="${esc(name)}"`}>${portrait(img, ring, hp)}${text}</button>`;
+    return `<button type="button" class="docker-pick-pm${away ? " docker-pick-away" : ""}" data-action="pickMember" data-actor="${esc(id)}" ${hint ? `${tip(hint)} data-tooltip-direction="UP"` : `aria-label="${esc(name)}"`}>${portrait(img, ring, hp)}${text}</button>`;
   }).join("");
   const pick = members ? `<span class="docker-pick${look === "cards" ? " docker-pick-cards" : ""}">${members}</span>` : "";
   const kinds = ["macros", "journals"].filter((key) => data[key]);

@@ -114,6 +114,7 @@ test("the look of the party is each GM's own setting, and the empty dock follows
   for (const key of ["ac", "perception", "fortitude", "reflex", "will"]) assert.ok(lang.Dock.Pick[key] && lang.Dock.Pick.Short[key], key);
   assert.match(emptyDockHtml({ party, partyLook: "cards" }, {}, tr), /class="docker-pick docker-pick-cards"[\s\S]*docker-pick-info/);
   assert.match(emptyDockHtml({ party, partyLook: "lines" }, {}, tr), /class="docker-pick">/);
+  assert.match(emptyDockHtml({ party }, {}, tr), /data-actor="s" data-tooltip="Away" data-tooltip-direction="UP"/, "the hover text opens above, off the numbers under the portrait");
 });
 
 test("a party member's change redraws the GM's empty dock, nobody else's does", async () => {
