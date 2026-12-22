@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.9.0
+
+- **Counterspell, step by step.** Use Counterspell from the dock and it walks you through it:
+  - **The GM says what is being countered.** A small window offers the spells cast lately, with the rank and spell DC filled in. The GM can change both, or decline.
+  - **The player picks what to spend.** Only slots and prepared spells that qualify are listed. The GM can allow any slot, for feats like Clever Counterspell.
+  - **The roll's card gives the answer:** countered or not, and why. Only GMs see the DC, and a Hero Point's reroll updates the result.
+  - The slot and your reaction are spent when you roll. Declining or cancelling costs nothing.
+- **Mythic Counterspell** is one button in the same window, for characters who have the feat and a Mythic Point left. It uses mythic proficiency and spends the point.
+- A macro linked to the feat with PF2e Toolbelt's Actionable still runs instead.
+
 ## 1.8.0
 
 - **Select several creatures, run them together.** With two or more of your creatures selected, the dock now shows all of them, with their hit points, and acts on everyone at once:
