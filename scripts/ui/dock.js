@@ -90,7 +90,7 @@ export function dockActor() {
 export const emptyStays = ({ pinned, gm, party }) => Boolean(pinned) || (Boolean(gm) && party > 0);
 const staysEmpty = () => emptyStays({ pinned: dockPinned(), gm: game.user?.isGM, party: game.user?.isGM ? partyMembers().length : 0 });
 
-/** The party for the GM's empty dock: who they are, how hurt, whether on this scene. */
+/** The party for the GM's empty dock: who they are, how hurt, their numbers, whether on this scene. */
 function pickableParty() {
   return partyView(partyMembers(), { gm: true }).map((m) => ({
     id: m.id,
@@ -99,6 +99,10 @@ function pickableParty() {
     ring: ringOf(m.health),
     hp: m.health?.reveal ? { value: m.health.value, max: m.health.max, tone: m.health.tone } : null,
     away: !m.onScene,
+    stats: m.stats,
+    conditions: m.conditions,
+    // Exploration activities say nothing in a fight.
+    activity: game.combat?.started ? "" : m.note,
     // Name and hit points are on show; only being off the scene needs saying.
     hint: m.onScene ? "" : t("Pick.Away"),
   }));
@@ -429,7 +433,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   }
 
   async _renderHTML() {
-    if (!this.actor) return staysEmpty() ? emptyDockHtml({ macros: macrosInDock() ? { pages: macroPages(game.user) } : null, journals: game.user?.isGM ? journalTab() : null, party: game.user?.isGM ? pickableParty() : [], partyStrip: dockStripHtml(), rp: rpNow(), groups: groupChipsNow(this) }, { tab: this.ui.tab, scale: setting("dockScale") }, t) : "";
+    if (!this.actor) return staysEmpty() ? emptyDockHtml({ macros: macrosInDock() ? { pages: macroPages(game.user) } : null, journals: game.user?.isGM ? journalTab() : null, party: game.user?.isGM ? pickableParty() : [], partyLook: setting("dockParty"), partyStrip: dockStripHtml(), rp: rpNow(), groups: groupChipsNow(this) }, { tab: this.ui.tab, scale: setting("dockScale") }, t) : "";
     const record = readRecord(this.actor);
     const { actor } = this;
     // Fighting, exploring or downtime brings up that mode's bar, unless the user turns bars by hand.
@@ -495,7 +499,9 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
 
   /** Whether a change to this actor can show here: a monster's bar is kept on the actor its token comes from. */
   concerns(actor) {
-    if (!this.actor || !actor) return false;
+    if (!actor) return false;
+    // The GM's empty dock shows the party's hit points, numbers and conditions.
+    if (!this.actor) return Boolean(game.user?.isGM) && partyMembers().includes(actor);
     return actor === this.actor || actor.uuid === this.actor.uuid || actor === barOwner(this.actor) || this.watched.has(actor.uuid);
   }
 

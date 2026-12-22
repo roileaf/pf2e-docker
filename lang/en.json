@@ -157,6 +157,13 @@
         "middle": "Bottom middle",
         "left": "Bottom-left corner"
       },
+      "dockParty": {
+        "Name": "Dock: the party with nothing selected (GM)",
+        "Hint": "What the GM's dock shows about each party member while no token is selected. Whatever isn't written out shows on hover.",
+        "lines": "Portraits with AC, Perception and conditions",
+        "cards": "Cards with saves and exploration activity too (taller)",
+        "portraits": "Only portraits, names and hit points"
+      },
       "dockScale": {
         "Name": "Dock size",
         "Hint": "Make the dock larger or smaller on this client."
@@ -1048,7 +1055,20 @@
       "NoCreature": "Select a token to fill the dock",
       "NoCreaturePick": "Select a token, or pick:",
       "Pick": {
-        "Away": "Not on this scene"
+        "Away": "Not on this scene",
+        "ac": "AC",
+        "perception": "Perception",
+        "fortitude": "Fortitude",
+        "reflex": "Reflex",
+        "will": "Will",
+        "Exploring": "Exploring",
+        "Short": {
+          "ac": "AC",
+          "perception": "Per",
+          "fortitude": "F",
+          "reflex": "R",
+          "will": "W"
+        }
       },
       "PerceptionShort": "Perc",
       "QuickHpHint": "Damage, heal or set hit points",

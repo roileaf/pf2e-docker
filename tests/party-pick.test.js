@@ -80,6 +80,56 @@ test("each member shows their hit points under the name, in their health's colou
   assert.match(html, /<span class="docker-pick-portrait docker-pick-tone-warn"><img src="s.webp" alt=""><\/span><small>Silva/);
 });
 
+test("the party's numbers: lines under the portrait, whole cards, or only on hover", async () => {
+  const { pickFacts } = await import("../scripts/ui/dock-view.js");
+  const conditions = ["Frightened 1", "Wounded 2", "Clumsy 1", "Drained 1", "Prone"].map((label) => ({ label, img: "c.webp" }));
+  const member = { stats: { ac: 19, perception: 7, fortitude: 8, reflex: 10, will: -1 }, conditions, activity: "Scout", hint: "Away" };
+  const lines = pickFacts(member, "lines", tr);
+  assert.match(lines.html, /ac<\/i> 19<\/span><span><i>Pick\.Short\.perception<\/i> \+7/);
+  assert.doesNotMatch(lines.html, /fortitude|Scout/);
+  assert.equal(lines.html.match(/<img/g).length, 3);
+  assert.match(lines.html, /<b>\+2<\/b>/, "the rest are counted");
+  assert.equal(lines.hint, "Pick.fortitude +8 · Pick.reflex +10 · Pick.will -1\nPick.Exploring: Scout\nFrightened 1, Wounded 2, Clumsy 1, Drained 1, Prone\nAway");
+  const cards = pickFacts(member, "cards", tr);
+  assert.match(cards.html, /fortitude<\/i> \+8[\s\S]*docker-pick-activity">Scout/);
+  assert.doesNotMatch(cards.hint, /fortitude/);
+  const bare = pickFacts(member, "portraits", tr);
+  assert.equal(bare.html, "");
+  assert.match(bare.hint, /^Pick\.ac 19 · Pick\.perception \+7\nPick\.fortitude/);
+  assert.deepEqual(pickFacts({ stats: { ac: null } }, "lines", tr), { html: "", hint: "" }, "nothing known, nothing said");
+});
+
+test("the look of the party is each GM's own setting, and the empty dock follows it", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { registerSettings } = await import("../scripts/settings.js");
+  const before = globalThis.game;
+  const registered = {};
+  globalThis.game = { settings: { register: (_m, key, config) => { registered[key] = config; } } };
+  registerSettings();
+  globalThis.game = before;
+  const { scope, default: usual, choices } = registered.dockParty;
+  assert.deepEqual([scope, usual, Object.keys(choices)], ["client", "lines", ["lines", "cards", "portraits"]]);
+  const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8")).PF2E_DOCKER;
+  for (const key of ["Name", "Hint", ...Object.keys(choices)]) assert.equal(typeof lang.Settings.dockParty[key], "string", key);
+  for (const key of ["ac", "perception", "fortitude", "reflex", "will"]) assert.ok(lang.Dock.Pick[key] && lang.Dock.Pick.Short[key], key);
+  assert.match(emptyDockHtml({ party, partyLook: "cards" }, {}, tr), /class="docker-pick docker-pick-cards"[\s\S]*docker-pick-info/);
+  assert.match(emptyDockHtml({ party, partyLook: "lines" }, {}, tr), /class="docker-pick">/);
+});
+
+test("a party member's change redraws the GM's empty dock, nobody else's does", async () => {
+  const { Dock } = await import("../scripts/ui/dock.js");
+  const before = globalThis.game;
+  const member = { type: "character" };
+  const concerns = (actor, isGM = true) => {
+    globalThis.game = { user: { isGM }, actors: { party: { members: [member] } } };
+    return Dock.prototype.concerns.call({ actor: null, watched: new Set() }, actor);
+  };
+  assert.equal(concerns(member), true);
+  assert.equal(concerns({ type: "npc" }), false);
+  assert.equal(concerns(member, false), false);
+  globalThis.game = before;
+});
+
 test("the GM's party checks sit under the prompt, on the left of the empty dock", () => {
   const html = emptyDockHtml({ macros: null, party, partyStrip: '<div class="docker-pc">checks</div>' }, { tab: null }, tr);
   assert.match(html, /<span class="docker-empty-left"><span class="docker-empty-note">[\s\S]*?NoCreaturePick<\/span><div class="docker-pc">checks<\/div><\/span><span class="docker-pick">/);
@@ -128,4 +178,13 @@ test("switching from the faces selects your own token even when another module d
   assert.equal(dockActor(), familiar, "kept in the dock instead");
   pickActor(null);
   delete globalThis.canvas;
+});
+
+test("the party shares out the room beside the checks, up to a size; a second row keeps low", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
+  assert.match(css, /\.docker-pick \{ --pick-h: 76px; flex: 1 1 0;[^}]*repeat\(auto-fit, minmax\(62px, 1fr\)\)/);
+  assert.match(css, /\.docker-pick:has\(> :nth-child\(7\)\) \{ --pick-h: 58px; \}/);
+  assert.match(css, /\.docker-wrap \.docker-pick-pm \{[^}]*width: 100%; max-width: 92px;/);
+  assert.match(css, /\.docker-pick-portrait \{[^}]*height: var\(--pick-h\);/);
 });

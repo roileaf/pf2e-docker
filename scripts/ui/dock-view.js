@@ -1053,12 +1053,53 @@ export function dockHtml(data, ui, t = (key) => key) {
  * The dock kept open with no creature in it (a GM without a token of their own): the user's macros, and a word on
  * how to fill it. `ui` = { tab, scale }.
  */
+const PICK_CONDITIONS = 3;
+
+/**
+ * What a party member's button in the empty dock says besides name and hit points, and its hover text. `look`:
+ * "lines" (AC, Perception and conditions under the portrait), "cards" (saves and exploration activity too) or
+ * "portraits" (nothing). The hover text has what isn't written out, and the conditions by name.
+ */
+export function pickFacts({ stats = null, conditions = [], activity = "", hint = "" }, look, t = (key) => key) {
+  const known = (keys) => keys.filter((key) => stats?.[key] !== null && stats?.[key] !== undefined);
+  const value = (key) => (key === "ac" ? String(stats[key]) : signed(stats[key]));
+  const line = (keys) => {
+    const has = known(keys);
+    return has.length ? `<span class="docker-pick-stats">${has.map((key) => `<span><i>${esc(t(`Pick.Short.${key}`))}</i> ${value(key)}</span>`).join("")}</span>` : "";
+  };
+  const said = (keys) => known(keys).map((key) => `${t(`Pick.${key}`)} ${value(key)}`).join(" · ");
+  const base = ["ac", "perception"];
+  const saves = ["fortitude", "reflex", "will"];
+  const written = look !== "portraits";
+  const cards = look === "cards";
+  const rest = conditions.length - PICK_CONDITIONS;
+  const icons = written && conditions.length ? `<span class="docker-pick-conds">${conditions.slice(0, PICK_CONDITIONS).map((c) => `<img src="${esc(c.img)}" alt="${esc(c.label)}">`).join("")}${rest > 0 ? `<b>+${rest}</b>` : ""}</span>` : "";
+  return {
+    html: `${written ? line(base) : ""}${cards ? line(saves) : ""}${cards && activity ? `<small class="docker-pick-activity">${esc(activity)}</small>` : ""}${icons}`,
+    hint: [
+      !written && said(base),
+      !cards && said(saves),
+      // Also on a card, where a long one is cut off.
+      activity && `${t("Pick.Exploring")}: ${activity}`,
+      conditions.map((c) => c.label).join(", "),
+      hint,
+    ].filter(Boolean).join("\n"),
+  };
+}
+
 export function emptyDockHtml(data, ui, t = (key) => key) {
   // The GM's party, to fill the dock with a click: each one's portrait, the first word of the name and the hit points;
   // dimmed when not on the scene. Without numbers to read, the portrait's edge takes the colour of their health.
   const portrait = (img, ring, hp) => `<span class="docker-pick-portrait${hp ? "" : ` docker-pick-tone-${esc(ring?.tone ?? "good")}`}"><img src="${esc(img)}" alt=""></span>`;
-  const members = (data.party ?? []).map(({ id, name, img, ring, away, hint, hp }) => `<button type="button" class="docker-pick-pm${away ? " docker-pick-away" : ""}" data-action="pickMember" data-actor="${esc(id)}" ${hint ? tip(hint) : `aria-label="${esc(name)}"`}>${portrait(img, ring, hp)}<small>${esc(String(name).split(/\s+/)[0])}</small>${hp ? `<b class="docker-pick-hp docker-tone-text-${esc(hp.tone)}">${hp.value}/${hp.max}</b>` : ""}</button>`).join("");
-  const pick = members ? `<span class="docker-pick">${members}</span>` : "";
+  const look = ["cards", "portraits"].includes(data.partyLook) ? data.partyLook : "lines";
+  const members = (data.party ?? []).map((member) => {
+    const { id, name, img, ring, away, hp } = member;
+    const { html, hint } = pickFacts(member, look, t);
+    const who = `<small>${esc(String(name).split(/\s+/)[0])}</small>${hp ? `<b class="docker-pick-hp docker-tone-text-${esc(hp.tone)}">${hp.value}/${hp.max}</b>` : ""}`;
+    const text = look === "cards" ? `<span class="docker-pick-info"><span class="docker-pick-who">${who}</span>${html}</span>` : `${who}${html}`;
+    return `<button type="button" class="docker-pick-pm${away ? " docker-pick-away" : ""}" data-action="pickMember" data-actor="${esc(id)}" ${hint ? tip(hint) : `aria-label="${esc(name)}"`}>${portrait(img, ring, hp)}${text}</button>`;
+  }).join("");
+  const pick = members ? `<span class="docker-pick${look === "cards" ? " docker-pick-cards" : ""}">${members}</span>` : "";
   const kinds = ["macros", "journals"].filter((key) => data[key]);
   const tab = kinds.includes(ui.tab) ? ui.tab : null;
   const drawer = tab ? `<div class="docker-drawer docker-k-${tab}">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}"></div>`).join("")}<div class="docker-pane">${PANES[tab](data, t)}</div></div>` : "";

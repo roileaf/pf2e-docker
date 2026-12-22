@@ -10,6 +10,8 @@ const SETTINGS = {
   dockShow: { scope: "client", type: Boolean, default: true },
   dockPinned: { scope: "client", type: Boolean, default: false },
   dockCorner: { scope: "client", type: String, default: "middle", choices: ["middle", "left"] },
+  // The GM's party in the empty dock: what is written with each portrait.
+  dockParty: { scope: "client", type: String, default: "lines", choices: ["lines", "cards", "portraits"] },
   dockScale: { scope: "client", type: Number, default: 1, range: DOCK_SCALE },
   dockTheme: { scope: "client", type: String, default: "slate", choices: ["slate", "charcoal", "crimson", "verdant", "midnight", "ember", "arcane", "glacier", "starfield", "abyssal", "parchment", "contrast"] },
   dockHotbar: { scope: "client", type: Boolean, default: true },

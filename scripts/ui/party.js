@@ -74,6 +74,8 @@ export function partyView(members, { activeActor = null, gm = false, skip = null
         ac: actor.armorClass?.value ?? actor.system?.attributes?.ac?.value ?? null,
         perception: statisticFor(actor, "perception")?.mod ?? null,
         stealth: statisticFor(actor, "stealth")?.mod ?? null,
+        fortitude: statisticFor(actor, "fortitude")?.mod ?? null,
+        reflex: statisticFor(actor, "reflex")?.mod ?? null,
         will: statisticFor(actor, "will")?.mod ?? null,
       } : null,
     };

@@ -383,18 +383,46 @@ body.docker-dock-left #ui-left-column-1 { padding-bottom: var(--docker-corner-li
 .docker-unfilled .docker-empty-note { display: flex; align-items: center; gap: 6px; }
 /* the GM's party, to fill the dock with a click */
 .docker-unfilled .docker-status:has(.docker-pick) { padding-block: 8px; }
-.docker-pick { display: flex; flex-wrap: wrap; gap: 8px; }
-.docker-wrap .docker-pick-pm { display: grid; justify-items: center; gap: 2px; width: 62px; height: auto; min-height: 0; margin: 0; padding: 2px; font: inherit; color: var(--docker-muted); background: none; border: 1px solid transparent; border-radius: 8px; box-shadow: none; cursor: pointer; }
+/* Shares out all the room beside the checks: the fewer they are, the bigger, up to a limit. */
+.docker-pick { --pick-h: 76px; flex: 1 1 0; min-width: 202px; display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); gap: 8px; }
+/* More than one row's worth: as low as they were, so the dock doesn't grow tall. */
+.docker-pick:has(> :nth-child(7)) { --pick-h: 58px; }
+.docker-wrap .docker-pick-pm { display: grid; justify-items: center; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2px; width: 100%; max-width: 92px; height: auto; min-height: 0; margin: 0; justify-self: center; padding: 2px; font: inherit; color: var(--docker-muted); background: none; border: 1px solid transparent; border-radius: 8px; box-shadow: none; cursor: pointer; }
 .docker-wrap .docker-pick-pm:hover { color: var(--docker-fg); border-color: var(--docker-line-hi); background: var(--docker-panel-2); }
 .docker-wrap .docker-pick-pm:focus-visible { outline: 2px solid var(--docker-arcane); outline-offset: 1px; }
 /* The portrait, upright; the hit points are written under it. */
-.docker-pick-portrait { display: block; width: 46px; height: 58px; border-radius: 6px; overflow: hidden; background: var(--docker-ink); box-shadow: 0 0 0 1px var(--docker-line-hi); }
+.docker-pick-portrait { display: block; box-sizing: border-box; width: calc(100% - 4px); height: var(--pick-h); border-radius: 6px; overflow: hidden; background: var(--docker-ink); box-shadow: 0 0 0 1px var(--docker-line-hi); }
 .docker-pick-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border: 0; }
 .docker-pick-tone-good { box-shadow: 0 0 0 2px var(--docker-good); }
 .docker-pick-tone-warn { box-shadow: 0 0 0 2px var(--docker-warn); }
 .docker-pick-tone-bad { box-shadow: 0 0 0 2px var(--docker-bad); }
-.docker-pick-pm small { max-width: 58px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.docker-pick-pm small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
 .docker-pick-away { opacity: 0.5; }
+/* AC, Perception and conditions under the portrait; wrapping where six share the row */
+.docker-pick-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; font-size: 12px; line-height: 1.25; color: var(--docker-fg); font-variant-numeric: tabular-nums; }
+.docker-pick-stats > span { white-space: nowrap; }
+.docker-pick-stats i { font-style: normal; color: var(--docker-muted); }
+.docker-pick-conds { display: flex; justify-content: center; align-items: center; gap: 2px; min-width: 0; }
+.docker-pick-conds img { flex: none; width: 15px; height: 15px; border: 0; border-radius: 3px; background: var(--docker-ink); }
+.docker-pick-conds b { font-size: 11px; color: var(--docker-warn); }
+/* or a card each: a slim portrait with everything beside it */
+.docker-pick.docker-pick-cards { min-width: min(430px, 100%); grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 6px; }
+.docker-wrap .docker-pick-cards .docker-pick-pm { grid-template-columns: 38px minmax(0, 1fr); align-content: stretch; justify-items: stretch; align-items: stretch; gap: 6px; max-width: 240px; padding: 3px; border-color: var(--docker-line); text-align: left; }
+.docker-wrap .docker-pick-cards .docker-pick-pm:hover { border-color: var(--docker-line-hi); }
+.docker-pick-cards .docker-pick-portrait { width: 100%; height: 100%; min-height: 64px; max-height: 92px; position: relative; }
+.docker-pick-cards .docker-pick-portrait img { position: absolute; inset: 0; }
+.docker-pick-info { min-width: 0; display: grid; align-content: center; gap: 1px; }
+.docker-pick-who { min-width: 0; display: flex; align-items: baseline; gap: 6px; }
+.docker-pick-cards .docker-pick-who small { min-width: 0; font-size: 12px; color: var(--docker-fg); }
+.docker-pick-cards :is(.docker-pick-stats, .docker-pick-conds) { justify-content: flex-start; }
+.docker-pick-cards .docker-pick-stats { column-gap: 5px; font-size: 11px; line-height: 1.35; word-spacing: -1px; }
+/* four as two and two, five as three and two: no hole at the end */
+.docker-pick-cards:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container docker (min-width: 440px) {
+  .docker-pick-cards:has(> :nth-child(5):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .docker-pick-cards:has(> :nth-child(5):last-child) > * { grid-column: span 2; }
+  .docker-pick-cards:has(> :nth-child(5):last-child) > :nth-child(n + 4) { grid-column: span 3; }
+}
 
 .docker-wrap { width: var(--docker-w); transform: scale(var(--docker-scale, 1)); transform-origin: bottom center; font-size: 14px; line-height: 1.35; container: docker / inline-size; }
 .docker-wrap.docker-folded { width: max-content; max-width: var(--docker-w); container-type: normal; margin: 0 auto; }
