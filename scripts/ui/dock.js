@@ -49,11 +49,13 @@ import { decorateVerdicts, verdictIndex } from "./verdicts.js";
 import { openHpPopover } from "./hp-popover.js";
 import { CLOSES, closeAfter, closing, drawerOf } from "./drawer.js";
 import { closeLostHints, layoutChanged, seenBy, seenTargets, tokenFor } from "./overlay.js";
-import { Party, dockStripHtml, partyMembers, partyView, stripClick, stripContext } from "./party.js";
+import { Party, dcMenu, dockStripHtml, partyMembers, partyView, stripClick, stripContext } from "./party.js";
 import { ringOf } from "../foundry/creature.js";
 import { imageMenu } from "./show-image.js";
 import { cardOn, targetView } from "./target-card.js";
 import { halfTyped, refocus, typedField } from "./typing.js";
+import { crowdData, crowdTokens } from "../foundry/crowd.js";
+import { attachCrowd, crowdActions, crowdDockHtml } from "./crowd.js";
 import { groupActors, groupChipsNow, groupMenu, selectGroup } from "./groups.js";
 
 const REFRESH_DELAY = 60;
@@ -154,6 +156,13 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       dockTab: Dock.#tab,
       tabsMore: Dock.#tabsMore,
       pickMember: Dock.#pickMember,
+      ...crowdActions,
+      dcByLevel: function (_event, target) {
+        dcMenu(target, (dc) => {
+          this.ui.crowdDc = String(dc);
+          void this.render();
+        });
+      },
       pickGroup: (_event, target) => selectGroup(target.dataset.group, { dock: Dock.instance, next: true }),
       collapse: Dock.#collapse,
       macro: (event, target) => runSlot(Dock.instance, { macro: target.dataset.uuid }, event),
@@ -434,6 +443,13 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
 
   async _renderHTML() {
     if (!this.actor) return staysEmpty() ? emptyDockHtml({ macros: macrosInDock() ? { pages: macroPages(game.user) } : null, journals: game.user?.isGM ? journalTab() : null, party: game.user?.isGM ? pickableParty() : [], partyLook: setting("dockParty"), partyStrip: dockStripHtml(), rp: rpNow(), groups: groupChipsNow(this) }, { tab: this.ui.tab, scale: setting("dockScale") }, t) : "";
+    const crowd = crowdTokens();
+    if (!crowd.length) this.ui.crowdDc = "";
+    if (this.showsCrowd) {
+      this.watched = new Set(crowd.map((token) => token.actor.uuid));
+      this.wantsPlan = false;
+      return crowdDockHtml({ crowd: crowdData(crowd), macros: macrosInDock() ? { pages: macroPages(game.user) } : null, journals: game.user?.isGM ? journalTab() : null, rp: rpNow() }, { ...this.ui, scale: setting("dockScale") }, t);
+    }
     const record = readRecord(this.actor);
     const { actor } = this;
     // Fighting, exploring or downtime brings up that mode's bar, unless the user turns bars by hand.
@@ -454,6 +470,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     data.trackerShown = setting("ribbonEnabled") && setting("ribbonShow");
     data.target = targetOf(actor);
     data.heads = headsFor(actor);
+    data.crowdSize = crowd.length;
     data.groups = groupChipsNow(this);
     data.rp = rpNow();
     data.initiative = data.moment === "init" ? initiativeChoices(actor) : null;
@@ -505,6 +522,17 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     return actor === this.actor || actor.uuid === this.actor.uuid || actor === barOwner(this.actor) || this.watched.has(actor.uuid);
   }
 
+  /** Whether it shows several selected creatures together: none of them was picked from there to look at alone. */
+  get showsCrowd() {
+    return Boolean(this.actor) && !picked && crowdTokens().length > 0;
+  }
+
+  /** One of several selected creatures by itself, or with null all of them again. */
+  single(actor) {
+    pickActor(actor);
+    this.follow(actor ?? dockActor());
+  }
+
   /** Whose turn it is, or null while this user may not know. */
   #actingName() {
     const now = game.combat?.started ? game.combat.combatant : null;
@@ -527,7 +555,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     if (!actor?.isOwner && !game.user?.isGM) return;
     const token = canvas?.tokens?.placeables?.find((entry) => entry.actor === actor && seenBy(entry));
     if (token && !token.controlled && token.control({ releaseOthers: true })) return;
-    pickActor(token?.controlled ? null : actor);
+    // Selected with others: picked from among them.
+    pickActor(token?.controlled && !crowdTokens().length ? null : actor);
     this.follow(actor);
   }
 
@@ -722,6 +751,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     attachJournals(this);
     attachSkills(this);
     attachShown(this);
+    attachCrowd(this, toggleCreatureCard);
     this.element.addEventListener("focusout", () => {
       if (this.waiting) this.scheduleRefresh();
     });
@@ -937,15 +967,29 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
 
   /** The + chip: every condition with what the creature has now; it stays open while you change them. */
   /** The conditions as the menu lists them: each with its name and whether, and how much, the creature has it. */
-  conditionRows() {
-    const actor = this.actor;
+  conditionRows(current = this.actor ? conditionList(this.actor) : [], dead = undefined) {
+    const status = deadStatus(this.actor);
+    if (status && dead !== undefined) status.on = dead;
     const types = CONFIG.PF2E?.conditionTypes ?? {};
     const names = Object.fromEntries(Object.entries(types).map(([slug, label]) => [slug, game.i18n.localize(label)]));
-    return conditionRows(names, actor ? conditionList(actor) : [], { starfinder: playsStarfinder(), dead: deadStatus(actor) });
+    return conditionRows(names, current, { starfinder: playsStarfinder(), dead: status });
   }
 
   static #addCondition(_event, target) {
     const actor = this.actor;
+    this.conditionsMenu(target, {
+      rows: () => this.conditionRows(),
+      change: (slug, up) => actor && (slug === DEAD ? setDead(actor, up) : changeCondition(actor, slug, up)),
+      timed: (slug, duration, label) => addTimedCondition(actor, slug, duration, label),
+      onDrag: (slug, name, event) => dragShortcut(this, event, conditionShortcut(slug, name)),
+    });
+  }
+
+  /**
+   * The condition menu, for one creature or several. `rows`: what to list, asked again after each change;
+   * `change(slug, up)`; `timed(slug, duration, label)`; `onDrag(slug, name, event)`: dragged out onto the bar.
+   */
+  conditionsMenu(target, { rows, change, timed, onDrag = null }) {
     const types = CONFIG.PF2E?.conditionTypes ?? {};
     const names = Object.fromEntries(Object.entries(types).map(([slug, label]) => [slug, game.i18n.localize(label)]));
     const slugOf = (value) => value.slice(value.indexOf(":") + 1);
@@ -958,12 +1002,12 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         items: [...CONDITION_DURATIONS.map(({ value, key }) => ({ value, label: t(`Duration.${key}`) })), { value: "custom", label: t("Duration.Custom"), icon: "fa-solid fa-pen" }],
         cls: "docker-menu-grid",
         onPick: (duration) => {
-          if (duration !== "custom") return void addTimedCondition(actor, slug, duration, t(`Duration.${CONDITION_DURATIONS.find((d) => d.value === duration)?.key}`));
+          if (duration !== "custom") return void timed(slug, duration, t(`Duration.${CONDITION_DURATIONS.find((d) => d.value === duration)?.key}`));
           openDurationInput(target, {
             title,
             applyLabel: t("Duration.Apply"),
             units: ["rounds", "minutes", "hours", "days"].map((unit) => ({ value: unit, label: unitLabel(2, unit) })),
-            onApply: (n, unit) => void addTimedCondition(actor, slug, `${n}:${unit}`, `${n} ${unitLabel(n, unit)}`),
+            onApply: (n, unit) => void timed(slug, `${n}:${unit}`, `${n} ${unitLabel(n, unit)}`),
           });
         },
       });
@@ -971,12 +1015,12 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     openMenu(target, {
       title: t("AddConditionHint"),
       cls: "docker-menu-grid docker-cond-menu",
-      body: () => conditionMenuHtml(this.conditionRows(), t, systemId()),
+      body: () => conditionMenuHtml(rows(), t, systemId()),
       // Adding persistent damage opens the system's own window.
       stays: (value) => value !== "raise:persistent-damage",
-      onPick: (value) => actor && (slugOf(value) === DEAD ? setDead(actor, value.startsWith("raise:")) : changeCondition(actor, slugOf(value), value.startsWith("raise:"))),
+      onPick: (value) => change(slugOf(value), value.startsWith("raise:")),
       onContext: (value) => slugOf(value) !== DEAD && forTime(slugOf(value)),
-      onDrag: (value, event) => slugOf(value) !== DEAD && dragShortcut(Dock.instance, event, conditionShortcut(slugOf(value), names[slugOf(value)])),
+      onDrag: onDrag && ((value, event) => slugOf(value) !== DEAD && onDrag(slugOf(value), names[slugOf(value)], event)),
     });
   }
 
@@ -1182,12 +1226,15 @@ export function registerDock() {
   onCombaterChange(() => dock.scheduleRefresh());
   onRpChange(() => dock.scheduleRefresh());
   for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(hook, (item) => refreshFor(item.parent));
+  // Foundry's own statuses, Dead among them: only the view of several creatures shows it.
+  for (const hook of ["createActiveEffect", "deleteActiveEffect"]) Hooks.on(hook, (effect) => dock.showsCrowd && refreshFor(effect.parent));
   for (const hook of ["createCombat", "updateCombat", "deleteCombat", "createCombatant", "updateCombatant", "deleteCombatant"]) Hooks.on(hook, () => dock.scheduleRefresh());
   Hooks.on("canvasReady", update);
   // The sidebar opened or closed: a wide drawer has less or more room.
   Hooks.on(`${MODULE_ID}.layout`, () => dock.rendered && dock.place?.apply());
   Hooks.on("updateToken", (token, change) => {
     if ("movementAction" in change) refreshFor(token.actor);
+    if (("hidden" in change || "name" in change) && dock.showsCrowd) refreshFor(token.actor);
     // Anyone moving changes who is in reach.
     if (!["x", "y", "elevation", "hidden"].some((key) => key in change)) return;
     dock.verdictsSoon();

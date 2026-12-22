@@ -12,6 +12,8 @@ const SETTINGS = {
   dockCorner: { scope: "client", type: String, default: "middle", choices: ["middle", "left"] },
   // The GM's party in the empty dock: what is written with each portrait.
   dockParty: { scope: "client", type: String, default: "lines", choices: ["lines", "cards", "portraits"] },
+  // Several creatures selected: the dock shows them together, not only the first.
+  dockGroupView: { scope: "client", type: Boolean, default: true },
   dockScale: { scope: "client", type: Number, default: 1, range: DOCK_SCALE },
   dockTheme: { scope: "client", type: String, default: "slate", choices: ["slate", "charcoal", "crimson", "verdant", "midnight", "ember", "arcane", "glacier", "starfield", "abyssal", "parchment", "contrast"] },
   dockHotbar: { scope: "client", type: Boolean, default: true },

@@ -103,7 +103,9 @@ export function face(src, { ratio = 0, tone = "good", temp = 0, color = null } =
 /** On the dock's top edge: the tabs and the handle. Creatures to switch to sit in a row of their own above, so the tabs keep the width. */
 function headsRow(data, tabs, t) {
   const heads = (data.heads ?? []).map((h) => `<button type="button" class="docker-head ${h.on ? "docker-on" : ""}" data-action="lookAt" data-uuid="${esc(h.uuid)}" aria-pressed="${h.on}">${face(h.img, h)}<span>${esc(h.name)}</span><b class="docker-tone-text-${h.tone}">${h.hp}</b>${h.now ? `<em>${esc(t("Now"))}</em>` : ""}</button>`).join("");
-  return `${groupsRow(data.groups)}${heads ? `<div class="docker-faces">${heads}</div>` : ""}<div class="docker-heads">${tabs}<span class="docker-grip"><i class="fa-solid fa-grip-lines"></i></span><span class="docker-zoom"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></span></div>`;
+  // One of several selected creatures: the way back to all of them.
+  const back = data.crowdSize ? `<button type="button" class="docker-head docker-crowd-back" data-action="crowdBack" ${tip(t("Crowd.Back"))}><i class="fa-solid fa-users"></i><span>${esc(t("Crowd.Selected").replace("{count}", data.crowdSize))}</span></button>` : "";
+  return `${groupsRow(data.groups)}${heads || back ? `<div class="docker-faces">${back}${heads}</div>` : ""}<div class="docker-heads">${tabs}<span class="docker-grip"><i class="fa-solid fa-grip-lines"></i></span><span class="docker-zoom"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></span></div>`;
 }
 
 /** Control groups: a chip each, with its key, name, which of them the dock shows, and how hurt they are. */
@@ -370,8 +372,8 @@ function tools(data, t) {
   return html && `<div class="docker-tools">${html}</div>`;
 }
 
-const SIDE_ICONS = { party: "user-group", neutral: "handshake", opposition: "hand-fist" };
-const ADJUST_ICONS = { normal: "equals", elite: "angles-up", weak: "angles-down" };
+export const SIDE_ICONS = { party: "user-group", neutral: "handshake", opposition: "hand-fist" };
+export const ADJUST_ICONS = { normal: "equals", elite: "angles-up", weak: "angles-down" };
 /** The GM's switches for an NPC: its side (ally, neutral, enemy), then elite, weak or normal. Shift-click goes back. */
 function sideButtons(sides, t) {
   if (!sides) return "";
@@ -1100,12 +1102,17 @@ export function emptyDockHtml(data, ui, t = (key) => key) {
     return `<button type="button" class="docker-pick-pm${away ? " docker-pick-away" : ""}" data-action="pickMember" data-actor="${esc(id)}" ${hint ? `${tip(hint)} data-tooltip-direction="UP"` : `aria-label="${esc(name)}"`}>${portrait(img, ring, hp)}${text}</button>`;
   }).join("");
   const pick = members ? `<span class="docker-pick${look === "cards" ? " docker-pick-cards" : ""}">${members}</span>` : "";
+  return shellHtml(data, ui, `<div class="docker-dock docker-m-explore"><div class="docker-status"><span class="docker-empty-left"><span class="docker-empty-note"><i class="fa-solid fa-arrow-pointer"></i>${esc(t(pick ? "NoCreaturePick" : "NoCreature"))}</span>${data.partyStrip ?? ""}</span>${pick}</div></div>`, t);
+}
+
+/** The dock around `body` when it isn't one creature's: the user's own tabs with their drawer, the handle, the RP strip. */
+export function shellHtml(data, ui, body, t = (key) => key) {
   const kinds = ["macros", "journals"].filter((key) => data[key]);
   const tab = kinds.includes(ui.tab) ? ui.tab : null;
   const drawer = tab ? `<div class="docker-drawer docker-k-${tab}">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}"></div>`).join("")}<div class="docker-pane">${PANES[tab](data, t)}</div></div>` : "";
   const tabs = kinds.length ? `<nav class="docker-tabs">${kinds.map((key) => `<button type="button" class="docker-k-${key}${tab === key ? " docker-on" : ""}" data-action="dockTab" data-tab="${key}" aria-expanded="${tab === key}">${esc(t(`Tabs.${key}`))}</button>`).join("")}</nav>` : "";
   return `<div class="docker-wrap docker-unfilled" style="--docker-scale:${Number(ui.scale) || 1}">
     ${drawer}${headsRow({ groups: data.groups }, tabs, t)}${rpStrip(data.rp, t)}
-    <div class="docker-dock docker-m-explore"><div class="docker-status"><span class="docker-empty-left"><span class="docker-empty-note"><i class="fa-solid fa-arrow-pointer"></i>${esc(t(pick ? "NoCreaturePick" : "NoCreature"))}</span>${data.partyStrip ?? ""}</span>${pick}</div></div>
+    ${body}
   </div>`;
 }

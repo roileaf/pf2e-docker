@@ -393,7 +393,7 @@ export function attachDetails(root, getActor, extraHint = () => "") {
     if (!event.shiftKey) return;
     const target = event.target.closest("[data-detail]");
     // On a bar slot it picks which attack to make.
-    if (target?.dataset.action === "condition" || target?.dataset.hotbar !== undefined) return;
+    if (["condition", "crowdCondition"].includes(target?.dataset.action) || target?.dataset.hotbar !== undefined) return;
     const item = target && resolveDetail(getActor(), target.dataset.detail)?.item;
     if (!item?.sheet || !item.parent) return;
     event.preventDefault();

@@ -1,6 +1,7 @@
 import { DOCK_TYPES, I18N, MODULE_ID } from "../constants.js";
 import { GROUP_NUMBERS, groupChips, groupsOn, nextInGroup, saveGroup } from "../domain/groups.js";
 import { creatureHealth, ringOf } from "../foundry/creature.js";
+import { crowdTokens } from "../foundry/crowd.js";
 import { openMenu } from "./menu.js";
 import { seenBy, tokenFor } from "./overlay.js";
 import { pickActor } from "./dock.js";
@@ -53,7 +54,7 @@ function panTo(tokens) {
 }
 
 /**
- * Select group `n`; the dock shows its first creature. `next`: when the group is selected already, the dock goes to
+ * Select group `n`; the dock shows them together, or its first creature when that view is off. `next`: when the group is selected already, the dock goes to
  * its next creature instead. `pan`: the view goes to the group.
  */
 export function selectGroup(n, { dock = null, next = false, pan = false } = {}) {
@@ -75,7 +76,7 @@ export function selectGroup(n, { dock = null, next = false, pan = false } = {}) 
   }
   // After the selection hooks, which end any pick.
   if (lead) {
-    pickActor(lead.actor);
+    pickActor(!(already && next) && crowdTokens().length ? null : lead.actor);
     dock?.follow(lead.actor);
   }
   if (pan) panTo(tokens);

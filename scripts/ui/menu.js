@@ -134,7 +134,10 @@ export function openMenu(anchor, { title, note = "", items = [], onPick, onConte
     close();
   }, { capture: true, signal: controller.signal });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") close();
+    if (event.key !== "Escape") return;
+    // Only the menu closes: Foundry would let go of the selected tokens as well.
+    event.stopPropagation();
+    close();
   }, { signal: controller.signal });
   return close;
 }

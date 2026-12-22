@@ -164,6 +164,10 @@
         "cards": "Cards with saves and exploration activity too (taller)",
         "portraits": "Only portraits, names and hit points"
       },
+      "dockGroupView": {
+        "Name": "Dock: several creatures at once",
+        "Hint": "With two or more of your creatures selected, the dock shows them together, with damage, conditions, rolls and more for all of them. Off: it shows only the first."
+      },
       "dockScale": {
         "Name": "Dock size",
         "Hint": "Make the dock larger or smaller on this client."
@@ -933,7 +937,7 @@
         "skills": "Skills",
         "inventory": "Inventory",
         "macros": "Macros",
-          "journals": "Journals"
+        "journals": "Journals"
       },
       "Macros": {
         "Hint": "Click to run, right-click to edit or remove. Drag to reorder, or onto one of the dock's slots.",
@@ -1116,8 +1120,16 @@
       "DoomedShort": "Doom",
       "Recovery": "Recovery check",
       "RecoveryHint": "Roll a recovery check (flat check against DC 10 + dying)",
-      "Side": { "party": "Ally", "neutral": "Neutral", "opposition": "Enemy" },
-      "Adjust": { "normal": "Normal", "elite": "Elite", "weak": "Weak" },
+      "Side": {
+        "party": "Ally",
+        "neutral": "Neutral",
+        "opposition": "Enemy"
+      },
+      "Adjust": {
+        "normal": "Normal",
+        "elite": "Elite",
+        "weak": "Weak"
+      },
       "CycleClick": "click:",
       "CycleBack": "Shift-click goes back",
       "Rest": "Rest",
@@ -1153,6 +1165,39 @@
         "Take": "Take the spotlight",
         "WaitingGm": "Waiting for GM",
         "ChooseHint": "Click to give them the spotlight, right-click to take them out"
+      },
+      "Crowd": {
+        "Selected": "{count} selected",
+        "FaceHint": "Click: only this one · Shift-click: deselect · right-click: card",
+        "Back": "Back to everyone selected",
+        "Damage": "Damage",
+        "Heal": "Heal",
+        "Hide": "Hide from players",
+        "Show": "Show to players",
+        "Dead": "Mark dead",
+        "InitiativeHint": "Rolls for everyone who hasn't yet, and adds them to the encounter if needed",
+        "InitiativeDone": "No one here has initiative left to roll",
+        "Roll": "Roll for each",
+        "RollSecretHint": "One card with everyone's result, which only GMs see",
+        "RollHint": "One card with everyone's result, which only you and the GM see",
+        "Check": {
+          "fortitude": "Fortitude",
+          "reflex": "Reflex",
+          "will": "Will",
+          "perception": "Perception",
+          "stealth": "Stealth"
+        },
+        "MoreHint": "Another check",
+        "DC": "DC",
+        "DCHint": "Optional DC: the results show degrees of success",
+        "ValuedHint": "Click: raise it on those who have it\nRight-click or Shift-click: lower it",
+        "ConditionHint": "Click: give it to everyone\nRight-click or Shift-click: remove it",
+        "PersistentHint": "Right-click or Shift-click: remove it",
+        "Even": "Click: make them all {name}",
+        "NotDead": "Not dead",
+        "Have": "{count} of {total} have it",
+        "LevelDC": "DC by level",
+        "LevelShort": "Lvl"
       }
     },
     "Keys": {
@@ -1414,7 +1459,9 @@
       "Heal": "Heal",
       "Many": "{count} selected tokens",
       "Type": "Damage type",
-      "Hint": "Enter: damage · +12 heals · =40 sets"
+      "Hint": "Enter: damage · +12 heals · =40 sets",
+      "HintDamage": "Enter: damage · =40 sets",
+      "HintHeal": "Enter: heal · =40 sets"
     },
     "Gm": {
       "Title": "PF2e Docker",

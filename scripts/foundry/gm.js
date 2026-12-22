@@ -62,9 +62,9 @@ export async function promptPartyCheck(members, slug, { dc = null } = {}) {
 const gmTr = (key) => game.i18n.localize(`${I18N}.Gm.${key}`);
 
 /** One member's secret roll: { actorId, name, hero, mod, total, die, degree }, and the statistic's label. */
-async function rollOne(actor, slug, dc, extraRollOptions = []) {
+async function rollOne(actor, slug, dc, extraRollOptions = [], name = actor.name) {
   const statistic = statisticFor(actor, slug);
-  const base = { actorId: actor.id ?? null, name: actor.name, hero: Boolean(storyPoints(actor)) };
+  const base = { actorId: actor.id ?? null, name, hero: Boolean(storyPoints(actor)) };
   if (!statistic) return { result: { ...base, mod: null, total: null, die: null, degree: null }, label: null };
   // Blind: PF2e then rolls at once instead of asking for thrown dice (Dicer's throw by hand, manual entry).
   const roll = await statistic.roll({ createMessage: false, skipDialog: true, messageMode: "blind", ...(dc ? { dc: { value: dc } } : {}), ...(extraRollOptions.length ? { extraRollOptions } : {}) });
@@ -75,19 +75,32 @@ async function rollOne(actor, slug, dc, extraRollOptions = []) {
   return { result: { ...base, mod, total, die, degree: roll?.degreeOfSuccess ?? null }, label: statistic.label ?? null };
 }
 
-/** Rolls the check for each member without chat cards, then posts one card only the GMs see. */
-export async function rollPartyCheck(members, slug, { dc = null } = {}) {
+/** Every check these creatures have between them, for a menu: Perception, saves, skills and lores. */
+export function checkChoices(members) {
+  const seen = new Map([["perception", game.i18n.localize(`${I18N}.Party.Perc`)]]);
+  for (const actor of members) {
+    for (const [slug, save] of Object.entries(actor.saves ?? {})) seen.set(slug, save.label ?? slug);
+    for (const [slug, skill] of Object.entries(actor.skills ?? {})) seen.set(slug, skill.label ?? slug);
+  }
+  return [...seen].map(([value, label]) => ({ value, label }));
+}
+
+/**
+ * Rolls the check for each member without chat cards, then posts one card only the GMs see (and, unless `secret`,
+ * the player who rolled). `names`: what the card calls each member.
+ */
+export async function rollPartyCheck(members, slug, { dc = null, names = null, secret = true } = {}) {
   const results = [];
   let label = slug;
-  for (const actor of members) {
-    const one = await rollOne(actor, slug, dc);
+  for (const [i, actor] of members.entries()) {
+    const one = await rollOne(actor, slug, dc, [], names?.[i]);
     results.push(one.result);
     label = one.label ?? label;
   }
-  const title = game.i18n.format(`${I18N}.Gm.SecretCheck`, { check: label });
+  const title = game.i18n.format(`${I18N}.Gm.${secret ? "SecretCheck" : "PromptCheck"}`, { check: label });
   await ChatMessage.create({
     content: partyCheckHtml(title, results, dc, gmTr),
-    whisper: game.users.filter((u) => u.isGM).map((u) => u.id),
+    whisper: game.users.filter((u) => u.isGM || (!secret && u === game.user)).map((u) => u.id),
     speaker: { alias: game.i18n.localize(`${I18N}.Gm.Title`) },
     // What a hero point reroll needs to roll that one again and redraw the card.
     flags: { [MODULE_ID]: { partyCheck: { title, slug, dc, results } } },
@@ -115,7 +128,7 @@ export async function heroReroll(message, actorId) {
   }
   rerolling.add(key);
   try {
-    const { result } = await rollOne(actor, data.slug, data.dc, ["hero-point"]);
+    const { result } = await rollOne(actor, data.slug, data.dc, ["hero-point"], old.name);
     if (result.total === null) return;
     await actor.update({ [`system.resources.${points.key}.value`]: points.value - 1 });
     const results = data.results.map((r, i) => (i === index ? { ...result, rerolled: true, was: old.total } : r));

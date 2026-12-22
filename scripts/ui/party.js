@@ -7,7 +7,7 @@ import { setting } from "../settings.js";
 import { creatureConditions, creatureHealth, mayRead, ringOf } from "../foundry/creature.js";
 import { stateLabel } from "../domain/health.js";
 import { DC_STEP_RARITY, DC_STEPS, levelDC, MAX_DC_LEVEL, partyLevel } from "../domain/dc.js";
-import { encounterRating, promptPartyCheck, rollPartyCheck, statisticFor } from "../foundry/gm.js";
+import { checkChoices, encounterRating, promptPartyCheck, rollPartyCheck, statisticFor } from "../foundry/gm.js";
 import { awardOnCombatEnd } from "../domain/xp.js";
 import { inlineCheck } from "../domain/inline-check.js";
 import { storyPoints } from "../foundry/actor-data.js";
@@ -143,22 +143,16 @@ const gmTools = () => Boolean(game.user?.isGM) && setting("partyChecksEnabled") 
 
 /** Every check a party member has: Perception, saves, skills and lores, for the "other check" menu. */
 function checkMenu(root, anchor) {
-  const members = partyMembers();
-  const seen = new Map([["perception", t("Perc")]]);
-  for (const actor of members) {
-    for (const [slug, save] of Object.entries(actor.saves ?? {})) seen.set(slug, save.label ?? slug);
-    for (const [slug, skill] of Object.entries(actor.skills ?? {})) seen.set(slug, skill.label ?? slug);
-  }
   openMenu(anchor, {
     title: t("OtherCheck"),
-    items: [...seen].map(([value, label]) => ({ value, label })),
+    items: checkChoices(partyMembers()),
     cls: "docker-menu-grid",
     onPick: (slug) => roll(root, slug),
   });
 }
 
-/** A DC by level: the steps redraw the list, a level fills the strip's box, where it can still be changed. */
-function dcMenu(root, anchor) {
+/** A DC by level: the steps redraw the list, a level goes to `fill`, for a box where it can still be changed. */
+export function dcMenu(anchor, fill) {
   const state = {
     party: partyLevel(game.actors?.party, partyMembers()),
     step: "normal",
@@ -173,10 +167,7 @@ function dcMenu(root, anchor) {
     onPick: (value) => {
       const [kind, pick] = value.split(":");
       if (kind === "step") state.step = pick;
-      else {
-        const box = root.querySelector(".docker-pc-dc");
-        if (box) box.value = levelDC(Number(pick), state);
-      }
+      else fill(levelDC(Number(pick), state));
     },
   });
 }
@@ -221,7 +212,10 @@ export function stripClick(event) {
   // The system's own rest, which asks first.
   else if (event.target.closest("[data-party-rest]")) void game.pf2e?.actions?.restForTheNight?.({ actors: partyMembers() });
   else if (event.target.closest("[data-xp-award-open]")) void openXpAward(event.target.closest("[data-xp-award-open]"), partyMembers(), { mode: setting("partyXpMode"), tr: t });
-  else if (event.target.closest("[data-dc-menu]")) dcMenu(root, event.target.closest("[data-dc-menu]"));
+  else if (event.target.closest("[data-dc-menu]")) dcMenu(event.target.closest("[data-dc-menu]"), (dc) => {
+    const box = root.querySelector(".docker-pc-dc");
+    if (box) box.value = dc;
+  });
   else if (event.target.closest("[data-check-menu]")) checkMenu(root, event.target.closest("[data-check-menu]"));
   else return false;
   return true;

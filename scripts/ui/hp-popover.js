@@ -9,12 +9,12 @@ import { closedByPress, pressedAgain } from "./menu.js";
 const t = (key) => game.i18n.localize(`${I18N}.Hp.${key}`);
 const COMMON_TYPES = ["bludgeoning", "piercing", "slashing", "fire", "cold", "electricity", "acid", "sonic", "poison", "mental", "spirit", "vitality", "void", "force", "bleed"];
 
-/** "12" or "-12" → damage, "+12" → heal, "=40" → set; null for anything else. */
-export function parseHp(text) {
+/** "-12" → damage, "+12" → heal, "=40" → set, "12" → `plain`; null for anything else. */
+export function parseHp(text, plain = "damage") {
   const match = /^([-−+=]?)\s*(\d+)$/.exec(String(text).trim());
   if (!match) return null;
   const amount = Number(match[2]);
-  const kind = { "+": "heal", "=": "set" }[match[1]] ?? "damage";
+  const kind = { "+": "heal", "=": "set", "": plain }[match[1]] ?? "damage";
   return amount || kind === "set" ? { kind, amount } : null;
 }
 
@@ -26,22 +26,29 @@ export function hpTargets(actor) {
   return own ? [own] : actor ? [{ actor, name: actor.name }] : [];
 }
 
+/** Damage and Heal, or only the one that is wanted. */
+export const hpButtons = (kind = null) => [["damage", "burst", "Damage"], ["heal", "heart", "Heal"]].filter(([id]) => !kind || id === kind)
+  .map(([id, icon, key]) => `<button type="button" data-hp="${id}"><i class="fa-solid fa-${icon}"></i> ${esc(t(key))}</button>`).join("");
+
 let open = null;
 
-export function openHpPopover(anchor, actor) {
+/**
+ * `targets`: whom it goes to, when not the dock's creature and those selected with it. `kind`: "damage" or "heal" when
+ * the button that opened it said which already; it then offers only that.
+ */
+export function openHpPopover(anchor, actor, { targets = hpTargets(actor), kind = null } = {}) {
   if (pressedAgain(anchor, "hp")) return;
   open?.();
-  const targets = hpTargets(actor);
   if (!targets.length) return;
   // Without a token there is nothing to check a damage type against.
-  const types = targets.some((token) => !token.document) ? [] : COMMON_TYPES.filter((type) => CONFIG.PF2E?.damageTypes?.[type]);
+  const types = kind === "heal" || targets.some((token) => !token.document) ? [] : COMMON_TYPES.filter((type) => CONFIG.PF2E?.damageTypes?.[type]);
   const box = document.createElement("div");
   box.className = "docker-hp-pop";
   box.innerHTML = `<header>${esc(targets.length > 1 ? game.i18n.format(`${I18N}.Hp.Many`, { count: targets.length }) : targets[0].name)}</header>
     <div class="docker-hp-row"><input type="text" inputmode="numeric" placeholder="${esc(t("Amount"))}" aria-label="${esc(t("Amount"))}">
       <select aria-label="${esc(t("Type"))}"${types.length ? "" : " hidden"}><option value="">${esc(t("Untyped"))}</option>${types.map((type) => `<option value="${type}">${esc(game.i18n.localize(CONFIG.PF2E.damageTypes[type]))}</option>`).join("")}</select></div>
-    <div class="docker-hp-row"><button type="button" data-hp="damage"><i class="fa-solid fa-burst"></i> ${esc(t("Damage"))}</button><button type="button" data-hp="heal"><i class="fa-solid fa-heart"></i> ${esc(t("Heal"))}</button></div>
-    <footer>${esc(t("Hint"))}</footer>`;
+    <div class="docker-hp-row">${hpButtons(kind)}</div>
+    <footer>${esc(t({ damage: "HintDamage", heal: "HintHeal" }[kind] ?? "Hint"))}</footer>`;
   document.body.append(box);
   const rect = anchor.getBoundingClientRect();
   const size = box.getBoundingClientRect();
@@ -58,7 +65,7 @@ export function openHpPopover(anchor, actor) {
   };
   /** `button`: the button pressed, which wins over the sign typed. */
   const apply = async (button = null) => {
-    const typed = parseHp(input.value);
+    const typed = parseHp(input.value, kind ?? "damage");
     if (!typed) {
       input.setAttribute("aria-invalid", "true");
       input.select();

@@ -106,7 +106,8 @@ Hooks.on("renderChatMessageHTML", renderMedicineCard);
     editable: [{ key: "KeyK", modifiers: ["Control"] }],
     precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY,
     onDown: () => {
-      if (!Dock.instance?.actor) return false;
+      // What it finds is one creature's: not while the dock shows several.
+      if (!Dock.instance?.actor || Dock.instance.showsCrowd) return false;
       void openSearch(Dock.instance);
       return true;
     },

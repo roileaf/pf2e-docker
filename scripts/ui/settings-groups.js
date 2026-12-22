@@ -4,7 +4,7 @@ import { I18N, MODULE_ID } from "../constants.js";
 
 /** Every setting and menu on the page, each in one group: a part's switches first, then how it looks and behaves. */
 export const SETTING_GROUPS = [
-  { id: "dock", icon: "fa-table-columns", keys: ["dockEnabled", "dockShow", "dockTheme", "dockScale", "dockCorner", "dockPinned", "dockParty", "dockAutoFold", "dockCloseDrawer", "dockCardPlace", "dockSkillOrder", "quickHpEnabled", "quickHpShow", "statScaleEnabled", "statScaleShow", "rpFrameEnabled", "rpFrameShow", "gmGlowShow"] },
+  { id: "dock", icon: "fa-table-columns", keys: ["dockEnabled", "dockShow", "dockTheme", "dockScale", "dockCorner", "dockPinned", "dockParty", "dockGroupView", "dockAutoFold", "dockCloseDrawer", "dockCardPlace", "dockSkillOrder", "quickHpEnabled", "quickHpShow", "statScaleEnabled", "statScaleShow", "rpFrameEnabled", "rpFrameShow", "gmGlowShow"] },
   { id: "bar", icon: "fa-grip", keys: ["dockHotbar", "dockBarFollowsMode", "dockSlotNames", "dockIconsOnly", "dockMacros", "hideMacroBar", "dockHotbarYield"] },
   { id: "turns", icon: "fa-bolt", keys: ["actionTracker", "actionAutoSpend", "hideDuplicates", "combatMoveLock", "rangesEnabled", "rangesShow", "rangePreviewEnabled", "rangePreviewShow"] },
   { id: "combater", icon: "fa-chess-knight", keys: ["combaterEnabled", "combaterWindowAside", "verdictsEnabled", "verdictsShow", "planStripEnabled", "planStripShow", "planAddEnabled", "planAddShow", "autoFillEnabled", "autoFillShow", "turnMenuEnabled", "turnMenuShow", "targetIntelEnabled", "targetIntelShow"] },
