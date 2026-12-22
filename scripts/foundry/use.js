@@ -4,6 +4,7 @@ import { consumableCost, costSpend, spellCost, itemCost } from "../domain/glyphs
 import { coverUse, includedActions, mapIndex, spend, turnCharge } from "../domain/economy.js";
 import { readyingIndex } from "../domain/weapon.js";
 import { setting } from "../settings.js";
+import { openCounter } from "../ui/counter-window.js";
 import { openMedicine } from "../ui/medicine-window.js";
 import { openTreatCondition } from "../ui/treat-condition-window.js";
 import { postRecallCard, recallTracks } from "../ui/recall-card.js";
@@ -11,7 +12,8 @@ import { areaOf, storyPoints } from "./actor-data.js";
 import { recallIsSecret, rollFor } from "./secret-rolls.js";
 import { combaterIncludes, combaterRecallOffer, ownAttacks, recallWithCombater, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
 import { takeCoverInVisioner } from "./visioner.js";
-import { useActionable } from "./actionable.js";
+import { hasLinkedMacro, useActionable } from "./actionable.js";
+import { COUNTER_SLUGS } from "./counter.js";
 import { isUntracked } from "./untracked.js";
 import { budgetFor, isActing, isTracking, liveTurn, ownRecord, readRecord, turnFor, writeRecord } from "./economy-store.js";
 
@@ -254,6 +256,11 @@ export async function useItemAction(actor, itemId, event) {
   if (MEDICINE_SLUGS.has(item.slug) && (await useMedicine(actor, cost, item.name, event, item.slug))) return;
   // Treat Condition (the Medic archetype) opens its own window; its 2 actions are paid when it is done.
   if (item.slug === "treat-condition" && openTreatCondition(actor, { run: (fn) => pay(actor, { type: "action", value: 2 }, { label: item.name }, fn) })) return;
+  // Counterspell asks the GM and the player in turn; its reaction is spent when it rolls. A macro of the table's own goes first.
+  if (COUNTER_SLUGS.has(item.slug) && !(await hasLinkedMacro(item)) && openCounter(actor, item, {
+    run: (fn) => pay(actor, { type: "reaction" }, { label: item.name }, fn),
+    spend: ({ entryId, rank, slot, left }) => (slot === undefined ? setSpellUses(actor, { entryId, kind: "slot", rank, value: left - 1 }) : setPreparedExpended(actor, { entryId, rank, slot, expended: true })),
+  })) return;
   const attack = (item.system?.traits?.value ?? []).includes("attack");
   // A macro PF2e Toolbelt's Actionable links to the action runs, as from the sheet's Use button.
   const use = () => useActionable(item, () => game.pf2e.rollItemMacro(item.uuid, event));

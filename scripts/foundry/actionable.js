@@ -16,6 +16,9 @@ async function linkedMacro(item) {
   }
 }
 
+/** Whether using `item` runs a macro someone linked to it. */
+export const hasLinkedMacro = async (item) => Boolean(await linkedMacro(item));
+
 /**
  * Uses an action item: through the macro Toolbelt's Actionable links to it when there is one, else `use()`.
  * A macro that cancels returns null, so nothing is spent for it.

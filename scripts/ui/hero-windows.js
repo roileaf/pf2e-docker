@@ -46,10 +46,11 @@ const open = new Map();
  * front. `draw()`: { body, foot } HTML. `onClick(button, event)` for `[data-hc]` and card clicks. Esc, the cross or a
  * click on the backdrop close it.
  */
-export function openWindow(key, { title, cls = "", draw, onClick, onOpen = () => {}, onClose = () => {} }) {
+export function openWindow(key, { title, cls = "", aside = false, draw, onClick, onOpen = () => {}, onClose = () => {} }) {
   open.get(key)?.close();
   const shade = document.createElement("div");
-  shade.className = "docker-ha-shade";
+  // `aside`: leaves the rest of the screen usable, and the keyboard where it is.
+  shade.className = `docker-ha-shade${aside ? " docker-ha-aside" : ""}`;
   const box = document.createElement("section");
   box.className = `docker-ha ${cls}`;
   box.setAttribute("role", "dialog");
@@ -98,6 +99,7 @@ export function openWindow(key, { title, cls = "", draw, onClick, onOpen = () =>
     }
   }, { signal: controller.signal });
   onOpen(handle, controller.signal);
+  if (aside) return handle;
   // The search box, else the window's main button, else its first.
   (box.querySelector(".docker-ha-search") ?? box.querySelector("button.docker-hc-go:not(:disabled)") ?? box.querySelector("[data-hc]:not([data-hc=close])"))?.focus();
   return handle;
