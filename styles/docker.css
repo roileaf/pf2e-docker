@@ -2274,3 +2274,13 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 @media (max-width: 640px) { .dmw-outcomes { grid-template-columns: repeat(2, 1fr); } }
 
 .docker-medicine-card .dm-roll { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; font-weight: 700; }
+
+/* ---------- Foundry's settings page: this module's settings in folding groups ---------- */
+.docker-settings-group { margin: 0 0 8px; border: 1px solid rgb(128 128 128 / 30%); border-radius: 8px; }
+.docker-settings-group > summary { padding: 8px 12px; font-weight: 600; cursor: pointer; }
+.docker-settings-group > summary > i { width: 1.4em; text-align: center; color: #c98a35; }
+.docker-settings-group > summary > small { font-weight: 400; opacity: 0.7; }
+.docker-settings-group[open] > summary { border-bottom: 1px solid rgb(128 128 128 / 30%); }
+.docker-settings-group > .form-group { margin: 0; padding: 8px 12px; }
+/* Foundry's search hides the rows that don't match; a group with none left goes too. */
+.docker-settings-group:not(:has(> .form-group:not([hidden]))) { display: none; }

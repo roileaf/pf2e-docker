@@ -514,6 +514,17 @@
         "Hint": "The eye on the party strip: secret checks only the GM sees, or a prompt in the chat for the players to roll."
       }
     },
+    "SettingsGroup": {
+      "dock": "Dock and colours",
+      "bar": "Bar and macros",
+      "turns": "Actions, ranges and movement",
+      "combater": "PF2e Combater",
+      "ribbon": "Initiative ribbon",
+      "party": "Party frames and XP",
+      "creatures": "Creature cards and health",
+      "rolls": "Rolls, Recall Knowledge and healing",
+      "around": "Clock, dice and sidebar"
+    },
     "HealthStates": {
       "Name": "Health states",
       "Hint": "The words players see instead of hit points, such as Bloodied, and the percentage each one starts at.",

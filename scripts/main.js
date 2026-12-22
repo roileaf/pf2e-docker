@@ -30,6 +30,7 @@ import { registerSceneJournalPicker, watchOpenedJournals } from "./ui/journals.j
 import { applyTheme } from "./ui/theme.js";
 import { quickTips } from "./ui/quick-tips.js";
 import { registerTurnLock } from "./foundry/turn-lock.js";
+import { groupSettings } from "./ui/settings-groups.js";
 
 // Overlays by the client setting that shows or hides them.
 const overlays = {};
@@ -42,6 +43,7 @@ Hooks.once("init", () => {
   registerHeroRerolls();
   Hooks.on("renderChatMessageHTML", renderRecallCard);
 Hooks.on("renderChatMessageHTML", renderMedicineCard);
+  Hooks.on("renderSettingsConfig", groupSettings);
   registerSettings((key) => {
     if (key === "dockTheme") {
       applyTheme();
