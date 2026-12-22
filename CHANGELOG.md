@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.10.0
+
+- **Counteract checks, step by step.** The player picks what to counteract, the GM confirms its rank and DC, and the roll's card says whether it worked and why. Only GMs see the DC, and declining or cancelling costs nothing.
+  - **Dispel Magic, Cleanse Affliction, Clear Mind, Sound Body and Sure Footing** ask what they are for when cast from the dock. So do Break Curse and Cursebreaker when used from it.
+  - **Other feats, spells and items** with a counteract check have a Counteract button on their chat card, such as Sever Magic, Mercy, Consume Magic or Contagion Metabolizer. The rank and modifier come from the item's text, which has to be in English.
+  - **Only what fits is listed:** spell effects, conditions, curses, diseases and poisons on you, your allies and whoever you target. "Something else" covers the rest, like magic items and areas.
+  - **Several at once**, as with Venom Purge: one check for each, and you can leave some out.
+  - **Suppressed:** the card says so when Clear Mind, Sound Body or Sure Footing only just misses.
+  - The GM gets a button on the card that removes what was counteracted.
+- **When something must counteract you**, as with Guarded Thoughts or Prismatic Shield, you give your rank and DC and the GM rolls for it.
+- Search the dock for **Counteract check** to roll any other one with your own numbers, or **Counteract check against you**.
+- Fixed: pressing Enter in the dock's search could also press the main button of the window it opened.
+
 ## 1.9.0
 
 - **Counterspell, step by step.** Use Counterspell from the dock and it walks you through it:
