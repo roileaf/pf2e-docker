@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.8.0
+
+- **Select several creatures, run them together.** With two or more of your creatures selected, the dock now shows all of them, with their hit points, and acts on everyone at once:
+  - **Damage** and **Heal**, with a damage type if you want one.
+  - **Conditions:** add one to everyone, raise or lower it, or give it for a set time. A small count shows when only some have it.
+  - **Roll initiative** for all who haven't yet, adding them to the encounter if needed.
+  - **Checks and saves,** with an optional DC (or a DC by level), all on one card. The GM's rolls are secret.
+  - **For the GM:** hide or show them, mark them dead, change their side, or make them weak, normal or elite.
+- **One of them at a time.** Click a face for that creature's own dock, and "selected" to go back to the group. Right-click a face for its creature card, or Shift-click to let it go.
+- **Players too.** Anyone who owns several creatures gets the same view, without the GM's buttons.
+- **Prefer it as it was?** Turn off the setting "Dock: several creatures at once".
+- **Fixed:** Escape with one of the dock's menus open now closes only the menu, and keeps your tokens selected.
+
 ## 1.7.7
 
 - **A fuller party view for the GM.** With nothing selected, the party's portraits now fill the dock, with AC, Perception and conditions under each. Hover for saves and exploration activity.
