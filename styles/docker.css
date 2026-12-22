@@ -2336,3 +2336,9 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .roll-note .docker-counter { display: block; font-size: 1.15em; }
 .roll-note .docker-counter-yes { color: var(--color-pf-text-critical-success, #2a7a2a); }
 .roll-note .docker-counter-no { color: var(--color-pf-text-critical-failure, #b22); }
+.roll-note .docker-counter-held { color: var(--color-pf-text-success, #26508c); }
+.docker-counter-end { margin: 4px 0; }
+.docker-counter-what { display: grid; }
+.docker-counter-what small { color: var(--docker-muted); }
+.docker-counter-one { grid-template-columns: 1fr; }
+.docker-counteract { margin-top: 4px; }

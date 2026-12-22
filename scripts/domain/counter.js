@@ -5,12 +5,16 @@ export function counterReach(rank, degree) {
   return [-1, rank - 1, rank + 1, rank + 3][degree] ?? -1;
 }
 
-/** What each degree does against `target`'s rank. `worse`: an impossible spell, whose counteract checks count one degree lower. */
-export function counterOutcomes(rank, target, { worse = false } = {}) {
+/**
+ * What each degree does against `target`'s rank. `worse`: an impossible spell, whose counteract checks count one degree
+ * lower. `suppress`: a miss by up to 2 ranks still suppresses it (Clear Mind, Sound Body, Sure Footing).
+ */
+export function counterOutcomes(rank, target, { worse = false, suppress = false } = {}) {
   return [0, 1, 2, 3].map((degree) => {
     const counts = worse ? Math.max(0, degree - 1) : degree;
     const reach = counterReach(rank, counts);
-    return { degree, counts, reach, countered: target <= reach };
+    const countered = target <= reach;
+    return { degree, counts, reach, countered, suppressed: suppress && !countered && counts > 0 && target - 2 <= reach };
   });
 }
 
@@ -36,8 +40,33 @@ export function counterSlots(entries, spell, { atLeast = false, any = false } = 
 /** The one to offer first: the lowest of the spell's rank or higher, else the highest there is. */
 export const counterDefault = (slots, rank) => slots.find((s) => s.rank >= rank) ?? slots.at(-1) ?? null;
 
-/** What the GM typed, when it can be used: a rank from 1 to 10 and a DC. Null otherwise. */
-export function counterNumbers(rank, dc) {
+/** The counteract rank of something that has a level instead: half of it, rounded up. */
+export const rankOfLevel = (level) => Math.max(0, Math.ceil((Number(level) || 0) / 2));
+
+// The conditions each spell counteracts, by the rank they join the list at.
+const CONDITIONS = {
+  "clear-mind": { 2: ["fleeing", "frightened", "stupefied"], 4: ["confused", "controlled", "slowed"], 6: ["doomed"], 8: ["stunned"] },
+  "sound-body": { 2: ["blinded", "dazzled", "deafened", "enfeebled", "sickened"], 4: ["drained", "slowed"], 6: ["petrified"], 8: ["stunned"] },
+  "sure-footing": { 2: ["clumsy", "grabbed", "paralyzed"], 4: ["immobilized", "slowed", "restrained"], 6: ["petrified"], 8: ["stunned"] },
+};
+
+/**
+ * What a spell cast at `rank` can counteract: { kind: "spell" }, { kind: "condition", slugs, suppress }, { kind:
+ * "affliction", traits } or, for a spell the dock has no list for, { kind: "any" }. Null: nothing at that rank.
+ */
+export function counterScope(slug, rank) {
+  if (slug === "dispel-magic") return { kind: "spell" };
+  if (slug === "cleanse-affliction") return rank < 3 ? null : { kind: "affliction", traits: rank < 4 ? ["disease", "poison"] : ["disease", "poison", "curse"] };
+  const list = CONDITIONS[slug];
+  if (!list) return { kind: "any" };
+  return { kind: "condition", slugs: Object.entries(list).filter(([from]) => rank >= Number(from)).flatMap(([, slugs]) => slugs), suppress: true };
+}
+
+/** Spells that are cast to counteract something: the dock asks what before casting them. */
+export const COUNTERACT_SPELLS = new Set(["dispel-magic", "cleanse-affliction", ...Object.keys(CONDITIONS)]);
+
+/** What the GM typed, when it can be used: a rank and a DC. Null otherwise. Spells have ranks 1 to 10; other things may go beyond. */
+export function counterNumbers(rank, dc, { min = 1, max = 10 } = {}) {
   const [r, d] = [rank, dc].map((text) => (String(text ?? "").trim() === "" ? NaN : Number(text)));
-  return Number.isInteger(r) && r >= 1 && r <= 10 && Number.isInteger(d) && d >= 1 ? { rank: r, dc: d } : null;
+  return Number.isInteger(r) && r >= min && r <= max && Number.isInteger(d) && d >= 1 ? { rank: r, dc: d } : null;
 }

@@ -12,7 +12,8 @@ const icon = (name) => `<i class="fa-solid fa-${name}"></i>`;
 const label = (text) => `<div class="docker-ha-bar"><span class="docker-ha-label">${esc(text)}</span></div>`;
 const cancel = (text) => `<span class="docker-ha-grow"></span><button type="button" data-hc="close">${esc(text)}</button>`;
 
-/** The GM's window: what is countered. `request`: { actor, name, looser }. Resolves to { spell, any }, or null when declined. */
+/** The GM's window: what is countered. `request`: { actor, name, looser, plain }; `plain`: no slots are spent, so it
+ * may be an effect of any rank. Resolves to { spell, any }, or null when declined. */
 export async function askWhichSpell(request) {
   const actor = await fromUuid(request.actor);
   const recent = recentSpells(actor);
@@ -20,21 +21,22 @@ export async function askWhichSpell(request) {
   const state = { pick: recent.length ? 0 : -1, any: false, rank: "", dc: "" };
   const spell = () => recent[state.pick] ?? other;
   const fill = () => Object.assign(state, { rank: String(spell().rank ?? ""), dc: String(spell().dc ?? "") });
-  const numbers = () => counterNumbers(state.rank, state.dc);
+  const range = request.plain ? { min: 0, max: 13 } : { min: 1, max: 10 };
+  const numbers = () => counterNumbers(state.rank, state.dc, range);
   fill();
   return new Promise((resolve) => {
     let answer = null;
     const win = openWindow(`counter-ask-${request.actor}`, {
-      title: say("AskTitle", { name: request.name }),
+      title: say(request.plain ? "AskPlain" : "AskTitle", { name: request.name }),
       cls: "docker-counter-window",
       // It comes up unasked: the GM keeps the map, and whatever they were typing.
       aside: true,
       draw: () => ({
-        body: `${label(say("WhichSpell"))}
-          <div class="dmw-conds">${recent.map((s, i) => `<button type="button" class="dmw-cond${i === state.pick ? " docker-on" : ""}" data-hc="pick" data-pick="${i}"><img src="${esc(s.img)}" alt=""><span>${esc(s.name)}<small>${esc(s.caster)}</small></span></button>`).join("")}<button type="button" class="dmw-cond${state.pick < 0 ? " docker-on" : ""}" data-hc="pick" data-pick="-1">${icon("question")}<span>${esc(say("Other"))}</span></button></div>
-          <div class="docker-counter-numbers"><label>${esc(say("Rank"))}<input type="number" name="rank" min="1" max="10" value="${esc(state.rank)}"></label><label>${esc(say("Dc"))}<input type="number" name="dc" min="1" value="${esc(state.dc)}"></label></div>
+        body: `${label(say(request.plain ? "WhichTrigger" : "WhichSpell"))}
+          <div class="dmw-conds">${recent.map((s, i) => `<button type="button" class="dmw-cond${i === state.pick ? " docker-on" : ""}" data-hc="pick" data-pick="${i}"><img src="${esc(s.img)}" alt=""><span>${esc(s.name)}<small>${esc(s.caster)}</small></span></button>`).join("")}<button type="button" class="dmw-cond${state.pick < 0 ? " docker-on" : ""}" data-hc="pick" data-pick="-1">${icon("question")}<span>${esc(say(request.plain ? "OtherPlain" : "Other"))}</span></button></div>
+          <div class="docker-counter-numbers"><label>${esc(say("Rank"))}<input type="number" name="rank" min="${range.min}" max="${range.max}" value="${esc(state.rank)}"></label><label>${esc(say("Dc"))}<input type="number" name="dc" min="1" value="${esc(state.dc)}"></label></div>
           ${spell().worse ? `<p class="docker-ha-note">${esc(say("Worse"))}</p>` : ""}
-          ${state.pick < 0 ? `<p class="docker-counter-hint">${esc(say("OtherHint"))}</p>` : `<div class="dmw-conds"><button type="button" class="dmw-cond${state.any ? " docker-on" : ""}" data-hc="any" aria-pressed="${state.any}">${icon("lock-open")}<span>${esc(say("AnySlot"))}<small>${esc(request.looser?.length ? say("Looser", { feats: request.looser.join(", ") }) : say("AnySlotHint"))}</small></span></button></div>
+          ${request.plain ? "" : state.pick < 0 ? `<p class="docker-counter-hint">${esc(say("OtherHint"))}</p>` : `<div class="dmw-conds"><button type="button" class="dmw-cond${state.any ? " docker-on" : ""}" data-hc="any" aria-pressed="${state.any}">${icon("lock-open")}<span>${esc(say("AnySlot"))}<small>${esc(request.looser?.length ? say("Looser", { feats: request.looser.join(", ") }) : say("AnySlotHint"))}</small></span></button></div>
           <p class="docker-counter-hint">${esc(say("TheySee", { name: spell().name }))}</p>`}`,
         foot: `${cancel(say("Decline"))}<button type="button" class="docker-hc-go" data-hc="go"${numbers() ? "" : " disabled"}>${icon("check")}${esc(say("Allow"))}</button>`,
       }),
@@ -44,7 +46,8 @@ export async function askWhichSpell(request) {
       }, { signal }),
       onClick: (button) => {
         if (button.dataset.hc === "go") {
-          const { slug, name, worse } = spell();
+          const { slug, worse } = spell();
+          const name = request.plain && state.pick < 0 ? say("TheEffect") : spell().name;
           answer = { spell: { slug, name, worse, ...numbers() }, any: state.any || state.pick < 0 };
           return win.close();
         }

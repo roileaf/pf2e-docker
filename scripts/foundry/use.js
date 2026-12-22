@@ -5,6 +5,7 @@ import { coverUse, includedActions, mapIndex, spend, turnCharge } from "../domai
 import { readyingIndex } from "../domain/weapon.js";
 import { setting } from "../settings.js";
 import { openCounter } from "../ui/counter-window.js";
+import { counteractCurse, counteractWithSpell, CURSE_FEATS } from "../ui/counteract-window.js";
 import { openMedicine } from "../ui/medicine-window.js";
 import { openTreatCondition } from "../ui/treat-condition-window.js";
 import { postRecallCard, recallTracks } from "../ui/recall-card.js";
@@ -264,6 +265,7 @@ export async function useItemAction(actor, itemId, event) {
   const attack = (item.system?.traits?.value ?? []).includes("attack");
   // A macro PF2e Toolbelt's Actionable links to the action runs, as from the sheet's Use button.
   const use = () => useActionable(item, () => game.pf2e.rollItemMacro(item.uuid, event));
+  if (CURSE_FEATS.has(item.slug) && !(await hasLinkedMacro(item)) && counteractCurse(actor, item, use)) return;
   // Always on: shown in chat, no action spent.
   if (!cost) return use();
   // The system's own "use", as from the sheet or a macro: counts down the frequency, crafts, applies effects.
@@ -470,12 +472,14 @@ export async function castSpell(actor, entryId, spellId, rank, slot, event) {
   const castRank = Number(rank) || spell.rank;
   const slotId = Number(slot);
   const attack = Boolean(spell.isAttack);
-  return pay(actor, spellCost(spell), { attack, label: spell.name }, async () => {
+  const cast = () => pay(actor, spellCost(spell), { attack, label: spell.name }, async () => {
     // cast() doesn't say whether a slot or focus point was left, so take it here, the way cast() does.
     const consumes = typeof entry.consume === "function";
     if (consumes && !spell.atWill && !(await entry.consume(spell, castRank, slotId))) return null;
     return entry.cast(spell, { rank: castRank, slotId, message: true, event, ...(consumes ? { consume: false } : {}) });
   });
+  // Dispel Magic, Clear Mind and the like ask what they are for first, and are cast once that is settled.
+  return counteractWithSpell(actor, spell, { rank: castRank, entry, cast }) ? undefined : cast();
 }
 
 export async function useConsumable(actor, itemId) {

@@ -96,7 +96,7 @@ export function counterModifier(actor, entryId, mythic = false) {
  * A line on the roll's card. The system's own class for it isn't in its API; this has what its check uses, and is
  * stored as the system's, so it is still there after a Hero Point's reroll.
  */
-function note(text) {
+export function note(text) {
   const source = { selector: "counteract-check", title: null, text, predicate: [], outcome: [], visibility: null };
   const made = { ...source, predicate: new game.pf2e.Predicate([]), rule: null, toObject: () => ({ ...source }), clone: () => note(text) };
   made.toHTML = () => {
@@ -112,12 +112,14 @@ const DEGREES = ["criticalFailure", "failure", "success", "criticalSuccess"];
 
 /**
  * What the card says for each degree: countered or not, and why. All four go on it, as the system drops the lines of
- * other degrees for good, also for a reroll; renderCounterCard shows the one that was rolled.
+ * other degrees for good, also for a reroll; renderCounterCard shows the one that was rolled. `against`: it is the spell
+ * that has to counteract something.
  */
-function verdicts(spell, rank) {
-  return counterOutcomes(rank, spell.rank, { worse: spell.worse }).map(({ degree, counts, reach, countered }) => {
+export function verdicts(spell, rank, { suppress = false, uuid = null, spell: isSpell = true, against = false } = {}) {
+  return counterOutcomes(rank, spell.rank, { worse: spell.worse, suppress }).map(({ degree, counts, reach, countered, suppressed }) => {
+    const words = against ? (countered ? "Through" : "Stopped") : suppressed ? "Suppressed" : `${countered ? "" : "Not"}${isSpell ? "Countered" : "Counteracted"}`;
     const why = counts === 0 ? say("WhyNone") : say(["", "WhyFailure", "WhySuccess", "WhyCritical"][counts], { rank, reach });
-    return `<span class="docker-counter-verdict" data-degree="${DEGREES[degree]}"><strong class="docker-counter docker-counter-${countered ? "yes" : "no"}"><i class="fa-solid fa-${countered ? "check" : "xmark"}"></i> ${esc(say(countered ? "Countered" : "NotCountered", { name: spell.name }))}</strong><span class="docker-counter-why">${esc(spell.worse ? `${say("Worse")} ${why}` : why)}</span></span>`;
+    return `<span class="docker-counter-verdict" data-degree="${DEGREES[degree]}"${countered && uuid ? ` data-ends="${esc(uuid)}"` : ""}><strong class="docker-counter docker-counter-${countered ? "yes" : suppressed ? "held" : "no"}"><i class="fa-solid fa-${countered ? "check" : suppressed ? "pause" : "xmark"}"></i> ${esc(say(words, { name: spell.name }))}</strong><span class="docker-counter-why">${esc(spell.worse ? `${say("Worse")} ${why}` : why)}</span></span>`;
   }).join("");
 }
 
@@ -125,9 +127,42 @@ export function renderCounterCard(message, html) {
   const lines = html.querySelectorAll?.(".docker-counter-verdict") ?? [];
   const outcome = message.flags?.[game.system.id]?.context?.outcome;
   for (const line of lines) {
-    if (line.dataset.degree === outcome) line.classList.add("docker-on");
-    else line.remove();
+    if (line.dataset.degree !== outcome) {
+      line.remove();
+      continue;
+    }
+    line.classList.add("docker-on");
+    if (line.dataset.ends && game.user.isGM) line.append(endButton(line.dataset.ends));
   }
+}
+
+/** The GM's button on the card that takes what was counteracted off the creature; a line saying so once it is gone. */
+function endButton(uuid) {
+  const find = () => {
+    const item = fromUuidSync(uuid);
+    // The card is a player's: only what sits on a creature and can be counteracted.
+    return item?.actor && item.isOfType?.("effect", "condition", "affliction") ? item : null;
+  };
+  const gone = () => {
+    const done = document.createElement("span");
+    done.className = "docker-counter-why";
+    done.textContent = say("Ended");
+    return done;
+  };
+  const item = find();
+  if (!item) return gone();
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "docker-counter-end";
+  button.textContent = say("End", { name: item.name, who: item.actor.name });
+  button.addEventListener("click", async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    button.disabled = true;
+    await find()?.delete();
+    button.replaceWith(gone());
+  });
+  return button;
 }
 
 /** Rolls the counteract check with `slot` against `spell`. Null when its dialog was closed. The DC shows for GMs only. */

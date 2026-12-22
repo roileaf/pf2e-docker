@@ -28,7 +28,7 @@ import { loadHeroDeckPages } from "./foundry/hero-actions.js";
 import { listenForMedicine, renderMedicineCard } from "./foundry/medicine.js";
 import { registerSceneJournalPicker, watchOpenedJournals } from "./ui/journals.js";
 import { registerCounter, renderCounterCard } from "./foundry/counter.js";
-import { askWhichSpell } from "./ui/counter-window.js";
+import { askCounter, attachCounteract } from "./ui/counteract-window.js";
 import { applyTheme } from "./ui/theme.js";
 import { quickTips } from "./ui/quick-tips.js";
 import { registerTurnLock } from "./foundry/turn-lock.js";
@@ -43,10 +43,11 @@ Hooks.once("init", () => {
   registerSecretRolls();
   registerSecretMode();
   registerHeroRerolls();
-  registerCounter(askWhichSpell);
+  registerCounter(askCounter);
   Hooks.on("renderChatMessageHTML", renderRecallCard);
   Hooks.on("renderChatMessageHTML", renderMedicineCard);
   Hooks.on("renderChatMessageHTML", renderCounterCard);
+  Hooks.on("renderChatMessageHTML", attachCounteract);
   Hooks.on("renderSettingsConfig", groupSettings);
   registerSettings((key) => {
     if (key === "dockTheme") {

@@ -15,7 +15,7 @@ const MAX_RESULTS = 12;
 const ICONS = {
   skill: "dice-d20", perception: "eye", save: "shield-halved", basicAction: "person-running", itemAction: "hand-sparkles",
   damage: "burst", exploration: "compass", endTurn: "hourglass-end", openSheet: "id-card", consumable: "flask",
-  conditionSet: "circle-half-stroke",
+  conditionSet: "circle-half-stroke", counteract: "wand-sparkles", counteractAgainst: "shield-halved",
 };
 const t = (key) => game.i18n.localize(`${I18N}.Dock.${key}`);
 
@@ -85,6 +85,8 @@ export function buildCommands(data, tr = (key) => key) {
   }
   for (const i of data.inventory ?? []) add(i.name, tr("Tabs.inventory"), "consumable", { id: i.id }, { img: i.img, glyph: i.glyph, detail: `item:${i.id}` });
   for (const e of exploreShown(data) ? data.exploration ?? [] : []) add(e.name, tr("Tabs.exploration"), "exploration", { id: e.id }, { img: e.img, detail: `item:${e.id}` });
+  add(tr("SearchCounteract"), tr("SearchCounteractSub"), "counteract");
+  add(tr("SearchCounteractAgainst"), tr("SearchCounteractAgainstSub"), "counteractAgainst");
   if (data.endTurn) add(tr("EndTurn"), "", "endTurn");
   add(tr("OpenSheet"), "", "openSheet");
   return out;
@@ -290,7 +292,8 @@ export const openSearch = once(async (dock) => {
     else if (event.key === "Escape") close();
     else if (event.key === "ArrowDown") { step(active + 1); event.preventDefault(); }
     else if (event.key === "ArrowUp") { step(active - 1); event.preventDefault(); }
-    else if (event.key === "Enter") run(active, event);
+    // Kept from pressing the main button of a window it opens.
+    else if (event.key === "Enter") { event.preventDefault(); void run(active, event); }
   });
   list.addEventListener("pointermove", (event) => {
     // The list scrolling under a resting pointer isn't a choice.

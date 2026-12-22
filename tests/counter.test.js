@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { counterDefault, counterNumbers, counterOutcomes, counterReach, counterSlots } from "../scripts/domain/counter.js";
+import { counterDefault, counterNumbers, counterOutcomes, counterReach, counterScope, counterSlots, rankOfLevel } from "../scripts/domain/counter.js";
 
 const fireball = { slug: "fireball", rank: 3 };
 const spell = (slug, rank, slot = 0, expended = false) => ({ id: slug, slug, name: slug, img: "", rank, slot, expended });
@@ -42,4 +42,31 @@ test("the slot offered first", () => {
 test("the GM's numbers", () => {
   assert.deepEqual(counterNumbers("3", "24"), { rank: 3, dc: 24 });
   for (const [rank, dc] of [["", "24"], ["3", ""], ["0", "24"], ["11", "24"], ["2.5", "24"], ["3", "0"]]) assert.equal(counterNumbers(rank, dc), null);
+});
+
+test("a near miss suppresses, but a critical failure never does", () => {
+  const got = (rank, target) => counterOutcomes(rank, target, { suppress: true }).map((o) => (o.countered ? "yes" : o.suppressed ? "held" : "no"));
+  assert.deepEqual(got(3, 3), ["no", "held", "yes", "yes"], "a failure counters rank 2, so rank 3 and 4 are held");
+  assert.deepEqual(got(3, 6), ["no", "no", "held", "yes"]);
+  assert.deepEqual(got(1, 1), ["no", "held", "yes", "yes"]);
+  assert.equal(counterOutcomes(3, 3).some((o) => o.suppressed), false, "only for spells that say so");
+});
+
+test("what each spell can counteract at each rank", () => {
+  assert.deepEqual(counterScope("dispel-magic", 2), { kind: "spell" });
+  assert.equal(counterScope("cleanse-affliction", 2), null, "rank 2 only lowers the stage");
+  assert.deepEqual(counterScope("cleanse-affliction", 3).traits, ["disease", "poison"]);
+  assert.deepEqual(counterScope("cleanse-affliction", 4).traits, ["disease", "poison", "curse"]);
+  assert.deepEqual(counterScope("clear-mind", 3).slugs, ["fleeing", "frightened", "stupefied"]);
+  assert.deepEqual(counterScope("sound-body", 8).slugs.slice(-2), ["petrified", "stunned"]);
+  assert.ok(counterScope("sure-footing", 4).slugs.includes("restrained"));
+  assert.equal(counterScope("sure-footing", 4).slugs.includes("petrified"), false);
+  assert.deepEqual(counterScope("bless", 1), { kind: "any" });
+});
+
+test("a level as a counteract rank, and ranks spells don't reach", () => {
+  assert.deepEqual([-1, 0, 1, 2, 5, 24].map(rankOfLevel), [0, 0, 1, 1, 3, 12]);
+  assert.equal(counterNumbers("12", "40"), null);
+  assert.deepEqual(counterNumbers("12", "40", { min: 0, max: 13 }), { rank: 12, dc: 40 });
+  assert.deepEqual(counterNumbers("0", "14", { min: 0, max: 13 }), { rank: 0, dc: 14 });
 });

@@ -44,6 +44,7 @@ import { recallMenu } from "./recall-menu.js";
 import { openSearch } from "./search.js";
 import { conditionShortcut, flipToggle, stepCondition, toggleShortcut } from "./shortcuts.js";
 import { attachShown, guide, showHint } from "./show-players.js";
+import { counteractAgainst, counteractAnything } from "./counteract-window.js";
 import { attachSkills, fitSkills, openSkillMenu, saveSkillLayout, skillLayout } from "./skill-tab.js";
 import { decorateVerdicts, verdictIndex } from "./verdicts.js";
 import { openHpPopover } from "./hp-popover.js";
@@ -337,6 +338,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       selectAmmo: (_event, target) => selectAmmo(Dock.instance?.actor, Number(target.dataset.index), target.dataset.ammo),
       // The loaded count only reacts to right-click (unload); a stray left-click does nothing.
       ammoLoaded: () => {},
+      counteract: () => Dock.instance?.actor && counteractAnything(Dock.instance.actor),
+      counteractAgainst: () => Dock.instance?.actor && counteractAgainst(Dock.instance.actor),
       itemAction: (event, target) => useItemAction(Dock.instance?.actor, target.dataset.id, event),
       heroAction: (_event, target) => useHeroAction(Dock.instance?.actor, target.dataset.uuid),
       heroDraw: () => drawFor(Dock.instance?.actor),
