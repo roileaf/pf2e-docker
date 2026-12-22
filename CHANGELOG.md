@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.7
+
+- **A fuller party view for the GM.** With nothing selected, the party's portraits now fill the dock, with AC, Perception and conditions under each. Hover for saves and exploration activity.
+- **Choose how the party looks.** The new setting "Dock: the party with nothing selected (GM)" switches between portraits with numbers, cards with saves and exploration activity too, or only portraits, names and hit points.
+- **Settings in groups.** The module's settings are sorted into nine folding groups. Foundry's search opens the ones with a match.
+- **Fixed:** the party view in the dock now updates right away when a member's hit points or conditions change.
+
 ## 1.7.6
 
 - **A see-through tracker no longer blocks the map.** With the initiative tracker's background fully transparent, its empty spots let the mouse through: clicks there reach the map, and they no longer drag the tracker. Move it by the Round label or the space around the GM's buttons, or Alt-drag any visible part.
