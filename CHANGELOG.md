@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.0
+
+- **Cast from scrolls and wands in the Spells tab.** The tab now has its own tabs, as on the character sheet: Spells, Rituals and Activations, each only when there is something in it. Activations lists the spells you can cast from identified scrolls, wands and spell gems that aren't stowed away, with their rank, range, save or attack, and actions. A click casts the spell and uses up the scroll or the wand's daily use. One that isn't in your hand says Draw: the first click draws it for an action, the next casts it. A wand already used is greyed out.
+- **Ranges for scrolls and wands.** Hovering one in the Inventory tab or on the bar shows its spell's range on the map, unless it is unidentified.
+- **Overcharging a wand costs its actions.** Casting again from a wand already used that day wasn't counted.
+
 ## 1.11.1
 
 - **Two hands show as two hands.** In the Inventory tab, the move button of something you hold in two hands has two fists instead of one, and so does "Hold in two hands" in the menu for moving an item.
