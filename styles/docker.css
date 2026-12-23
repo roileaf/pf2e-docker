@@ -951,6 +951,10 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-carry-menu button i { flex: none; width: 20px; text-align: center; }
 .docker-carry-menu button .docker-cost { margin-left: auto; padding-left: 10px; font-size: 14px; }
 .docker-carry-menu button:disabled { color: var(--docker-good); opacity: 1; cursor: default; background: none; }
+/* The Spells tab's own tabs: one is always on, so there is nothing to take off. */
+.docker-spell-views { --g: var(--k); }
+.docker-wrap .docker-spell-views .docker-skill-pick[aria-pressed="true"]::after { content: none; }
+.docker-draw { color: var(--docker-warn); }
 .docker-spell-slots { display: flex; flex-wrap: wrap; gap: 6px; padding: 5px 2px 2px; }
 .docker-slot { width: 12px; height: 12px; transform: rotate(45deg); border: 2px solid var(--docker-arcane); cursor: pointer; }
 .docker-slot.docker-full { background: var(--docker-arcane); }

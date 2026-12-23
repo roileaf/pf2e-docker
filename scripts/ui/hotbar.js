@@ -39,7 +39,7 @@ const NAMES = {
   rpJoin: "RP.JoinLeave", rpUrgent: "RP.Urgent", rpHold: "RP.HoldOn", rpFinish: "RP.Finish", rpDelay: "RP.Delay",
 };
 
-const SKIP_KEYS = new Set(["action", "detail", "hint", "tooltip", "tooltipDirection", "rail", "label", "rangeNote", "verdict"]);
+const SKIP_KEYS = new Set(["action", "detail", "hint", "tooltip", "tooltipDirection", "rail", "label", "rangeNote", "verdict", "draw"]);
 
 // The bars of creatures nobody has arranged, worked out on each redraw. Nothing is saved until someone changes one.
 const started = new WeakMap();

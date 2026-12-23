@@ -189,6 +189,13 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       skillGroup: function (_event, target) {
         this.filterSkills(target.dataset.group);
       },
+      spellView: function (_event, target) {
+        this.ui.spellView = target.dataset.group;
+        // Another list: it starts at its top.
+        this.paneScroll = null;
+        this.lastTab = null;
+        void this.render();
+      },
       skillBy: function (_event, target) {
         this.filterSkills(`by:${target.dataset.skill}`);
       },
@@ -389,7 +396,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         return null;
       },
       spell: (event, target) => castSpell(Dock.instance?.actor, target.dataset.entry, target.dataset.id, target.dataset.rank, target.dataset.slot, event),
-      consumable: (_event, target) => useConsumable(Dock.instance?.actor, target.dataset.id),
+      // Drawing it isn't using it: the tab stays open to cast it next.
+      consumable: (_event, target) => (target.dataset.draw ? setCarry(Dock.instance?.actor, target.dataset.id, "held:1").then(() => null) : useConsumable(Dock.instance?.actor, target.dataset.id)),
       carry: function (_event, target) {
         this.carryMenu(target);
       },

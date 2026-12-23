@@ -489,8 +489,10 @@ export async function useConsumable(actor, itemId) {
   const count = () => (actor.items.has(itemId) ? `${item.quantity}|${item.uses?.value}` : "gone");
   return pay(actor, consumableCost(item), { attack: Boolean(item.embeddedSpell?.isAttack), label: item.name }, async () => {
     const before = count();
+    // A wand already used today stays at none left, but is cast all the same (overcharging it).
+    const spent = item.uses?.value === 0 && Boolean(actor.spellcasting?.canCastConsumable?.(item));
     await item.consume();
-    return count() === before ? null : true;
+    return count() === before && !spent ? null : true;
   });
 }
 

@@ -2,6 +2,7 @@
 // opens by itself there. What leads to the button glows first, so they learn the way.
 import { I18N, MODULE_ID } from "../constants.js";
 import { filterSkill, pickedFilter, skillGroups } from "../domain/skills.js";
+import { pickedView, viewOf } from "../domain/spell-views.js";
 import { setting } from "../settings.js";
 import { DRAGGABLE, slotFromElement } from "./hotbar.js";
 
@@ -105,7 +106,10 @@ export function wayTo(want, find, data, ui) {
   if (want.tab && !find.one(`${tab}[aria-expanded="true"]`)) return step(tab);
   if (want.named) {
     const at = find.named(want);
-    return at ? { at, last: true } : null;
+    if (at) return { at, last: true };
+    // In another of the Spells tab's own tabs.
+    const view = want.tab === "spells" ? viewOf(want, data) : null;
+    return view && view !== pickedView(ui.spellView, data)?.key ? step(action("spellView", `[data-group="${view}"]`)) : null;
   }
   const thing = action(want.action, want.slug ? `[data-${want.by ?? "slug"}="${want.slug}"]` : "");
   // One that didn't fit on the line of skills is there, but hidden.

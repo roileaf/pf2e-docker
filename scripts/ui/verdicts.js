@@ -56,7 +56,7 @@ export function decorateVerdicts(root, actor, index, t) {
   }
   for (const button of root.querySelectorAll(".docker-pane .docker-card[data-detail], .docker-pane .docker-chip[data-detail]")) {
     // Combater knows no rituals and would call them spells without an entry.
-    const v = button.dataset.entry === "rituals" ? undefined : index.get(button.dataset.detail);
+    const v = button.dataset.entry === "rituals" ? undefined : index.get(button.dataset.detail.replace(/^cast:/, "item:"));
     mark(button, v);
     // The hover card shows it (details.js).
     if (v) button.dataset.verdict = verdictText(v, t);

@@ -8,6 +8,7 @@ import { timeLeft } from "../domain/duration.js";
 import { lostActions } from "../domain/economy.js";
 import { shortLeft } from "../domain/medicine.js";
 import { filterSkill, hasAbilities, isUntrained, pickedFilter, skillGroups } from "../domain/skills.js";
+import { pickedView, spellViews } from "../domain/spell-views.js";
 import { readyingIndex } from "../domain/weapon.js";
 import { signed } from "../foundry/actor-data.js";
 import { adjustmentKey, allianceKey, nextAdjustment, nextAlliance } from "../domain/sides.js";
@@ -779,11 +780,13 @@ export function entryLabel({ kind, dc, mod }, t) {
     .filter(Boolean).join(" · ");
 }
 
-function spells(data, t) {
-  if (!data.spells.length) return `<p class="docker-empty-note">${esc(t("Empty.Spells"))}</p>`;
+function spells(data, t, ui = {}) {
+  const view = pickedView(ui.spellView, data);
+  if (view?.key === "activations") return activations(view.list, data, t);
+  if (!view) return `<p class="docker-empty-note">${esc(t("Empty.Spells"))}</p>`;
   // Every entry is named, the only one too: a spell's DC is its entry's.
   const heading = (entry) => { const facts = entryLabel(entry, t); return `<h4 class="docker-spell-entry">${esc(entry.name)}${facts ? `<small>${esc(facts)}</small>` : ""}</h4>`; };
-  return data.spells.map((entry) => `${heading(entry)}${entry.groups.map((rank) => group(`<b>${esc(rank.label)}</b>${rank.uses ? `<span class="docker-spell-slots">${Array.from({ length: rank.uses.max }, (_, i) => `<a class="docker-slot ${i < rank.uses.value ? "docker-full" : ""}" data-action="spellSlot" data-entry="${esc(entry.id)}" data-kind="${rank.uses.kind}" data-rank="${esc(rank.uses.rank ?? "")}" data-index="${i}" data-value="${rank.uses.value}"></a>`).join("")}</span>` : ""}`, rank.spells.map((s) => {
+  return view.list.map((entry) => `${heading(entry)}${entry.groups.map((rank) => group(`<b>${esc(rank.label)}</b>${rank.uses ? `<span class="docker-spell-slots">${Array.from({ length: rank.uses.max }, (_, i) => `<a class="docker-slot ${i < rank.uses.value ? "docker-full" : ""}" data-action="spellSlot" data-entry="${esc(entry.id)}" data-kind="${rank.uses.kind}" data-rank="${esc(rank.uses.rank ?? "")}" data-index="${i}" data-value="${rank.uses.value}"></a>`).join("")}</span>` : ""}`, rank.spells.map((s) => {
     const f = spellFace(s, rank, data, t);
     const plain = s.uses && !s.save && !f.dim; // the bar's "1 left", which the count beside it says
     const does = f.mod ? `<b>${esc(f.mod)}</b> ${needHtml(f.need)}` : f.text && !plain ? `<span class="${f.good ? "docker-good" : ""}">${esc(f.text)}</span>` : "";
@@ -796,6 +799,41 @@ function spells(data, t) {
       cost: s.cost ? glyph(s.glyph) : s.glyph ? `<span class="docker-cost-text">${esc(s.glyph)}</span>` : "",
     });
   }), "docker-grid-wide")).join("")}`).join("");
+}
+
+const ACTIVATION_KINDS = ["scroll", "wand", "spell-gem"];
+
+/**
+ * Spells to cast from an item: a click casts it, which uses the scroll up or the wand for today; one that isn't in hand
+ * is drawn first. The card on hover is the spell's, and says which item it is from.
+ */
+function activations(list, data, t) {
+  // One DC for all, as a rule: said once. Otherwise each spell's card has its own.
+  const [first] = list;
+  const facts = list.every(({ stats }) => stats?.dc === first.stats?.dc && stats?.mod === first.stats?.mod) ? entryLabel({ ...first.stats }, t) : "";
+  const cards = (kind) => list.filter((a) => (ACTIVATION_KINDS.includes(a.kind) ? a.kind : "other") === kind).map((a) => {
+    const f = spellFace(a, null, data, t);
+    // Its roll can wait until it is in hand: the line has no room for both.
+    const does = a.used ? esc(t("Slot.Used")) : !a.held ? "" : f.mod ? `<b>${esc(f.mod)}</b> ${needHtml(f.need)}` : a.save ? `<span class="${f.good ? "docker-good" : ""}">${esc(f.text)}</span>` : "";
+    const left = a.uses ? `${a.uses.value}/${a.uses.max}` : a.quantity > 1 ? `×${a.quantity}` : "";
+    const sub = [a.held ? "" : `<span class="docker-draw">${esc(t("Activations.Draw"))}</span>`, does, a.rank ? esc(t("Activations.Rank").replace("{n}", a.rank)) : "", left ? `<span class="docker-uses">${left}</span>` : ""].filter(Boolean).join(" · ");
+    return card({
+      action: "consumable",
+      attrs: `data-id="${esc(a.id)}"${a.held ? "" : ` data-draw="1" data-hint="${esc(t("Activations.DrawHint"))}"`}`,
+      cls: a.used ? "docker-expended" : "", detail: `cast:${a.id}`, sub, img: a.img, name: a.name,
+      cost: a.cost ? glyph(a.glyph) : a.glyph ? `<span class="docker-cost-text">${esc(a.glyph)}</span>` : "",
+    });
+  });
+  return `<h4 class="docker-spell-entry">${esc(t("SpellViews.activations"))}${facts ? `<small>${esc(facts)}</small>` : ""}</h4>${[...ACTIVATION_KINDS, "other"].map((kind) => [kind, cards(kind)]).filter(([, found]) => found.length)
+    .map(([kind, found]) => group(`<b>${esc(t(`Activations.${kind}`))}</b>`, found, "docker-grid-wide")).join("")}`;
+}
+
+/** The tab's own tabs, on the row where the Skills tab has its filters; none when there is only one. */
+function spellTabs(data, t, ui) {
+  const views = spellViews(data);
+  if (views.length < 2) return "";
+  const now = pickedView(ui.spellView, data).key;
+  return `<div class="docker-skill-picks docker-k-spells docker-spell-views">${views.map(({ key }) => `<button type="button" class="docker-skill-pick" data-action="spellView" data-group="${key}" aria-pressed="${key === now}">${esc(t(`SpellViews.${key}`))}</button>`).join("")}</div>`;
 }
 
 /** Exploration activities toggle on and off rather than being used. */
@@ -987,7 +1025,7 @@ const PANES = { strikes, actions, spells, skills, exploration, inventory, macros
 const USABLE = {
   macros: (data) => data.macros,
   journals: (data) => data.journals,
-  spells: (data) => data.caster || data.spells?.length,
+  spells: (data) => data.caster || data.spells?.length || data.activations?.length,
   exploration: (data) => exploreShown(data) && (!hasAbilities(data) || data.exploration?.length),
   // Familiars neither strike nor carry gear; a creature with no strike or blast has nothing to show there.
   strikes: (data) => !data.isFamiliar && Boolean(data.strikes?.length || data.blasts?.length),
@@ -1035,16 +1073,16 @@ function tabsRow(data, tab, empty, t) {
 }
 
 /**
- * The whole dock. `ui` = { tab (the open drawer, or null), folded, scale, openStrike, untrained, showUntrained, allSkills, skillsAz, skillPick, hideSkillStrip, allBasics }.
+ * The whole dock. `ui` = { tab (the open drawer, or null), folded, scale, openStrike, untrained, showUntrained, allSkills, skillsAz, skillPick, hideSkillStrip, allBasics, spellView }.
  * `t` translates a key under PF2E_DOCKER.Dock.
  */
 export function dockHtml(data, ui, t = (key) => key) {
   // A drawer with nothing in it is dimmed and can't be opened.
-  const empty = new Set([...(data.spells?.length ? [] : ["spells"]), ...(data.exploration?.length ? [] : ["exploration"])]);
+  const empty = new Set([...(data.spells?.length || data.activations?.length ? [] : ["spells"]), ...(data.exploration?.length ? [] : ["exploration"])]);
   const tab = !ui.tab || (ui.tab === "exploration" && !exploreShown(data)) ? null : tabsOf(data, data.tabOrder).includes(ui.tab) && !empty.has(ui.tab) ? ui.tab : tabsOf(data).includes("strikes") ? "strikes" : "actions";
   const classes = [ui.folded ? "docker-folded" : "", data.isNpc ? "docker-npc" : "", data.hotbar ? "" : "docker-no-bar"].filter(Boolean).join(" ");
   const drawer = tab && !ui.folded ? `<div class="docker-drawer docker-k-${tab}">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}"></div>`).join("")}<div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : "";
-  const filters = drawer && tab === "skills" ? skillFilters(data, t, ui) : "";
+  const filters = !drawer ? "" : tab === "skills" ? skillFilters(data, t, ui) : tab === "spells" ? spellTabs(data, t, ui) : "";
   const rail = ui.folded ? "" : railHtml(data, t);
   const body = ui.folded ? "" : `
     <div class="docker-main${rail ? "" : " docker-no-rail"}">${hero(data, t)}${data.hotbar ? slotsHtml(data, t) : ""}${rail}</div>`;

@@ -12,7 +12,7 @@ import { tipHtml } from "./dock-view.js";
 const PREVIEW_DELAY = 250;
 // Lets a target change or the end of a move settle first.
 const REFRESH_DELAY = 100;
-const RANGED = '[data-action="spell"], [data-action="itemAction"], [data-action="basicAction"]';
+const RANGED = '[data-action="spell"], [data-action="itemAction"], [data-action="basicAction"], [data-action="consumable"]';
 
 /** What a dock control (its action and dataset) can have a range for, or null. `key` tells two sources apart. */
 export function rangeSource(actor, action, dataset = {}) {
@@ -21,6 +21,12 @@ export function rangeSource(actor, action, dataset = {}) {
     const actionIndex = Number(dataset.index);
     const item = actor?.system?.actions?.[actionIndex]?.item;
     return item ? { key: `strike:${actionIndex}`, item, actionIndex } : null;
+  }
+  if (action === "consumable") {
+    // What is in one nobody identified stays unsaid.
+    const item = actor?.items?.get(dataset.id);
+    const spell = item && item.isIdentified !== false ? item.embeddedSpell : null;
+    return spell ? { key: `item:${dataset.id}`, item: spell } : null;
   }
   if (action !== "spell" && action !== "itemAction") return null;
   const item = (action === "spell" ? actor?.spellcasting?.collections?.get(dataset.entry)?.get(dataset.id) : null) ?? actor?.items?.get(dataset.id);
@@ -129,7 +135,7 @@ function decorate(root, actor, t) {
     // The hover card shows the note (details.js).
     if (status) button.dataset.rangeNote = status.note;
     else delete button.dataset.rangeNote;
-    if (status && button.dataset.action === "spell") button.querySelector(".docker-card-name")?.append(tag(status));
+    if (status && (button.dataset.action === "spell" || button.dataset.detail?.startsWith("cast:"))) button.querySelector(".docker-card-name")?.append(tag(status));
   }
   for (const slot of root.querySelectorAll("[data-hotbar]")) {
     const status = statusOf(sourceAt(actor, slot));

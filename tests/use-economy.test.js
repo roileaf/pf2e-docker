@@ -122,6 +122,17 @@ test("a scroll costs what its spell does, and its spell attack is an attack", as
   assert.deepEqual([readRecord(actor).spent, readRecord(actor).attacks], [3, 1]);
 });
 
+test("a wand cast again after today's use costs its actions too; one it can't cast from costs nothing", async () => {
+  const { actor, items } = setup();
+  items.set("wand", { name: "Wand", quantity: 1, uses: { value: 0, max: 1 }, embeddedSpell: { system: { time: { value: "2" } } }, async consume() {} });
+  actor.spellcasting = { canCastConsumable: () => false };
+  await useConsumable(actor, "wand");
+  assert.equal(readRecord(actor).spent, 0);
+  actor.spellcasting = { canCastConsumable: () => true };
+  await useConsumable(actor, "wand");
+  assert.equal(readRecord(actor).spent, 2);
+});
+
 test("closing the roll window of Trip costs nothing and raises no penalty", async () => {
   const { actor } = setup();
   let results = [];

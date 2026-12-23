@@ -37,6 +37,14 @@ test("what a button or slot stands for", () => {
   assert.equal(rangeSource(actor, "itemAction", { id: "gone" }), null);
 });
 
+test("a scroll reaches as far as its spell, unless nobody knows what it is", () => {
+  const scroll = { id: "r", type: "consumable", embeddedSpell: scrollSpell };
+  const holder = (extra) => ({ items: new Map([["r", { ...scroll, ...extra }]]) });
+  assert.deepEqual(rangeSource(holder({}), "consumable", { id: "r" }), { key: "item:r", item: scrollSpell });
+  assert.equal(rangeSource(holder({ isIdentified: false }), "consumable", { id: "r" }), null);
+  assert.equal(rangeSource(holder({ embeddedSpell: null }), "consumable", { id: "r" }), null);
+});
+
 test("without Range Finder: plain spell ranges and range increments", () => {
   useGame();
   assert.deepEqual(rangeOf(actor, { item: fireball }), { label: "500 ft", max: 500 });

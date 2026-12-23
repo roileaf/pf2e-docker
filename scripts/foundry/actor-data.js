@@ -8,6 +8,7 @@ import { actionGlyph, consumableGlyph, itemCost, spellCost } from "../domain/gly
 import { healthTone, hpRatio } from "../domain/health.js";
 import { abilityArt, isStockArt, strikeArt } from "../domain/strike-art.js";
 import { barFor } from "../ui/hotbar.js";
+import { activationList } from "./activations.js";
 import { blastList, readBlasts } from "./blasts.js";
 import { ownConditions } from "./creature.js";
 import { gearData } from "./gear.js";
@@ -633,6 +634,7 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
     skills: skillList(actor),
     perceptionActions: perceptionActions(),
     spells: await spellEntries(actor),
+    activations: activationList(actor, { roll: spellRoll, stats: entryStats }),
     caster: values(actor.spellcasting?.regular).length > 0,
     inventory: inventoryList(actor),
     gear: gearData(actor),

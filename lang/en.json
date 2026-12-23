@@ -757,6 +757,20 @@
         "Nobody": "No players are online to show this to.",
         "Hint": "{key}: show this to the players."
       },
+      "SpellViews": {
+        "spells": "Spells",
+        "rituals": "Rituals",
+        "activations": "Activations"
+      },
+      "Activations": {
+        "scroll": "Scrolls",
+        "wand": "Wands",
+        "spell-gem": "Spell gems",
+        "other": "Other",
+        "Rank": "Rank {n}",
+        "Draw": "Draw",
+        "DrawHint": "Click to draw it, then cast it. Right-click to carry it another way. Shift-click to open its sheet."
+      },
       "SkillGroups": {
         "hinder": "Hinder a foe",
         "move": "Get around",

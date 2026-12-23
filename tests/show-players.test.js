@@ -42,6 +42,14 @@ test("in the Skills tab: the right group when another filter is on, then Show mo
   assert.equal(at("fly-a-kite", "hinder"), undefined, "nobody has that");
 });
 
+test("in the Spells tab: the tab inside it that has the spell", () => {
+  const spells = data({ spells: [{ id: "a", groups: [{ spells: [{ name: "Fear" }] }] }, { id: "rituals", ritual: true, groups: [{ spells: [{ name: "Commune" }] }] }] });
+  const way = (name, ui) => wayTo({ tab: "spells", action: "spell", slug: null, named: true, name }, page(OPEN("spells"), ...["spells", "rituals"].map((g) => `[data-action="spellView"][data-group="${g}"]`)), spells, ui);
+  assert.deepEqual(way("Commune", {}), { at: `[data-action="spellView"][data-group="rituals"]`, last: false });
+  assert.equal(way("Fear", { spellView: "rituals" }).at, `[data-action="spellView"][data-group="spells"]`);
+  assert.equal(way("Wish", {}), null);
+});
+
 test("a skill glows on the line of skills, or the button it waits behind does", () => {
   const skill = (slug) => ({ tab: "skills", action: "skill", slug, named: false, name: slug });
   const shown = `.docker-pane .docker-skill:not([hidden])[data-action="skill"][data-slug="athletics"]`;

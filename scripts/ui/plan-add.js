@@ -38,6 +38,7 @@ export function planKey(element, actor) {
   // The Inventory tab is for handling gear; what can be used in a turn is planned from the bar.
   if (element.closest?.(".docker-item")) return null;
   const [kind, id] = String(element.dataset.detail ?? "").split(":");
+  if (kind === "cast" && id) return { kind: "item", itemId: id, rank: null };
   if (kind === "item" && id) return { kind, itemId: id, rank: Number(element.dataset.group) || null };
   // A bar slot: its strike, or drawing the weapon while it isn't in hand.
   if (kind === "strike" && element.dataset.does === "strikeAny") {
