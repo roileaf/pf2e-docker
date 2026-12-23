@@ -942,10 +942,13 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-wrap .docker-gear-btn { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 5px; font-size: 13px; color: var(--docker-dim); }
 .docker-wrap .docker-gear-btn:hover { color: var(--docker-fg); background: var(--docker-panel); }
 .docker-wrap .docker-gear-btn.docker-on { color: var(--docker-good); }
+/* Held in two hands: the fist and its mirror image, small enough for the room one has. */
+.docker-two-hands { font-size: 10px; white-space: nowrap; }
+.docker-two-hands::after { content: "\f255"; display: inline-block; transform: scaleX(-1); }
 .docker-wrap .docker-qty-input { flex: none; width: 34px; height: 24px; margin: 0; padding: 0 2px; text-align: center; font-size: 13px; appearance: textfield; }
 .docker-qty-input::-webkit-inner-spin-button { display: none; }
 .docker-carry-menu button { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
-.docker-carry-menu button i { flex: none; width: 16px; text-align: center; }
+.docker-carry-menu button i { flex: none; width: 20px; text-align: center; }
 .docker-carry-menu button .docker-cost { margin-left: auto; padding-left: 10px; font-size: 14px; }
 .docker-carry-menu button:disabled { color: var(--docker-good); opacity: 1; cursor: default; background: none; }
 .docker-spell-slots { display: flex; flex-wrap: wrap; gap: 6px; padding: 5px 2px 2px; }

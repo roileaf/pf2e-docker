@@ -13,7 +13,7 @@ import { loadScaleTables, npcScale } from "../foundry/scale.js";
 import { autoFillCombater, clearCombaterPlan, mayChangeReaction, reactionBlock, combaterControls, combaterEditsIntel, editCombaterIntel, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterRecallOffer, combaterTactic, combaterVerdicts, combaterWaiting, rejoinCombater, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, spendInCombater, undoCombaterClear } from "../foundry/combater.js";
 import { openStepMenu } from "./step-menu.js";
 import { joinCommand, onRpChange, rpCommand, rpNow } from "../foundry/rp-frame.js";
-import { sinceText } from "./dock-view.js";
+import { sinceText, heldIcon } from "./dock-view.js";
 import { acAgainst, attackChoices, exploreShown, nextAttack } from "../domain/bar.js";
 import { budgetFor, changeReaction, combatantFor, isTracking, readRecord, turnFor, writeRecord } from "../foundry/economy-store.js";
 import {
@@ -717,14 +717,14 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const { actor } = this;
     const item = actor?.items.get(target.dataset.id);
     if (!item) return;
-    const icons = { held: "hand-back-fist", wear: "shirt", carry: "suitcase", stow: "box", dropped: "grip-lines", implanted: "plug", attached: "paperclip" };
+    const icons = { wear: "shirt", carry: "suitcase", stow: "box", dropped: "grip-lines", implanted: "plug", attached: "paperclip" };
     const fighting = isTracking(actor);
     openMenu(target, {
       title: item.name,
       items: carryOptions(actor, item).map(({ value, current, cost, name }) => {
         const kind = value.split(":")[0];
         return {
-          value, icon: `fa-solid fa-${current ? "check" : icons[kind]}`, disabled: current, glyph: fighting && !current ? actionGlyph(cost) : "",
+          value, icon: `fa-solid fa-${current ? "check" : kind === "held" ? heldIcon(Number(value.slice(5))) : icons[kind]}`, disabled: current, glyph: fighting && !current ? actionGlyph(cost) : "",
           label: t(`Gear.To.${kind === "held" ? `held${value.slice(5)}` : kind}`).replace("{name}", name ?? ""),
         };
       }),

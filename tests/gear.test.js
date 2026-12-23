@@ -208,6 +208,12 @@ test("the tab: consumables are used, everything else opens the carry menu", () =
   assert.match(html, /docker-purse[\s\S]*12[\s\S]*6[\s\S]*9[\s\S]*2[\s\S]*10/);
 });
 
+test("something to use held in two hands shows two fists on its move button, in one hand one", () => {
+  const html = pane(gearData(hero([item("bomb", "consumable", { carry: "held", hands: 1 }), item("keg", "consumable", { carry: "held", hands: 2 })])));
+  assert.match(row(html, "keg"), /fa-hand-back-fist docker-two-hands"/);
+  assert.match(row(html, "bomb"), /fa-hand-back-fist"/);
+});
+
 test("too much bulk is marked; only coins says so", () => {
   const heavy = gearData(hero([item("anvil", "equipment")], { bulk: { value: bulk("12"), encumberedAfter: 9, max: 14, isEncumbered: true, isOverMax: false } }));
   assert.match(pane(heavy), /docker-warn[^>]*>[^<]*Gear\.Bulk/);

@@ -889,7 +889,9 @@ function purse({ coins, bulk, invested }, t) {
 }
 
 const CARRY_ICONS = { worn: "shirt", stowed: "box", dropped: "grip-lines", implanted: "plug" };
-const carryIcon = (i) => (i.carry === "held" ? "hand-back-fist" : CARRY_ICONS[i.carry] ?? "shirt");
+/** Held in one hand, or in two: a second fist beside the first (docker.css). */
+export const heldIcon = (hands) => (hands === 2 ? "hand-back-fist docker-two-hands" : "hand-back-fist");
+const carryIcon = (i) => (i.carry === "held" ? heldIcon(i.hands) : CARRY_ICONS[i.carry] ?? "shirt");
 
 /** One thing carried: a click uses a consumable and moves anything else; the small buttons stand beside it. */
 function gearItem(i, group, t) {
