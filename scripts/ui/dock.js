@@ -10,7 +10,7 @@ import { carryOptions, setCarry, setQuantity, toggleInvested } from "../foundry/
 import { discardHeroAction, heroActionToChat, useHeroAction } from "../foundry/hero-actions.js";
 import { drawFor, openHeroGive, openHeroHand, openHeroTrade } from "./hero-windows.js";
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
-import { autoFillCombater, clearCombaterPlan, mayChangeReaction, reactionBlock, combaterControls, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterRecallOffer, combaterTactic, combaterVerdicts, combaterWaiting, rejoinCombater, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, spendInCombater, undoCombaterClear } from "../foundry/combater.js";
+import { autoFillCombater, clearCombaterPlan, mayChangeReaction, reactionBlock, combaterControls, combaterEditsIntel, editCombaterIntel, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterRecallOffer, combaterTactic, combaterVerdicts, combaterWaiting, rejoinCombater, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, spendInCombater, undoCombaterClear } from "../foundry/combater.js";
 import { openStepMenu } from "./step-menu.js";
 import { joinCommand, onRpChange, rpCommand, rpNow } from "../foundry/rp-frame.js";
 import { sinceText } from "./dock-view.js";
@@ -313,6 +313,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       addCondition: Dock.#addCondition,
       search: () => openSearch(Dock.instance),
       openSheet: () => Dock.instance?.actor?.sheet?.render(true),
+      editIntel: () => void editCombaterIntel(Dock.instance?.actor),
       recovery: (event) => rollRecoveryAndApply(Dock.instance?.actor, event),
       cycleAlliance: (event) => {
         const actor = Dock.instance?.actor;
@@ -470,6 +471,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     data.acting = data.moment === "wait" ? this.#actingName() : null;
     data.upNext = data.moment === "wait" && upNext(actor);
     data.showsImages = Boolean(game.user?.isGM);
+    data.editsIntel = combaterEditsIntel(actor);
     data.trackerShown = setting("ribbonEnabled") && setting("ribbonShow");
     data.target = targetOf(actor);
     data.heads = headsFor(actor);

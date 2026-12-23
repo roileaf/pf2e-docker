@@ -1136,6 +1136,8 @@
         "elite": "Elite",
         "weak": "Weak"
       },
+      "EditIntel": "Intel",
+      "EditIntelHint": "Intel: what the party knows about it",
       "CycleClick": "click:",
       "CycleBack": "Shift-click goes back",
       "Rest": "Rest",

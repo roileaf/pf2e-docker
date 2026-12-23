@@ -227,6 +227,25 @@ export async function showCombaterIntel(token) {
   }
 }
 
+/** Whether the GM can open Combater's Intel editor for this creature (Combater 3.14). */
+export function combaterEditsIntel(actor) {
+  try {
+    return Boolean(actor && turnApi()?.canEditIntel?.(actor));
+  } catch (error) {
+    console.warn("pf2e-docker | Combater intel failed", error);
+    return false;
+  }
+}
+/** Opens it: what the party knows about the creature, for the GM to change. */
+export async function editCombaterIntel(actor) {
+  try {
+    return Boolean(await turnApi()?.editIntel?.(actor));
+  } catch (error) {
+    console.warn("pf2e-docker | Combater intel failed", error);
+    return false;
+  }
+}
+
 /** Run `refresh` when Combater's count or one of its settings changes, or its window opens, closes or shows other parts. */
 export function onCombaterChange(refresh) {
   for (const hook of [`${COMBATER_ID}.turnStateChanged`, `${COMBATER_ID}.minimalPartsChanged`, `${COMBATER_ID}.componentsChanged`, "closeCombaterPanel"]) Hooks.on(hook, refresh);

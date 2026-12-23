@@ -367,6 +367,7 @@ function tools(data, t) {
     life && !(life.dying > 0) && (data.moment ?? "explore") === "explore" ? button("restNight", "bed", "Rest", "RestHint") + (life.dailies ? button("dailies", "sun", "Dailies", "DailiesHint") : "") : "",
     sideButtons(data.sides, t),
     togglesButton(data.toggles, t),
+    data.editsIntel ? button("editIntel", "brain", "EditIntel", "EditIntelHint") : "",
     info ? `<button type="button" class="docker-tool" data-action="openSheet" data-tooltip="${esc(info)}" data-tooltip-class="docker-info" aria-label="${esc(t("OpenSheet"))}"><i class="fa-solid fa-circle-info"></i></button>` : "",
   ].join("");
   return html && `<div class="docker-tools">${html}</div>`;

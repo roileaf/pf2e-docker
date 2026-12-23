@@ -1,7 +1,7 @@
 // What the dock shows from PF2e Combater beyond the action count: verdicts, the planned turn, Delay / Ready, intel.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { combaterControls, combaterIntel, combaterPlan, combaterPlanTools, combaterTactic, combaterVerdicts } from "../scripts/foundry/combater.js";
+import { combaterControls, combaterEditsIntel, editCombaterIntel, combaterIntel, combaterPlan, combaterPlanTools, combaterTactic, combaterVerdicts } from "../scripts/foundry/combater.js";
 import { statusRow } from "../scripts/ui/dock-view.js";
 import { verdictIndex, verdictText } from "../scripts/ui/verdicts.js";
 
@@ -86,6 +86,21 @@ test("the creature card shows what the character knows, the useful facts first",
   assert.ok(card.indexOf("Weaknesses") < card.indexOf("Saves"));
   assert.match(card, /Fire &lt;5&gt;/);
   assert.doesNotMatch(card, /Jotun/);
+});
+
+test("the GM's brain button opens Combater's Intel editor, where Combater has one for the creature", async () => {
+  const ogre = { type: "npc" };
+  const opened = [];
+  const module = { active: true, api: { turn: { canEditIntel: (actor) => actor.type === "npc", editIntel: async (actor) => { opened.push(actor); return true; } } } };
+  globalThis.game = { modules: { get: () => module } };
+  assert.equal(combaterEditsIntel(ogre), true);
+  assert.equal(combaterEditsIntel({ type: "character" }), false);
+  assert.equal(combaterEditsIntel(null), false);
+  assert.equal(await editCombaterIntel(ogre), true);
+  assert.deepEqual(opened, [ogre]);
+  module.api.turn = {};
+  assert.equal(combaterEditsIntel(ogre), false, "an older Combater");
+  assert.equal(await editCombaterIntel(ogre), false);
 });
 
 test("each part has its own switch, and an older Combater is fine", () => {

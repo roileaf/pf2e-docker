@@ -27,6 +27,12 @@ const data = () => ({
   economy: { budget: 3, spent: 1, reactionUsed: false, attacks: 1 },
 });
 
+test("the brain button is there only when the creature's intel can be edited", () => {
+  const html = (extra) => dockHtml({ ...data(), ...extra }, {}, (key) => key);
+  assert.match(html({ editsIntel: true }), /docker-tools">[\s\S]*data-action="editIntel"[^>]*aria-label="EditIntel"><i class="fa-solid fa-brain">/);
+  assert.doesNotMatch(html({}), /editIntel/);
+});
+
 test("escapes names", () => {
   assert.equal(esc(`<a href="x">`), "&lt;a href=&quot;x&quot;&gt;");
   assert.match(dockHtml(data(), { tab: "strikes" }), /Kael &lt;the Bold&gt;/);
