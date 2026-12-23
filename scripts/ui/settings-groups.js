@@ -11,7 +11,7 @@ export const SETTING_GROUPS = [
   { id: "ribbon", icon: "fa-list-ol", keys: ["ribbonEnabled", "ribbonShow", "ribbonStyle", "ribbonPicture", "ribbonOpacity", "ribbonCurrent", "ribbonControls", "encounterInfoEnabled", "encounterInfoShow"] },
   { id: "party", icon: "fa-users", keys: ["partyEnabled", "partyShow", "partyCompact", "partyHideInCombat", "partyBesideDock", "partyChecksEnabled", "partyChecksShow", "partyXpMode", "partyXpOnCombatEnd"] },
   { id: "creatures", icon: "fa-id-card", keys: ["creatureCardEnabled", "creatureCardShow", "clickTargets", "targetCardEnabled", "targetCardShow", "healthStatesMenu"] },
-  { id: "rolls", icon: "fa-dice-d20", keys: ["secretRollsMenu", "rollNeededShared", "recallCardStyle", "medicineOddsShared", "medicineOwnDice"] },
+  { id: "rolls", icon: "fa-dice-d20", keys: ["incomingEnabled", "incomingShow", "secretRollsMenu", "rollNeededShared", "recallCardStyle", "medicineOddsShared", "medicineOwnDice"] },
   { id: "around", icon: "fa-clock", keys: ["clockEnabled", "clockShow", "clockPlace", "clockPassTime", "clockTreat", "diceEnabled", "diceShow", "openSidebarOnLoad"] },
 ];
 

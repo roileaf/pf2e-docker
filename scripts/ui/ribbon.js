@@ -6,6 +6,7 @@ import { glide, keysOf, measure, turnMotion } from "./glide.js";
 import { I18N, MODULE_ID } from "../constants.js";
 import { allianceKey } from "../domain/sides.js";
 import { setting } from "../settings.js";
+import { mayEndTurn } from "./incoming.js";
 import { creatureConditions, creatureHealth, mayRead, namesakeNumbers, ringOf, tokensSetNames } from "../foundry/creature.js";
 import { healthStates, stateLabel, stateStyle } from "../domain/health.js";
 import { combaterShows, onCombaterChange } from "../foundry/combater.js";
@@ -291,7 +292,7 @@ export class Ribbon extends Overlay {
     actions: {
       previousRound: () => game.combat?.previousRound(),
       previousTurn: () => game.combat?.previousTurn(),
-      nextTurn: () => game.combat?.nextTurn(),
+      nextTurn: async () => ((await mayEndTurn()) ? game.combat?.nextTurn() : undefined),
       nextRound: () => game.combat?.nextRound(),
       startCombat: () => game.combat?.startCombat(),
       endCombat: () => game.combat?.endCombat(),

@@ -29,6 +29,7 @@ import { listenForMedicine, renderMedicineCard } from "./foundry/medicine.js";
 import { registerSceneJournalPicker, watchOpenedJournals } from "./ui/journals.js";
 import { registerCounter, renderCounterCard } from "./foundry/counter.js";
 import { askCounter, attachCounteract } from "./ui/counteract-window.js";
+import { registerIncoming } from "./ui/incoming.js";
 import { applyTheme } from "./ui/theme.js";
 import { quickTips } from "./ui/quick-tips.js";
 import { registerTurnLock } from "./foundry/turn-lock.js";
@@ -44,6 +45,7 @@ Hooks.once("init", () => {
   registerSecretMode();
   registerHeroRerolls();
   registerCounter(askCounter);
+  const saves = registerIncoming();
   Hooks.on("renderChatMessageHTML", renderRecallCard);
   Hooks.on("renderChatMessageHTML", renderMedicineCard);
   Hooks.on("renderChatMessageHTML", renderCounterCard);
@@ -54,6 +56,7 @@ Hooks.once("init", () => {
       applyTheme();
       return;
     }
+    if (key === "incomingEnabled" || key === "incomingShow") return void saves.scheduleRefresh();
     if (key === "healthStates") {
       for (const overlay of [...Object.values(overlays), Dock.instance]) overlay?.scheduleRefresh();
       card?.refresh();

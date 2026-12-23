@@ -33,4 +33,6 @@ export function quickTips(root, tooltip, { delay = QUICK_TIP_MS, timers = global
   root.addEventListener("pointerleave", (event) => {
     if (event.target === pending) cancel();
   }, { capture: true, passive: true });
+  // Pressed before it opened: it would cover the menu the press opens.
+  root.addEventListener("pointerdown", cancel, { capture: true, passive: true });
 }

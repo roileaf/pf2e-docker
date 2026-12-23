@@ -43,6 +43,14 @@ test("leaving before the pause ends opens nothing", () => {
   assert.deepEqual(shown, []);
 });
 
+test("a press before the pause ends opens nothing over the menu it opens", () => {
+  const { handlers, shown, run } = setup();
+  handlers.pointerenter({ target: el() });
+  handlers.pointerdown({});
+  run();
+  assert.deepEqual(shown, []);
+});
+
 test("other modules' tooltips keep Foundry's timing", () => {
   const { handlers, queue } = setup();
   handlers.pointerenter({ target: el({ docker: false }) });

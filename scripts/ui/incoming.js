@@ -1,0 +1,444 @@
+// Saves asked of targeted creatures, above the dock: a player rolls theirs and takes the damage; the GM sees who has
+// rolled, rolls for the NPCs and reminds a player. Also hits a raised shield can block, spells to sustain, and what
+// the end of a turn leaves to do. It all follows from the chat (foundry/incoming.js).
+import { I18N, MODULE_ID } from "../constants.js";
+import { basicShare, blockedDamage, cardDone, dieNeeded, saveOf, stepOf, undecided } from "../domain/incoming.js";
+import { leftToDo, lineStep } from "../domain/end-turn.js";
+import { signed } from "../foundry/actor-data.js";
+import { blockingShield, casterName, damageOf, incoming, keepTargets, reactionSpent, targetArea, readSaves, reroll, rerollsOf, rollSave, rollersOf, seesDc, seesDegree, shieldBlock, takeDamage } from "../foundry/incoming.js";
+import { automated, calm, canBeHelped, noteTurnEnd, settleLine } from "../foundry/end-turn.js";
+import { readPrompt } from "../foundry/afflictions.js";
+import { letGo, noteSustained, sustain, sustainCard, sustainTurnOver } from "../foundry/sustain.js";
+import { setting } from "../settings.js";
+import { esc } from "./dock-view.js";
+
+const say = (key, data) => (data ? game.i18n.format(`${I18N}.Incoming.${key}`, data) : game.i18n.localize(`${I18N}.Incoming.${key}`));
+const saveName = (type) => game.i18n.localize(CONFIG.PF2E.saves[type]);
+const QUERY = `${MODULE_ID}.remind`;
+const DISMISSED = `${MODULE_ID}.incomingDismissed`;
+const LINGER = 6000;
+const FOLLOW = 200;
+const MAX_CARDS = 3;
+// How long another module gets to do its part before the card offers it.
+const AUTOMATION = 5000;
+const GAP = 8;
+const SHARES = { 1: "Full", 0.5: "Half", 2: "Double" };
+const REROLL_ICONS = { "hero-points": "hand-sparkles", "mythic-points": "star" };
+const GOOD = new Set(["success", "criticalSuccess"]);
+
+const icon = (name) => `<i class="fa-solid fa-${name}" inert></i>`;
+const button = (action, text, { cls = "", attrs = "" } = {}) => `<button type="button" class="${cls}" data-in="${action}" ${attrs}>${text}</button>`;
+const picture = (img) => (img ? `<img src="${esc(img)}" alt="">` : icon("burst"));
+const degree = (save, known) => `<b class="${known ? (GOOD.has(save.outcome) ? "docker-in-good" : "docker-in-bad") : ""}">${esc(save.total)}${known && save.outcome ? ` ${esc(say(`Degree.${save.outcome}`))}` : ""}</b>`;
+
+/** The save a card asks for: "Reflex DC 24, basic", without the DC for those who may not know it. */
+function asks(save, dc) {
+  const text = dc ? say("Dc", { save: saveName(save.type), dc: save.dc }) : saveName(save.type);
+  return save.basic ? say("Basic", { save: text }) : text;
+}
+
+const head = (card, about, side) => `<div class="docker-in-row">${picture(card.img)}<div class="docker-in-name"><b>${esc(card.name || say("ASave"))}</b><small>${esc(about)}</small></div>${side}${button("dismiss", icon("xmark"), { cls: "docker-in-x", attrs: `aria-label="${esc(say("Dismiss"))}" data-tooltip="${esc(say("DismissHint"))}"` })}</div>`;
+
+/** A player's card for one of their creatures. `view`: { known, dc, need, amounts, rerolls, mods }. */
+export function playerCard(card, row, view) {
+  const step = stepOf(card, row);
+  const save = saveOf(card, row);
+  const about = view.caster ? say("At", { who: view.caster, target: view.name }) : view.name;
+  let does;
+  if (step === "roll") {
+    does = card.saves.map((s, i) => button("roll", `${icon("dice-d20")}${esc(say("Roll", { save: saveName(s.type) }))} ${esc(view.mods[i] ?? "")}`, { cls: "docker-in-go", attrs: `data-save="${i}"` })).join("");
+    if (view.need) does += `<span class="docker-in-good">${esc(say("Need", { n: view.need }))}</span>`;
+  } else {
+    does = degree(row.save, view.known);
+    if (step === "wait") does += `<small>${esc(say("Waiting"))}</small>`;
+    if (step === "take") does += view.amounts.map(({ share, total }) => button("take", esc(say(`Take.${SHARES[share]}`, { n: total ?? "" })), { cls: "docker-in-go", attrs: `data-share="${share}"` })).join("");
+    if (step === "done" && !undecided(card, row, { rerolls: view.rerolls.length > 0, known: view.known })) does += `<small>${esc(view.stage || say(row.taken ? "Taken" : save.basic ? "Unharmed" : "Rolled"))}</small>`;
+    const open = undecided(card, row, { rerolls: view.rerolls.length > 0, known: view.known });
+    const left = ({ resource, left: n }) => say(`Left.${resource}.${n === 1 ? "One" : "Many"}`, { n });
+    if (!row.taken) does += view.rerolls.map((entry) => button("reroll", `${icon(REROLL_ICONS[entry.resource])}${esc(say(`Reroll.${entry.resource}`))}`, { cls: open ? "docker-in-go" : "", attrs: `data-resource="${esc(entry.resource)}" data-tooltip="${esc(left(entry))}"` })).join("");
+    if (open) does += `${button("dismiss", esc(say("Keep")))}<small>${esc(view.rerolls.map(left).join(" · "))}</small>`;
+  }
+  return `<article class="docker-in-card docker-in-mine" data-kind="save" data-card="${esc(card.id)}" data-actor="${esc(row.actor)}">${head(card, about, `<span class="docker-in-chip">${esc(asks(save, view.dc))}</span>`)}<div class="docker-in-row">${does}</div></article>`;
+}
+
+/** A hit that a raised shield can block. `view`: { caster, name, shield, spent }; no `shield` once it is taken. */
+export function hitCard(hit, view) {
+  let does = `<small>${esc(say("Taken"))}</small>`;
+  if (!hit.taken) {
+    const { left, shieldHp, fate } = blockedDamage(hit.total, view.shield);
+    does = [
+      button("block", `${icon("shield-halved")}${esc(say("Block", { n: left }))}`, { cls: "docker-in-go", attrs: `data-tooltip="${esc(say("BlockHint", { shield: view.shield.name }))}"` }),
+      button("unblocked", esc(say("Take.Full", { n: hit.total }))),
+      `<small>${esc(say("ShieldHp", { hardness: view.shield.hardness, from: view.shield.hp, to: shieldHp }))}</small>`,
+      fate ? `<b class="docker-in-bad">${esc(say(`Shield${fate}`))}</b>` : "",
+      view.spent ? `<em>${esc(say("ReactionSpent"))}</em>` : "",
+    ].join("");
+  }
+  const about = view.caster ? say("At", { who: view.caster, target: view.name }) : view.name;
+  return `<article class="docker-in-card docker-in-mine" data-kind="hit" data-card="${esc(hit.id)}" data-actor="${esc(hit.actor)}">${head({ ...hit, name: hit.name || say("AHit") }, about, `<span class="docker-in-chip">${esc(say("Damage", { n: hit.total }))}</span>`)}<div class="docker-in-row">${does}</div></article>`;
+}
+
+const TYPE_ICONS = { fire: "fire", bleed: "droplet", acid: "flask", cold: "snowflake", electricity: "bolt", poison: "skull-crossbones", mental: "brain", sonic: "volume-high", force: "sparkles", vitality: "sun", void: "skull", spirit: "ghost" };
+const typeName = (type) => (CONFIG.PF2E.damageTypes?.[type] ? game.i18n.localize(CONFIG.PF2E.damageTypes[type]) : type ?? "");
+
+/** One persistent damage: what is left of it, or how it went. `auto`: { damage, check } another module is about to do. */
+function endLine(line, auto) {
+  const step = lineStep(line);
+  const name = `${esc(typeName(line.type))} ${esc(line.taken ? "" : line.formula)}`;
+  const attrs = `data-line="${esc(line.id)}"`;
+  const checks = !line.check && !line.gone;
+  const notes = [line.taken ? say("Took", { n: line.total }) : "", step !== "done" && checks && line.dc ? say("FlatDc", { dc: line.dc }) : ""].filter(Boolean).join(" · ");
+  const result = line.check ? `<b class="${GOOD.has(line.check.outcome) ? "docker-in-good" : "docker-in-bad"}">${esc(say(GOOD.has(line.check.outcome) ? "Ends" : "GoesOn", { n: line.check.total }))}</b>` : step === "done" ? `<b class="docker-in-good">${esc(say("Gone"))}</b>` : "";
+  let does = "";
+  if (step === "take" ? !auto.damage : step === "check" && !auto.check) {
+    const text = step === "check" ? say("RollFlat") : checks ? say("TakeAndRoll", { n: line.total }) : say("Take.Full", { n: line.total });
+    does = button("settle", `${checks ? icon("dice-d20") : ""}${esc(text)}`, { cls: "docker-in-go", attrs });
+    if (checks && canBeHelped(line)) does += button("helped", esc(say("Helped")), { attrs: `${attrs} data-tooltip="${esc(say("HelpedHint"))}"` });
+  }
+  return `<div class="docker-in-row docker-in-line" data-type="${esc(line.type ?? "")}">${icon(TYPE_ICONS[line.type] ?? "burst")}<span>${name} <small>${esc(notes)}</small></span>${result}${does}</div>`;
+}
+
+/** What the end of a turn leaves to do. `view`: { name, auto, all }: `all` adds the GM's button for everything at once. */
+export function endCard(card, view) {
+  const { fright } = card;
+  const lines = card.lines.map((line) => endLine(line, view.auto));
+  if (fright) {
+    const settled = fright.now !== undefined;
+    const does = settled ? `<b class="docker-in-good">${esc(fright.now ? say("NowAt", { n: fright.now }) : say("Gone"))}</b>` : button("calm", esc(fright.to ? say("LowerTo", { n: fright.to }) : say("EndIt")));
+    lines.push(`<div class="docker-in-row docker-in-line" data-type="frightened">${icon("ghost")}<span>${esc(game.i18n.localize("PF2E.ConditionTypeFrightened"))} ${settled ? "" : esc(fright.from)}</span>${does}</div>`);
+  }
+  const all = view.all && leftToDo(card) > 1 ? button("all", esc(say("DoAll")), { cls: "docker-in-go" }) : "";
+  return `<article class="docker-in-card ${view.all ? "" : "docker-in-mine"}" data-kind="end" data-card="${esc(card.id)}" data-actor="${esc(card.actor)}">${head({ name: say("EndOfTurn"), img: card.token?.texture?.src ?? null }, view.name, all)}${lines.join("")}</article>`;
+}
+
+/** The spells a creature has to sustain on its turn. `view`: { name }. */
+export function sustainHtml(card, view) {
+  const lines = card.lines.map((line) => {
+    const attrs = `data-line="${esc(line.id)}"`;
+    const does = line.sustained ? `<b class="docker-in-good">${esc(say("Sustained"))}</b>`
+      : `${button("sustain", `${icon("infinity")}${esc(say("Sustain"))}`, { cls: "docker-in-go", attrs: `${attrs} data-tooltip="${esc(say("SustainHint"))}"` })}${button("letgo", esc(say("LetGo")), { attrs })}`;
+    return `<div class="docker-in-row docker-in-line">${picture(line.img)}<span>${esc(line.name)}</span>${does}</div>`;
+  });
+  return `<article class="docker-in-card docker-in-mine" data-kind="sustain" data-card="${esc(card.id)}" data-actor="${esc(card.actor)}">${head({ name: say("ToSustain"), img: card.token?.texture?.src ?? null }, view.name, "")}${lines.join("")}</article>`;
+}
+
+/** The GM's card: everyone it asks. `view`: { caster, names, npcs, waitingFor }: actor uuids, and players' names to remind. */
+export function gmCard(card, view) {
+  const rolled = card.rows.filter((row) => row.save).length;
+  const chips = card.rows.map((row) => `<span class="docker-in-chip">${esc(view.names[row.actor])} ${row.save ? degree(row.save, true) : `<em>${esc(say("Pending"))}</em>`}${row.taken ? icon("check") : ""}</span>`).join("");
+  const npcs = card.rows.filter((row) => view.npcs.has(row.actor));
+  const does = [
+    npcs.some((row) => !row.save) ? card.saves.map((save, i) => button("npcs", `${icon("dice-d20")}${esc(card.saves.length > 1 ? say("RollNpcsSave", { save: saveName(save.type) }) : say("RollNpcs"))}`, { cls: "docker-in-go", attrs: `data-save="${i}"` })).join("") : "",
+    npcs.some((row) => stepOf(card, row) === "take" && saveOf(card, row).basic) ? button("hurt", `${icon("burst")}${esc(say("HurtNpcs"))}`, { cls: "docker-in-go", attrs: `data-tooltip="${esc(say("HurtNpcsHint"))}"` }) : "",
+    ...view.waitingFor.map(({ actor, name }) => button("remind", `${icon("bell")}${esc(say("Remind", { name }))}`, { attrs: `data-actor="${esc(actor)}"` })),
+  ].join("");
+  return `<article class="docker-in-card" data-kind="save" data-card="${esc(card.id)}">${head(card, [view.caster, card.saves.map((save) => asks(save, true)).join(" / ")].filter(Boolean).join(" · "), `<span class="docker-in-chip">${esc(say("Count", { n: rolled, all: card.rows.length }))}</span>`)}<div class="docker-in-row">${chips}</div>${does ? `<div class="docker-in-row">${does}</div>` : ""}</article>`;
+}
+
+function readDismissed() {
+  try {
+    return new Set(JSON.parse(sessionStorage.getItem(DISMISSED) ?? "[]"));
+  } catch {
+    return new Set();
+  }
+}
+
+class Incoming {
+  box = null;
+  timer = null;
+  follow = null;
+  dismissed = readDismissed();
+  /** When each card was first seen done; those done before we looked are over. */
+  done = new Map();
+  started = false;
+  busy = new Set();
+  /** The hits that could be blocked when they came: a block can break the shield, and the card still says it's taken. */
+  blockable = new Set();
+  /** When each card that isn't in the chat was first shown. */
+  seen = new Map();
+
+  get on() {
+    return Boolean(setting("incomingEnabled") && setting("incomingShow"));
+  }
+
+  scheduleRefresh() {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.draw(), 50);
+  }
+
+  dismiss(key, away = true) {
+    if (away) this.dismissed.add(key);
+    else {
+      this.dismissed.delete(key);
+      this.done.delete(key);
+    }
+    try {
+      sessionStorage.setItem(DISMISSED, JSON.stringify([...this.dismissed].slice(-50)));
+    } catch {
+      // storage unavailable; it lasts until reload
+    }
+  }
+
+  /** Whether a card is still to be shown: until dismissed, and a moment after it is done. A new `mark` brings it back. */
+  shows(key, isDone, mark = "") {
+    if (this.dismissed.has(key)) return false;
+    if (!isDone) {
+      this.done.delete(key);
+      return true;
+    }
+    if (this.done.get(key)?.mark !== mark) {
+      this.done.set(key, { at: this.started ? Date.now() : 0, mark });
+      if (this.started) setTimeout(() => this.draw(), LINGER + 50);
+    }
+    return Date.now() - this.done.get(key).at < LINGER;
+  }
+
+  /** [{ key, card, rows, html }], the newest last. */
+  entries() {
+    if (!this.on) return [];
+    const { cards, hits, ends } = incoming();
+    const at = ({ card }) => card.time ?? card.message.timestamp;
+    return [...this.saves(cards), ...this.hits(hits), ...this.ends(ends), ...this.sustains()].sort((a, b) => at(a) - at(b));
+  }
+
+  sustains() {
+    const card = sustainCard(answersFor);
+    const key = card && `sustain:${card.id}`;
+    if (!card || !this.shows(key, card.lines.every((line) => line.sustained))) return [];
+    if (!this.seen.has(key)) this.seen.set(key, Date.now());
+    const shown = { ...card, time: this.seen.get(key) };
+    return [{ key, card: shown, rows: [shown], html: sustainHtml(shown, { name: card.token.name }) }];
+  }
+
+  ends(ends) {
+    return ends.filter((card) => answersFor(card.token.actor)).flatMap((card) => {
+      // By the turn when there is one: the roll's message can go, and the card stays the same one.
+      const key = `end:${card.fright?.id ?? card.id}`;
+      if (!this.shows(key, !leftToDo(card))) return [];
+      if (!this.seen.has(key)) this.seen.set(key, Date.now());
+      const wait = this.seen.get(key) + AUTOMATION - Date.now();
+      const auto = wait > 0 ? automated() : {};
+      // It didn't do it after all: the buttons come.
+      if (auto.damage) setTimeout(() => this.scheduleRefresh(), wait + 50);
+      return [{ key, card, rows: [card], html: endCard(card, { name: card.token.name, auto, all: game.user.isGM }) }];
+    });
+  }
+
+  hits(hits) {
+    return hits.filter((hit) => answersFor(hit.token.actor)).flatMap((hit) => {
+      const key = `${hit.id}:${hit.actor}`;
+      const shield = blockingShield(hit.token.actor);
+      if (shield && !hit.taken) this.blockable.add(key);
+      if (!(hit.taken ? this.blockable.has(key) : shield) || !this.shows(key, hit.taken)) return [];
+      return [{ key, card: hit, rows: [hit], html: hitCard(hit, { caster: casterName(hit), name: hit.token.name, shield, spent: reactionSpent(hit.token.actor) }) }];
+    });
+  }
+
+  saves(cards) {
+    if (game.user.isGM) return cards.filter((card) => this.shows(card.id, cardDone(card), rolls(card))).map((card) => ({ key: card.id, card, rows: card.rows, html: gmCard(card, gmView(card)) }));
+    return cards.flatMap((card) => card.rows.filter((row) => isMine(row.token.actor)).map((row) => ({ key: `${card.id}:${row.actor}`, card, rows: [row] })))
+      .filter(({ key, card, rows }) => this.shows(key, cardDone(card, rows) && !undecided(card, rows[0], { rerolls: rerollsOf(rows[0]).length > 0, known: seesDegree() })))
+      .map((entry) => ({ ...entry, html: playerCard(entry.card, entry.rows[0], playerView(entry.card, entry.rows[0])) }));
+  }
+
+  draw() {
+    const shown = this.entries().slice(-MAX_CARDS);
+    this.started = true;
+    this.shown = shown;
+    if (!shown.length) {
+      this.box?.remove();
+      this.box = null;
+      clearInterval(this.follow);
+      this.follow = null;
+      return;
+    }
+    if (!this.box) {
+      this.box = document.createElement("section");
+      this.box.id = "pf2e-docker-incoming";
+      this.box.className = "docker-overlay docker-incoming";
+      this.box.setAttribute("aria-live", "polite");
+      this.box.addEventListener("click", (event) => this.click(event));
+      document.body.append(this.box);
+      // The dock moves, folds and opens its tabs: the cards stay right above it.
+      this.follow = setInterval(() => this.place(), FOLLOW);
+    }
+    const html = shown.map((entry) => entry.html).join("");
+    if (html !== this.html || !this.box.childElementCount) this.box.innerHTML = this.html = html;
+    this.place();
+  }
+
+  place() {
+    if (!this.box) return;
+    const seen = (selector) => {
+      const rect = document.querySelector(selector)?.getBoundingClientRect();
+      return rect?.width && rect.height ? rect : null;
+    };
+    const dock = seen("#pf2e-docker-dock .docker-wrap");
+    const under = dock ?? seen("#hotbar");
+    const size = this.box.getBoundingClientRect();
+    const middle = under ? under.left + under.width / 2 : window.innerWidth / 2;
+    const left = Math.max(GAP, Math.min(window.innerWidth - size.width - GAP, middle - size.width / 2));
+    // An open tab can reach the top of the screen: then they lie over it.
+    const top = Math.max(GAP, (under?.top ?? window.innerHeight) - size.height - GAP);
+    this.box.style.left = `${Math.round(left)}px`;
+    this.box.style.top = `${Math.round(top)}px`;
+  }
+
+  async click(event) {
+    const target = event.target.closest("[data-in]");
+    const at = target?.closest("[data-card]");
+    if (!at) return;
+    const entry = this.shown.find(({ card, rows }) => card.id === at.dataset.card && (!at.dataset.actor || rows[0].actor === at.dataset.actor));
+    if (!entry) return;
+    const { key, card, rows } = entry;
+    const action = target.dataset.in;
+    if (action === "dismiss") {
+      this.dismiss(key);
+      return this.draw();
+    }
+    // A second click while the first is under way would roll, or hurt, twice.
+    if (this.busy.has(key)) return;
+    const untracked = event.altKey;
+    const line = card.lines?.find(({ id }) => id === target.dataset.line);
+    this.busy.add(key);
+    target.disabled = true;
+    try {
+      const npcs = rows.filter((row) => gmRolls(card, row));
+      const save = card.saves?.[Number(target.dataset.save) || 0];
+      if (action === "settle" || action === "helped") await settleLine(line, { helped: action === "helped" });
+      else if (action === "sustain") await sustain(card, line, { event, untracked });
+      else if (action === "letgo") await letGo(card, line);
+      else if (action === "calm") await calm(card.fright);
+      else if (action === "all") {
+        for (const left of card.lines.filter((l) => lineStep(l) !== "done")) await settleLine(left);
+        if (card.fright && card.fright.now === undefined) await calm(card.fright);
+      } else if (action === "block") await shieldBlock(card, { untracked });
+      else if (action === "unblocked") await takeDamage(card, card, 1);
+      else if (action === "roll") await rollSave(card, rows[0], save, { event });
+      else if (action === "take") await takeDamage(card, rows[0], Number(target.dataset.share));
+      else if (action === "reroll") await reroll(card, rows[0], target.dataset.resource);
+      else if (action === "remind") await remind(card, rows.find((row) => row.actor === target.dataset.actor));
+      else if (action === "npcs") for (const row of npcs.filter((r) => !r.save)) await rollSave(card, row, save, { quick: true });
+      else if (action === "hurt") {
+        for (const row of npcs.filter((r) => stepOf(card, r) === "take" && saveOf(card, r).basic)) await takeDamage(card, row, basicShare(row.save.outcome, row.save));
+      }
+    } finally {
+      this.busy.delete(key);
+      target.disabled = false;
+      this.scheduleRefresh();
+    }
+  }
+
+  /** The GM's reminder: the card comes back, and is marked for a moment. */
+  remind(key) {
+    this.dismiss(key, false);
+    this.draw();
+    const card = this.shown.findIndex((entry) => entry.key === key);
+    this.box?.children[card]?.classList.add("docker-in-call");
+  }
+}
+
+/** What everyone on a card rolled: a late reroll changes it, and the GM sees the card again. */
+const rolls = (card) => card.rows.map(({ save }) => `${save?.total}${save?.outcome}${Boolean(save?.rerolled)}`).join();
+const isNpc = (actor) => !actor?.hasPlayerOwner;
+/** Rolled by the GM: for an NPC, or in secret for anyone. */
+const gmRolls = (card, row) => card.blind || isNpc(row.token.actor);
+/** Whose hits this user answers for: a player's their own; the GM's all those without a player here. */
+const answersFor = (actor) => (game.user.isGM ? !rollersOf(actor).length : isMine(actor));
+const isMine = (actor) => Boolean(actor?.isOwner) && rollersOf(actor).includes(game.user);
+
+function playerView(card, row) {
+  const { actor } = row.token;
+  const known = seesDegree();
+  const dc = seesDc(card);
+  const mods = card.saves.map((save) => actor.saves?.[save.type]?.mod);
+  const own = known && row.save && saveOf(card, row).basic ? basicShare(row.save.outcome, row.save) : null;
+  return {
+    name: row.token.name,
+    caster: casterName(card),
+    known,
+    dc,
+    mods: mods.map((mod) => (Number.isFinite(mod) ? signed(mod) : "")),
+    need: dc && card.saves.length === 1 ? dieNeeded(card.saves[0].dc, mods[0]) : null,
+    // Not a basic save, or a degree they may not know: the text, or the GM, says how much.
+    amounts: card.damage ? (own === null ? [1, 0.5, 2] : [own]).map((share) => ({ share, total: damageOf(card, share) })) : [],
+    rerolls: rerollsOf(row),
+    stage: card.now === "gone" ? say("Recovered") : card.now ? stageText(card.now) : "",
+  };
+}
+
+/** Where an affliction stands: "stage 2 of 3", "onset" or "first save". */
+export const stageText = ({ first, onset, stage, stages }) => (first ? say("FirstSave") : onset ? say("Onset") : say("Stage", { n: stage, all: stages }));
+
+function gmView(card) {
+  return {
+    caster: casterName(card),
+    names: Object.fromEntries(card.rows.map((row) => [row.actor, row.token.name])),
+    npcs: new Set(card.rows.filter((row) => gmRolls(card, row)).map((row) => row.actor)),
+    waitingFor: card.rows.filter((row) => !row.save && !gmRolls(card, row) && rollersOf(row.token.actor).length).map((row) => ({ actor: row.actor, name: row.token.name })),
+  };
+}
+
+async function remind(card, row) {
+  if (!row) return;
+  const users = rollersOf(row.token.actor);
+  await Promise.allSettled(users.map((user) => user.query(QUERY, { key: `${card.id}:${row.actor}`, name: row.token.name, what: card.name || say("ASave") })));
+  ui.notifications.info(say("Reminded", { name: row.token.name }));
+}
+
+let shownCards = null;
+
+/** Asks before a turn ends with a spell nobody sustained. True: end it. */
+export async function mayEndTurn() {
+  const left = shownCards?.on ? sustainCard(answersFor)?.lines.filter((line) => !line.sustained) ?? [] : [];
+  if (!left.length) return true;
+  const answer = await foundry.applications.api.DialogV2.confirm({
+    window: { title: say("EndAnyway") },
+    content: `<p>${esc(say("EndAnywayText", { names: left.map(({ name }) => name).join(", ") }))}</p>`,
+    yes: { label: say("EndTurn"), default: false },
+    no: { label: say("StayOnTurn"), default: true },
+    rejectClose: false,
+  });
+  return answer === true;
+}
+
+/** Watches the chat for saves. Before the chat is first drawn. */
+export function registerIncoming() {
+  const cards = new Incoming();
+  shownCards = cards;
+  CONFIG.queries[QUERY] = ({ key, name, what }) => {
+    if (!cards.on) return false;
+    ui.notifications.info(say("Reminder", { name, what }));
+    cards.remind(key);
+    return true;
+  };
+  Hooks.on("preCreateChatMessage", (message) => {
+    if (setting("incomingEnabled")) keepTargets(message);
+  });
+  Hooks.on("renderChatMessageHTML", (message, html) => {
+    const prompt = readPrompt(message, html);
+    if (readSaves(message, html) || prompt) cards.scheduleRefresh();
+  });
+  for (const hook of ["createChatMessage", "updateChatMessage", "deleteChatMessage", "userConnected", "canvasReady"]) Hooks.on(hook, () => cards.scheduleRefresh());
+  // Whoever places an area, or moves it, picks its targets.
+  for (const hook of ["createRegion", "updateRegion"]) Hooks.on(hook, (region, ...rest) => {
+    if (setting("incomingEnabled") && rest.at(-1) === game.user.id) void targetArea(region);
+  });
+  Hooks.on("createChatMessage", (message, _options, userId) => {
+    if (setting("incomingEnabled") && userId === game.user.id) void noteSustained(message);
+  });
+  for (const hook of ["updateCombat", "deleteCombat"]) Hooks.on(hook, () => cards.scheduleRefresh());
+  Hooks.on("updateCombatant", (combatant, changes) => {
+    void sustainTurnOver(combatant, changes).then((names) => names.length && ui.notifications.info(say("NotSustained", { names: names.join(", ") })));
+    if (cards.on && noteTurnEnd(combatant, changes, answersFor)) cards.scheduleRefresh();
+  });
+  // Afflictioner keeps an unlinked creature's stages on its token.
+  Hooks.on("updateToken", (_token, change) => change.flags && cards.box && cards.scheduleRefresh());
+  // Hero and Mythic Points left, and whose creature it is.
+  Hooks.on("updateActor", () => cards.box && cards.scheduleRefresh());
+  // A shield raised or lowered is an effect.
+  for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(hook, () => cards.box && cards.scheduleRefresh());
+  Hooks.on(`${MODULE_ID}.recordChanged`, () => cards.box && cards.scheduleRefresh());
+  Hooks.on(`${MODULE_ID}.layout`, () => cards.place());
+  return cards;
+}

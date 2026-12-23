@@ -34,6 +34,9 @@ const SETTINGS = {
   // Edited in a window of its own: see ui/secret-rolls.js.
   secretRolls: { scope: "world", config: false, type: Array, default: [] },
   rollNeededShared: { scope: "world", type: Boolean, default: false },
+  // Saves asked of targeted creatures, above the dock: see ui/incoming.js.
+  incomingEnabled: { scope: "world", type: Boolean, default: true },
+  incomingShow: { scope: "client", type: Boolean, default: true },
   // Treat Wounds and Battle Medicine: the odds of each outcome on the DC cards. The GM always sees them.
   medicineOddsShared: { scope: "world", type: Boolean, default: true },
   // Treat Wounds and Battle Medicine: the healing waits on a button in the chat card, for the player to roll.

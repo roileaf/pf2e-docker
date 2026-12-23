@@ -13,6 +13,9 @@ import { discardHeroAction, heroActionToChat, useHeroAction } from "../foundry/h
 import { drawFor, openHeroGive, openHeroHand, openHeroTrade } from "./hero-windows.js";
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
 import { autoFillCombater, clearCombaterPlan, mayChangeReaction, reactionBlock, combaterControls, combaterEditsIntel, editCombaterIntel, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterRecallOffer, combaterTactic, combaterVerdicts, combaterWaiting, rejoinCombater, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, spendInCombater, undoCombaterClear } from "../foundry/combater.js";
+import { mayEndTurn } from "./incoming.js";
+import { coinsOf, give, receivers } from "../foundry/give.js";
+import { afflictionChoices, afflictionList, handleAffliction } from "../foundry/afflictions.js";
 import { openStepMenu } from "./step-menu.js";
 import { joinCommand, onRpChange, rpCommand, rpNow } from "../foundry/rp-frame.js";
 import { sinceText, heldIcon } from "./dock-view.js";
@@ -240,6 +243,12 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         viewMode(Dock.instance?.actor, target.dataset.mode);
         Dock.instance?.scheduleRefresh();
       },
+      giveCoins: function (_event, target) {
+        this.coinsMenu(target);
+      },
+      affliction: function (_event, target) {
+        this.afflictionMenu(target);
+      },
       lookAt: function (_event, target) {
         return this.lookAt(target.dataset.uuid);
       },
@@ -283,6 +292,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         await token.update({ movementAction: options[(index + 1) % options.length].action });
       },
       endTurn: async function () {
+        if (!(await mayEndTurn())) return;
         await game.combat?.nextTurn();
         // The GM's dock goes on to the next monster.
         const next = game.user?.isGM ? game.combat?.combatant : null;
@@ -542,6 +552,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     }
     const busy = Boolean(this.element?.contains(document.activeElement) && document.activeElement.matches("input"));
     const folded = this.fold.now(data.moment, { auto: setting("dockAutoFold"), busy });
+    data.afflictions = afflictionList(this.actor);
+    if (data.gear) data.gear.givesCoins = receivers(this.actor).length > 0 && coinsOf(this.actor).length > 0;
     this.data = data;
     return dockHtml(data, { ...this.ui, folded, scale: setting("dockScale") }, t);
   }
@@ -754,17 +766,53 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     if (!item) return;
     const icons = { wear: "shirt", carry: "suitcase", stow: "box", dropped: "grip-lines", implanted: "plug", attached: "paperclip" };
     const fighting = isTracking(actor);
+    const others = receivers(actor);
     openMenu(target, {
       title: item.name,
-      items: carryOptions(actor, item).map(({ value, current, cost, name }) => {
+      items: [...carryOptions(actor, item).map(({ value, current, cost, name }) => {
         const kind = value.split(":")[0];
         return {
           value, icon: `fa-solid fa-${current ? "check" : kind === "held" ? heldIcon(Number(value.slice(5))) : icons[kind]}`, disabled: current, glyph: fighting && !current ? actionGlyph(cost) : "",
           label: t(`Gear.To.${kind === "held" ? `held${value.slice(5)}` : kind}`).replace("{name}", name ?? ""),
         };
-      }),
+      }), ...(others.length ? [{ value: "give", icon: "fa-solid fa-gift", label: t("Gear.Give") }] : [])],
       cls: "docker-carry-menu",
-      onPick: (value) => void setCarry(actor, item.id, value),
+      onPick: (value) => (value === "give" ? this.giveMenu(target, item) : void setCarry(actor, item.id, value)),
+    });
+  }
+
+  /** To whom: the system then asks how many, and the other player whether they take it. */
+  giveMenu(target, item) {
+    const { actor } = this;
+    const others = receivers(actor);
+    openMenu(target, {
+      title: t("Gear.GiveTitle").replace("{name}", item.name),
+      items: others.map(({ actor: other, ready }) => ({ value: other.uuid, img: other.img, label: other.name, disabled: !ready, note: ready ? "" : t("Gear.Away") })),
+      cls: "docker-carry-menu",
+      onPick: (value) => void give(actor, item, others.find(({ actor: other }) => other.uuid === value).actor),
+    });
+  }
+
+  coinsMenu(target) {
+    openMenu(target, {
+      title: t("Gear.GiveCoins"),
+      items: coinsOf(this.actor).map((item) => ({ value: item.id, img: item.img, label: item.name, note: `×${item.quantity}` })),
+      cls: "docker-carry-menu",
+      onPick: (value) => this.giveMenu(target, this.actor.items.get(value)),
+    });
+  }
+
+  /** One affliction, as PF2e Afflictioner has it. */
+  afflictionMenu(target) {
+    const { actor } = this;
+    const entry = afflictionList(actor).find(({ id }) => id === target.dataset.id);
+    if (!entry) return;
+    const icons = { save: "dice-d20", treat: "briefcase-medical", manage: "biohazard" };
+    openMenu(target, {
+      title: entry.name ?? t("Affliction.Unnamed"),
+      note: [entry.does, entry.treated ? t("Affliction.Treated") : ""].filter(Boolean).join(" · "),
+      items: afflictionChoices(actor, entry.id).map((value) => ({ value, icon: `fa-solid fa-${icons[value]}`, label: t(`Affliction.${value}`) })),
+      onPick: (value) => void handleAffliction(actor, entry.id, value),
     });
   }
 
@@ -1274,6 +1322,8 @@ export function registerDock() {
   Hooks.on(`${MODULE_ID}.layout`, () => dock.rendered && dock.place?.apply());
   Hooks.on("updateToken", (token, change) => {
     if ("movementAction" in change) refreshFor(token.actor);
+    // PF2e Afflictioner keeps an unlinked creature's afflictions on its token.
+    if (change.flags?.["pf2e-afflictioner"]) refreshFor(token.actor);
     if (("hidden" in change || "name" in change) && dock.showsCrowd) refreshFor(token.actor);
     // Anyone moving changes who is in reach.
     if (!["x", "y", "elevation", "hidden"].some((key) => key in change)) return;

@@ -611,6 +611,12 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-cond-left.docker-last { color: var(--docker-warn); }
 .docker-cond-val + .docker-cond-left { bottom: auto; top: 0; }
 .docker-cond-add { border-style: dashed; background: none; color: var(--docker-muted) !important; font-size: 12px; }
+.docker-afflictions { display: grid; gap: 3px; }
+.docker-wrap .docker-affliction { display: block; width: 100%; height: auto; min-height: 0; padding: 2px 7px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--docker-good) 45%, var(--docker-panel)); border-radius: 6px; background: color-mix(in srgb, var(--docker-good) 10%, var(--docker-panel)); color: var(--docker-muted); font: inherit; font-size: 12px; line-height: 17px; text-align: left; white-space: normal; cursor: pointer; }
+.docker-wrap .docker-affliction:hover { background: color-mix(in srgb, var(--docker-good) 22%, var(--docker-panel)); }
+.docker-affliction i { margin-right: 5px; color: var(--docker-good); }
+.docker-affliction b { font-weight: 600; color: var(--docker-fg); }
+.docker-affliction.docker-due span { font-weight: 600; color: var(--docker-warn); }
 .docker-extras { display: flex; flex-wrap: wrap; gap: 0 10px; max-height: 34px; overflow: hidden; font-size: 12px; line-height: 17px; color: var(--docker-muted); }
 .docker-iwr { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .docker-iwr b { font-weight: 600; color: var(--docker-fg); }
@@ -930,6 +936,8 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-brew-top { align-items: center; }
 .docker-wrap .docker-brew-btn { width: auto; height: auto; min-height: 24px; margin: 0; padding: 2px 9px; background: none; border: 1px solid var(--docker-line); border-radius: 5px; color: var(--docker-fg); font-size: 12px; cursor: pointer; }
 .docker-wrap .docker-brew-btn:hover, .docker-wrap .docker-brew-btn[aria-pressed="true"] { border-color: var(--k); background: color-mix(in srgb, var(--k) 22%, transparent); }
+.docker-wrap .docker-purse button.docker-coins { width: auto; height: auto; min-height: 0; padding: 0 6px; border: 1px solid var(--docker-line); border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.docker-wrap .docker-purse button.docker-coins:hover { border-color: var(--docker-line-hi); background: var(--docker-raise); }
 .docker-purse i { margin-right: 6px; color: var(--docker-brass); }
 .docker-purse .docker-warn, .docker-purse .docker-warn b { color: var(--docker-warn); }
 .docker-purse .docker-bad, .docker-purse .docker-bad b, .docker-item .docker-bad { color: var(--docker-bad); }
@@ -1799,6 +1807,59 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .chat-message .docker-xp-card img, .docker-xp-card img { width: 22px; height: 22px; margin: 0; border: 0; border-radius: 50%; object-fit: cover; object-position: top; }
 .chat-message .docker-xp-card li span, .docker-xp-card li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-message .docker-xp-card li b, .docker-xp-card li b { white-space: nowrap; }
+
+/* Saves asked of targeted creatures: cards above the dock */
+.docker-incoming { display: grid; justify-items: center; gap: 6px; max-width: calc(100vw - 16px); }
+.docker-in-card { pointer-events: auto; display: grid; gap: 8px; box-sizing: border-box; min-width: 340px; max-width: min(620px, 100%); padding: 9px 11px; background: var(--docker-panel); border: 1px solid var(--docker-line-hi); border-top: 3px solid var(--in); border-radius: 9px; box-shadow: 0 4px 16px #0009; }
+/* The card's color says what it is about; a line's, its damage type; a button's, what it does. */
+.docker-in-card { --in: var(--docker-arcane); }
+.docker-in-card[data-kind="hit"] { --in: var(--docker-bad); }
+.docker-in-card[data-kind="end"] { --in: var(--docker-warn); }
+.docker-in-card[data-kind="sustain"] { --in: var(--docker-aura); }
+.docker-in-mine { border-color: var(--in); }
+.docker-in-call { animation: docker-glow 0.5s ease-in-out 6 alternate; outline: 2px solid var(--docker-brass); }
+.docker-in-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.docker-in-row > img { flex: none; width: 32px; height: 32px; border: 0; border-radius: 5px; object-fit: cover; }
+.docker-in-name { flex: 1; min-width: 120px; }
+.docker-in-name > b { display: block; font-size: 15px; }
+.docker-in-card small { font-size: 12px; color: var(--docker-muted); }
+.docker-in-chip { padding: 2px 8px; border-radius: 6px; background: var(--docker-panel-2); font-size: 13px; }
+.docker-in-name + .docker-in-chip { background: color-mix(in srgb, var(--in) 18%, var(--docker-panel)); color: color-mix(in srgb, var(--in) 45%, var(--docker-fg)); font-weight: 600; }
+.docker-in-card em { font-style: normal; font-size: 13px; color: var(--docker-warn); }
+.docker-in-chip > i { margin-left: 5px; font-size: 11px; color: var(--docker-good); }
+.docker-in-line { padding-top: 8px; border-top: 1px solid var(--docker-line); }
+.docker-in-line { --t: var(--docker-muted); }
+.docker-in-line[data-type="fire"] { --t: #ff8a3c; }
+.docker-in-line[data-type="bleed"] { --t: #f0505a; }
+.docker-in-line[data-type="acid"] { --t: #a3d13c; }
+.docker-in-line[data-type="poison"] { --t: #4fb860; }
+.docker-in-line[data-type="cold"] { --t: #6cc9f5; }
+.docker-in-line[data-type="electricity"] { --t: #f2d03c; }
+.docker-in-line[data-type="sonic"] { --t: #5fd0c5; }
+.docker-in-line:is([data-type="mental"], [data-type="force"]) { --t: #e58ad0; }
+.docker-in-line:is([data-type="vitality"], [data-type="spirit"]) { --t: #f5dc8c; }
+.docker-in-line:is([data-type="void"], [data-type="frightened"]) { --t: var(--docker-aura); }
+.docker-in-line > i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; background: color-mix(in srgb, var(--t) 22%, var(--docker-panel)); color: color-mix(in srgb, var(--t) 70%, var(--docker-fg)); }
+/* bright hues are too pale on paper */
+.docker-parchment .docker-in-line > i { color: color-mix(in srgb, var(--t) 40%, var(--docker-fg)); }
+.docker-in-line > span { flex: 1; min-width: 130px; }
+.docker-in-good { color: var(--docker-good); }
+.docker-in-bad { color: var(--docker-bad); }
+.docker-in-row > b:is(.docker-in-good, .docker-in-bad) { padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, currentColor 14%, var(--docker-panel)); }
+.docker-incoming .docker-in-card button { display: inline-flex; align-items: center; gap: 6px; width: auto; height: auto; min-height: 0; margin: 0; padding: 4px 10px; border: 1px solid var(--docker-line); border-radius: 6px; background: none; color: var(--docker-pale); font: inherit; font-size: 13px; cursor: pointer; }
+.docker-incoming .docker-in-card button.docker-in-go { border-color: var(--docker-line-hi); background: var(--docker-raise); color: var(--docker-fg); font-weight: 600; }
+.docker-incoming .docker-in-card button:hover { background: var(--docker-raise-hi); color: var(--docker-fg); }
+.docker-in-card :is([data-in="take"], [data-in="settle"], [data-in="unblocked"], [data-in="hurt"]) { --b: var(--docker-bad); }
+.docker-in-card :is([data-in="roll"], [data-in="npcs"], [data-in="block"]) { --b: var(--docker-arcane); }
+.docker-in-card [data-in="helped"] { --b: var(--docker-good); }
+.docker-in-card :is([data-in="calm"], [data-in="sustain"]) { --b: var(--docker-aura); }
+.docker-in-card :is([data-in="reroll"], [data-in="all"], [data-in="remind"]) { --b: var(--docker-brass); }
+.docker-incoming .docker-in-card button:is([data-in="take"], [data-in="settle"], [data-in="unblocked"], [data-in="hurt"], [data-in="roll"], [data-in="npcs"], [data-in="block"], [data-in="helped"], [data-in="calm"], [data-in="sustain"], [data-in="reroll"], [data-in="all"], [data-in="remind"]) { border-color: color-mix(in srgb, var(--b) 55%, var(--docker-panel)); background: color-mix(in srgb, var(--b) 10%, var(--docker-panel)); color: color-mix(in srgb, var(--b) 50%, var(--docker-fg)); }
+.docker-incoming .docker-in-card button.docker-in-go[data-in] { background: color-mix(in srgb, var(--b) 24%, var(--docker-panel)); }
+.docker-incoming .docker-in-card button[data-in]:not(.docker-in-x, [data-in="dismiss"], [data-in="letgo"]):hover { background: color-mix(in srgb, var(--b) 36%, var(--docker-panel)); color: var(--docker-fg); }
+.docker-incoming .docker-in-card button:focus-visible { outline: 2px solid var(--docker-brass); }
+.docker-incoming .docker-in-card button:disabled { opacity: 0.5; }
+.docker-incoming .docker-in-card button.docker-in-x { padding: 3px 7px; border-color: transparent; color: var(--docker-muted); }
 
 .docker-hp-pop { position: fixed; z-index: 1003; display: grid; gap: 5px; width: 220px; padding: 7px 8px; background: var(--docker-panel); border: 1px solid var(--docker-line-hi); border-radius: 9px; box-shadow: 0 10px 28px #000a; color: var(--docker-fg); font-size: 12px; }
 .docker-hp-pop header { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

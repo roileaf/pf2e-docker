@@ -438,6 +438,16 @@ function stateChips(data, t) {
   return `<div class="docker-conds" role="group" aria-label="${esc(t("EffectsRow"))}">${conditions}${effects}<a class="docker-cond docker-cond-add" data-action="addCondition" ${tipName(t("AddCondition"))}><i class="fa-solid fa-plus"></i></a></div>`;
 }
 
+/** Poisons, diseases and curses, with PF2e Afflictioner: the stage, and when the next save is. */
+export function afflictionRow(list = [], t) {
+  const one = (a) => {
+    const stage = t(a.first ? "Affliction.First" : a.onset ? "Affliction.Onset" : "Affliction.Stage").replace("{n}", a.stage).replace("{all}", a.stages);
+    const next = a.next === "due" ? t("Affliction.Due") : a.next ? t(`Affliction.${a.onset ? "Begins" : "Next"}.${a.next.unit}`).replace("{n}", a.next.n) : "";
+    return `<button type="button" class="docker-affliction ${a.next === "due" ? "docker-due" : ""}" data-action="affliction" data-id="${esc(a.id)}" ${a.does ? tip(a.does) : ""}><i class="fa-solid fa-${a.type === "poison" ? "skull-crossbones" : a.type === "curse" ? "hand-sparkles" : "biohazard"}"></i><b>${esc(a.name ?? t("Affliction.Unnamed"))}</b> ${esc(stage)}${next ? ` · <span>${esc(next)}</span>` : ""}</button>`;
+  };
+  return list.length ? `<div class="docker-afflictions">${list.map(one).join("")}</div>` : "";
+}
+
 /** What to hit a monster with, and what not to. */
 function weaknessRow(data, t) {
   if (!data.isNpc) return "";
@@ -468,7 +478,7 @@ function hero(data, t) {
       ${stat("perception", "", t("Perception"), t("PerceptionShort"), signed(data.perception), s?.perception)}
       ${speedBox(data, t)}
     </div>
-    ${shieldPanel(data.shield, t)}${weaknessRow(data, t)}
+    ${shieldPanel(data.shield, t)}${afflictionRow(data.afflictions, t)}${weaknessRow(data, t)}
   </div>`;
 }
 
@@ -921,11 +931,12 @@ function skillFilters(data, t, ui) {
 }
 
 /** Coins, bulk against the limit and invested items, above the gear. */
-function purse({ coins, bulk, invested }, t) {
+function purse({ coins, bulk, invested, givesCoins }, t) {
   const part = (cls, hint, html) => `<span class="${cls}" ${tip(hint)}>${html}</span>`;
   const of = (key, value, max) => `${esc(t(`Gear.${key}`))} <b>${esc(value)}</b> / ${max}`;
+  const money = (html) => (givesCoins ? `<button type="button" class="docker-coins" data-action="giveCoins" ${tip(t("Gear.GiveCoins"))}>${html}</button>` : part("docker-coins", t("Gear.Coins"), html));
   const html = [
-    coins.length ? part("docker-coins", t("Gear.Coins"), `<i class="fa-solid fa-coins"></i>${coins.map((c) => `<b>${amount(c.value)}</b> ${esc(t(`Gear.Unit.${c.unit}`))}`).join(" ")}`) : "",
+    coins.length ? money(`<i class="fa-solid fa-coins"></i>${coins.map((c) => `<b>${amount(c.value)}</b> ${esc(t(`Gear.Unit.${c.unit}`))}`).join(" ")}`) : "",
     bulk ? part(bulk.over ? "docker-bad" : bulk.encumbered ? "docker-warn" : "", t(bulk.over ? "Gear.OverHint" : bulk.encumbered ? "Gear.EncumberedHint" : "Gear.BulkHint").replace("{limit}", bulk.limit).replace("{max}", bulk.max), of("Bulk", bulk.value, bulk.limit)) : "",
     invested ? part(invested.over ? "docker-bad" : "", t("Gear.InvestedHint"), of("Invested", invested.value, invested.max)) : "",
   ].join("");

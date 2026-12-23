@@ -425,6 +425,14 @@
         "warn": "Warn",
         "block": "Block"
       },
+      "incomingEnabled": {
+        "Name": "Saves, hits and turn reminders",
+        "Hint": "When a spell or ability asks targeted creatures for a save, show it above the dock: players roll theirs and take the damage there, and the GM sees who has rolled. Also offers Shield Block when an attack's damage lands on a creature with its shield raised, on its turn the spells to sustain, and at the end of a turn what is left to do: persistent damage, its flat check and Frightened. Saves PF2e Afflictioner asks for show there too."
+      },
+      "incomingShow": {
+        "Name": "Show saves, hits and turn reminders",
+        "Hint": "Show these cards on this client. The rolls stay in the chat either way."
+      },
       "medicineOddsShared": {
         "Name": "Treat Wounds: show players their odds",
         "Hint": "The Treat Wounds and Battle Medicine window shows the chance of each outcome on every DC. Turn this off to keep the odds to the GM."
@@ -1036,6 +1044,10 @@
           "implanted": "Implant",
           "attached": "Attach to another item…"
         },
+        "Give": "Give to…",
+        "GiveTitle": "Give {name} to",
+        "GiveCoins": "Give coins",
+        "Away": "Nobody is here to take it",
         "Unit": {
           "pp": "pp",
           "gp": "gp",
@@ -1044,6 +1056,30 @@
           "credits": "credits",
           "upb": "UPB"
         }
+      },
+      "Affliction": {
+        "Unnamed": "Affliction",
+        "Stage": "stage {n} of {all}",
+        "Onset": "onset",
+        "First": "first save",
+        "Due": "save due",
+        "Next": {
+          "round": "save in {n} rd",
+          "minute": "save in {n} min",
+          "hour": "save in {n} h",
+          "day": "save in {n} d"
+        },
+        "Begins": {
+          "round": "{n} rd left",
+          "minute": "{n} min left",
+          "hour": "{n} h left",
+          "day": "{n} d left"
+        },
+        "Treated": "Treated at this stage",
+        "save": "Ask for the save now",
+        "treat": "Ask for treatment",
+        "manage": "Open Afflictioner",
+        "NoPrompt": "Its first save is no longer in the chat. Open Afflictioner to go on."
       },
       "AddCondition": "Add a condition",
       "Page": {
@@ -1670,6 +1706,91 @@
       "AgainstWith": "{by}, rank {rank}, DC {dc}",
       "ItsModifier": "Its counteract modifier",
       "ModifierHint": "Without a modifier, use its DC − 10."
+    },
+    "Incoming": {
+      "ASave": "Saving throw",
+      "AHit": "Attack",
+      "ToSustain": "Sustain your spells",
+      "Sustain": "Sustain",
+      "SustainHint": "1 action. Without it, the spell ends with this turn. Alt-click: don't count the action.",
+      "Sustained": "Sustained",
+      "LetGo": "Let it end",
+      "NotSustained": "Not sustained, so it ended: {names}",
+      "EndAnyway": "End the turn?",
+      "EndAnywayText": "Not sustained yet: {names}. It ends with this turn.",
+      "EndTurn": "End turn",
+      "StayOnTurn": "Not yet",
+      "Stage": "Stage {n} of {all}",
+      "Onset": "Onset",
+      "FirstSave": "First save",
+      "Recovered": "Recovered",
+      "EndOfTurn": "End of turn",
+      "TakeAndRoll": "Take {n} and roll",
+      "RollFlat": "Roll the flat check",
+      "Helped": "Helped: DC 10",
+      "HelpedHint": "Someone helped to end it: the flat check is against DC 10.",
+      "FlatDc": "flat check DC {dc}",
+      "Took": "took {n}",
+      "Ends": "{n}, it ends",
+      "GoesOn": "{n}, it goes on",
+      "Gone": "Over",
+      "LowerTo": "Lower to {n}",
+      "EndIt": "End it",
+      "NowAt": "now {n}",
+      "DoAll": "Do all",
+      "Damage": "{n} damage",
+      "Block": "Shield Block: take {n}",
+      "BlockHint": "Block with {shield}, which takes the same. Uses your reaction. Alt-click: don't count the reaction. Numbers are before resistances and weaknesses.",
+      "ShieldHp": "Hardness {hardness}, shield HP {from} → {to}",
+      "ShieldBroken": "Breaks the shield",
+      "ShieldDestroyed": "Destroys the shield",
+      "ReactionSpent": "Reaction already used",
+      "Dc": "{save} DC {dc}",
+      "Basic": "{save}, basic",
+      "At": "{who} → {target}",
+      "Roll": "Roll {save}",
+      "Need": "{n}+ to succeed",
+      "Waiting": "Waiting for the damage roll",
+      "Taken": "Damage taken",
+      "Unharmed": "No damage",
+      "Rolled": "Rolled",
+      "Pending": "waiting",
+      "Reroll": {
+        "hero-points": "Hero Point reroll",
+        "mythic-points": "Mythic Point reroll"
+      },
+      "Left": {
+        "hero-points": {
+          "One": "{n} Hero Point left",
+          "Many": "{n} Hero Points left"
+        },
+        "mythic-points": {
+          "One": "{n} Mythic Point left",
+          "Many": "{n} Mythic Points left"
+        }
+      },
+      "Keep": "Keep it",
+      "Dismiss": "Dismiss",
+      "DismissHint": "Dismiss. It stays in the chat.",
+      "Take": {
+        "Full": "Take {n}",
+        "Double": "Take double: {n}",
+        "Half": "Take half: {n}"
+      },
+      "Degree": {
+        "criticalFailure": "critical failure",
+        "failure": "failure",
+        "success": "success",
+        "criticalSuccess": "critical success"
+      },
+      "Count": "{n} of {all} rolled",
+      "RollNpcs": "Roll for NPCs",
+      "RollNpcsSave": "Roll {save} for NPCs",
+      "HurtNpcs": "Damage NPCs",
+      "HurtNpcsHint": "Each NPC that rolled takes what its save leaves.",
+      "Remind": "Remind {name}",
+      "Reminded": "{name}'s player was reminded.",
+      "Reminder": "{name} still has to save against {what}."
     }
   }
 }
