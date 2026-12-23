@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.1
+
+- **Two hands show as two hands.** In the Inventory tab, the move button of something you hold in two hands has two fists instead of one, and so does "Hold in two hands" in the menu for moving an item.
+
 ## 1.11.0
 
 - **Intel from the dock.** With an NPC in the dock, the GM has a brain icon beside the info icon. It opens PF2e Combater's Intel window for that creature, to see and change what the party knows, in or out of combat. Needs PF2e Combater 3.14.0; it isn't shown without it, or with Combater's Intel switched off.
