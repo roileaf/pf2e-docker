@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.1
+
+- **Players can target with a click.** With the new setting "Players target with a click", a player who clicks a token they don't own targets it, and its card opens as before. Clicking it again keeps the target; Shift-click adds a token to their targets or takes it off. The GM turns it on for the table, it is off by default, and the GM's own clicks don't change. If Smart Target already targets on every click, Docker leaves it to that module.
+
 ## 1.10.0
 
 - **Counteract checks, step by step.** The player picks what to counteract, the GM confirms its rank and DC, and the roll's card says whether it worked and why. Only GMs see the DC, and declining or cancelling costs nothing.
