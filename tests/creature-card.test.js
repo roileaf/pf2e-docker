@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } }, data: { operators: {} } };
 const { tagHtml, tagPosition, tagView } = await import("../scripts/ui/target-card.js");
-const { aimAt, cardHtml, cardView, clickedToken, pickCreature } = await import("../scripts/ui/creature-card.js");
+const { aimAt, cardHtml, cardView, clickAim, clickedToken, pickCreature } = await import("../scripts/ui/creature-card.js");
 const { nextHit } = await import("../scripts/foundry/hits.js");
 const { healthState } = await import("../scripts/domain/health.js");
 const { creatureConditions, ringOf } = await import("../scripts/foundry/creature.js");
@@ -235,6 +235,20 @@ test("a click opens the card only where it selects nothing the dock would show",
   assert.equal(clickedToken(chest, click, { dock: true }), chest);
   for (const change of [{ button: 2 }, { moved: 40 }, { tool: "target" }, { shift: true }]) assert.equal(clickedToken(token, { ...click, ...change }, { dock: true }), null);
   assert.equal(clickedToken(null, click, { dock: true }), null);
+});
+
+test("a player's click targets someone else's token, and a second click keeps it", () => {
+  const player = { isGM: false };
+  const token = { actor: {}, isOwner: false, isTargeted: false };
+  const click = { button: 0, moved: 2, tool: "select" };
+  assert.deepEqual(clickAim(token, click, player), { on: true, releaseOthers: true });
+  assert.deepEqual(clickAim({ ...token, isTargeted: true }, click, player), { on: true, releaseOthers: true });
+  assert.deepEqual(clickAim(token, { ...click, shift: true }, player), { on: true, releaseOthers: false });
+  assert.deepEqual(clickAim({ ...token, isTargeted: true }, { ...click, shift: true }, player), { on: false, releaseOthers: false });
+  assert.equal(clickAim(token, click, { isGM: true }), null, "the GM's clicks select");
+  assert.equal(clickAim({ ...token, isOwner: true }, click, player), null, "so do a player's on their own");
+  assert.equal(clickAim(null, click, player), null);
+  for (const change of [{ button: 2 }, { moved: 40 }, { tool: "target" }, { alt: true }]) assert.equal(clickAim(token, { ...click, ...change }, player), null);
 });
 
 test("the roll that hits with a bow doesn't count flanking", () => {

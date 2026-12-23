@@ -350,6 +350,10 @@
         "Name": "Show the creature card",
         "Hint": "Turn the card off just for you; clicks then only show and select tokens."
       },
+      "clickTargets": {
+        "Name": "Players target with a click",
+        "Hint": "A player who clicks a token they don't own targets it, with or without the creature card. Shift-click adds it to their targets, or takes it off. Nothing changes for the GM."
+      },
       "gmGlowShow": {
         "Name": "Glow when the GM shows you a button",
         "Hint": "The GM can point at a button on the dock and make it glow on yours. What leads to it glows first."

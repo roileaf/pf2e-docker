@@ -188,6 +188,25 @@ export function clickedToken(token, { button = 0, moved = 0, tool = "select", sh
   return dock && token.actor.isOwner && DOCK_TYPES.includes(token.actor.type) ? null : token;
 }
 
+/**
+ * What a player's click on a token of someone else does to their targets: { on, releaseOthers } for setTarget, or null.
+ * A click always targets, so opening the card again doesn't lose the target; Shift adds the token or takes it off.
+ */
+export function clickAim(token, { button = 0, moved = 0, tool = "select", shift = false, alt = false } = {}, user = game.user) {
+  if (!token?.actor || token.isOwner || user.isGM || button !== 0 || moved > CLICK_SLOP || tool !== "select" || alt) return null;
+  return shift ? { on: !token.isTargeted, releaseOthers: false } : { on: true, releaseOthers: true };
+}
+
+/** Smart Target already targets on a click: doing it here too would undo its toggling. */
+function smartTargetAims() {
+  if (!game.modules.get("smarttarget")?.active) return false;
+  try {
+    return game.settings.get("smarttarget", "targeting")?.mode === "always";
+  } catch {
+    return false;
+  }
+}
+
 let current = null;
 
 /** Opens the card, if it is on. `creature`: { token, actor, combatant }; `anchor`: where it goes without a token. */
@@ -451,7 +470,10 @@ class CreatureCard {
       if (!press) return;
       const { x, y, token } = press;
       press = null;
-      const found = clickedToken(token, { button: event.button, moved: Math.hypot(event.clientX - x, event.clientY - y), tool: canvas.tokens?.active ? game.activeTool ?? "select" : "none", shift: event.shiftKey }, { dock: Boolean(this.getDock()) && setting("dockShow") });
+      const click = { button: event.button, moved: Math.hypot(event.clientX - x, event.clientY - y), tool: canvas.tokens?.active ? game.activeTool ?? "select" : "none", shift: event.shiftKey, alt: event.altKey };
+      const aim = setting("clickTargets") && !smartTargetAims() ? clickAim(token, click) : null;
+      if (aim) token.setTarget(aim.on, { releaseOthers: aim.releaseOthers });
+      const found = clickedToken(token, click, { dock: Boolean(this.getDock()) && setting("dockShow") });
       if (found) this.open({ token: found });
     }, { capture: true });
     document.addEventListener("dblclick", (event) => {

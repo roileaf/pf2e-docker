@@ -70,6 +70,8 @@ const SETTINGS = {
   targetCardShow: { scope: "client", type: Boolean, default: true },
   creatureCardEnabled: { scope: "world", type: Boolean, default: true },
   creatureCardShow: { scope: "client", type: Boolean, default: true },
+  // Players only: the GM clicks tokens to select them.
+  clickTargets: { scope: "world", type: Boolean, default: false },
   clockEnabled: { scope: "world", type: Boolean, default: true, requiresReload: true },
   clockShow: { scope: "client", type: Boolean, default: true },
   clockPlace: { scope: "client", type: String, default: "corner", choices: ["corner", "chat"] },
