@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.13.0
+
+- **Saves, hits and turn reminders above the dock.** Cast a spell that asks for a save and everyone it affects gets a card: roll the save, see the result and take the right share of the damage. The GM's card shows who has rolled, rolls for the NPCs and reminds a player. After a roll you can reroll with a Hero or Mythic Point from the card. It works with PF2e Toolbelt's Target Helper. The GM can turn the cards off for everyone, and each player for themselves.
+- **Shield Block.** Hit while your shield is raised, the card says what a block leaves of the damage and what it does to the shield.
+- **End of turn.** A card lists what is left to do: persistent damage, its flat check and Frightened going down.
+- **Area spells pick their targets.** Place a Fireball's template and everyone in it gets the save card; move the template and the targets follow.
+- **Sustain reminder.** On your turn a card lists the spells you are sustaining, with a Sustain button. Ending the turn from the dock or the tracker without sustaining one asks first.
+- **Afflictions, with PF2e Afflictioner.** The dock shows each poison and disease with its stage and next save. The saves Afflictioner asks for show as a card.
+- **Give items and coins.** Right in the Inventory tab: Give to… in an item's menu, or click your coins. The other player is asked to accept.
+- **Quick Alchemy.** The Inventory tab has a view to make bombs, elixirs and vials. Items past their time say Expired.
+- **Tooltips no longer cover the menu a click opens.**
+
 ## 1.12.0
 
 - **Cast from scrolls and wands in the Spells tab.** The tab now has its own tabs, as on the character sheet: Spells, Rituals and Activations, each only when there is something in it. Activations lists the spells you can cast from identified scrolls, wands and spell gems that aren't stowed away, with their rank, range, save or attack, and actions. A click casts the spell and uses up the scroll or the wand's daily use. One that isn't in your hand says Draw: the first click draws it for an action, the next casts it. A wand already used is greyed out.
