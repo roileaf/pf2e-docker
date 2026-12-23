@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.0
+
+- **Intel from the dock.** With an NPC in the dock, the GM has a brain icon beside the info icon. It opens PF2e Combater's Intel window for that creature, to see and change what the party knows, in or out of combat. Needs PF2e Combater 3.14.0; it isn't shown without it, or with Combater's Intel switched off.
+
 ## 1.10.1
 
 - **Players can target with a click.** With the new setting "Players target with a click", a player who clicks a token they don't own targets it, and its card opens as before. Clicking it again keeps the target; Shift-click adds a token to their targets or takes it off. The GM turns it on for the table, it is off by default, and the GM's own clicks don't change. If Smart Target already targets on every click, Docker leaves it to that module.
