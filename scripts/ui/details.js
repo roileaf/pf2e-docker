@@ -6,8 +6,10 @@ import { reachRow, reloadRow } from "../domain/strike-art.js";
 import { setting } from "../settings.js";
 import { dockArea } from "./dock-place.js";
 import { entryStats } from "../foundry/actor-data.js";
+import { formulaItem } from "../foundry/alchemy.js";
 import { heroActionText } from "../foundry/hero-actions.js";
 import { entryLabel, esc } from "./dock-view.js";
+import { opensSheet } from "./untracked-hint.js";
 
 const SHOW_DELAY = 250;
 const NAME_DELAY = 150; // a button without a visible name says it sooner
@@ -51,13 +53,15 @@ const isMystery = (item) => item.isIdentified === false && !game.user?.isGM;
 /** An item's traits, without the ones the system keeps from this user. */
 const itemTraits = (item) => (isMystery(item) && item.traitChatData ? item.traitChatData().filter((trait) => !trait.excluded).map((trait) => trait.value) : traitsOf(item));
 
-/** What `data-detail` points at: "item:<id>", "strike:<index>", "cast:<item id>", "action:<slug>" or "condition:<slug>". */
+/** What `data-detail` points at: "item:<id>", "strike:<index>", "cast:<item id>", "formula:<uuid>", "action:<slug>" or "condition:<slug>". */
 export function resolveDetail(actor, detail) {
   const [kind, key] = String(detail ?? "").split(/:(.*)/s);
   if (!key) return null;
   if (kind === "item") return { item: actor?.items?.get(key) ?? null };
   // The spell in a scroll or wand. Its sheet is a passing copy: the item's own opens.
   if (kind === "cast") return { item: actor?.items?.get(key)?.embeddedSpell ?? null, opens: actor?.items?.get(key) ?? null };
+  // Something to make with Quick Alchemy, from its compendium.
+  if (kind === "formula") return { item: formulaItem(key) };
   if (kind === "strike") return { item: actor?.system?.actions?.[Number(key)]?.item ?? null };
   if (kind === "condition") {
     const item = actor?.conditions?.bySlug?.(key)?.[0] ?? game.pf2e?.ConditionManager?.getCondition?.(key);
@@ -394,11 +398,12 @@ export function attachDetails(root, getActor, extraHint = () => "") {
   root.addEventListener("click", (event) => {
     if (!event.shiftKey) return;
     const target = event.target.closest("[data-detail]");
+    if (!opensSheet(event, target?.dataset.action)) return;
     // On a bar slot it picks which attack to make.
     if (["condition", "crowdCondition"].includes(target?.dataset.action) || target?.dataset.hotbar !== undefined) return;
     const resolved = target && resolveDetail(getActor(), target.dataset.detail);
     const item = resolved?.opens ?? resolved?.item;
-    if (!item?.sheet || !item.parent) return;
+    if (!item?.sheet || !(item.parent || target.dataset.detail.startsWith("formula:"))) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     hide();

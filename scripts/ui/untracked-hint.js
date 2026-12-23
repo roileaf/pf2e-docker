@@ -1,7 +1,11 @@
 // While Ctrl+Shift is held in a counted turn, the dock's uses show that a click now leaves them uncounted.
+import { untrackedClick } from "../foundry/untracked.js";
 
 /** The dock actions that use something: Ctrl+Shift-click runs them untracked (see foundry/untracked.js). */
-export const UNTRACKABLE = Object.freeze(["strike", "strikeAny", "blast", "blastAny", "auxiliary", "itemAction", "basicAction", "spell", "consumable", "shieldRaise", "reload", "targetRecall", "carry"]);
+export const UNTRACKABLE = Object.freeze(["strike", "strikeAny", "blast", "blastAny", "auxiliary", "itemAction", "basicAction", "spell", "consumable", "shieldRaise", "reload", "targetRecall", "carry", "brew", "brewVial"]);
+
+/** Whether a click on something with this action opens its sheet: with Shift, unless Ctrl makes it an uncounted use. */
+export const opensSheet = (event, action) => Boolean(event.shiftKey) && !(untrackedClick(event) && UNTRACKABLE.includes(action));
 
 let watching = false;
 

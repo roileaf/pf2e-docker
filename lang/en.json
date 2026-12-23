@@ -762,6 +762,34 @@
         "rituals": "Rituals",
         "activations": "Activations"
       },
+      "GearViews": {
+        "items": "Items",
+        "alchemy": "Quick Alchemy"
+      },
+      "Alchemy": {
+        "Level": "Level {n} or lower",
+        "ItemLevel": "Level {n}",
+        "Made": "Made",
+        "Throw": "Throw it from Strikes",
+        "Free": "Free",
+        "QuickVial": "Quick Vial",
+        "QuickVialSub": "No vial, until the end of the turn",
+        "Second": "Second item",
+        "SecondHint": "Double Brew: the next item is part of the Quick Alchemy you just used and takes no action. Turn it off to use Quick Alchemy again instead.",
+        "Expired": "Expired",
+        "Clear": "Remove expired ({n})",
+        "ClearHint": "Deletes what you made here that is no longer potent.",
+        "NoVials": "No vials left to make {name}.",
+        "Empty": "No formulas in the formula book that this can make.",
+        "Kind": {
+          "bomb": "Bombs",
+          "elixir": "Elixirs",
+          "mutagen": "Mutagens",
+          "poison": "Poisons",
+          "ammo": "Ammo",
+          "other": "Tools and other"
+        }
+      },
       "Activations": {
         "scroll": "Scrolls",
         "wand": "Wands",

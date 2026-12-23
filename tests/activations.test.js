@@ -38,7 +38,7 @@ test("the tab: cast from the item, draw first what isn't in hand, a used wand gr
   assert.match(card("slow"), /data-draw="1"[\s\S]*Activations\.Draw/);
   assert.match(card("wand"), /docker-expended[\s\S]*Slot\.Used/);
   assert.match(html, /SpellViews\.activations<small>Details\.DC 21 · Details\.Attack \+11<\/small>/);
-  assert.doesNotMatch(html, /docker-spell-views/, "nothing else to go to");
+  assert.doesNotMatch(html, /docker-views/, "nothing else to go to");
 });
 
 test("tabs in the tab: only those with something in them, the first until another is picked", () => {
@@ -52,7 +52,7 @@ test("tabs in the tab: only those with something in them, the first until anothe
   assert.doesNotMatch(first, /Commune|data-id="haste"/);
   assert.match(dock(data, { spellView: "rituals" }), /Commune/);
   assert.match(dock(data, { spellView: "activations" }), /data-id="haste"/);
-  assert.doesNotMatch(dock({ spells: [arcane] }), /docker-spell-views/);
+  assert.doesNotMatch(dock({ spells: [arcane] }), /docker-views/);
   assert.equal(viewOf({ action: "spell", name: "Commune" }, data), "rituals");
   assert.equal(viewOf({ action: "consumable", name: "Haste" }, data), "activations");
   assert.equal(viewOf({ action: "spell", name: "Wish" }, data), null);

@@ -111,6 +111,8 @@ function strikeFace(strike, alt, data, tr) {
   if (!strike) return null;
   const usage = alt === undefined ? null : strike.altUsages?.[Number(alt)];
   const face = { label: usage?.label ? `${strike.label} (${usage.label})` : strike.label, img: strike.img, kind: kindOf(strike, usage), count: strike.count ?? "" };
+  // Made with Quick Alchemy and no longer potent: said, not stopped.
+  if (strike.expired) return { ...face, dim: true, text: tr("Alchemy.Expired") };
   if (strike.ready === false) {
     const first = strike.auxiliary?.[readyingIndex(strike.auxiliary, strike.hands)];
     return { ...face, dim: true, glyph: first?.glyph, text: tr(`Slot.${READY_FIRST[first?.annotation] ?? "Gone"}`) };
@@ -208,6 +210,7 @@ function liveFace(slot, data, tr) {
     }
     case "consumable": {
       const i = data.inventory?.find((x) => x.id === now.id);
+      if (i?.expired) return { label: i.name, img: i.img, dim: true, text: tr("Alchemy.Expired") };
       return i ? { label: i.name, img: i.img, glyph: i.glyph, text: fill(tr("Slot.Left"), { n: i.uses?.value ?? i.quantity }) } : null;
     }
     case "skill": { const s = data.skills?.find((x) => x.slug === now.slug); return s ? { label: s.label, mod: signed(s.mod) } : null; }

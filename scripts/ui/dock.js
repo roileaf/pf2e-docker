@@ -6,6 +6,8 @@ import { dockPinned, macrosInDock, setting } from "../settings.js";
 import { conditionList, dockData, storyPoints, toggleList, watchSpellEntries } from "../foundry/actor-data.js";
 import { blastDamage, readBlasts, rollBlast, setBlastType } from "../foundry/blasts.js";
 import { bondOf } from "../foundry/bond.js";
+import { brewActions, brewFormula, brewVial, clearExpired, toggleSecond } from "../foundry/alchemy.js";
+import { hasLinkedMacro } from "../foundry/actionable.js";
 import { carryOptions, setCarry, setQuantity, toggleInvested } from "../foundry/gear.js";
 import { discardHeroAction, heroActionToChat, useHeroAction } from "../foundry/hero-actions.js";
 import { drawFor, openHeroGive, openHeroHand, openHeroTrade } from "./hero-windows.js";
@@ -196,6 +198,16 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         this.lastTab = null;
         void this.render();
       },
+      gearView: function (_event, target) {
+        this.showGear(target.dataset.group);
+      },
+      brew: (_event, target) => brewFormula(Dock.instance?.actor, target.dataset.by, target.dataset.uuid),
+      brewVial: (_event, target) => brewVial(Dock.instance?.actor, target.dataset.by),
+      brewSecond: function () {
+        if (this.actor) toggleSecond(this.actor);
+        void this.render();
+      },
+      brewClear: () => Dock.instance?.actor && clearExpired(Dock.instance.actor),
       skillBy: function (_event, target) {
         this.filterSkills(`by:${target.dataset.skill}`);
       },
@@ -348,7 +360,14 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       ammoLoaded: () => {},
       counteract: () => Dock.instance?.actor && counteractAnything(Dock.instance.actor),
       counteractAgainst: () => Dock.instance?.actor && counteractAgainst(Dock.instance.actor),
-      itemAction: (event, target) => useItemAction(Dock.instance?.actor, target.dataset.id, event),
+      itemAction: async (event, target) => {
+        const actor = Dock.instance?.actor;
+        const { id } = target.dataset;
+        // Quick Alchemy asks what to make: its view does. A macro of the table's own goes first.
+        if (!actor || !brewActions(actor).some((item) => item.id === id) || (await hasLinkedMacro(actor.items.get(id)))) return useItemAction(actor, id, event);
+        Dock.instance.showGear("alchemy");
+        return null;
+      },
       heroAction: (_event, target) => useHeroAction(Dock.instance?.actor, target.dataset.uuid),
       heroDraw: () => drawFor(Dock.instance?.actor),
       heroTrade: () => openHeroTrade(Dock.instance?.actor),
@@ -468,7 +487,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     if (setting("dockBarFollowsMode")) followMode(actor, barMode(momentOf(actor), setting("downtime")));
     // A fight starts on the combat bar, followed or not; another can be looked at during it.
     intoFight(actor, momentOf(actor) !== "explore");
-    const data = await dockData(actor, { record, budget: budgetFor(this.actor), trackActions: isTracking(this.actor), hotbar: slotsShown(this.actor), formulas: this.ui.tab === "strikes" });
+    const data = await dockData(actor, { record, budget: budgetFor(this.actor), trackActions: isTracking(this.actor), hotbar: slotsShown(this.actor), formulas: this.ui.tab === "strikes", brewing: this.ui.tab === "inventory" && this.ui.gearView === "alchemy" });
     data.moment = momentOf(actor);
     data.barView = viewedMode(actor);
     data.skillLayout = skillLayout(actor);
@@ -552,6 +571,14 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     if (!now || (now.hidden && !game.user.isGM)) return null;
     const token = now.token?.object;
     return token ? targetView(token, { user: game.user })?.name ?? null : now.isOwner || game.user.isGM ? now.name : null;
+  }
+
+  /** The Inventory tab at what is carried ("items") or at Quick Alchemy ("alchemy"), from its top. */
+  showGear(view) {
+    Object.assign(this.ui, { tab: "inventory", gearView: view });
+    this.paneScroll = null;
+    this.lastTab = null;
+    void this.render();
   }
 
   /** Show another creature from the faces above the dock. */

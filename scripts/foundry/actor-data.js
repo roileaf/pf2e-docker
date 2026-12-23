@@ -9,6 +9,7 @@ import { healthTone, hpRatio } from "../domain/health.js";
 import { abilityArt, isStockArt, strikeArt } from "../domain/strike-art.js";
 import { barFor } from "../ui/hotbar.js";
 import { activationList } from "./activations.js";
+import { alchemyData, hasExpired } from "./alchemy.js";
 import { blastList, readBlasts } from "./blasts.js";
 import { ownConditions } from "./creature.js";
 import { gearData } from "./gear.js";
@@ -327,6 +328,8 @@ export function strikeList(actor) {
       thrown,
       count: countOf(strike.item, thrown),
       ready: strike.ready !== false,
+      // A bomb from Quick Alchemy that is no longer potent.
+      expired: Boolean(strike.item) && hasExpired(strike.item),
       hands: num(strike.item?.system?.usage?.hands, 1),
       ranged: Boolean(strike.item?.isRanged),
       reach: reachOf(strike.item, actor),
@@ -580,14 +583,15 @@ function inventoryList(actor) {
     uses: item.uses?.max > 1 ? { value: num(item.uses.value), max: num(item.uses.max) } : null,
     glyph: consumableGlyph(item),
     heals: healsWhenUsed(item),
+    expired: hasExpired(item),
   }));
 }
 
 /**
  * Everything the dock shows for one actor. `record` is the resolved turn record. `formulas`: also the damage of each
- * strike and blast, which takes the system as long as all the rest.
+ * strike and blast, which takes the system as long as all the rest. `brewing`: also what Quick Alchemy can make.
  */
-export async function dockData(actor, { record, budget, trackActions = true, hotbar = false, formulas = false } = {}) {
+export async function dockData(actor, { record, budget, trackActions = true, hotbar = false, formulas = false, brewing = false } = {}) {
   const hpData = actor.system?.attributes?.hp ?? {};
   const hp = { value: num(hpData.value), max: num(hpData.max), temp: num(hpData.temp) };
   const shield = actor.attributes?.shield ?? actor.system?.attributes?.shield;
@@ -638,6 +642,7 @@ export async function dockData(actor, { record, budget, trackActions = true, hot
     caster: values(actor.spellcasting?.regular).length > 0,
     inventory: inventoryList(actor),
     gear: gearData(actor),
+    alchemy: await alchemyData(actor, { open: brewing }),
     economy: trackActions ? { budget, spent: record?.spent ?? 0, reactionUsed: Boolean(record?.reactionUsed), attacks: record?.attacks ?? 0 } : null,
   };
   data.hotbar = hotbar ? barFor(actor, data) : null;

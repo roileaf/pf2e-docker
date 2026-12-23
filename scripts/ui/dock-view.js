@@ -681,9 +681,9 @@ function strikes(data, t, ui) {
     const draw = s.ready === false ? s.auxiliary?.[readyingIndex(s.auxiliary, s.hands)] : null;
     const reload = !draw && s.ammo?.requiresReload && !s.ammo.loaded && s.ammo.compatible.length ? ammoTools(s, t, true) : "";
     const traits = (s.traits ?? []).filter((trait) => trait.slug !== "attack").slice(0, 4).map((trait) => `<span class="docker-trait" ${trait.description ? `data-tooltip="${esc(trait.description)}" data-tooltip-direction="UP"` : ""}>${esc(trait.label ?? trait)}</span>`).join("");
-    return `<div class="docker-strike ${s.ready === false ? "docker-unready" : ""} ${open ? "docker-open" : ""}"${tall ? ` style="grid-row: span ${tall}"` : ""}>
+    return `<div class="docker-strike ${s.ready === false || s.expired ? "docker-unready" : ""} ${open ? "docker-open" : ""}"${tall ? ` style="grid-row: span ${tall}"` : ""}>
     ${picture(s.img, KIND_ICONS.strikeAny, `data-detail="strike:${s.index}"`)}
-    <div class="docker-strike-name" data-detail="strike:${s.index}" data-strike-drag="${s.index}"><b>${esc(s.label)}</b><small>${traits}</small></div>
+    <div class="docker-strike-name" data-detail="strike:${s.index}" data-strike-drag="${s.index}"><b>${esc(s.label)}</b><small>${s.expired ? `<span class="docker-expired">${esc(t("Alchemy.Expired"))}</span>` : ""}${traits}</small></div>
     ${choices ? moreButton(s.index, open, t) : ""}
     <div class="docker-strike-does">${draw ? `${auxButton(s, draw, "docker-go")}${s.formulas?.damage ? `<span class="docker-strike-dmg">${esc(s.formulas.damage)}</span>` : ""}` : `${variantButtons(s.variants, s.index, s.area ? null : next, t, "", s.grade, s.area?.cost)}${reload}${s.hasDamage ? damageButtons(s.index, t, "", s.formulas) : ""}`}</div>
     ${open && choices ? `<div class="docker-strike-tools">${choices}</div>` : ""}
@@ -828,12 +828,18 @@ function activations(list, data, t) {
     .map(([kind, found]) => group(`<b>${esc(t(`Activations.${kind}`))}</b>`, found, "docker-grid-wide")).join("")}`;
 }
 
-/** The tab's own tabs, on the row where the Skills tab has its filters; none when there is only one. */
+/** A tab's own tabs, on the row where the Skills tab has its filters. */
+const viewTabs = (kind, action, views, now) => `<div class="docker-skill-picks docker-k-${kind} docker-views">${views.map(([key, name]) => `<button type="button" class="docker-skill-pick" data-action="${action}" data-group="${key}" aria-pressed="${key === now}">${esc(name)}</button>`).join("")}</div>`;
+
+/** The Inventory tab's, for a creature with Quick Alchemy. */
+const gearTabs = (data, t, ui) => (data.alchemy ? viewTabs("inventory", "gearView", ["items", "alchemy"].map((key) => [key, t(`GearViews.${key}`)]), ui.gearView === "alchemy" ? "alchemy" : "items") : "");
+
+/** The Spells tab's; none when there is only one. */
 function spellTabs(data, t, ui) {
   const views = spellViews(data);
   if (views.length < 2) return "";
   const now = pickedView(ui.spellView, data).key;
-  return `<div class="docker-skill-picks docker-k-spells docker-spell-views">${views.map(({ key }) => `<button type="button" class="docker-skill-pick" data-action="spellView" data-group="${key}" aria-pressed="${key === now}">${esc(t(`SpellViews.${key}`))}</button>`).join("")}</div>`;
+  return viewTabs("spells", "spellView", views.map(({ key }) => [key, t(`SpellViews.${key}`)]), now);
 }
 
 /** Exploration activities toggle on and off rather than being used. */
@@ -933,7 +939,7 @@ const carryIcon = (i) => (i.carry === "held" ? heldIcon(i.hands) : CARRY_ICONS[i
 
 /** One thing carried: a click uses a consumable and moves anything else; the small buttons stand beside it. */
 function gearItem(i, group, t) {
-  const sub = [i.broken ? `<span class="docker-bad">${esc(t("Gear.Broken"))}</span>` : "", i.carry === "held" && i.hands === 2 ? esc(t("Gear.TwoHands")) : "", i.uses ? `${i.uses.value}/${i.uses.max}` : ""].filter(Boolean).join(" · ");
+  const sub = [i.expired ? `<span class="docker-bad">${esc(t("Alchemy.Expired"))}</span>` : "", i.broken ? `<span class="docker-bad">${esc(t("Gear.Broken"))}</span>` : "", i.carry === "held" && i.hands === 2 ? esc(t("Gear.TwoHands")) : "", i.uses ? `${i.uses.value}/${i.uses.max}` : ""].filter(Boolean).join(" · ");
   // Bulk beside the amount, so a long name still fits in two rows and the picture stays whole.
   // On the weight when it fits there (L, 1, 4L); a longer one, a container's, beside it.
   const on = String(i.bulk ?? "").length <= 2;
@@ -962,14 +968,39 @@ function amount(value) {
   }
 }
 
-/** Everything carried, by where it is. */
-function inventory(data, t) {
+/** Everything carried, by where it is; or what Quick Alchemy can make. */
+function inventory(data, t, ui = {}) {
+  if (data.alchemy && ui.gearView === "alchemy") return alchemy(data.alchemy, t);
   const gear = data.gear;
   const top = purse(gear, t);
   if (!gear.groups.length) return `${top}<p class="docker-empty-note">${esc(t("Empty.Inventory"))}</p>`;
   // A group is as many columns wide as it has things, so small ones share a row.
   const groups = gear.groups.map((g) => `<section class="docker-gear-group" style="--n: ${Math.max(1, g.items.length)}"><header><h4>${esc(g.name ?? t(`Gear.Place.${g.kind}`))}</h4>${g.capacity ? `<small>${esc(g.capacity)}</small>` : ""}</header>${g.items.map((i) => gearItem(i, g, t)).join("")}</section>`);
   return `${top}<div class="docker-gear">${groups.join("")}</div>`;
+}
+
+/**
+ * Quick Alchemy: a click makes one, for a vial and an action. What was made is on top, to use from here; a bomb is
+ * thrown from the Strikes tab.
+ */
+function alchemy(a, t) {
+  if (!a.groups) return "";
+  const { vials } = a;
+  const count = vials ? `<span class="${vials.value ? "" : "docker-warn"}"><i class="fa-solid fa-flask"></i>${esc(vials.label)} <b>${vials.value}</b> / ${vials.max}</span>` : "";
+  const second = a.second === null ? "" : `<button type="button" class="docker-brew-btn" data-action="brewSecond" aria-pressed="${a.second}" ${tip(t("Alchemy.SecondHint"))}><i class="fa-solid fa-clone"></i>${esc(t("Alchemy.Second"))}</button>`;
+  const clear = a.expired ? `<button type="button" class="docker-brew-btn" data-action="brewClear" ${tip(t("Alchemy.ClearHint"))}><i class="fa-solid fa-trash"></i>${esc(t("Alchemy.Clear").replace("{n}", a.expired))}</button>` : "";
+  const top = `<div class="docker-purse docker-brew-top">${count}<span>${esc(t("Alchemy.Level").replace("{n}", a.level))}</span>${second}${clear}</div>`;
+  const heading = (key) => `<b>${esc(t(`Alchemy.${key}`))}</b>`;
+  // The second of a Double Brew is part of the action already taken.
+  const cost = (g) => (a.second ? "" : glyph(g));
+  const thrown = (i) => card({ action: "dockTab", attrs: 'data-tab="strikes"', detail: `item:${i.id}`, img: i.img, icon: "bomb", name: i.name, sub: i.expired ? `<span class="docker-bad">${esc(t("Alchemy.Expired"))}</span>` : esc(t("Alchemy.Throw")) });
+  const made = a.made.length ? group(heading("Made"), a.made.map((i) => (i.weapon ? thrown(i) : gearItem(i, { kind: "held" }, t))), "docker-grid-wide") : "";
+  const free = a.vial ? group(heading("Free"), [card({ action: "brewVial", attrs: `data-by="${esc(a.vial.by)}"`, detail: `formula:${a.vial.uuid}`, img: a.vial.img, icon: "flask", name: t("Alchemy.QuickVial"), sub: esc(t("Alchemy.QuickVialSub")), cost: cost(a.vial.glyph) })], "docker-grid-wide") : "";
+  const groups = a.groups.map(({ kind, items }) => group(heading(`Kind.${kind}`), items.map((f) => card({
+    action: "brew", attrs: `data-by="${esc(f.by)}" data-uuid="${esc(f.uuid)}"`, detail: `formula:${f.uuid}`, img: f.img, icon: "flask", name: f.name,
+    sub: esc([t("Alchemy.ItemLevel").replace("{n}", f.level), f.batch > 1 ? `×${f.batch}` : ""].filter(Boolean).join(" · ")), cost: cost(f.glyph), cls: f.none ? "docker-expended" : "",
+  })), "docker-grid-wide")).join("");
+  return `${top}${made}${free}${groups || `<p class="docker-empty-note">${esc(t("Alchemy.Empty"))}</p>`}`;
 }
 
 /**
@@ -1029,7 +1060,7 @@ const USABLE = {
   exploration: (data) => exploreShown(data) && (!hasAbilities(data) || data.exploration?.length),
   // Familiars neither strike nor carry gear; a creature with no strike or blast has nothing to show there.
   strikes: (data) => !data.isFamiliar && Boolean(data.strikes?.length || data.blasts?.length),
-  inventory: (data) => !data.isFamiliar && Boolean(data.gear?.groups.length || data.gear?.coins.length),
+  inventory: (data) => !data.isFamiliar && Boolean(data.gear?.groups.length || data.gear?.coins.length || data.alchemy),
 };
 const tabsOf = (data, order) => orderTabs(TABS.filter((key) => !USABLE[key] || USABLE[key](data)), order);
 
@@ -1073,7 +1104,7 @@ function tabsRow(data, tab, empty, t) {
 }
 
 /**
- * The whole dock. `ui` = { tab (the open drawer, or null), folded, scale, openStrike, untrained, showUntrained, allSkills, skillsAz, skillPick, hideSkillStrip, allBasics, spellView }.
+ * The whole dock. `ui` = { tab (the open drawer, or null), folded, scale, openStrike, untrained, showUntrained, allSkills, skillsAz, skillPick, hideSkillStrip, allBasics, spellView, gearView }.
  * `t` translates a key under PF2E_DOCKER.Dock.
  */
 export function dockHtml(data, ui, t = (key) => key) {
@@ -1082,7 +1113,7 @@ export function dockHtml(data, ui, t = (key) => key) {
   const tab = !ui.tab || (ui.tab === "exploration" && !exploreShown(data)) ? null : tabsOf(data, data.tabOrder).includes(ui.tab) && !empty.has(ui.tab) ? ui.tab : tabsOf(data).includes("strikes") ? "strikes" : "actions";
   const classes = [ui.folded ? "docker-folded" : "", data.isNpc ? "docker-npc" : "", data.hotbar ? "" : "docker-no-bar"].filter(Boolean).join(" ");
   const drawer = tab && !ui.folded ? `<div class="docker-drawer docker-k-${tab}">${["n", "e", "w", "ne", "nw"].map((edge) => `<div class="docker-resize" data-edge="${edge}"></div>`).join("")}<div class="docker-pane">${PANES[tab](data, t, ui)}</div></div>` : "";
-  const filters = !drawer ? "" : tab === "skills" ? skillFilters(data, t, ui) : tab === "spells" ? spellTabs(data, t, ui) : "";
+  const filters = !drawer ? "" : tab === "skills" ? skillFilters(data, t, ui) : tab === "spells" ? spellTabs(data, t, ui) : tab === "inventory" ? gearTabs(data, t, ui) : "";
   const rail = ui.folded ? "" : railHtml(data, t);
   const body = ui.folded ? "" : `
     <div class="docker-main${rail ? "" : " docker-no-rail"}">${hero(data, t)}${data.hotbar ? slotsHtml(data, t) : ""}${rail}</div>`;

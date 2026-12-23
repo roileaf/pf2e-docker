@@ -927,6 +927,9 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 /* the Inventory tab: each thing with its own small buttons beside it */
 .docker-purse { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 0 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--docker-line); font-size: 13px; color: var(--docker-muted); }
 .docker-purse b { color: var(--docker-fg); }
+.docker-brew-top { align-items: center; }
+.docker-wrap .docker-brew-btn { width: auto; height: auto; min-height: 24px; margin: 0; padding: 2px 9px; background: none; border: 1px solid var(--docker-line); border-radius: 5px; color: var(--docker-fg); font-size: 12px; cursor: pointer; }
+.docker-wrap .docker-brew-btn:hover, .docker-wrap .docker-brew-btn[aria-pressed="true"] { border-color: var(--k); background: color-mix(in srgb, var(--k) 22%, transparent); }
 .docker-purse i { margin-right: 6px; color: var(--docker-brass); }
 .docker-purse .docker-warn, .docker-purse .docker-warn b { color: var(--docker-warn); }
 .docker-purse .docker-bad, .docker-purse .docker-bad b, .docker-item .docker-bad { color: var(--docker-bad); }
@@ -951,9 +954,9 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-carry-menu button i { flex: none; width: 20px; text-align: center; }
 .docker-carry-menu button .docker-cost { margin-left: auto; padding-left: 10px; font-size: 14px; }
 .docker-carry-menu button:disabled { color: var(--docker-good); opacity: 1; cursor: default; background: none; }
-/* The Spells tab's own tabs: one is always on, so there is nothing to take off. */
-.docker-spell-views { --g: var(--k); }
-.docker-wrap .docker-spell-views .docker-skill-pick[aria-pressed="true"]::after { content: none; }
+/* A tab's own tabs: one is always on, so there is nothing to take off. */
+.docker-views { --g: var(--k); }
+.docker-wrap .docker-views .docker-skill-pick[aria-pressed="true"]::after { content: none; }
 .docker-draw { color: var(--docker-warn); }
 .docker-spell-slots { display: flex; flex-wrap: wrap; gap: 6px; padding: 5px 2px 2px; }
 .docker-slot { width: 12px; height: 12px; transform: rotate(45deg); border: 2px solid var(--docker-arcane); cursor: pointer; }
@@ -982,6 +985,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-strikes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(296px, 100%), 1fr)); gap: 5px; align-items: start; }
 .docker-strike { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; padding: 4px 6px 5px 8px; border-radius: 6px; background: var(--docker-panel-2); }
 .docker-strike.docker-unready { background: none; box-shadow: inset 0 0 0 1px var(--docker-line); }
+.docker-expired { margin-right: 6px; color: var(--docker-bad); font-weight: 700; }
 .docker-unready > .docker-art { filter: grayscale(0.85) brightness(0.7); }
 .docker-strike > .docker-art { grid-row: 1 / span 2; }
 .docker-strike-name { display: flex; align-items: baseline; gap: 7px; min-width: 0; line-height: 1.25; }
@@ -1926,7 +1930,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-plan-ahead .docker-cost { color: inherit; }
 
 /* Ctrl+Shift held in a counted turn: a click uses it without counting it. */
-.docker-untracked-keys :is([data-action="strike"], .docker-hb[data-does="strike"], [data-action="strikeAny"], .docker-hb[data-does="strikeAny"], [data-action="blast"], .docker-hb[data-does="blast"], [data-action="blastAny"], .docker-hb[data-does="blastAny"], [data-action="auxiliary"], .docker-hb[data-does="auxiliary"], [data-action="itemAction"], .docker-hb[data-does="itemAction"], [data-action="basicAction"], .docker-hb[data-does="basicAction"], [data-action="spell"], .docker-hb[data-does="spell"], [data-action="consumable"], .docker-hb[data-does="consumable"], [data-action="shieldRaise"], .docker-hb[data-does="shieldRaise"], [data-action="reload"], .docker-hb[data-does="reload"], [data-action="targetRecall"], .docker-hb[data-does="targetRecall"], [data-action="carry"], .docker-hb[data-does="carry"]) { outline: 1px dashed #d9a441; outline-offset: -2px; }
+.docker-untracked-keys :is([data-action="strike"], .docker-hb[data-does="strike"], [data-action="strikeAny"], .docker-hb[data-does="strikeAny"], [data-action="blast"], .docker-hb[data-does="blast"], [data-action="blastAny"], .docker-hb[data-does="blastAny"], [data-action="auxiliary"], .docker-hb[data-does="auxiliary"], [data-action="itemAction"], .docker-hb[data-does="itemAction"], [data-action="basicAction"], .docker-hb[data-does="basicAction"], [data-action="spell"], .docker-hb[data-does="spell"], [data-action="consumable"], .docker-hb[data-does="consumable"], [data-action="shieldRaise"], .docker-hb[data-does="shieldRaise"], [data-action="reload"], .docker-hb[data-does="reload"], [data-action="targetRecall"], .docker-hb[data-does="targetRecall"], [data-action="carry"], .docker-hb[data-does="carry"], [data-action="brew"], [data-action="brewVial"]) { outline: 1px dashed #d9a441; outline-offset: -2px; }
 
 /* Match the chat message’s colours in light and dark themes. */
 .docker-recall-card {

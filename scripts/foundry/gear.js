@@ -1,5 +1,6 @@
 // What a creature carries: where each thing is, and moving, investing and counting it through the PF2e system.
 import { consumableGlyph } from "../domain/glyphs.js";
+import { hasExpired } from "./alchemy.js";
 import { isActing } from "./economy-store.js";
 import { pay } from "./use.js";
 
@@ -25,7 +26,7 @@ function placeOf(item) {
   return item.type === "consumable" ? "consumables" : "carried";
 }
 
-function itemView(item, actor) {
+export function itemView(item, actor) {
   const quantity = num(item.quantity ?? item.system?.quantity, 1);
   const investable = actor.type === "character" && item.traits?.has?.("invested") && !item.isStowed && item.isIdentified !== false;
   const filled = isContainer(item) && item.contents?.size > 0;
@@ -44,6 +45,8 @@ function itemView(item, actor) {
     hands: num(item.handsHeld),
     invested: investable ? Boolean(item.isInvested) : null,
     broken: Boolean(item.isBroken || item.isDestroyed),
+    // Made with Quick Alchemy and no longer potent.
+    expired: hasExpired(item),
   };
 }
 

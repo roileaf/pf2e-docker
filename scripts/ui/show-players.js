@@ -107,7 +107,8 @@ export function wayTo(want, find, data, ui) {
   if (want.named) {
     const at = find.named(want);
     if (at) return { at, last: true };
-    // In another of the Spells tab's own tabs.
+    // In another of the tab's own tabs.
+    if (want.tab === "inventory" && data.alchemy && ui.gearView === "alchemy") return step(action("gearView", '[data-group="items"]'));
     const view = want.tab === "spells" ? viewOf(want, data) : null;
     return view && view !== pickedView(ui.spellView, data)?.key ? step(action("spellView", `[data-group="${view}"]`)) : null;
   }
