@@ -314,6 +314,13 @@ export function storyPoints(actor) {
   return points && max > 0 ? { key, value: num(points.value), max } : null;
 }
 
+/** What the weapon itself is known for (agile, reach 10 feet…): the strike's own traits only name the attack. */
+function weaponTraits(strike) {
+  const known = globalThis.CONFIG?.PF2E ?? {};
+  return values(strike.item?.system?.traits?.value).filter((slug) => slug !== "consumable" && (known.weaponTraits?.[slug] || known.npcAttackTraits?.[slug]))
+    .map((slug) => ({ slug, label: loc(known.weaponTraits?.[slug] ?? known.npcAttackTraits[slug]), description: loc(known.traitsDescriptions?.[slug] ?? "") }));
+}
+
 export function strikeList(actor) {
   return values(actor.system?.actions)
     .map((strike, index) => ({ strike, index }))
@@ -334,6 +341,7 @@ export function strikeList(actor) {
       ranged: Boolean(strike.item?.isRanged),
       reach: reachOf(strike.item, actor),
       agile: values(strike.traits).some((trait) => (trait.name ?? trait) === "agile"),
+      weaponTraits: weaponTraits(strike),
       traits: values(strike.traits).map((trait) => ({ slug: trait.name ?? String(trait), label: trait.label ?? trait.name ?? String(trait), description: loc(trait.description ?? "") })),
       variants: variantList(strike),
       hasDamage: !areaOf(strike) && typeof strike.damage === "function",

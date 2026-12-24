@@ -36,6 +36,12 @@ export function breakable(name) {
     + word.slice(4, -3).replace(/([aeiouy][^aeiouy]?)(?=[^aeiouy])/gi, "$1\u00ad") + word.slice(-3)));
 }
 
+/** "docker-hb-long" for a name whose longest word only fits a small tile in smaller letters; a longer one is hyphenated. */
+export function longName(name) {
+  const longest = Math.max(0, ...(String(name ?? "").match(/\p{L}+/gu) ?? []).map((word) => word.length));
+  return longest >= 8 && longest <= 11 ? "docker-hb-long" : "";
+}
+
 // GM-only grade of an NPC statistic against its level (Terrible…Extreme), as a colour and a tooltip.
 const gradeText = (grade, t) => `${t(`Scale.${grade.key}`)} · ${signed(grade.ref)}`;
 const mark = (grade, t) => (grade ? ` data-scale="${grade.key}" ${tip(gradeText(grade, t))}` : "");
@@ -586,7 +592,7 @@ export function slotsHtml(data, t) {
     const roll = data.iconsOnly && !f.dim ? [f.mod, f.need, f.text].filter(Boolean).join(" · ") : "";
     // Only why it can't be used: the clicks are on the wiki.
     const hint = why || "";
-    const state = [f.dim ? "docker-dim" : "", why && why === t("Slot.NoActions") ? "docker-spent-out" : "", next ? "docker-next" : "", f.active ? "docker-active" : "", !data.iconsOnly && named(i) ? "docker-hb-named" : ""].filter(Boolean).join(" ");
+    const state = [f.dim ? "docker-dim" : "", why && why === t("Slot.NoActions") ? "docker-spent-out" : "", next ? "docker-next" : "", f.active ? "docker-active" : "", !data.iconsOnly && named(i) ? `docker-hb-named ${longName(f.label)}`.trim() : ""].filter(Boolean).join(" ");
     const hover = detail ? `data-detail="${esc(detail)}" data-rank="${esc(s.now?.rank ?? "")}" data-group="${esc(s.now?.group ?? "")}" data-hint="${esc(hint)}"` : tip([f.label, roll, hint].filter(Boolean).join("\n"));
     return `<a class="docker-hb docker-k-${kindOf(s)} ${state}" data-hotbar="${from + i}" draggable="true" data-does="${esc(s.action ?? "")}"${s.now?.alt === undefined ? "" : ` data-alt="${esc(s.now.alt)}"`} ${hover} aria-label="${esc(f.label)}">${key}${KIND_MARKS[f.kind] ? strikePicture(f) : barPicture(s.action, s.now ?? s.dataset, (s.macro || s.doc) && !f.img ? { ...f, icon: s.doc ? "book-open" : "code" } : f)}<span class="docker-hb-name">${breakable(f.label)}</span>${f.count && !f.dim ? `<span class="docker-hb-count">${esc(f.count)}</span>` : ""}${line(f, t)}</a>`;
   };
@@ -690,7 +696,7 @@ function strikes(data, t, ui) {
     // A weapon that isn't in hand leads with drawing it; an empty one with loading it.
     const draw = s.ready === false ? s.auxiliary?.[readyingIndex(s.auxiliary, s.hands)] : null;
     const reload = !draw && s.ammo?.requiresReload && !s.ammo.loaded && s.ammo.compatible.length ? ammoTools(s, t, true) : "";
-    const traits = (s.traits ?? []).filter((trait) => trait.slug !== "attack").slice(0, 4).map((trait) => `<span class="docker-trait" ${trait.description ? `data-tooltip="${esc(trait.description)}" data-tooltip-direction="UP"` : ""}>${esc(trait.label ?? trait)}</span>`).join("");
+    const traits = [...(s.weaponTraits ?? []), ...(s.traits ?? [])].filter((trait, at, all) => trait.slug !== "attack" && all.findIndex(({ slug }) => slug === trait.slug) === at).slice(0, 4).map((trait) => `<span class="docker-trait" ${trait.description ? `data-tooltip="${esc(trait.description)}" data-tooltip-direction="UP"` : ""}>${esc(trait.label ?? trait)}</span>`).join("");
     return `<div class="docker-strike ${s.ready === false || s.expired ? "docker-unready" : ""} ${open ? "docker-open" : ""}"${tall ? ` style="grid-row: span ${tall}"` : ""}>
     ${picture(s.img, KIND_ICONS.strikeAny, `data-detail="strike:${s.index}"`)}
     <div class="docker-strike-name" data-detail="strike:${s.index}" data-strike-drag="${s.index}"><b>${esc(s.label)}</b><small>${s.expired ? `<span class="docker-expired">${esc(t("Alchemy.Expired"))}</span>` : ""}${traits}</small></div>

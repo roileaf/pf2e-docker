@@ -57,15 +57,18 @@ test("each reaches everything that floats over the page, under its own class, wi
 test("the setting offers both by name, starts with slate and marks the page", () => {
   const registered = {};
   let chosen = "parchment";
-  globalThis.game = { settings: { register: (_m, key, config) => { registered[key] = config; }, get: () => chosen } };
+  globalThis.game = { settings: { register: (_m, key, config) => { registered[key] = config; }, get: (_m, key) => (key === "dockTheme" ? chosen : glass[key]) } };
+  const glass = { dockGlass: false, dockGlassSolid: 70 };
+  const style = {};
   registerSettings();
+  assert.deepEqual([registered.dockGlass.default, registered.dockGlass.scope, registered.dockGlassSolid.scope], [false, "client", "client"], "glass is each person's own choice, off at first");
   const { choices, default: first, scope } = registered.dockTheme;
   assert.deepEqual([Object.keys(choices), first, scope], [ALL, "slate", "client"]);
   assert.deepEqual(THEMES, ALL.slice(1));
   const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
   for (const key of [...Object.values(choices), registered.dockTheme.name, registered.dockTheme.hint]) assert.equal(typeof key.split(".").reduce((o, part) => o?.[part], lang), "string", key);
   const on = new Set();
-  const body = { classList: { toggle: (name, yes) => (yes ? on.add(name) : on.delete(name)) } };
+  const body = { classList: { toggle: (name, yes) => (yes ? on.add(name) : on.delete(name)) }, style: { setProperty: (name, value) => { style[name] = value; } } };
   applyTheme(body);
   assert.deepEqual([...on], ["docker-parchment"]);
   chosen = "charcoal";
@@ -74,4 +77,11 @@ test("the setting offers both by name, starts with slate and marks the page", ()
   chosen = "slate";
   applyTheme(body);
   assert.equal(on.size, 0);
+  glass.dockGlass = true;
+  glass.dockGlassSolid = 55;
+  applyTheme(body);
+  assert.deepEqual([[...on], style["--docker-glass"]], [["docker-glass"], "55%"]);
+  chosen = "contrast";
+  applyTheme(body);
+  assert.deepEqual([...on], ["docker-contrast"], "high contrast stays solid");
 });

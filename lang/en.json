@@ -172,7 +172,15 @@
         "Name": "Dock size",
         "Hint": "Make the dock larger or smaller on this client."
       },
-      "dockTheme": {
+      "dockGlass": {
+      "Name": "Frosted glass",
+      "Hint": "The map shows through the dock, the initiative ribbon, the party frames, the clock and the dice tray, blurred. Descriptions, menus and cards stay solid. Not used with the High contrast colours. Turn it off if your computer struggles."
+    },
+    "dockGlassSolid": {
+      "Name": "Frosted glass: background",
+      "Hint": "How solid the glass is, from 30 (you see most of the map) to 95 (almost none). The initiative ribbon follows its own background setting when that is below 100."
+    },
+    "dockTheme": {
         "Name": "Colours",
         "Hint": "The look of the dock, the tracker and everything else from this module, on this client.",
         "slate": "Slate (blue-grey)",
@@ -433,6 +441,10 @@
         "Name": "Show saves, hits and turn reminders",
         "Hint": "Show these cards on this client. The rolls stay in the chat either way."
       },
+      "incomingDamage": {
+        "Name": "Damage card for the GM",
+        "Hint": "When an attack's damage is rolled against a target, show the GM a card above the dock to apply it: full, half or double, with the hit points before and after, and Undo. Needs the saves, hits and turn reminders."
+      },
       "medicineOddsShared": {
         "Name": "Treat Wounds: show players their odds",
         "Hint": "The Treat Wounds and Battle Medicine window shows the chance of each outcome on every DC. Turn this off to keep the odds to the GM."
@@ -512,6 +524,14 @@
       "partyXpOnCombatEnd": {
         "Name": "Party: award XP when a fight ends",
         "Hint": "For the GM: the XP award opens when an encounter ends, filled with what it was worth."
+      },
+      "lootEnabled": {
+        "Name": "Party: hand out loot",
+        "Hint": "When an encounter ends, the GM gets a card with what the defeated carried, picks what the party finds and shows it. Players then take items, put them in the party stash or split the coins, above the dock. The sack in the GM's party strip does the same for a selected chest or body."
+      },
+      "hazardEnabled": {
+        "Name": "Hazards on the dock",
+        "Hint": "Selecting a hazard shows the GM its defenses, Strikes, reactions and routine, and what notices and disables it. Ask sends a player a card to roll that check, without the DC. With PF2e Hazarder its parts, successes and actions are shown and counted too."
       },
       "partyBesideDock": {
         "Name": "Party frames: beside the dock",
@@ -1102,6 +1122,7 @@
       "TargetRecall": "Recall Knowledge",
       "RecallAbout": "Recall Knowledge about",
       "RecallOther": "Something else",
+      "RecallTarget": "Target",
       "RecallOtherHint": "Such as a symbol or a place. One secret roll for the GM, with a result for every knowledge skill.",
       "SearchHint": "Search everything you can do (Ctrl+K)",
       "SearchPlaceholder": "Search {name}'s strikes, spells, actions, items…",
@@ -1745,6 +1766,28 @@
       "ShieldBroken": "Breaks the shield",
       "ShieldDestroyed": "Destroys the shield",
       "ReactionSpent": "Reaction already used",
+      "Apply": "Apply {n}",
+      "HalfOf": "Half {n}",
+      "DoubleOf": "Double {n}",
+      "HalfOnly": "Half",
+      "ApplyAll": "Apply to all",
+      "Undo": "Undo",
+      "Hp": "HP",
+      "HpLeft": "{hp} of {max} HP left",
+      "TookOf": "Took {n}",
+      "TookNone": "No damage",
+      "HitCount": "{n} hit",
+      "SplashCount": "{n} splashed",
+      "MayBlock": "May Shield Block",
+      "Down": "Already dead",
+      "NotSure": "As rolled: resistances may change it",
+      "Why": {
+        "Immune": "Immune to {what}",
+        "Weak": "Weak to {what}",
+        "Resists": "Resists {what}",
+        "Hard": "Hardness {what}",
+        "Unharmed": "Not affected"
+      },
       "Dc": "{save} DC {dc}",
       "Basic": "{save}, basic",
       "At": "{who} → {target}",
@@ -1791,6 +1834,113 @@
       "Remind": "Remind {name}",
       "Reminded": "{name}'s player was reminded.",
       "Reminder": "{name} still has to save against {what}."
+    },
+    "Loot": {
+      "Title": "Loot",
+      "From": "{n} creatures",
+      "Item": "1 item",
+      "Items": "{n} items",
+      "Choose": "Choose loot",
+      "Fold": "Fold up",
+      "SelectAll": "Select all",
+      "Shown": "{n} of {all} items ticked for players",
+      "Show": "Show to players",
+      "Hide": "Stop showing",
+      "Undo": "Undo",
+      "ReallyIs": "unidentified, really {name}",
+      "NotThere": "No longer there",
+      "Left": "{n} left to take",
+      "Take": "Take",
+      "TakeHint": "Goes to {name}",
+      "Stash": "Party stash",
+      "Split": "Split evenly",
+      "WasSplit": "Split",
+      "Each": "{coins} each for {n}",
+      "Rest": "{coins} to the stash",
+      "CloseHint": "Put away for everyone. What nobody took stays where it was, and nothing can be undone from here any more.",
+      "DismissHint": "Hide this for me",
+      "Strip": "Hand out loot: the selected chest or bodies, or every body on the scene",
+      "Nothing": "Select a chest or a defeated creature first.",
+      "Empty": "Nothing to take there.",
+      "Gone": "That is no longer there.",
+      "Late": "Someone else was faster.",
+      "Spent": "It can't be taken back: they no longer have all of it.",
+      "NoGm": "A GM has to be here for that.",
+      "Failed": "That didn't work. The console says why.",
+      "Unit": {
+        "pp": "pp",
+        "gp": "gp",
+        "sp": "sp",
+        "cp": "cp",
+        "credits": "credits",
+        "upb": "UPB"
+      }
+    },
+    "Hazard": {
+      "TheHazard": "the hazard",
+      "Simple": "Simple",
+      "Complex": "Complex",
+      "State": "Hazarder",
+      "Routine": "Routine",
+      "Notice": "Notice",
+      "Disable": "Disable",
+      "Reactions": "Reactions",
+      "NoStrikes": "No Strikes or actions of its own",
+      "HardnessShort": "Hard",
+      "Hardness": "Hardness",
+      "BrokenShort": "BT",
+      "Broken": "Broken Threshold",
+      "StealthShort": "Stealth",
+      "Stealth": "Stealth DC",
+      "Iwr": {
+        "immunities": "Immune",
+        "weaknesses": "Weak",
+        "resistances": "Resists"
+      },
+      "Dc": "{skill} DC {dc}",
+      "Ask": "Ask",
+      "AskHint": "Pick a character: their player gets a card to roll this, without the DC",
+      "Needs": "Needs {rank}",
+      "BlockedNote": "Greyed out: their proficiency is too low for this check to count. With the plus beside it you can count a success anyway.",
+      "NoOne": "No one in the party can roll this.",
+      "StrikeAll": "Strike all {n} targets",
+      "Reveal": "Reveal token",
+      "Hide": "Hide from players",
+      "Mark": "Mark disabled",
+      "IsDisabled": "Disabled",
+      "NotDisabled": "Not disabled",
+      "PoolHint": "{n} actions left this turn. Click to spend, or to give back.",
+      "PoolFixed": "{n} actions left this turn",
+      "Successes": "{n} of {all} successes",
+      "CountHint": "Count a success",
+      "Trigger": "Trigger",
+      "TriggerHint": "Sets it off and posts its reaction",
+      "Undo": "Undo",
+      "UndoHint": "Takes back the last result",
+      "Reset": "Reset",
+      "ResetAsk": "Reset {name}? Every part works again and its successes are gone.",
+      "Plan": "Edit plan",
+      "OtherGm": "Another GM runs the hazards right now",
+      "Status": {
+        "armed": "Armed",
+        "triggered": "Triggered",
+        "active": "Active",
+        "disabled": "Disabled",
+        "reset": "Reset"
+      },
+      "AskNotice": "{name}: Seek with {skill}.",
+      "AskDisable": "{name}: {skill} to disable {hazard}.",
+      "Roll": "Roll {skill}",
+      "CardNotice": "Notice the hazard",
+      "CardSeek": "Do you notice something?",
+      "CardDisable": "Disable {hazard}",
+      "Waiting": "Waiting for {name}",
+      "NoPlayer": "{name}'s player isn't here",
+      "RollFor": "Roll for them",
+      "Rolled": "Rolled",
+      "GmSees": "Rolled. Only the GM sees how it went.",
+      "Counted": "Hazarder keeps the count",
+      "Withdraw": "Take it back: the player's card goes too"
     }
   }
 }

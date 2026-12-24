@@ -56,7 +56,8 @@ export function budgetFor(actor, turn = turnFor(actor)) {
 
 /** Whether uses are counted for this creature: the tracker is on and it has a part in a running encounter. */
 export function isTracking(actor) {
-  return Boolean(setting("actionTracker") && turnFor(actor));
+  // A hazard's routine says how many actions it has, not three: PF2e Hazarder counts those.
+  return Boolean(setting("actionTracker") && actor?.type !== "hazard" && turnFor(actor));
 }
 
 /** Whether the running encounter is on this creature's turn, or the one it acts in. */

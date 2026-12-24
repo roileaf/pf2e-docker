@@ -42,6 +42,7 @@ import { attachJournals, openLinkPicker, showJournalImage } from "./journals.js"
 import { journalTab, openJournal, pinJournal } from "../foundry/journals.js";
 import { DRAGGABLE, attachHotbar, intoFight, barMode, barOwner, barPages, barTurn, canUndoBar, dragShortcut, followMode, runSlot, showPage, slotKeysShown, slotsShown, turnPage, undoBar, viewMode, viewedMode } from "./hotbar.js";
 import { openDurationInput, openMenu } from "./menu.js";
+import { receiverRows } from "./give-menu.js";
 import { attachPlanAdd } from "./plan-add.js";
 import { onUntrackedClick } from "../foundry/untracked.js";
 import { UNTRACKABLE, watchUntrackedKeys } from "./untracked-hint.js";
@@ -58,10 +59,13 @@ import { closeLostHints, layoutChanged, seenBy, seenTargets, tokenFor } from "./
 import { Party, dcMenu, dockStripHtml, partyMembers, partyView, stripClick, stripContext } from "./party.js";
 import { ringOf } from "../foundry/creature.js";
 import { imageMenu } from "./show-image.js";
-import { cardOn, targetView } from "./target-card.js";
+import { cardOn, hasCard, targetView } from "./target-card.js";
 import { halfTyped, refocus, typedField } from "./typing.js";
 import { crowdData, crowdTokens } from "../foundry/crowd.js";
 import { attachCrowd, crowdActions, crowdDockHtml } from "./crowd.js";
+import { hazardData, showsHazard } from "../foundry/hazard.js";
+import { isHazarderChange } from "../foundry/hazarder.js";
+import { hazardActions, hazardDockHtml } from "./hazard.js";
 import { groupActors, groupChipsNow, groupMenu, selectGroup } from "./groups.js";
 
 const REFRESH_DELAY = 60;
@@ -90,6 +94,8 @@ export function dockActor() {
   if (picked && (picked.isOwner || game.user?.isGM)) return picked;
   const token = canvas?.tokens?.controlled?.find((entry) => entry.actor?.isOwner && DOCK_TYPES.includes(entry.actor.type));
   if (token) return token.actor;
+  const hazard = canvas?.tokens?.controlled?.find((entry) => showsHazard(entry.actor));
+  if (hazard) return hazard.actor;
   const character = game.user?.character;
   return character?.isOwner ? character : null;
 }
@@ -139,7 +145,7 @@ function targetOf(actor) {
   const known = Boolean(game.user.isGM) || setting("rollNeededShared");
   // As on the creature card: only for players, and not about the party.
   const offer = view.player ? combaterRecallOffer(actor, targets[0]) : null;
-  return { name: view.name ?? game.i18n.localize(`${I18N}.Target.Unknown`), distance: view.distance, more: targets.length - 1, card: cardOn(), recall: view.player ? { blocked: offer?.blocked ? offer.hint : "" } : null, ...targetFacts(from, targets[0], { known }) };
+  return { name: view.name ?? game.i18n.localize(`${I18N}.Target.Unknown`), distance: view.distance, more: targets.length - 1, card: cardOn() && hasCard(targets[0].actor), recall: view.player ? { blocked: offer?.blocked ? offer.hint : "" } : null, ...targetFacts(from, targets[0], { known }) };
 }
 
 /** Foundry's Dead status for the condition menu: its name and skull, and whether the creature has it. */
@@ -163,6 +169,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       tabsMore: Dock.#tabsMore,
       pickMember: Dock.#pickMember,
       ...crowdActions,
+      ...hazardActions,
       dcByLevel: function (_event, target) {
         dcMenu(target, (dc) => {
           this.ui.crowdDc = String(dc);
@@ -491,6 +498,13 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       this.wantsPlan = false;
       return crowdDockHtml({ crowd: crowdData(crowd), macros: macrosInDock() ? { pages: macroPages(game.user) } : null, journals: game.user?.isGM ? journalTab() : null, rp: rpNow() }, { ...this.ui, scale: setting("dockScale") }, t);
     }
+    if (this.actor.type === "hazard") {
+      const { actor } = this;
+      this.watched = new Set();
+      this.wantsPlan = false;
+      this.data = { hazard: await hazardData(actor) };
+      return hazardDockHtml({ ...this.data, macros: macrosInDock() ? { pages: macroPages(game.user) } : null, journals: journalTab(), rp: rpNow(), groups: groupChipsNow(this) }, { ...this.ui, scale: setting("dockScale") }, t);
+    }
     const record = readRecord(this.actor);
     const { actor } = this;
     // Fighting, exploring or downtime brings up that mode's bar, unless the user turns bars by hand.
@@ -787,8 +801,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const others = receivers(actor);
     openMenu(target, {
       title: t("Gear.GiveTitle").replace("{name}", item.name),
-      items: others.map(({ actor: other, ready }) => ({ value: other.uuid, img: other.img, label: other.name, disabled: !ready, note: ready ? "" : t("Gear.Away") })),
-      cls: "docker-carry-menu",
+      cls: "docker-ask-menu",
+      body: () => receiverRows(others, t),
       onPick: (value) => void give(actor, item, others.find(({ actor: other }) => other.uuid === value).actor),
     });
   }
@@ -1324,6 +1338,7 @@ export function registerDock() {
     if ("movementAction" in change) refreshFor(token.actor);
     // PF2e Afflictioner keeps an unlinked creature's afflictions on its token.
     if (change.flags?.["pf2e-afflictioner"]) refreshFor(token.actor);
+    if (token.actor?.type === "hazard" && (isHazarderChange(change) || change.flags?.[MODULE_ID] || "hidden" in change || "name" in change)) refreshFor(token.actor);
     if (("hidden" in change || "name" in change) && dock.showsCrowd) refreshFor(token.actor);
     // Anyone moving changes who is in reach.
     if (!["x", "y", "elevation", "hidden"].some((key) => key in change)) return;
@@ -1333,6 +1348,10 @@ export function registerDock() {
   });
   Hooks.on("targetToken", (user) => {
     if (user === game.user) dock.scheduleRefresh();
+  });
+  // PF2e Hazarder counts a hazard's actions on its turn card.
+  Hooks.on("updateChatMessage", (_message, change) => {
+    if (dock.actor?.type === "hazard" && isHazarderChange(change)) dock.scheduleRefresh();
   });
   // Time passing shortens effects.
   for (const hook of ["createToken", "deleteToken", "updateWorldTime"]) Hooks.on(hook, () => dock.scheduleRefresh());

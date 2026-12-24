@@ -32,6 +32,15 @@ export function pressedAgain(anchor, what) {
   return Boolean(was && was.what === what && (was.anchor === anchor || (was.key && was.key === focusKey(anchor))));
 }
 
+/**
+ * A row of a list to pick someone from: a round portrait, the name, a tag and what counts on the right. For a menu with
+ * the class "docker-ask-menu". `tag` is HTML; `icon` stands in for a portrait; `short`: it can be picked, but is less fit.
+ */
+export const pickRow = ({ value, img = "", icon = "", name, tag = "<i></i>", end = "", short = false, disabled = false, hint = "" }) => `<button type="button" class="docker-ask-row${short ? " docker-ask-short" : ""}" data-value="${esc(value)}"${hint ? ` ${tip(hint)}` : ""}${disabled ? " disabled" : ""}>${icon ? `<i class="${esc(icon)}"></i>` : `<img src="${esc(img)}" alt="">`}<span>${esc(name)}</span>${tag}<b>${esc(end)}</b></button>`;
+
+/** The line between those who fit and the rest. */
+export const pickDivider = (text) => `<p class="docker-ask-needs">${esc(text)}</p>`;
+
 /** One item of a menu. `note`: a small line under its label. */
 export const itemHtml = (item) => `<button type="button" data-value="${esc(item.value)}"${item.cls ? ` class="${esc(item.cls)}"` : ""} ${item.hint ? `${tip(item.hint)}` : ""} ${item.disabled ? "disabled" : ""}>${item.img ? `<img src="${esc(item.img)}" alt="">` : ""}${item.icon ? `<i class="${esc(item.icon)}"></i>` : ""}${esc(item.label)}${glyph(item.glyph)}${item.note ? `<small>${esc(item.note)}</small>` : ""}</button>`;
 

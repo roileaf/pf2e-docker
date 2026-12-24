@@ -99,6 +99,28 @@ export function hitsOf(facts) {
 }
 
 /**
+ * An attack's damage and whom it is about, oldest first: [{ id, item, …, rows: [{ actor, …, taken }] }]. A damage fact with
+ * `dealt` ({ rows, … }) is one. `taken` is null, or the messages that say the creature took it: the splash can be several.
+ */
+export function dealtOf(facts) {
+  const cards = [];
+  for (const fact of facts) {
+    if (fact.kind === "damage" && fact.dealt) cards.push({ ...fact.dealt, id: fact.id, item: fact.item, rows: fact.dealt.rows.map((row) => ({ ...row, taken: row.applied ? [] : null })) });
+    else if (fact.kind === "taken") {
+      const rowIn = (card) => card.rows.find((row) => row.actor === fact.actor);
+      const said = fact.message ? [fact.message] : [];
+      const card = fact.damage ? cards.find((c) => c.id === fact.damage) : cards.findLast((c) => c.item === fact.item && rowIn(c) && !rowIn(c).taken) ?? cards.findLast((c) => c.item === fact.item && rowIn(c)?.taken?.length < rowIn(c)?.rolls.length);
+      const row = card && rowIn(card);
+      if (row) row.taken = [...(row.taken ?? []), ...said];
+    }
+  }
+  return cards;
+}
+
+/** Nobody is left to take it: everyone has, or is past being hurt. */
+export const dealtDone = (card) => card.rows.every((row) => row.taken || row.token?.actor?.isDead);
+
+/**
  * What a Shield Block does to `damage`: the shield's hardness comes off, and creature and shield both take the rest.
  * { left, shieldHp, fate }: `fate` is "Destroyed" or "Broken" when the shield ends up so.
  */

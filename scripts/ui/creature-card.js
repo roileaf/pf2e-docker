@@ -2,6 +2,7 @@
 // Tokens, the initiative tracker and the party frames all open this one card. It follows its token, keeps itself
 // up to date, and closes with Escape, a click elsewhere or a second click on the same creature.
 import { DOCK_TYPES, I18N, MODULE_ID } from "../constants.js";
+import { showsHazard } from "../foundry/hazard.js";
 import { combaterRecallOffer, combaterShowsIntel, onCombaterChange, showCombaterIntel } from "../foundry/combater.js";
 import { namesakeNumbers, ringOf, tokensSetNames } from "../foundry/creature.js";
 import { applyHp } from "../foundry/gm.js";
@@ -13,7 +14,7 @@ import { dockArea } from "./dock-place.js";
 import { esc, tip } from "./dock-view.js";
 import { attachKeyboard, focusKey, usingKeyboard } from "./keys.js";
 import { focusToken, panTo, seenBy, tokenFor } from "./overlay.js";
-import { badgeRects, cardOn, cardPosition, healthText, hitOn, t, targetView, tokenRect } from "./target-card.js";
+import { badgeRects, cardOn, cardPosition, hasCard, healthText, hitOn, t, targetView, tokenRect } from "./target-card.js";
 
 const SAVES = ["fortitude", "reflex", "will"];
 // Saves, Perception and AC go in the defense tiles; whatever of them is vaguer than a number or a band stays a row.
@@ -183,9 +184,9 @@ export function cardAbove(button, card, view) {
 
 /** The token a click on the map opens the card for, or null: a drag, another tool, or a creature the dock shows. */
 export function clickedToken(token, { button = 0, moved = 0, tool = "select", shift = false } = {}, { dock = false } = {}) {
-  if (!token?.actor || button !== 0 || moved > CLICK_SLOP || tool !== "select" || shift) return null;
+  if (!hasCard(token?.actor) || button !== 0 || moved > CLICK_SLOP || tool !== "select" || shift) return null;
   // A click selects these for the dock, which then shows more than the card would.
-  return dock && token.actor.isOwner && DOCK_TYPES.includes(token.actor.type) ? null : token;
+  return dock && ((token.actor.isOwner && DOCK_TYPES.includes(token.actor.type)) || showsHazard(token.actor)) ? null : token;
 }
 
 /**
@@ -193,7 +194,7 @@ export function clickedToken(token, { button = 0, moved = 0, tool = "select", sh
  * A click always targets, so opening the card again doesn't lose the target; Shift adds the token or takes it off.
  */
 export function clickAim(token, { button = 0, moved = 0, tool = "select", shift = false, alt = false } = {}, user = game.user) {
-  if (!token?.actor || token.isOwner || user.isGM || button !== 0 || moved > CLICK_SLOP || tool !== "select" || alt) return null;
+  if (!hasCard(token?.actor) || token.isOwner || user.isGM || button !== 0 || moved > CLICK_SLOP || tool !== "select" || alt) return null;
   return shift ? { on: !token.isTargeted, releaseOthers: false } : { on: true, releaseOthers: true };
 }
 
@@ -286,7 +287,7 @@ class CreatureCard {
   open(creature, anchor = null, { above = false } = {}) {
     if (!cardOn()) return false;
     const actor = creature.token?.actor ?? creature.actor;
-    if (!actor) return false;
+    if (!hasCard(actor)) return false;
     const again = this.closed === actor;
     this.close();
     this.closed = null;

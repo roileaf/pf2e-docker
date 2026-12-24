@@ -232,7 +232,8 @@ test("a click opens the card only where it selects nothing the dock would show",
   assert.equal(clickedToken(token, click, { dock: true }), token);
   assert.equal(clickedToken(own, click, { dock: true }), null);
   assert.equal(clickedToken(own, click, { dock: false }), own);
-  assert.equal(clickedToken(chest, click, { dock: true }), chest);
+  assert.equal(clickedToken(chest, click, { dock: true }), null, "a chest is no creature");
+  assert.equal(clickedToken({ actor: { type: "party" } }, click), null);
   for (const change of [{ button: 2 }, { moved: 40 }, { tool: "target" }, { shift: true }]) assert.equal(clickedToken(token, { ...click, ...change }, { dock: true }), null);
   assert.equal(clickedToken(null, click, { dock: true }), null);
 });
@@ -248,6 +249,7 @@ test("a player's click targets someone else's token, and a second click keeps it
   assert.equal(clickAim(token, click, { isGM: true }), null, "the GM's clicks select");
   assert.equal(clickAim({ ...token, isOwner: true }, click, player), null, "so do a player's on their own");
   assert.equal(clickAim(null, click, player), null);
+  assert.equal(clickAim({ ...token, actor: { type: "loot" } }, click, player), null, "nor is a chest a target");
   for (const change of [{ button: 2 }, { moved: 40 }, { tool: "target" }, { alt: true }]) assert.equal(clickAim(token, { ...click, ...change }, player), null);
 });
 

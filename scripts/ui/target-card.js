@@ -54,6 +54,9 @@ export function hitOn(from, token, { user = game.user } = {}) {
 /** Whether a click on a creature opens its card. */
 export const cardOn = () => Boolean(setting("creatureCardEnabled") && setting("creatureCardShow"));
 
+/** Whether there is anything for the card to say: chests, merchants and the party's token have no defenses, health or lore. */
+export const hasCard = (actor) => Boolean(actor) && !["loot", "party"].includes(actor.type);
+
 /** Whether the dock already says this creature's distance: for its target, when there is no card to open instead. */
 export const dockHasDistance = ({ dock, aimed }) => Boolean(dock && aimed && !cardOn());
 

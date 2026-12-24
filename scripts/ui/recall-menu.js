@@ -5,7 +5,8 @@ import { combaterRecallOffer } from "../foundry/combater.js";
 import { namesakeNumbers, tokensSetNames } from "../foundry/creature.js";
 import { encounterEntry } from "../foundry/moment.js";
 import { recallKnowledge, recallSomethingElse } from "../foundry/use.js";
-import { openMenu } from "./menu.js";
+import { esc, stillImage } from "./dock-view.js";
+import { openMenu, pickRow } from "./menu.js";
 import { tokenFor } from "./overlay.js";
 import { targetView } from "./target-card.js";
 
@@ -25,7 +26,7 @@ export function recallChoices(actor) {
       const view = offer && targetView(token, { user: game.user, from });
       if (!view) return [];
       const number = numbers.get(encounterEntry(token.actor)?.id);
-      return [{ token, name: number ? `${view.name} ${number}` : view.name, distance: view.distance ?? "", img: token.document.texture?.src ?? "", blocked: offer.blocked ? offer.hint : "" }];
+      return [{ token, targeted: targets.has(token), name: number ? `${view.name} ${number}` : view.name, distance: view.distance ?? "", img: token.document.texture?.src ?? "", blocked: offer.blocked ? offer.hint : "" }];
     })
     .map((choice) => ({ choice, order: [targets.has(choice.token) ? 0 : 1, Number.parseFloat(choice.distance) || 0] }))
     .sort((a, b) => a.order[0] - b.order[0] || a.order[1] - b.order[1])
@@ -40,11 +41,11 @@ export function recallMenu(anchor, actor, onUse) {
   const t = (key) => game.i18n.localize(`${I18N}.Dock.${key}`);
   openMenu(anchor, {
     title: t("RecallAbout"),
-    cls: "docker-recall-menu",
-    items: [
-      ...choices.map(({ token, name, distance, img, blocked }) => ({ value: token.id, img, label: distance ? `${name} · ${distance}` : name, hint: blocked, disabled: Boolean(blocked) })),
-      { value: OTHER, icon: "fa-solid fa-dice-d20", label: t("RecallOther"), hint: t("RecallOtherHint") },
-    ],
+    cls: "docker-ask-menu",
+    body: () => choices.map(({ token, name, distance, img, blocked, targeted }) => pickRow({
+      value: token.id, img: stillImage(img), name, end: distance, hint: blocked, disabled: Boolean(blocked),
+      tag: targeted ? `<small class="docker-ask-tag"><i class="fa-solid fa-crosshairs"></i> ${esc(t("RecallTarget"))}</small>` : undefined,
+    })).join("") + pickRow({ value: OTHER, icon: "fa-solid fa-dice-d20", name: t("RecallOther"), hint: t("RecallOtherHint") }),
     onPick: (value) => {
       if (value === OTHER) return onUse(recallSomethingElse(actor));
       const token = choices.find((choice) => choice.token.id === value)?.token;

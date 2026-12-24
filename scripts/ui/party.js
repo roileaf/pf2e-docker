@@ -16,10 +16,12 @@ import { Dock } from "./dock.js";
 import { esc, face, stillImage, tip, tipName } from "./dock-view.js";
 import { attachKeyboard } from "./keys.js";
 import { openMenu } from "./menu.js";
+import { partyMembers } from "../foundry/members.js";
 import { dockArea } from "./dock-place.js";
 import { Overlay, besideDock, spanOf, tokenFor } from "./overlay.js";
 import { attachRows, rowHint, rowTitle } from "./rows.js";
 import { openHeroAward } from "./hero-award.js";
+import { lootStripButton, openLoot } from "./loot.js";
 import { openXpAward } from "./xp-award.js";
 
 const MAX_CONDITIONS = 4;
@@ -31,11 +33,7 @@ const signed = (n) => (Number(n) >= 0 ? `+${n}` : String(n));
 // Foundry's and the system's stand-in pictures, which say nothing about who it is.
 const STOCK_PORTRAIT = /(?:^|\/)(?:icons\/svg\/mystery-man|default-icons\/[^/]+)\.(?:svg|webp)$/;
 
-export function partyMembers() {
-  const party = game.actors?.party?.members;
-  if (party?.length) return party.filter((actor) => actor?.type === "character" || actor?.hasPlayerOwner);
-  return (game.actors?.contents ?? []).filter((actor) => actor.type === "character" && actor.hasPlayerOwner);
-}
+export { partyMembers };
 
 /** What the character does while exploring: the activities ticked on its sheet. */
 function activities(actor) {
@@ -86,14 +84,14 @@ export function partyView(members, { activeActor = null, gm = false, skip = null
  * The GM's strip above the frames: the eye, quick checks, any other check from a menu, an optional DC, then XP. The
  * eye switches the checks between secret rolls (crossed out) and a prompt in the chat for the players to roll.
  */
-export function checksHtml(tr, labels, xp = "xp", secret = true) {
+export function checksHtml(tr, labels, xp = "xp", secret = true, loot = "") {
   const hint = tr(secret ? "SecretHint" : "PromptHint");
   return `<div class="docker-pc${secret ? "" : " docker-pc-prompt"}">
     <button type="button" class="docker-pc-mode" data-check-mode aria-pressed="${secret}" aria-label="${esc(hint)}" ${tip(`${hint}\n${tr("ModeHint")}`)} data-tooltip-direction="UP"><i class="fa-solid ${secret ? "fa-eye-slash" : "fa-eye"}"></i></button>
     ${QUICK_CHECKS.map((slug) => `<button type="button" data-check="${slug}">${esc(labels[slug] ?? slug)}</button>`).join("")}
     <button type="button" data-check-menu ${tipName(tr("OtherCheck"))} data-tooltip-direction="UP"><i class="fa-solid fa-ellipsis"></i></button>
     <span class="docker-pc-row"></span>
-    ${QUICK_SAVES.map(([slug, key]) => `<button type="button" class="docker-pc-save" data-check="${slug}">${esc(tr(key))}</button>`).join("")}
+    ${QUICK_SAVES.map(([slug, key]) => `<button type="button" class="docker-pc-save" data-check="${slug}">${esc(tr(key))}</button>`).join("")}${loot}
     <span class="docker-pc-row"></span>
     <input type="number" class="docker-pc-dc" min="0" max="60" placeholder="${esc(tr("DC"))}" aria-label="${esc(tr("DcHint"))}">
     <button type="button" data-dc-menu ${tipName(tr("LevelDC"))} data-tooltip-direction="UP">${esc(tr("LevelShort"))}</button>
@@ -119,11 +117,11 @@ export function lockHtml(locked, tr = (key) => key) {
   return `<button type="button" class="docker-party-lock" data-party-lock aria-pressed="${locked}" ${tip(tr(locked ? "Unlock" : "Lock"))} data-tooltip-direction="UP"><i class="fa-solid ${locked ? "fa-lock" : "fa-lock-open"}"></i></button>`;
 }
 
-export function partyHtml(view, tr = (key) => key, { checks = false, labels = {}, compact = false, hidden = false, xp = "xp", secret = true, lock = null } = {}) {
+export function partyHtml(view, tr = (key) => key, { checks = false, labels = {}, compact = false, hidden = false, xp = "xp", secret = true, lock = null, loot = "" } = {}) {
   const corner = lock === null ? "" : lockHtml(lock, tr);
-  if (hidden) return checks ? corner + checksHtml(tr, labels, xp, secret) : "";
+  if (hidden) return checks ? corner + checksHtml(tr, labels, xp, secret, loot) : "";
   if (!view.length) return "";
-  return `${corner}${checks ? checksHtml(tr, labels, xp, secret) : ""}<ol class="docker-party">${view.map((m) => {
+  return `${corner}${checks ? checksHtml(tr, labels, xp, secret, loot) : ""}<ol class="docker-party">${view.map((m) => {
     const h = m.health;
     const conds = m.conditions.slice(0, MAX_CONDITIONS).map((c) => `<img src="${esc(c.img)}" alt="" ${tip(c.label)}>`).join("")
       + (m.conditions.length > MAX_CONDITIONS ? `<small>+${m.conditions.length - MAX_CONDITIONS}</small>` : "");
@@ -211,6 +209,7 @@ export function stripClick(event) {
   else if (event.target.closest("[data-party-hero]")) heroAward(event.target.closest("[data-party-hero]"));
   // The system's own rest, which asks first.
   else if (event.target.closest("[data-party-rest]")) void game.pf2e?.actions?.restForTheNight?.({ actors: partyMembers() });
+  else if (event.target.closest("[data-party-loot]")) void openLoot();
   else if (event.target.closest("[data-xp-award-open]")) void openXpAward(event.target.closest("[data-xp-award-open]"), partyMembers(), { mode: setting("partyXpMode"), tr: t });
   else if (event.target.closest("[data-dc-menu]")) dcMenu(event.target.closest("[data-dc-menu]"), (dc) => {
     const box = root.querySelector(".docker-pc-dc");
@@ -235,7 +234,7 @@ export const partyInDock = () => Boolean(game.user?.isGM) && setting("dockShow")
 
 /** The strip for the GM's empty dock; "" for anyone else. */
 // The dock has room for the word in full.
-export const dockStripHtml = () => (gmTools() ? checksHtml(t, { perception: t("Perception"), stealth: t("Stealth") }, setting("partyXpMode"), setting("partyChecksSecret")) : "");
+export const dockStripHtml = () => (gmTools() ? checksHtml(t, { perception: t("Perception"), stealth: t("Stealth") }, setting("partyXpMode"), setting("partyChecksSecret"), lootStripButton()) : "");
 
 const lockKey = `${MODULE_ID}.locked.party`;
 
@@ -277,7 +276,7 @@ export class Party extends Overlay {
     const docked = Dock.instance?.actor ?? null;
     // Players have one creature in the dock; the GM's changes with every click, and the frames would jump about.
     const skip = docked && !game.user?.isGM && setting("dockShow") && setting("hideDuplicates") ? docked : null;
-    const html = partyHtml(partyView(partyMembers(), { activeActor: active, gm, skip, from: tokenFor(docked), fighting: Boolean(game.combat?.started) }), t, { checks, labels, compact: setting("partyCompact"), hidden: setting("partyHideInCombat") && ribbonUp, xp: setting("partyXpMode"), secret: setting("partyChecksSecret"), lock: readLock() });
+    const html = partyHtml(partyView(partyMembers(), { activeActor: active, gm, skip, from: tokenFor(docked), fighting: Boolean(game.combat?.started) }), t, { checks, labels, compact: setting("partyCompact"), hidden: setting("partyHideInCombat") && ribbonUp, xp: setting("partyXpMode"), secret: setting("partyChecksSecret"), lock: readLock(), loot: checks ? lootStripButton() : "" });
     this.element?.classList.toggle("docker-locked", readLock());
     return html;
   }

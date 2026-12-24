@@ -9,14 +9,20 @@ import { blockingShield, casterName, damageOf, incoming, keepTargets, reactionSp
 import { automated, calm, canBeHelped, noteTurnEnd, settleLine } from "../foundry/end-turn.js";
 import { readPrompt } from "../foundry/afflictions.js";
 import { letGo, noteSustained, sustain, sustainCard, sustainTurnOver } from "../foundry/sustain.js";
+import { undoDamage } from "../foundry/dealt.js";
 import { setting } from "../settings.js";
+import { dealtCard, dealtState, dealtView } from "./dealt.js";
 import { esc } from "./dock-view.js";
+import { hazardClick, hazardEntries, withdraw } from "./hazard.js";
+import { dismissLoot, lootClick, lootEntries } from "./loot.js";
 
 const say = (key, data) => (data ? game.i18n.format(`${I18N}.Incoming.${key}`, data) : game.i18n.localize(`${I18N}.Incoming.${key}`));
 const saveName = (type) => game.i18n.localize(CONFIG.PF2E.saves[type]);
 const QUERY = `${MODULE_ID}.remind`;
 const DISMISSED = `${MODULE_ID}.incomingDismissed`;
 const LINGER = 6000;
+// Damage applied stays longer: that is how long it can be taken back from here.
+const UNDO_FOR = 20000;
 const FOLLOW = 200;
 const MAX_CARDS = 3;
 // How long another module gets to do its part before the card offers it.
@@ -180,7 +186,7 @@ class Incoming {
   }
 
   /** Whether a card is still to be shown: until dismissed, and a moment after it is done. A new `mark` brings it back. */
-  shows(key, isDone, mark = "") {
+  shows(key, isDone, mark = "", linger = LINGER) {
     if (this.dismissed.has(key)) return false;
     if (!isDone) {
       this.done.delete(key);
@@ -188,17 +194,17 @@ class Incoming {
     }
     if (this.done.get(key)?.mark !== mark) {
       this.done.set(key, { at: this.started ? Date.now() : 0, mark });
-      if (this.started) setTimeout(() => this.draw(), LINGER + 50);
+      if (this.started) setTimeout(() => this.draw(), linger + 50);
     }
-    return Date.now() - this.done.get(key).at < LINGER;
+    return Date.now() - this.done.get(key).at < linger;
   }
 
   /** [{ key, card, rows, html }], the newest last. */
   entries() {
     if (!this.on) return [];
-    const { cards, hits, ends } = incoming();
+    const { cards, hits, dealt, ends } = incoming();
     const at = ({ card }) => card.time ?? card.message.timestamp;
-    return [...this.saves(cards), ...this.hits(hits), ...this.ends(ends), ...this.sustains()].sort((a, b) => at(a) - at(b));
+    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries((...args) => this.shows(...args))].sort((a, b) => at(a) - at(b));
   }
 
   sustains() {
@@ -234,6 +240,20 @@ class Incoming {
     });
   }
 
+  /** Attacks' damage, for the GM. After `hits`: one with a shield to raise has its card there. */
+  dealt(cards) {
+    if (!game.user.isGM || !setting("incomingDamage")) return [];
+    return cards.flatMap((card) => {
+      const rows = card.rows.filter((row) => !(this.blockable.has(`${card.id}:${row.actor}`) && answersFor(row.token.actor)));
+      if (!rows.length) return [];
+      const shown = { ...card, rows };
+      const key = `dealt:${card.id}`;
+      const { done, mark } = dealtState(shown);
+      // Nobody took it, and those it was about are dead: there is nothing to undo.
+      return this.shows(key, done, mark, rows.some((row) => row.taken) ? UNDO_FOR : 0) ? [{ key, card: shown, rows, settled: done, html: dealtCard(shown, dealtView(shown)) }] : [];
+    });
+  }
+
   saves(cards) {
     if (game.user.isGM) return cards.filter((card) => this.shows(card.id, cardDone(card), rolls(card))).map((card) => ({ key: card.id, card, rows: card.rows, html: gmCard(card, gmView(card)) }));
     return cards.flatMap((card) => card.rows.filter((row) => isMine(row.token.actor)).map((row) => ({ key: `${card.id}:${row.actor}`, card, rows: [row] })))
@@ -241,8 +261,13 @@ class Incoming {
       .map((entry) => ({ ...entry, html: playerCard(entry.card, entry.rows[0], playerView(entry.card, entry.rows[0])) }));
   }
 
+  /** What the GM hands out has a switch of its own, and isn't pushed out by the fight's cards. */
+  loot() {
+    return lootEntries((...args) => this.shows(...args));
+  }
+
   draw() {
-    const shown = this.entries().slice(-MAX_CARDS);
+    const shown = [...this.loot(), ...foremost(this.entries())];
     this.started = true;
     this.shown = shown;
     if (!shown.length) {
@@ -263,8 +288,39 @@ class Incoming {
       this.follow = setInterval(() => this.place(), FOLLOW);
     }
     const html = shown.map((entry) => entry.html).join("");
-    if (html !== this.html || !this.box.childElementCount) this.box.innerHTML = this.html = html;
+    if (html !== this.html || !this.box.childElementCount) this.write(html);
     this.place();
+  }
+
+  /** Draws the cards, leaving a list scrolled to where it was and the keyboard on the button it was on. */
+  write(html) {
+    const lists = () => [...this.box.querySelectorAll(".docker-loot-list")];
+    const idOf = (el) => el.closest("[data-card]").dataset.card;
+    const scrolled = new Map(lists().map((list) => [idOf(list), list.scrollTop]));
+    const at = this.box.contains(document.activeElement) ? document.activeElement : null;
+    const { in: action, key = "", from = "" } = at?.dataset ?? {};
+    const card = action ? idOf(at) : null;
+    this.box.innerHTML = this.html = html;
+    for (const list of lists()) list.scrollTop = scrolled.get(idOf(list)) ?? 0;
+    for (const tick of this.box.querySelectorAll("[data-some]")) tick.indeterminate = true;
+    if (action) [...this.box.querySelectorAll("[data-in]")].find((el) => el.dataset.in === action && (el.dataset.key ?? "") === key && (el.dataset.from ?? "") === from && idOf(el) === card)?.focus({ preventScroll: true });
+  }
+
+  /** A click on a loot card. Each item on its own: one on its way doesn't hold up the next. */
+  async clickLoot(entry, target) {
+    const { in: action, key = "", from = "" } = target.dataset;
+    const doing = `${entry.key}:${key || action}`;
+    if (this.busy.has(doing)) return;
+    this.busy.add(doing);
+    target.disabled = true;
+    try {
+      await lootClick(entry, { action, key, from });
+    } finally {
+      this.busy.delete(doing);
+      // Drawn anew even when nothing came of it: a tick changes by itself.
+      this.html = null;
+      this.scheduleRefresh();
+    }
   }
 
   place() {
@@ -292,7 +348,9 @@ class Incoming {
     if (!entry) return;
     const { key, card, rows } = entry;
     const action = target.dataset.in;
+    if (entry.pile && !(action === "dismiss" && !game.user.isGM)) return action === "dismiss" ? dismissLoot(entry) : this.clickLoot(entry, target);
     if (action === "dismiss") {
+      if (entry.ask && (await withdraw(entry))) return;
       this.dismiss(key);
       return this.draw();
     }
@@ -305,7 +363,9 @@ class Incoming {
     try {
       const npcs = rows.filter((row) => gmRolls(card, row));
       const save = card.saves?.[Number(target.dataset.save) || 0];
-      if (action === "settle" || action === "helped") await settleLine(line, { helped: action === "helped" });
+      const rowAt = () => rows.find((row) => row.actor === target.dataset.row);
+      if (entry.ask) await hazardClick(entry, action, event);
+      else if (action === "settle" || action === "helped") await settleLine(line, { helped: action === "helped" });
       else if (action === "sustain") await sustain(card, line, { event, untracked });
       else if (action === "letgo") await letGo(card, line);
       else if (action === "calm") await calm(card.fright);
@@ -314,6 +374,9 @@ class Incoming {
         if (card.fright && card.fright.now === undefined) await calm(card.fright);
       } else if (action === "block") await shieldBlock(card, { untracked });
       else if (action === "unblocked") await takeDamage(card, card, 1);
+      else if (action === "apply") await applyTo(card, rowAt(), Number(target.dataset.share));
+      else if (action === "applyAll") for (const row of rows.filter((r) => !r.taken && !r.token.actor.isDead)) await applyTo(card, row, 1);
+      else if (action === "undo") await undoDamage(card.message, rowAt());
       else if (action === "roll") await rollSave(card, rows[0], save, { event });
       else if (action === "take") await takeDamage(card, rows[0], Number(target.dataset.share));
       else if (action === "reroll") await reroll(card, rows[0], target.dataset.resource);
@@ -336,6 +399,19 @@ class Incoming {
     const card = this.shown.findIndex((entry) => entry.key === key);
     this.box?.children[card]?.classList.add("docker-in-call");
   }
+}
+
+/** The cards there is room for, oldest first: those with nothing left to do but undo give way. */
+export function foremost(entries) {
+  const settled = entries.filter((entry) => entry.settled);
+  const over = Math.min(settled.length, Math.max(0, entries.length - MAX_CARDS));
+  const away = new Set(settled.slice(0, over));
+  return entries.filter((entry) => !away.has(entry)).slice(-MAX_CARDS);
+}
+
+/** Every roll that is about a creature: the hit, or each kind of splash. */
+async function applyTo(card, row, share) {
+  for (const index of row.rolls) await takeDamage(card, row, share, { index });
 }
 
 /** What everyone on a card rolled: a late reroll changes it, and the GM sees the card again. */
@@ -433,12 +509,16 @@ export function registerIncoming() {
     if (cards.on && noteTurnEnd(combatant, changes, answersFor)) cards.scheduleRefresh();
   });
   // Afflictioner keeps an unlinked creature's stages on its token.
-  Hooks.on("updateToken", (_token, change) => change.flags && cards.box && cards.scheduleRefresh());
+  // A hazard revealed or marked disabled is settled.
+  Hooks.on("updateToken", (_token, change) => (change.flags || "hidden" in change) && cards.box && cards.scheduleRefresh());
   // Hero and Mythic Points left, and whose creature it is.
   Hooks.on("updateActor", () => cards.box && cards.scheduleRefresh());
   // A shield raised or lowered is an effect.
   for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(hook, () => cards.box && cards.scheduleRefresh());
   Hooks.on(`${MODULE_ID}.recordChanged`, () => cards.box && cards.scheduleRefresh());
+  Hooks.on(`${MODULE_ID}.loot`, () => cards.scheduleRefresh());
+  // Whose turn it is to take: the creature on the dock.
+  Hooks.on("controlToken", () => cards.box && cards.scheduleRefresh());
   Hooks.on(`${MODULE_ID}.layout`, () => cards.place());
   return cards;
 }

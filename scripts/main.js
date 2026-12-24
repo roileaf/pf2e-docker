@@ -30,6 +30,8 @@ import { registerSceneJournalPicker, watchOpenedJournals } from "./ui/journals.j
 import { registerCounter, renderCounterCard } from "./foundry/counter.js";
 import { askCounter, attachCounteract } from "./ui/counteract-window.js";
 import { registerIncoming } from "./ui/incoming.js";
+import { registerLoot } from "./foundry/loot.js";
+import { renderAsk } from "./foundry/hazard.js";
 import { applyTheme } from "./ui/theme.js";
 import { quickTips } from "./ui/quick-tips.js";
 import { registerTurnLock } from "./foundry/turn-lock.js";
@@ -46,20 +48,28 @@ Hooks.once("init", () => {
   registerHeroRerolls();
   registerCounter(askCounter);
   const saves = registerIncoming();
+  registerLoot();
   Hooks.on("renderChatMessageHTML", renderRecallCard);
   Hooks.on("renderChatMessageHTML", renderMedicineCard);
   Hooks.on("renderChatMessageHTML", renderCounterCard);
   Hooks.on("renderChatMessageHTML", attachCounteract);
+  Hooks.on("renderChatMessageHTML", renderAsk);
   Hooks.on("renderSettingsConfig", groupSettings);
   registerSettings((key) => {
-    if (key === "dockTheme") {
+    if (key === "dockTheme" || key === "dockGlass" || key === "dockGlassSolid") {
       applyTheme();
       return;
     }
-    if (key === "incomingEnabled" || key === "incomingShow") return void saves.scheduleRefresh();
+    if (key === "incomingEnabled" || key === "incomingShow" || key === "incomingDamage" || key === "loot") return void saves.scheduleRefresh();
     if (key === "healthStates") {
       for (const overlay of [...Object.values(overlays), Dock.instance]) overlay?.scheduleRefresh();
       card?.refresh();
+      return;
+    }
+    if (key === "lootEnabled") {
+      saves.scheduleRefresh();
+      overlays.party?.scheduleRefresh();
+      Dock.instance?.scheduleRefresh();
       return;
     }
     // The GM's downtime switch: the clock says so, and every dock brings up its downtime bar.
@@ -86,9 +96,10 @@ Hooks.once("init", () => {
       return;
     }
     if (key === "hideMacroBar") document.body.classList.toggle("docker-hide-hotbar", Boolean(setting("hideMacroBar")));
+    if (key === "hazardEnabled") saves.scheduleRefresh();
     const dock = Dock.instance;
     if (!dock) return;
-    if (["dockShow", "dockMacros", "dockPinned", "hideMacroBar", "dockCorner"].includes(key)) dock.follow(setting("dockShow") ? dockActor() : null);
+    if (["dockShow", "dockMacros", "dockPinned", "hideMacroBar", "dockCorner", "hazardEnabled"].includes(key)) dock.follow(setting("dockShow") ? dockActor() : null);
     else dock.scheduleRefresh();
   });
   registerHotbarKeys(() => Dock.instance);
@@ -115,7 +126,7 @@ Hooks.once("init", () => {
     precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY,
     onDown: () => {
       // What it finds is one creature's: not while the dock shows several.
-      if (!Dock.instance?.actor || Dock.instance.showsCrowd) return false;
+      if (!Dock.instance?.actor || Dock.instance.showsCrowd || Dock.instance.actor.type === "hazard") return false;
       void openSearch(Dock.instance);
       return true;
     },

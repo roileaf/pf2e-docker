@@ -16,6 +16,9 @@ const SETTINGS = {
   dockGroupView: { scope: "client", type: Boolean, default: true },
   dockScale: { scope: "client", type: Number, default: 1, range: DOCK_SCALE },
   dockTheme: { scope: "client", type: String, default: "slate", choices: ["slate", "charcoal", "crimson", "verdant", "midnight", "ember", "arcane", "glacier", "starfield", "abyssal", "parchment", "contrast"] },
+  // Frosted glass: the map shows through, blurred. How solid the panels stay, in percent.
+  dockGlass: { scope: "client", type: Boolean, default: false },
+  dockGlassSolid: { scope: "client", type: Number, default: 70, range: { min: 30, max: 95, step: 5 } },
   dockHotbar: { scope: "client", type: Boolean, default: true },
   dockMacros: { scope: "client", type: Boolean, default: true },
   hideMacroBar: { scope: "client", type: Boolean, default: false },
@@ -37,6 +40,13 @@ const SETTINGS = {
   // Saves asked of targeted creatures, above the dock: see ui/incoming.js.
   incomingEnabled: { scope: "world", type: Boolean, default: true },
   incomingShow: { scope: "client", type: Boolean, default: true },
+  // An attack's damage, for the GM to apply from a card above the dock: see ui/dealt.js.
+  incomingDamage: { scope: "world", type: Boolean, default: true },
+  // What the defeated carried, for the GM to hand out: see ui/loot.js. The piles themselves are in `loot`.
+  lootEnabled: { scope: "world", type: Boolean, default: true },
+  loot: { scope: "world", config: false, type: Array, default: [] },
+  // A selected hazard on the GM's dock, and asking players for the checks it calls for: see ui/hazard.js.
+  hazardEnabled: { scope: "world", type: Boolean, default: true },
   // Treat Wounds and Battle Medicine: the odds of each outcome on the DC cards. The GM always sees them.
   medicineOddsShared: { scope: "world", type: Boolean, default: true },
   // Treat Wounds and Battle Medicine: the healing waits on a button in the chat card, for the player to roll.

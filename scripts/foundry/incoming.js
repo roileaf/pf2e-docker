@@ -1,9 +1,10 @@
 // Saves asked of targeted creatures, with the system: reads them from the chat, and rolls and takes damage the way the
 // chat's own buttons do. What the messages add up to is in domain/incoming.js, the cards are in ui/incoming.js.
 import { MODULE_ID } from "../constants.js";
-import { SAVE_TYPES, hitsOf, incomingCards } from "../domain/incoming.js";
+import { SAVE_TYPES, dealtOf, hitsOf, incomingCards } from "../domain/incoming.js";
 import { pressPrompt, promptFact } from "./afflictions.js";
 import { endCards } from "../domain/end-turn.js";
+import { struck } from "./dealt.js";
 import { endedTurns, flatFact, persistentFact } from "./end-turn.js";
 import { isTracking, readRecord } from "./economy-store.js";
 import { runUntracked } from "./untracked.js";
@@ -132,6 +133,16 @@ function hitOf(message) {
   return { actor: token.actor.uuid, token, message, damage: { message }, total: roll.total, name: message.item?.name ?? "", img: message.item?.img ?? message.actor?.img ?? null, caster: message.actor, casterToken: message.token ?? null };
 }
 
+/** An attack's damage and the creatures it is about, for the GM. Null for anything else. */
+function dealtFact(message, helper) {
+  const { context } = flagsOf(message);
+  if (!game.user.isGM || context?.sourceType !== "attack" || typeof message.rolls[0]?.alter !== "function") return null;
+  const tokens = (uuids) => (uuids ?? []).map(tokenAt).filter(Boolean);
+  const rows = struck(message, { target: tokenAt(context.target?.token), targets: tokens(helper?.targets), splashed: tokens(helper?.splashTargets), applied: helper?.applied });
+  if (!rows.length) return null;
+  return { message, damage: { message }, total: message.rolls[0].total, name: message.item?.name ?? "", img: message.item?.img ?? message.actor?.img ?? null, caster: message.actor, casterToken: message.token ?? null, rows };
+}
+
 function factOf(message) {
   if (message.isContentVisible === false) return null;
   const end = persistentFact(message) ?? flatFact(message);
@@ -146,23 +157,28 @@ function factOf(message) {
     const card = after(context.options, FOR_CARD);
     return { kind: "save", id: message.id, message, actor, type, item, card, trait: Boolean(context.options?.some((option) => option.startsWith("item:trait:"))), total: message.rolls[0]?.total, outcome: context.outcome ?? null, rerolled: Boolean(context.isReroll), spared: sparesFailure(message.actor, type, context.unadjustedOutcome) };
   }
-  if (context?.type === "damage-taken") return { kind: "taken", actor, item, damage: after(context.options, FOR_DAMAGE) };
+  if (context?.type === "damage-taken") {
+    // Taken back: as if it never landed.
+    if (flagsOf(message).appliedDamage?.isReverted) return null;
+    return { kind: "taken", actor, item, message, damage: after(context.options, FOR_DAMAGE) };
+  }
   if (message.isDamageRoll && context?.type !== "damage-taken") {
     const helper = helperOf(message);
-    const done = Object.entries(helper?.applied ?? {}).filter(([, rolls]) => rolls[0]).map(([id]) => id);
+    const done = Object.entries(helper?.applied ?? {}).filter(([, rolls]) => rolls?.[0]).map(([id]) => id);
     // Toolbelt moves its targets and saves from the spell's card to the damage.
     const targets = targetsOf(message, helper?.targets ?? []);
-    return { kind: "damage", id: message.id, message, item, targets, hit: hitOf(message), applied: targets.filter(({ token }) => done.includes(token.id)).map(({ actor }) => actor) };
+    const dealt = dealtFact(message, helper);
+    return { kind: "damage", id: message.id, message, item, targets, hit: hitOf(message), dealt, applied: targets.filter(({ token }) => done.includes(token.id)).map(({ actor }) => actor) };
   }
   // What asks for no save matters too: the item used again on nobody.
   return message.rolls?.length || !item && !savesOf(message).length ? null : cardFact(message);
 }
 
-/** What lately came at creatures, oldest first: { cards, hits, ends }: saves asked for, attacks' damage, turns' ends. */
+/** What lately came at creatures, oldest first: { cards, hits, dealt, ends }: saves asked for, attacks to block, attacks' damage for the GM, turns' ends. */
 export function incoming(now = Date.now()) {
   const recent = game.messages.contents.slice(-LOOK_BACK).filter((message) => now - message.timestamp < MAX_AGE);
   const facts = recent.map(factOf).filter(Boolean);
-  return { cards: incomingCards(facts), hits: hitsOf(facts), ends: endCards(facts, endedTurns(MAX_AGE)) };
+  return { cards: incomingCards(facts), hits: hitsOf(facts), dealt: dealtOf(facts), ends: endCards(facts, endedTurns(MAX_AGE)) };
 }
 
 const blockItem = (actor) => actor?.items?.find((item) => (item.type === "feat" || item.type === "action") && (item.slug ?? game.pf2e.system.sluggify(item.name)) === BLOCK) ?? null;
@@ -258,10 +274,21 @@ export function damageOf(card, share) {
   return typeof roll?.alter === "function" ? roll.alter(share, 0).total : null;
 }
 
-/** Takes `share` of the card's damage, as the chat's damage buttons do. */
-export async function takeDamage(card, row, share, { block = false } = {}) {
+/** What an attack's damage is applied with, as the chat's damage buttons do: { clone, rollOptions }. */
+export function applyOptions(message, token) {
+  const { actor } = token;
+  const options = [...(flagsOf(message).context?.options ?? [])];
+  const origin = options.filter((option) => option.startsWith("self:")).map((option) => option.replace(/^self/, "origin"));
+  if (actor.alliance && message.actor) origin.push(`origin:${actor.alliance === message.actor.alliance ? "ally" : "enemy"}`);
+  const own = message.item?.isOfType?.("affliction", "condition", "effect") ? message.item.getRollOptions("item") : [];
+  const clone = actor.getContextualClone(origin, []);
+  return { clone, rollOptions: new Set([...options.filter((option) => !/^(?:self|target)(?::|$)/.test(option)), ...own, ...origin, ...clone.getSelfRollOptions(), `${FOR_DAMAGE}${message.id}`]) };
+}
+
+/** Takes `share` of the card's damage, as the chat's damage buttons do. `index`: which of the message's rolls, as splash is one of its own. */
+export async function takeDamage(card, row, share, { block = false, index = 0 } = {}) {
   const { message } = card.damage;
-  const button = helperButton(message, row.token, `[data-multiplier="${share}"]`);
+  const button = helperButton(message, row.token, `${index ? `[data-target-roll-index="${index}"] ` : ""}[data-multiplier="${share}"]`);
   if (button) {
     // It reads the chat's own Shield Block switch as it is clicked.
     CONFIG.PF2E.chatDamageButtonShieldToggle = block;
@@ -270,21 +297,16 @@ export async function takeDamage(card, row, share, { block = false } = {}) {
     return;
   }
   const { actor } = row.token;
-  const roll = message.rolls[0];
+  const roll = message.rolls[index];
   if (!actor?.isOwner || typeof roll?.alter !== "function") return;
-  const { context } = flagsOf(message);
-  const options = [...(context?.options ?? [])];
-  const origin = options.filter((option) => option.startsWith("self:")).map((option) => option.replace(/^self/, "origin"));
-  if (actor.alliance && message.actor) origin.push(`origin:${actor.alliance === message.actor.alliance ? "ally" : "enemy"}`);
-  const own = message.item?.isOfType?.("affliction", "condition", "effect") ? message.item.getRollOptions("item") : [];
-  const clone = actor.getContextualClone(origin, []);
+  const { clone, rollOptions } = applyOptions(message, row.token);
   await clone.applyDamage({
     damage: roll.alter(share, 0),
     token: row.token,
     item: message.item,
-    rollOptions: new Set([...options.filter((option) => !/^(?:self|target)(?::|$)/.test(option)), ...own, ...origin, ...clone.getSelfRollOptions(), `${FOR_DAMAGE}${message.id}`]),
+    rollOptions,
     shieldBlockRequest: block,
-    outcome: context?.outcome,
+    outcome: flagsOf(message).context?.outcome,
   });
 }
 
