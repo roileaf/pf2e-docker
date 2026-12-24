@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.16.0
 
 - **Recovery check card.** When a dying character's turn starts, their player gets a card above the dock with what each roll would do, a button to roll, and one to stabilize with all Hero Points. After a failure they can still reroll with a Hero Point, stabilize, or take it. The GM's card shows who is dying, reminds the player or rolls for them, and can undo a death. The setting for saves, hits and turn reminders turns it on or off.
 - **Knocked-out characters move in the initiative order.** A character reduced to 0 Hit Points moves to directly before the creature whose turn it is, so everyone can help before the first recovery check. Undoing the damage moves them back. The GM can turn this off, and it stays out of the way when PF2e Workbench does it.
