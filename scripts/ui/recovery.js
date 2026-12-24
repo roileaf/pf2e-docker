@@ -17,7 +17,7 @@ const result = ({ outcome, total }) => `<b class="${worsens(outcome) ? "docker-i
 const points = (n) => say(n === 1 ? "OnePoint" : "AllPoints", { n });
 
 /** What became of it, in words. */
-function endText({ from, to, ended, wounded }) {
+function endText({ from, to, ended }, { wounded }) {
   if (ended === "stable") return say(wounded ? "OutWounded" : "Out", { n: wounded });
   return say(ended || to > from ? "Went" : "GoesOn", { from, to });
 }
@@ -29,7 +29,7 @@ export function recoveryCard({ card, record, life }, view) {
   const stable = record.ended === "stable";
   let does;
   if (step === "done") {
-    does = `${record.hero ? `<b class="docker-in-good">${esc(say("Stabilized"))}</b>` : result(record)}<small>${esc(endText(record))}</small>`;
+    does = `${record.hero ? `<b class="docker-in-good">${esc(say("Stabilized"))}</b>` : result(record)}<small>${esc(endText(record, life))}</small>`;
     if (dead && view.gm) does += `<span class="docker-in-grow"></span>${act("undoRecovery", `${icon("rotate-left")}${esc(game.i18n.localize(`${I18N}.Incoming.Undo`))}`)}`;
   } else if (step === "held") {
     const next = resultOf(record.outcome, life);

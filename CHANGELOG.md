@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Recovery checks beside PF2e Workbench.** A check's result is applied again when Workbench's own handling is ticked on your computer but not allowed in the world. When Workbench gives Wounded, it alone decides how much, so Bounce Back and Numb to Death work.
+
 ## 1.16.0
 
 - **Recovery check card.** When a dying character's turn starts, their player gets a card above the dock with what each roll would do, a button to roll, and one to stabilize with all Hero Points. After a failure they can still reroll with a Hero Point, stabilize, or take it. The GM's card shows who is dying, reminds the player or rolls for them, and can undo a death. The setting for saves, hits and turn reminders turns it on or off.

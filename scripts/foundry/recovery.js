@@ -8,13 +8,21 @@ import { moduleDoes, WORKBENCH } from "./end-turn.js";
 
 const FLAG = "recovery";
 const STATISTIC = "check:statistic:dying-recovery";
-// How long Workbench gets to give Wounded.
+// How long Workbench gets to give Wounded. It may give none on purpose: Bounce Back, Numb to Death.
 const OTHERS = 1500;
 /** The actors whose check is rolled from here right now: its message is not news. */
 const rolling = new Set();
 
 const value = (actor, slug) => actor.getCondition?.(slug)?.value ?? 0;
 const heroPoints = (actor) => actor.system?.resources?.heroPoints?.value ?? 0;
+
+/** Whether Workbench does what a check rolled here says: the world setting says for whom, this computer's turns it on. */
+function workbenchRecovers() {
+  if (!moduleDoes(WORKBENCH, "handleDyingRecoveryRoll")) return false;
+  const allowed = game.settings.get(WORKBENCH, "handleDyingRecoveryRollAllow");
+  return allowed === "all" || allowed === (game.user.isGM ? "gm" : "players");
+}
+
 const contextOf = (message) => message?.flags?.[game.system.id]?.context;
 const isRecovery = (message) => contextOf(message)?.type === "flat-check" && Boolean(contextOf(message).options?.includes(STATISTIC));
 const lastRecovery = (actor) => game.messages.contents.findLast((message) => isRecovery(message) && message.actor === actor) ?? null;
@@ -27,7 +35,7 @@ export function lifeOf(actor) {
 }
 
 const recordOf = (actor) => actor.flags?.[MODULE_ID]?.[FLAG] ?? null;
-const BLANK = { step: "roll", from: 0, to: null, ended: null, wounded: 0, message: null, total: null, outcome: null, rerolled: false, hero: false };
+const BLANK = { step: "roll", from: 0, to: null, ended: null, message: null, total: null, outcome: null, rerolled: false, hero: false };
 const keep = (actor, record) => actor.setFlag(MODULE_ID, FLAG, { ...BLANK, ...record });
 
 /** A turn starts: notes that a character has to roll. Runs where the system starts the turn. */
@@ -69,27 +77,28 @@ async function become(actor, slug, to) {
   for (let n = now; n > to; n--) await actor.decreaseCondition(slug);
 }
 
-/** Dying ends at 0 hit points: unconscious still, and wounded as given. */
-async function settleStable(actor, wounded, before) {
+/** Dying ends at 0 hit points: unconscious still, and more wounded unless `spared`. */
+async function settleStable(actor, { spared = false } = {}) {
+  const before = value(actor, "wounded");
+  const workbench = moduleDoes(WORKBENCH, "giveWoundedWhenDyingRemoved");
   await become(actor, "dying", 0);
-  if (moduleDoes(WORKBENCH, "giveWoundedWhenDyingRemoved")) {
+  if (workbench) {
     for (const until = Date.now() + OTHERS; value(actor, "wounded") === before && Date.now() < until;) await new Promise((done) => setTimeout(done, 100));
   }
-  await become(actor, "wounded", wounded);
+  if (spared) await become(actor, "wounded", before);
+  else if (!workbench) await become(actor, "wounded", Math.min(before + 1, actor.system.attributes.wounded?.max ?? 3));
   if ((actor.system.attributes.hp?.value ?? 0) <= 0 && !actor.hasCondition("unconscious")) await actor.increaseCondition("unconscious");
 }
 
 /** Does what a result says. Returns what to keep of it. */
 async function apply(actor, outcome, from, max) {
   const { to, ended } = resultOf(outcome, { dying: from, max });
-  const before = value(actor, "wounded");
-  const wounded = ended === "stable" ? Math.min(before + 1, actor.system.attributes.wounded?.max ?? 3) : before;
   // Workbench has already seen to it, by its own setting on this computer.
-  if (!moduleDoes(WORKBENCH, "handleDyingRecoveryRoll")) {
-    if (ended === "stable") await settleStable(actor, wounded, before);
+  if (!workbenchRecovers()) {
+    if (ended === "stable") await settleStable(actor);
     else await become(actor, "dying", to);
   }
-  return { to, ended, wounded };
+  return { to, ended };
 }
 
 /** A result is in: does what it says, or leaves it to the player who could still change it. */
@@ -97,7 +106,7 @@ async function settle(actor, { from, max, ...result }) {
   const record = recordOf(actor);
   const open = record && record.step !== "done" && game.combats.get(record.combat)?.started;
   const kept = open && { turn: record.turn, combat: record.combat, at: record.at, from, ...result };
-  if (kept && setting("incomingEnabled") && setting("incomingShow") && waits(result.outcome, heroPoints(actor)) && !moduleDoes(WORKBENCH, "handleDyingRecoveryRoll")) return keep(actor, { ...kept, step: "held" });
+  if (kept && setting("incomingEnabled") && setting("incomingShow") && waits(result.outcome, heroPoints(actor)) && !workbenchRecovers()) return keep(actor, { ...kept, step: "held" });
   const done = await apply(actor, result.outcome, from, max);
   if (kept) await keep(actor, { ...kept, ...done, step: "done" });
 }
@@ -145,11 +154,11 @@ export async function acceptRecovery(actor) {
 /** Spends all Hero Points: no longer dying, still at 0 hit points, and no more wounded than before. */
 export async function stabilize(actor) {
   const record = recordOf(actor);
-  const { dying, wounded } = lifeOf(actor);
+  const { dying } = lifeOf(actor);
   if (!record || record.step === "done" || !dying || !heroPoints(actor)) return;
   await actor.update({ "system.resources.heroPoints.value": 0 });
-  await settleStable(actor, wounded, wounded);
-  await keep(actor, { ...record, step: "done", from: dying, to: 0, ended: "stable", wounded, hero: true });
+  await settleStable(actor, { spared: true });
+  await keep(actor, { ...record, step: "done", from: dying, to: 0, ended: "stable", hero: true });
 }
 
 /** Back to how it was before the check, for the GM. */
@@ -167,6 +176,6 @@ export async function noteRecoveryRoll(message, userId) {
   const record = recordOf(actor);
   if (!record || record.step === "done" || !game.combats.get(record.combat)?.started) return;
   const { outcome, isReroll } = contextOf(message);
-  if (!outcome || moduleDoes(WORKBENCH, "handleDyingRecoveryRoll")) return;
+  if (!outcome || workbenchRecovers()) return;
   await keep(actor, { ...record, step: "held", from: value(actor, "dying"), outcome, total: message.rolls[0]?.total ?? null, message: message.id, rerolled: Boolean(isReroll) });
 }

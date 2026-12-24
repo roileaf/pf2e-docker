@@ -107,7 +107,7 @@ test("a success goes on at once; the last one leaves the character wounded and u
   await noteRecovery(out.combatant, combat);
   await rollRecoveryAndApply(out.actor);
   assert.deepEqual(out.state(), [0, 2, 1]);
-  assert.deepEqual([out.record().ended, out.record().wounded], ["stable", 2]);
+  assert.equal(out.record().ended, "stable");
 });
 
 test("a failure waits while there are Hero Points, and is applied without", async () => {
@@ -193,6 +193,11 @@ test("a check rolled from the sheet is on the card, and changes nothing by itsel
 
 test("with Workbench: its own handling isn't done twice, and its Wounded is waited for", async () => {
   workbench.handleDyingRecoveryRoll = true;
+  workbench.handleDyingRecoveryRollAllow = "none";
+  const off = hero();
+  await rollRecoveryAndApply(off.actor);
+  assert.deepEqual(off.state(), [3, 0, 1], "on here, but the world leaves it off");
+  workbench.handleDyingRecoveryRollAllow = "players";
   const { actor, combatant, record, state } = hero({ points: 2 });
   await noteRecovery(combatant, combat);
   await rollRecoveryAndApply(actor);
@@ -205,10 +210,13 @@ test("with Workbench: its own handling isn't done twice, and its Wounded is wait
   other.actor.decreaseCondition = async (slug, options) => { await decreaseCondition(slug, options); if (slug === "dying") setTimeout(() => other.has.set("wounded", 2), 150); };
   await rollRecoveryAndApply(other.actor);
   assert.deepEqual(other.state(), [0, 2, 1]);
+  const bounce = hero({ dying: 1, wounded: 1, degree: 2 });
+  await rollRecoveryAndApply(bounce.actor);
+  assert.deepEqual(bounce.state(), [0, 1, 1], "Bounce Back: Workbench gives none");
   delete workbench.giveWoundedWhenDyingRemoved;
 });
 
-const blank = { step: "roll", from: 2, to: null, ended: null, wounded: 0, total: null, outcome: null, hero: false };
+const blank = { step: "roll", from: 2, to: null, ended: null, total: null, outcome: null, hero: false };
 const life = (extra = {}) => ({ dying: 2, max: 4, wounded: 1, dc: 12, heroPoints: 2, ...extra });
 const draw = (record, view, extra) => recoveryCard({ card: { id: "d", actor: "a" }, record: { ...blank, ...record }, life: life(extra) }, { own: true, gm: false, name: "Valeros", img: "v.webp", reroll: true, ...view });
 
@@ -223,7 +231,7 @@ test("the player's card: the odds and two ways out, then what a failure leaves",
   assert.doesNotMatch(draw({ step: "held", outcome: "failure", total: 7 }, { reroll: false }), /rerollRecovery/);
   assert.match(draw({ step: "held", outcome: "failure", total: 4 }, {}, { dying: 3, dc: 13 }), /Accept death/);
   assert.match(draw({ step: "done", outcome: "success", total: 15, to: 1 }), /Dying 2 → 1\. Another check/);
-  assert.match(draw({ step: "done", outcome: "criticalSuccess", total: 20, to: 0, ended: "stable", wounded: 2 }), /docker-in-stable[\s\S]*Unconscious at 0 HP, Wounded 2/);
+  assert.match(draw({ step: "done", outcome: "criticalSuccess", total: 20, to: 0, ended: "stable" }, {}, { dying: 0, wounded: 2 }), /docker-in-stable[\s\S]*Unconscious at 0 HP, Wounded 2/);
 });
 
 test("the GM's card: whom it waits for, and a way back from a death", () => {
