@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.19.0
 
 - **Damage and conditions on the save card.** After a save, the card finishes the job:
   - **Roll damage** is on the GM's card once everyone has saved, for abilities like Constrict too.
