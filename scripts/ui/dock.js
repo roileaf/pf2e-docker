@@ -23,8 +23,9 @@ import { acAgainst, attackChoices, exploreShown, nextAttack } from "../domain/ba
 import { budgetFor, changeReaction, combatantFor, isTracking, readRecord, turnFor, writeRecord } from "../foundry/economy-store.js";
 import {
   changeEffect, setRollToggle,
-  castSpell, changeCondition, setDead, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, recallKnowledge, variantChoices, statisticChoices, initiativeChoices, rollInitiativeWith, rollRecoveryAndApply, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction,
+  castSpell, changeCondition, setDead, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, recallKnowledge, variantChoices, statisticChoices, initiativeChoices, rollInitiativeWith, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction,
 } from "../foundry/use.js";
+import { rollRecoveryAndApply } from "../foundry/recovery.js";
 import { attachPlace, createFold, readFolded, readHideSkillStrip, readShowUntrained, readSkillPick, saveFolded, saveHideSkillStrip, saveShowUntrained, saveSkillPick } from "./dock-place.js";
 import { dockHtml, emptyDockHtml, reorderedTabs } from "./dock-view.js";
 import { setAdjustment, setAlliance } from "../foundry/gm.js";

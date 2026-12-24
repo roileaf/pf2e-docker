@@ -4,7 +4,7 @@ import { MODULE_ID } from "../constants.js";
 import { calmed } from "../domain/end-turn.js";
 import { takeDamage } from "./incoming.js";
 
-const WORKBENCH = "xdy-pf2e-workbench";
+export const WORKBENCH = "xdy-pf2e-workbench";
 const PATREON = "patreon-v3";
 const STORE = `${MODULE_ID}.endedTurns`;
 const HELPED_DC = 10;
@@ -12,7 +12,7 @@ const HELPED_DC = 10;
 const STEADY = new Set(["dwarven-doughtiness", "calm-and-centered"]);
 
 /** Whether another module does a part of it, going by its own setting. */
-function moduleDoes(id, key) {
+export function moduleDoes(id, key) {
   if (!game.modules.get(id)?.active) return false;
   try {
     return game.settings.get(id, key) === true;

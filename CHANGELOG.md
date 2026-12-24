@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Recovery check card.** When a dying character's turn starts, their player gets a card above the dock with what each roll would do, a button to roll, and one to stabilize with all Hero Points. After a failure they can still reroll with a Hero Point, stabilize, or take it. The GM's card shows who is dying, reminds the player or rolls for them, and can undo a death. The setting for saves, hits and turn reminders turns it on or off.
+- **Knocked-out characters move in the initiative order.** A character reduced to 0 Hit Points moves to directly before the creature whose turn it is, so everyone can help before the first recovery check. Undoing the damage moves them back. The GM can turn this off, and it stays out of the way when PF2e Workbench does it.
+- **The Recovery button gives Wounded.** When a recovery check ends Dying, the character now becomes Wounded, or more so, and stays unconscious at 0 Hit Points.
+
 ## 1.15.0
 
 - **Count a hazard's successes from the dock.** Each way to disable a hazard has dots: click to count a success, click again to take it back. How many it takes is read from the hazard's text, and the GM can change it. When a player succeeds at a check you asked for, their card has a button that counts it (two for a critical success). Mark disabled lights up when the dots are full; the GM decides. No other module is needed. With PF2e Hazarder, Hazarder keeps the count as before.

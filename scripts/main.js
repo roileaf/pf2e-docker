@@ -34,6 +34,7 @@ import { registerLoot } from "./foundry/loot.js";
 import { renderAsk } from "./foundry/hazard.js";
 import { applyTheme } from "./ui/theme.js";
 import { quickTips } from "./ui/quick-tips.js";
+import { registerDropped } from "./foundry/dropped.js";
 import { registerTurnLock } from "./foundry/turn-lock.js";
 import { groupSettings } from "./ui/settings-groups.js";
 
@@ -49,6 +50,7 @@ Hooks.once("init", () => {
   registerCounter(askCounter);
   const saves = registerIncoming();
   registerLoot();
+  registerDropped();
   Hooks.on("renderChatMessageHTML", renderRecallCard);
   Hooks.on("renderChatMessageHTML", renderMedicineCard);
   Hooks.on("renderChatMessageHTML", renderCounterCard);

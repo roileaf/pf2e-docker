@@ -42,6 +42,8 @@ const SETTINGS = {
   incomingShow: { scope: "client", type: Boolean, default: true },
   // An attack's damage, for the GM to apply from a card above the dock: see ui/dealt.js.
   incomingDamage: { scope: "world", type: Boolean, default: true },
+  // A character knocked out goes directly before the creature whose turn it is: see foundry/dropped.js.
+  dropMoves: { scope: "world", type: Boolean, default: true },
   // What the defeated carried, for the GM to hand out: see ui/loot.js. The piles themselves are in `loot`.
   lootEnabled: { scope: "world", type: Boolean, default: true },
   loot: { scope: "world", config: false, type: Array, default: [] },

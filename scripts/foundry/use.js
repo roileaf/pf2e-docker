@@ -361,22 +361,6 @@ export async function aidWithStrike(actor, index, event) {
   }));
 }
 
-/**
- * Recovery check, then the result on the dying value (the system only reports it): critical success -2,
- * success -1, failure +1, critical failure +2. Losing dying entirely gives wounded (the system does that).
- */
-export async function rollRecoveryAndApply(actor, event) {
-  if (!actor?.rollRecovery || !actor.hasCondition?.("dying")) return;
-  const roll = await actor.rollRecovery(event);
-  const degree = roll?.degreeOfSuccess ?? roll?.options?.degreeOfSuccess;
-  if (!Number.isInteger(degree)) return;
-  const change = [2, 1, -1, -2][degree];
-  for (let i = 0; i < Math.abs(change); i++) {
-    if (change > 0) await actor.increaseCondition("dying");
-    else if (actor.hasCondition("dying")) await actor.decreaseCondition("dying");
-  }
-}
-
 /** The kinds of an action that has several (Administer First Aid: stabilize or stop bleeding), null otherwise. */
 export function variantChoices(slug) {
   const variants = [...(game.pf2e?.actions?.get?.(slug)?.variants?.values?.() ?? [])];

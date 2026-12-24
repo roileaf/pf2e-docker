@@ -2522,6 +2522,20 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-in-card[data-kind="hazard"] > .docker-in-row > i { width: 28px; color: var(--docker-warn); font-size: 18px; text-align: center; }
 .docker-incoming .docker-in-card[data-kind="hazard"] button.docker-in-go { border-color: color-mix(in srgb, var(--b) 55%, var(--docker-panel)); }
 
+/* a dying character's turn */
+.docker-in-card[data-kind="dying"] { --in: var(--docker-bad); }
+.docker-in-card.docker-in-stable { --in: var(--docker-good); }
+.docker-in-card[data-kind="dying"] > .docker-in-row > img { border-radius: 50%; object-position: top; }
+.docker-in-dying { display: inline-flex; align-items: center; gap: 7px; }
+.docker-in-dying .docker-dying { cursor: default; }
+.docker-in-odds { display: flex; flex-wrap: wrap; gap: 4px; }
+.docker-in-odds > span { flex: 1 0 auto; padding: 3px 7px; border-radius: 6px; background: color-mix(in srgb, currentColor 13%, var(--docker-panel)); font-size: 13px; text-align: center; white-space: nowrap; }
+.docker-in-odds small { margin-right: 4px; font-size: 13px; }
+.docker-in-card [data-in="recover"] { --b: var(--docker-bad); }
+.docker-in-card :is([data-in="rerollRecovery"], [data-in="stabilize"]) { --b: var(--docker-brass); }
+.docker-incoming .docker-in-card[data-kind="dying"] button[data-in]:not(.docker-in-x, [data-in="undoRecovery"], [data-in="accept"]) { border-color: color-mix(in srgb, var(--b) 55%, var(--docker-panel)); color: color-mix(in srgb, var(--b) 60%, var(--docker-fg)); }
+.docker-in-card [data-in="accept"] { --b: var(--docker-good); }
+
 /* the GM's damage card: hit points now and after, then full, half and double */
 .docker-in-card[data-kind="dealt"] { --b: var(--docker-bad); min-width: min(400px, 100%); }
 .docker-incoming .docker-in-card[data-kind="dealt"] button.docker-in-go { border-color: color-mix(in srgb, var(--b) 55%, var(--docker-panel)); }

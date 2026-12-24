@@ -435,11 +435,15 @@
       },
       "incomingEnabled": {
         "Name": "Saves, hits and turn reminders",
-        "Hint": "When a spell or ability asks targeted creatures for a save, show it above the dock: players roll theirs and take the damage there, and the GM sees who has rolled. Also offers Shield Block when an attack's damage lands on a creature with its shield raised, on its turn the spells to sustain, and at the end of a turn what is left to do: persistent damage, its flat check and Frightened. Saves PF2e Afflictioner asks for show there too."
+        "Hint": "When a spell or ability asks targeted creatures for a save, show it above the dock: players roll theirs and take the damage there, and the GM sees who has rolled. Also offers Shield Block when an attack's damage lands on a creature with its shield raised, on its turn the spells to sustain or a dying character's recovery check, and at the end of a turn what is left to do: persistent damage, its flat check and Frightened. Saves PF2e Afflictioner asks for show there too."
       },
       "incomingShow": {
         "Name": "Show saves, hits and turn reminders",
         "Hint": "Show these cards on this client. The rolls stay in the chat either way."
+      },
+      "dropMoves": {
+        "Name": "Move knocked-out characters in the initiative order",
+        "Hint": "When a character is reduced to 0 Hit Points, move them to directly before the creature whose turn it is, as the rules say. Undoing the damage moves them back. Leaves it to PF2e Workbench when that does it."
       },
       "incomingDamage": {
         "Name": "Damage card for the GM",
@@ -1833,7 +1837,8 @@
       "HurtNpcsHint": "Each NPC that rolled takes what its save leaves.",
       "Remind": "Remind {name}",
       "Reminded": "{name}'s player was reminded.",
-      "Reminder": "{name} still has to save against {what}."
+      "Reminder": "{name} still has to save against {what}.",
+      "RecoveryReminder": "{name} is dying: roll the recovery check."
     },
     "Loot": {
       "Title": "Loot",
@@ -1875,6 +1880,40 @@
         "credits": "credits",
         "upb": "UPB"
       }
+    },
+    "Dropped": {
+      "Moved": "{name} was knocked out and now acts directly before {before}."
+    },
+    "Recovery": {
+      "Title": "Recovery check",
+      "Check": "Recovery check, DC {dc}",
+      "IsDying": "{name} is dying",
+      "IsStable": "{name} is stable",
+      "HasDied": "{name} has died",
+      "Dying": "Dying {n}",
+      "Dead": "Dead",
+      "Stable": "Stable",
+      "Wounded": "Wounded {n}",
+      "Roll": "Roll recovery, DC {dc}",
+      "RollFor": "Roll for them",
+      "Remind": "Remind",
+      "Waiting": "Waiting for {name}",
+      "Reroll": "Reroll: 1 Hero Point",
+      "Stabilize": "Stabilize: {points}",
+      "StabilizeHint": "Spend every Hero Point you have. You are no longer dying, stay unconscious at 0 Hit Points, and your Wounded doesn't go up.",
+      "OnePoint": "1 Hero Point",
+      "AllPoints": "all {n} Hero Points",
+      "Points": "{n} Hero Points",
+      "Accept": "Take {state}",
+      "AcceptDeath": "Accept death",
+      "AcceptStable": "Become stable",
+      "MayUse": "{name} can still use Hero Points",
+      "Stabilized": "Stabilized",
+      "GoesOn": "Dying {from} → {to}. Another check next turn.",
+      "Went": "Dying {from} → {to}",
+      "Out": "Unconscious at 0 HP.",
+      "OutWounded": "Unconscious at 0 HP, Wounded {n}.",
+      "Dismiss": "Dismiss"
     },
     "Hazard": {
       "TheHazard": "the hazard",

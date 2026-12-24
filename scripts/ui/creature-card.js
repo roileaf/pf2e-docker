@@ -7,7 +7,8 @@ import { combaterRecallOffer, combaterShowsIntel, onCombaterChange, showCombater
 import { namesakeNumbers, ringOf, tokensSetNames } from "../foundry/creature.js";
 import { applyHp } from "../foundry/gm.js";
 import { encounterEntry, targetFacts } from "../foundry/moment.js";
-import { recallKnowledge, rollRecoveryAndApply } from "../foundry/use.js";
+import { rollRecoveryAndApply } from "../foundry/recovery.js";
+import { recallKnowledge } from "../foundry/use.js";
 import { coverFrom, onVisionerChange } from "../foundry/visioner.js";
 import { setting } from "../settings.js";
 import { dockArea } from "./dock-place.js";
