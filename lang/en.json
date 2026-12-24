@@ -1527,6 +1527,7 @@
       "NotLearned": "Not learned yet",
       "BandHint": "From Recall Knowledge: compared with creatures of its level",
       "IntelOpen": "Everything the party knows about it, strikes and actions too",
+      "EditIntel": "Intel: what the party knows about it",
       "Open": "Open",
       "Cover": {
         "lesser": "Lesser cover",

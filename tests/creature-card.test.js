@@ -193,6 +193,12 @@ const dyingConditions = () => {
   return [{ ...stored("d", "dying"), name: "Dying 3", value: 3 }, stored("u", "unconscious", "d"), stored("b", "blinded", "u"), stored("p", "prone", "u"), { id: "o", slug: "off-guard", name: "Off-Guard", system: { references: { parent: { id: "p" } } } }];
 };
 
+test("the GM's card opens Combater's Intel editor, where there is one", () => {
+  setup();
+  assert.match(cardHtml(cardView(ogre(), { user: gm, from, editsIntel: true }), tr), /data-card="editIntel"/);
+  assert.doesNotMatch(cardHtml(cardView(ogre(), { user: gm, from }), tr), /data-card="editIntel"/);
+});
+
 test("a condition that comes with another one isn't listed again", () => {
   assert.deepEqual(creatureConditions({ conditions: { active: dyingConditions() } }).map((c) => c.slug), ["dying"]);
   const fromSpell = { id: "f", slug: "frightened", name: "Frightened 1", flags: { pf2e: { grantedBy: { id: "an-effect" } } } };

@@ -5,7 +5,7 @@ import { DOCK_TYPES, I18N, MODULE_ID } from "../constants.js";
 import { timeLeft } from "../domain/duration.js";
 import { cardEffects } from "../foundry/actor-data.js";
 import { showsHazard } from "../foundry/hazard.js";
-import { combaterRecallOffer, combaterShowsIntel, onCombaterChange, showCombaterIntel } from "../foundry/combater.js";
+import { combaterEditsIntel, combaterRecallOffer, combaterShowsIntel, editCombaterIntel, onCombaterChange, showCombaterIntel } from "../foundry/combater.js";
 import { namesakeNumbers, ringOf, tokensSetNames } from "../foundry/creature.js";
 import { applyHp } from "../foundry/gm.js";
 import { encounterEntry, targetFacts } from "../foundry/moment.js";
@@ -62,12 +62,12 @@ const bandTone = (band) => (/low|weak/i.test(band) ? "good" : /high|extreme/i.te
 
 /**
  * What the card shows. The caller says what can be done: `recall` (`recallBlocked`: why not any more), `intel` (open
- * what the party learned, once something is), `treat`, `firstAid`, `recover` (its recovery
+ * what the party learned, once something is), `editsIntel` (the GM's editor of it), `treat`, `firstAid`, `recover` (its recovery
  * check), `adjust`, `target` (and whether it is `aimed` at), `select`, and for the GM `tools` ({ hidden, defeated,
  * nameShown }) while it is in an encounter. `why`: through what it is off-guard; `plan`: where to flank it from
  * (foundry/flank.js). `number` tells creatures of the same name apart.
  */
-export function cardView(token, { user, from = null, shared = false, hit = null, cover = null, recall = false, recallBlocked = "", intel: canOpenIntel = false, treat = false, firstAid = false, recover = false, adjust = false, target = false, aimed = false, select = false, ping = false, tools = null, number = null, why = null, plan = null } = {}) {
+export function cardView(token, { user, from = null, shared = false, hit = null, cover = null, recall = false, recallBlocked = "", intel: canOpenIntel = false, editsIntel = false, treat = false, firstAid = false, recover = false, adjust = false, target = false, aimed = false, select = false, ping = false, tools = null, number = null, why = null, plan = null } = {}) {
   const v = targetView(token, { user, from });
   if (!v) return null;
   const { actor } = token;
@@ -108,7 +108,7 @@ export function cardView(token, { user, from = null, shared = false, hit = null,
     recallBlocked,
     // Combater's Intel window: everything learned, strikes and actions too, not only what fits on the card.
     intelOpen: canOpenIntel && Boolean(v.intel?.facts?.length),
-    treat, firstAid, recover, adjust, target, aimed, select, ping, tools,
+    editsIntel, treat, firstAid, recover, adjust, target, aimed, select, ping, tools,
   };
 }
 
@@ -188,6 +188,7 @@ function buttons(v, tr) {
     v.recall ? text("recall", "brain", "Recall", false, false, v.recallBlocked) : "",
     v.treat ? text("treat", "kit-medical", "Treat") : "",
     v.select ? icon("select", "arrow-pointer", "Select") : "",
+    v.editsIntel ? icon("editIntel", "brain", "EditIntel") : "",
     v.ping ? icon("ping", "signal-stream", "Ping") : "",
     x ? `<span class="docker-tc-tools">${icon("toggleHidden", x.hidden ? "eye-slash" : "eye", x.hidden ? "Reveal" : "Hide", x.hidden)}${icon("toggleDefeated", "skull", x.defeated ? "Undefeated" : "Defeated", x.defeated)}${x.nameShown === null || x.nameShown === undefined ? "" : icon("toggleName", "signature", x.nameShown ? "HideName" : "RevealName", x.nameShown)}</span>` : "",
   ].join("");
@@ -386,6 +387,7 @@ class CreatureCard {
       recall: here && Boolean(own),
       recallBlocked: offer?.blocked ? offer.hint : "",
       intel: here && combaterShowsIntel(),
+      editsIntel: Boolean(user.isGM) && combaterEditsIntel(actor),
       firstAid: canAct && here && ally && dying && Boolean(own?.skills?.medicine),
       recover: dying && actor.isOwner && typeof actor.rollRecovery === "function",
       number: combatant ? namesakeNumbers(game.combat, user, { tokenNames: tokensSetNames() }).get(combatant.id) ?? null : null,
@@ -492,6 +494,7 @@ class CreatureCard {
         this.close({ keepSpots: true });
         return;
       case "intel": this.close(); await showCombaterIntel(token); return;
+      case "editIntel": await editCombaterIntel(token.actor); return;
       case "treat": aim(); use("treat-wounds", { statistic: "medicine" }); break;
       case "firstAid": aim(); use("administer-first-aid", { statistic: "medicine", variant: "stabilize" }); break;
       case "recover": await rollRecoveryAndApply(token.actor, event); break;

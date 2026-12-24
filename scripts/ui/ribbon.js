@@ -25,6 +25,7 @@ import { attachKeyboard } from "./keys.js";
 import { openMenu } from "./menu.js";
 import { Overlay } from "./overlay.js";
 import { attachRows, rowHint, rowTitle } from "./rows.js";
+import { cardOn } from "./target-card.js";
 
 // The GM lifts a creature to drag it by holding it this long, or by pressing and moving it past the slop at once.
 const HOLD_MS = 250;
@@ -199,7 +200,8 @@ function hpBar(e) {
   return `<span class="docker-rb-hp docker-tone-${esc(tone)}" style="width: ${width}%${color ? `; background: ${esc(color)}` : ""}"></span>`;
 }
 
-export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElsewhere = false, look = {}, moveLock = null } = {}) {
+/** `bare`: a click opens the creature card, which has the conditions, the target and Combater's Intel, so the pictures stay clear of them. */
+export function ribbonHtml(view, tr = (key) => key, { bare = false, docked = null, endTurnElsewhere = false, look = {}, moveLock = null } = {}) {
   if (!view) return "";
   const style = RIBBON_STYLES.includes(look.style) ? look.style : "strip";
   const runs = style === "refined" ? sideRuns(view.entries) : [];
@@ -215,7 +217,7 @@ export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElse
     ].filter(Boolean).join(" · ");
     const roll = e.needsRoll ? `<button type="button" class="docker-rb-roll" data-action="rollInitiative" data-combatant="${esc(e.id)}" data-tooltip="${esc(tr("RollInitiativeHint"))}"><i class="fa-solid fa-dice-d20"></i></button>` : "";
     const reaction = e.reactionUsed === null ? "" : `<span class="action-glyph docker-rb-re docker-${e.reactionUsed ? "spent" : "ready"}" data-tooltip="${esc(tr(e.reactionUsed ? "ReactionUsed" : "ReactionReady"))}">R</span>`;
-    const aim = e.targeted && !roll ? `<i class="docker-rb-aim fa-solid fa-crosshairs"></i>` : "";
+    const aim = e.targeted && !roll && !bare ? `<i class="docker-rb-aim fa-solid fa-crosshairs"></i>` : "";
     const veil = e.nameHidden ? `<i class="docker-rb-veil fa-solid fa-signature-slash"></i>` : "";
     const divider = e.newRound ? `<li class="docker-rb-wrap">${esc(tr("RoundStart", { n: view.round + 1 }))}</li>` : "";
     // The GM holds a creature with an initiative and drags it to change the order.
@@ -225,7 +227,7 @@ export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElse
     // data-combatant-id and .combatant-controls match Foundry's tracker rows: PF2e Combater and
     // PF2e Guarder add their action, reaction and intel badges there.
     const name = `<b class="docker-rb-name"><span>${esc(e.name === null ? tr("UnknownShort") : e.npc ? e.name : shortName(e.name))}</span>${e.number ? ` <em>${e.number}</em>` : ""}</b>`;
-    const marks = `${e.defeated ? `<i class="docker-rb-skull fa-solid fa-skull"></i>` : ""}${conditionIcons(e.conditions)}${roll}${aim}${veil}${reaction}`;
+    const marks = `${e.defeated ? `<i class="docker-rb-skull fa-solid fa-skull"></i>` : ""}${bare ? "" : conditionIcons(e.conditions)}${roll}${aim}${veil}${reaction}`;
     const rank = style === "banners" ? ` style="--docker-rank: ${Math.min(e.rank, 8)}"` : "";
     const open = `${divider}<li class="docker-rb ${cls}" data-combatant="${esc(e.id)}" data-combatant-id="${esc(e.id)}"${movable ? " data-movable" : ""}${rank} ${rowTitle(title, hint)}>`;
     const ext = `<span class="combatant-controls docker-rb-ext"></span></li>`;
@@ -265,7 +267,7 @@ export function ribbonHtml(view, tr = (key) => key, { docked = null, endTurnElse
     ? `<div class="docker-rb-round"><b>${esc(tr("Round"))} ${view.round}</b>${ratingChip(view.rating, tr)}</div>`
     : `<div class="docker-rb-round docker-rb-prep"><b>${esc(tr("Initiative"))}</b>${ratingChip(view.rating, tr)}</div>`;
   const { cls, style: fill } = ribbonLook(look);
-  return `<div class="docker-ribbon${cls}"${fill}>${round}<ol>${view.entries.map((e, i) => card(e, i)).join("")}</ol><button type="button" class="docker-rb-rest" data-action="ribbonRest" hidden></button>${controls ? `<div class="docker-rb-controls">${controls}</div>` : ""}</div>`;
+  return `<div class="docker-ribbon${cls}${bare ? " docker-rb-bare" : ""}"${fill}>${round}<ol>${view.entries.map((e, i) => card(e, i)).join("")}</ol><button type="button" class="docker-rb-rest" data-action="ribbonRest" hidden></button>${controls ? `<div class="docker-rb-controls">${controls}</div>` : ""}</div>`;
 }
 
 const MAX_ENDINGS = 2;
@@ -340,7 +342,7 @@ export class Ribbon extends Overlay {
     if (rating) rating.size = game.combat.combatants.contents.filter((c) => c.actor?.type === "character" && c.actor.hasPlayerOwner).length;
     const style = setting("ribbonStyle");
     const endingsOf = (c) => (style !== "strip" && c.actor ? soonestEndings([...conditionList(c.actor), ...effectList(c.actor)]) : []);
-    return ribbonHtml(ribbonView(game.combat, game.user, { rating, tools, tokenNames: tokensSetNames(), reactionOf: (c) => (isTracking(c.actor) ? Boolean(readRecord(c.actor)?.reactionUsed) : null), picture: setting("ribbonPicture"), endingsOf }), t, { ...this.#shownElsewhere(), look: { current: setting("ribbonCurrent"), controls: setting("ribbonControls"), opacity: setting("ribbonOpacity"), style }, moveLock: game.user?.isGM ? moveLockButton() : null });
+    return ribbonHtml(ribbonView(game.combat, game.user, { rating, tools, tokenNames: tokensSetNames(), reactionOf: (c) => (isTracking(c.actor) ? Boolean(readRecord(c.actor)?.reactionUsed) : null), picture: setting("ribbonPicture"), endingsOf }), t, { ...this.#shownElsewhere(), bare: cardOn(), look: { current: setting("ribbonCurrent"), controls: setting("ribbonControls"), opacity: setting("ribbonOpacity"), style }, moveLock: game.user?.isGM ? moveLockButton() : null });
   }
 
   /**

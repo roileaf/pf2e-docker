@@ -80,7 +80,7 @@ Hooks.once("init", () => {
       Dock.instance?.scheduleRefresh();
       return;
     }
-    if (key === "combaterEnabled" || key === "hideDuplicates" || key === "dockShow" || key === "actionTracker") overlays.ribbon?.scheduleRefresh();
+    if (key === "combaterEnabled" || key === "hideDuplicates" || key === "dockShow" || key === "actionTracker" || key === "creatureCardEnabled" || key === "creatureCardShow") overlays.ribbon?.scheduleRefresh();
     if (key === "hideDuplicates" || key === "dockShow") overlays.party?.scheduleRefresh();
     if (key === "partyBesideDock") return void overlays.party?.pin();
     if (key === "recallCardStyle") return void rerenderRecallCards();

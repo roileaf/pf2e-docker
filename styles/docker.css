@@ -1336,6 +1336,8 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb .docker-rb-ext .pf2e-combater-tracker-actions > .combater-tracker-reaction.is-used { position: absolute; }
 .docker-rb:has(.combater-tracker-reaction, .combater-tracker-reactions, .pf2e-guarder-reactions) .docker-rb-re { display: none; }
 .docker-ribbon .docker-rb .pf2e-combater-combatant-intel, .docker-ribbon .docker-rb .pf2e-combater-combatant-intel-gm, .docker-rb > .pf2e-visioner-stealth-initiative-marker { position: absolute; top: 3px; left: 4px; z-index: 4; width: 18px; height: 18px; display: grid; place-items: center; margin: 0; padding: 0; font-size: 10px; color: var(--docker-pale); background: var(--docker-ink); border: 1px solid var(--docker-line); border-radius: 50%; }
+/* the creature card has it (ribbon.js) */
+.docker-ribbon.docker-rb-bare .docker-rb :is(.pf2e-combater-combatant-intel, .pf2e-combater-combatant-intel-gm) { display: none; }
 .docker-ribbon.docker-rb-many .docker-rb :is(.pf2e-combater-combatant-intel, .pf2e-combater-combatant-intel-gm) { top: 0; left: 0; width: 15px; height: 15px; font-size: 9px; }
 .docker-rb-many .docker-rb:has(.pf2e-combater-combatant-intel, .pf2e-combater-combatant-intel-gm) .docker-rb-conds { top: 15px; }
 .docker-rb-many .docker-rb:has(.pf2e-combater-combatant-intel, .pf2e-combater-combatant-intel-gm) .docker-rb-conds img { width: 11px; height: 11px; }

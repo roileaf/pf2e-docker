@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Clearer pictures in the initiative tracker.** The conditions, the target mark and PF2e Combater's Intel brain no longer cover them: a click opens the creature card, which has all three, and pointing at a creature still names its conditions. With the creature card turned off, the icons stay.
+- The GM's creature card has a button for PF2e Combater's Intel editor.
+
 ## 1.19.0
 
 - **Damage and conditions on the save card.** After a save, the card finishes the job:

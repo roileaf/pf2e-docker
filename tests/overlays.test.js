@@ -248,6 +248,14 @@ test("the tracker marks the creatures you target", () => {
   assert.match(rows[1], /docker-rb-aim/);
 });
 
+test("where a click opens the creature card, the pictures carry no conditions or target mark; hovering still says them", () => {
+  const combat = encounter(["A"], "A", { A: { token: { object: { isTargeted: true } }, actor: creature("x", { conditions: { active: [{ slug: "prone", name: "Prone", img: "prone.webp" }] } }) } });
+  const html = ribbonHtml(ribbonView(combat, { isGM: true }), tr, { bare: true });
+  assert.match(html, /docker-rb-bare/);
+  assert.doesNotMatch(html, /docker-rb-conds|docker-rb-aim|prone\.webp/);
+  assert.match(html, /data-tooltip="[^"]*Prone[^"]*Targeted/);
+});
+
 test("one tooltip at a time: inside a creature's row only Foundry's own, which swap instead of overlapping", () => {
   const combat = encounter(["A", "B"], "A", { B: { name: "Rock <b>&</b> Roll", initiative: null } });
   for (const row of rowsOf(ribbonHtml(ribbonView(combat, { isGM: true }, { reactionOf: () => true }), tr))) assert.doesNotMatch(row.split("</li>")[0], / title="/);
