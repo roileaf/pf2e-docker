@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.18.1
 
 - The 10-minute break button above the party frames sits beside the loot sack again, not on a row of its own.
 
