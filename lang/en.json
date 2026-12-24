@@ -173,14 +173,14 @@
         "Hint": "Make the dock larger or smaller on this client."
       },
       "dockGlass": {
-      "Name": "Frosted glass",
-      "Hint": "The map shows through the dock, the initiative ribbon, the party frames, the clock and the dice tray, blurred. Descriptions, menus and cards stay solid. Not used with the High contrast colours. Turn it off if your computer struggles."
-    },
-    "dockGlassSolid": {
-      "Name": "Frosted glass: background",
-      "Hint": "How solid the glass is, from 30 (you see most of the map) to 95 (almost none). The initiative ribbon follows its own background setting when that is below 100."
-    },
-    "dockTheme": {
+        "Name": "Frosted glass",
+        "Hint": "The map shows through the dock, the initiative ribbon, the party frames, the clock and the dice tray, blurred. Descriptions, menus and cards stay solid. Not used with the High contrast colours. Turn it off if your computer struggles."
+      },
+      "dockGlassSolid": {
+        "Name": "Frosted glass: background",
+        "Hint": "How solid the glass is, from 30 (you see most of the map) to 95 (almost none). The initiative ribbon follows its own background setting when that is below 100."
+      },
+      "dockTheme": {
         "Name": "Colours",
         "Hint": "The look of the dock, the tracker and everything else from this module, on this client.",
         "slate": "Slate (blue-grey)",
@@ -435,7 +435,7 @@
       },
       "incomingEnabled": {
         "Name": "Saves, hits and turn reminders",
-        "Hint": "When a spell or ability asks targeted creatures for a save, show it above the dock: players roll theirs and take the damage there, and the GM sees who has rolled. Also offers Shield Block when an attack's damage lands on a creature with its shield raised, on its turn the spells to sustain or a dying character's recovery check, and at the end of a turn what is left to do: persistent damage, its flat check and Frightened. Saves PF2e Afflictioner asks for show there too."
+        "Hint": "When a spell or ability asks targeted creatures for a save, show it above the dock: players roll theirs and take the damage there, and the GM sees who has rolled. Also offers Shield Block when an attack's damage lands on a creature with its shield raised, on its turn the spells to sustain, a dying character's recovery check or Escape for a grabbed one, a prepared Aid when the ally's turn starts, a readied action until it is used, and at the end of a turn what is left to do: persistent damage, its flat check and Frightened. Saves PF2e Afflictioner asks for show there too. Outside encounters, also what Repair and Refocus did, and the 10-minute break the GM can call."
       },
       "incomingShow": {
         "Name": "Show saves, hits and turn reminders",
@@ -1037,6 +1037,15 @@
         "Inventory": "Nothing carried."
       },
       "Gear": {
+        "Filter": {
+          "Find": "Find an item",
+          "None": "Nothing carried matches.",
+          "weapons": "Weapons",
+          "armor": "Armor and shields",
+          "consumables": "Consumables",
+          "magic": "Scrolls and wands",
+          "unknown": "Not identified"
+        },
         "Coins": "Coins",
         "Bulk": "Bulk",
         "Invested": "Invested",
@@ -1079,7 +1088,8 @@
           "cp": "cp",
           "credits": "credits",
           "upb": "UPB"
-        }
+        },
+        "Hp": "{n}/{max} HP"
       },
       "Affliction": {
         "Unnamed": "Affliction",
@@ -1311,7 +1321,10 @@
         "LevelShort": "Lvl"
       },
       "SearchCounteractAgainst": "Counteract check against you",
-      "SearchCounteractAgainstSub": "Something must counteract what protects you"
+      "SearchCounteractAgainstSub": "Something must counteract what protects you",
+      "Repair": "Repair",
+      "Refocus": "Refocus",
+      "RefocusHint": "10 minutes: get 1 Focus Point back"
     },
     "Keys": {
       "FocusDock": "PF2e Docker: use the panels with the keyboard",
@@ -1479,7 +1492,8 @@
       "Lock": "Lock the party list in place (unlocked, drag it anywhere to move it)",
       "Unlock": "Unlock the party list so it can be moved",
       "Fortitude": "Fortitude",
-      "Reflex": "Reflex"
+      "Reflex": "Reflex",
+      "BreakAll": "10-minute break: each player picks Treat Wounds, Repair or Refocus"
     },
     "Target": {
       "AC": "AC",
@@ -1503,6 +1517,12 @@
       "HitsWith": "{name} hits on {roll}",
       "Hits": "Hits on",
       "OffGuard": "Off-guard",
+      "OffGuardBy": "Off-guard: {name}",
+      "Flanked": "Off-guard: flanked",
+      "FlankedWith": "Off-guard: flanked with {name}",
+      "NotOffGuard": "Not off-guard",
+      "FlankWith": "Flank with {name}: {distance}",
+      "ShowWhere": "Show where",
       "LowestSave": "Lowest save",
       "NotLearned": "Not learned yet",
       "BandHint": "From Recall Knowledge: compared with creatures of its level",
@@ -1838,7 +1858,10 @@
       "Remind": "Remind {name}",
       "Reminded": "{name}'s player was reminded.",
       "Reminder": "{name} still has to save against {what}.",
-      "RecoveryReminder": "{name} is dying: roll the recovery check."
+      "AidReminder": "{name} is ready to Aid {what}.",
+      "ReadyReminder": "{name} has readied an action: {what}.",
+      "RecoveryReminder": "{name} is dying: roll the recovery check.",
+      "BreakReminder": "What does {name} do in the 10-minute break?"
     },
     "Loot": {
       "Title": "Loot",
@@ -1883,6 +1906,75 @@
     },
     "Dropped": {
       "Moved": "{name} was knocked out and now acts directly before {before}."
+    },
+    "Escape": {
+      "Title": "Escape",
+      "YourHeld": "You're {state}",
+      "TheirHeld": "{name} is {state}",
+      "YourStillHeld": "You're still {state}",
+      "TheirStillHeld": "{name} is still {state}",
+      "YourFree": "You're free",
+      "TheirFree": "{name} is free",
+      "Free": "Free",
+      "By": "By {name}",
+      "From": "From {name}",
+      "Cost": "Escape, 1 action",
+      "Again": "Try again",
+      "Reroll": "Reroll",
+      "Removed": "{state} is removed.",
+      "YourBlocked": "You can't Escape again until your next turn.",
+      "TheirBlocked": "They can't Escape again until their next turn.",
+      "Asking": "The GM is asked who holds you.",
+      "Who": "Who is holding {name}?",
+      "Pick": "{name} · DC {dc}",
+      "SetDc": "Set a DC…",
+      "DcTitle": "Escape DC",
+      "DcFor": "DC for {name} to Escape",
+      "DcSet": "Set DC"
+    },
+    "Held": {
+      "Aid": "Aid",
+      "AidTitle": "Prepare to Aid · 1 action",
+      "ActsNext": "acts next",
+      "AidNow": "Aid without preparing…",
+      "Prepare": "Prepare to Aid",
+      "Prepared": "You're ready to Aid {name}. A card comes up when their turn starts.",
+      "PreparedChip": "Prepared",
+      "AidAlly": "Aid {name}",
+      "YourReaction": "Your reaction · DC {dc}",
+      "NoHelp": "No help",
+      "Strike": "Strike",
+      "Other": "Other…",
+      "DcIs": "DC {dc}",
+      "Has": "{name} has {bonus} on their next attack roll or skill check.",
+      "Nothing": "It doesn't help.",
+      "AidsYou": "{name} aids you",
+      "HindersYou": "{name} gets in your way",
+      "AddedByItself": "Added by itself, then gone",
+      "Circumstance": "{bonus} circumstance",
+      "OnYourNext": "On your next attack roll or skill check",
+      "ReadyToAid": "{name} is ready to Aid {ally}",
+      "Aided": "{name} aids {ally}",
+      "UsuallyDc": "The DC is usually 15",
+      "Dc": "DC",
+      "DcDown": "Lower the DC",
+      "DcUp": "Raise the DC",
+      "NotGiven": "{name} didn't get the Aid effect. The GM can add it by hand.",
+      "Remind": "Remind",
+      "Ready": "Ready",
+      "ReadyTitle": "Ready · 2 actions, ends your turn",
+      "StrikeOf": "{name} Strike",
+      "AnotherAction": "Another action…",
+      "SomethingElse": "Something else",
+      "SomethingElseHint": "Say what it is out loud. The card only spends your reaction.",
+      "AnAction": "An action",
+      "Readied": "Readied",
+      "HasReadied": "{name} has readied an action",
+      "FromYourTurn": "{n} from your turn",
+      "StrikeNow": "Strike now: reaction",
+      "UseNow": "Use: reaction",
+      "LetGo": "Let it go",
+      "Missing": "{name} is no longer at hand."
     },
     "Recovery": {
       "Title": "Recovery check",
@@ -1986,6 +2078,79 @@
       "GmSees": "Rolled. Only the GM sees how it went.",
       "Counted": "Hazarder keeps the count",
       "Withdraw": "Take it back: the player's card goes too"
+    },
+    "Repair": {
+      "Title": "Repair {name}",
+      "TenMinutes": "10 minutes",
+      "Minute": "1 minute",
+      "Dc": "DC {dc}",
+      "Broken": "Broken",
+      "Damaged": "Damaged",
+      "Destroyed": "Destroyed",
+      "Fixed": "Fixed",
+      "HpOf": "{n}/{max} HP",
+      "Hp": "{n} HP",
+      "BrokenAt": "Broken at {n} or less",
+      "Harm": "2d6 damage",
+      "Nothing": "Nothing",
+      "Crafting": "Crafting",
+      "NoKit": "No repair toolkit carried",
+      "Reroll": "Reroll",
+      "Repaired": "{name} repaired",
+      "StillBroken": "{name} is still broken",
+      "StillDamaged": "{name} is still damaged",
+      "IsDamaged": "{name} is damaged",
+      "IsDestroyed": "{name} is destroyed",
+      "Withstood": "{name} withstood it",
+      "NothingHappens": "Nothing happens.",
+      "LessHardness": "2d6 damage, less its Hardness",
+      "Again": "Try again: 10 minutes",
+      "AgainQuick": "Try again: 1 minute",
+      "DamageTo": "Repair: damage to {name}",
+      "NotInFight": "Repair takes too long for an encounter.",
+      "NoGM": "{name} is someone else's, and no GM is here to change its Hit Points."
+    },
+    "Refocus": {
+      "Done": "{name} refocused",
+      "TenMinutes": "10 minutes",
+      "Again": "Again",
+      "Points": "{n}/{max} Focus Points",
+      "Gain": "+1 Focus",
+      "InChat": "{name} Refocuses: {n}/{max} Focus Points.",
+      "NotInFight": "Refocus takes 10 minutes: not during an encounter."
+    },
+    "Break": {
+      "Title": "10-minute break",
+      "Chip": "Break",
+      "What": "What does {name} do?",
+      "Do": {
+        "treat": "Treat Wounds",
+        "repair": "Repair",
+        "refocus": "Refocus",
+        "else": "Something else"
+      },
+      "HurtOne": "{name} {n}/{max} HP",
+      "DamagedOne": "{name} {n}/{max}",
+      "DamagedMany": "{n} damaged items",
+      "FocusLeft": "{n} of {max} Focus Points",
+      "Hp": "{n}/{max} HP",
+      "RepairWhat": "What to repair",
+      "NothingNeeded": "Nothing needs healing, repairing or refocusing.",
+      "Chosen": "{n} of {all} have chosen",
+      "Choosing": "Choosing…",
+      "YoursToChoose": "Yours to choose",
+      "Remind": "Remind",
+      "Pass": "Pass 10 minutes",
+      "Cancel": "Cancel",
+      "Over": "Break over",
+      "Passed": "10 minutes passed",
+      "TreatAgain": "Treat Wounds again in {n} minutes",
+      "AllReady": "Everyone is ready to go.",
+      "Another": "Another 10 minutes",
+      "Finish": "Done",
+      "NotInFight": "A break takes 10 minutes: not during an encounter.",
+      "CardsOff": "The break needs the saves, hits and turn reminders: turn them on in the settings.",
+      "UnderWay": "A break is already under way."
     }
   }
 }

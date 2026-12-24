@@ -5,6 +5,7 @@ import { I18N, MODULE_ID } from "../constants.js";
 import { defaultBar } from "../domain/bar.js";
 import { macrosInDock, setting } from "../settings.js";
 import { rollBlast } from "../foundry/blasts.js";
+import { escapeWith } from "../foundry/escape.js";
 import { rollStrike, useBasicAction } from "../foundry/use.js";
 import { rollChoices } from "../domain/skills.js";
 import { openMenu } from "./menu.js";
@@ -336,7 +337,8 @@ export function slotMenu(dock, slot) {
   const skilled = slot.action === "basicAction" && dock.data ? rollChoices(slot.dataset?.slug, dock.data, (key) => game.i18n.localize(`${I18N}.Dock.${key}`)) : [];
   const rollWith = (value, event) => {
     const [statistic, lost] = value.split("|");
-    return useBasicAction(actor, slot.dataset.slug, event, statistic, lost === "" ? undefined : Number(lost));
+    const map = lost === "" ? undefined : Number(lost);
+    return slot.dataset.slug === "escape" ? escapeWith(actor, statistic, event, map) : useBasicAction(actor, slot.dataset.slug, event, statistic, map);
   };
   return {
     // For this creature, even if the dock shows another one by then.

@@ -11,6 +11,7 @@ import { filterSkill, hasAbilities, isUntrained, pickedFilter, skillGroups } fro
 import { pickedView, spellViews } from "../domain/spell-views.js";
 import { readyingIndex } from "../domain/weapon.js";
 import { signed } from "../foundry/actor-data.js";
+import { gearFilterHtml, gearNone } from "./gear-filter.js";
 import { adjustmentKey, allianceKey, nextAdjustment, nextAlliance } from "../domain/sides.js";
 
 // From what a turn needs most to what is mainly for outside a fight, then the user's own macros.
@@ -411,17 +412,23 @@ function speedBox(data, t) {
   return `<button type="button" class="docker-def docker-speed" data-action="movement" ${tip(list)}><span>${esc(label)}</span><b>${m.value}</b></button>`;
 }
 
-/** The held shield: hardness, HP against its broken threshold, and Raise / Lower. */
-export function shieldPanel(sh, t) {
+/** The held shield: hardness, HP against its broken threshold, and Raise / Lower. `mends`: there is time to repair it. */
+export function shieldPanel(sh, t, mends = false) {
   if (!sh) return "";
   const pct = (n) => (sh.max ? Math.max(0, Math.min(100, (n / sh.max) * 100)) : 0);
   const state = sh.destroyed ? "docker-shield-destroyed" : sh.broken ? "docker-shield-broken" : sh.raised ? "docker-shield-raised" : "";
   const status = sh.destroyed ? t("Shield.Destroyed") : sh.broken ? t("Shield.Broken") : "";
+  const damaged = mends && !sh.destroyed && sh.hp < sh.max;
+  const mend = `data-action="repair" data-id="${esc(sh.id)}"`;
+  const raise = `<button type="button" class="docker-shield-raise ${sh.raised ? "docker-on" : ""}" data-action="shieldRaise" data-label="${esc(`${t("Shield.Raise")}: ${sh.name}`)}" ${sh.broken || sh.destroyed ? "disabled" : ""}>${esc(t(sh.raised ? "Shield.Lower" : "Shield.Raise"))}${sh.raised ? "" : glyph("1")}</button>`;
+  // Broken, it can't be raised: repairing takes the button's place.
+  const does = damaged && sh.broken ? `<button type="button" class="docker-shield-raise docker-mend" ${mend}><i class="fa-solid fa-hammer"></i>${esc(t("Repair"))}</button>`
+    : `${damaged ? `<button type="button" class="docker-gear-btn docker-mend" ${mend} ${tipName(`${t("Repair")}: ${sh.name}`)}><i class="fa-solid fa-hammer"></i></button>` : ""}${raise}`;
   return `<div class="docker-shield ${state}" data-detail="item:${esc(sh.id)}">
     <i class="fa-solid fa-shield-halved"></i><span ${tip(`${sh.name} · ${t("Shield.Hardness")}`)}>${esc(t("Shield.HardnessShort"))} <b>${sh.hardness}</b></span>
     ${status ? `<em>${esc(status)}</em>` : `<span class="docker-shield-bar" style="--hp:${pct(sh.hp)}%;--bt:${pct(sh.bt)}%" ${tip(`${t("Shield.BT")} ${sh.bt}`)}><i></i><s></s></span>`}
     <span class="docker-shield-count"><input type="number" class="docker-shield-hp" min="0" max="${sh.max}" value="${sh.hp}" ${tipName(t("Shield.HpHint"))}><small>/${sh.max}</small></span>
-    <button type="button" class="docker-shield-raise ${sh.raised ? "docker-on" : ""}" data-action="shieldRaise" data-label="${esc(`${t("Shield.Raise")}: ${sh.name}`)}" ${sh.broken || sh.destroyed ? "disabled" : ""}>${esc(t(sh.raised ? "Shield.Lower" : "Shield.Raise"))}${sh.raised ? "" : glyph("1")}</button>
+    ${does}
   </div>`;
 }
 
@@ -484,7 +491,7 @@ function hero(data, t) {
       ${stat("perception", "", t("Perception"), t("PerceptionShort"), signed(data.perception), s?.perception)}
       ${speedBox(data, t)}
     </div>
-    ${shieldPanel(data.shield, t)}${afflictionRow(data.afflictions, t)}${weaknessRow(data, t)}
+    ${shieldPanel(data.shield, t, data.moment === "explore")}${afflictionRow(data.afflictions, t)}${weaknessRow(data, t)}
   </div>`;
 }
 
@@ -802,7 +809,7 @@ function spells(data, t, ui = {}) {
   if (!view) return `<p class="docker-empty-note">${esc(t("Empty.Spells"))}</p>`;
   // Every entry is named, the only one too: a spell's DC is its entry's.
   const heading = (entry) => { const facts = entryLabel(entry, t); return `<h4 class="docker-spell-entry">${esc(entry.name)}${facts ? `<small>${esc(facts)}</small>` : ""}</h4>`; };
-  return view.list.map((entry) => `${heading(entry)}${entry.groups.map((rank) => group(`<b>${esc(rank.label)}</b>${rank.uses ? `<span class="docker-spell-slots">${Array.from({ length: rank.uses.max }, (_, i) => `<a class="docker-slot ${i < rank.uses.value ? "docker-full" : ""}" data-action="spellSlot" data-entry="${esc(entry.id)}" data-kind="${rank.uses.kind}" data-rank="${esc(rank.uses.rank ?? "")}" data-index="${i}" data-value="${rank.uses.value}"></a>`).join("")}</span>` : ""}`, rank.spells.map((s) => {
+  return view.list.map((entry) => `${heading(entry)}${entry.groups.map((rank) => group(`<b>${esc(rank.label)}</b>${rank.uses ? `<span class="docker-spell-slots">${Array.from({ length: rank.uses.max }, (_, i) => `<a class="docker-slot ${i < rank.uses.value ? "docker-full" : ""}" data-action="spellSlot" data-entry="${esc(entry.id)}" data-kind="${rank.uses.kind}" data-rank="${esc(rank.uses.rank ?? "")}" data-index="${i}" data-value="${rank.uses.value}"></a>`).join("")}</span>${rank.uses.kind === "focus" && rank.uses.value < rank.uses.max && data.moment === "explore" ? `<button type="button" class="docker-refocus" data-action="refocus" ${tip(t("RefocusHint"))}><i class="fa-solid fa-spa"></i>${esc(t("Refocus"))}</button>` : ""}` : ""}`, rank.spells.map((s) => {
     const f = spellFace(s, rank, data, t);
     const plain = s.uses && !s.save && !f.dim; // the bar's "1 left", which the count beside it says
     const does = f.mod ? `<b>${esc(f.mod)}</b> ${needHtml(f.need)}` : f.text && !plain ? `<span class="${f.good ? "docker-good" : ""}">${esc(f.text)}</span>` : "";
@@ -937,7 +944,7 @@ function skillFilters(data, t, ui) {
 }
 
 /** Coins, bulk against the limit and invested items, above the gear. */
-function purse({ coins, bulk, invested, givesCoins }, t) {
+function purse({ coins, bulk, invested, givesCoins }, t, more = "") {
   const part = (cls, hint, html) => `<span class="${cls}" ${tip(hint)}>${html}</span>`;
   const of = (key, value, max) => `${esc(t(`Gear.${key}`))} <b>${esc(value)}</b> / ${max}`;
   const money = (html) => (givesCoins ? `<button type="button" class="docker-coins" data-action="giveCoins" ${tip(t("Gear.GiveCoins"))}>${html}</button>` : part("docker-coins", t("Gear.Coins"), html));
@@ -946,7 +953,7 @@ function purse({ coins, bulk, invested, givesCoins }, t) {
     bulk ? part(bulk.over ? "docker-bad" : bulk.encumbered ? "docker-warn" : "", t(bulk.over ? "Gear.OverHint" : bulk.encumbered ? "Gear.EncumberedHint" : "Gear.BulkHint").replace("{limit}", bulk.limit).replace("{max}", bulk.max), of("Bulk", bulk.value, bulk.limit)) : "",
     invested ? part(invested.over ? "docker-bad" : "", t("Gear.InvestedHint"), of("Invested", invested.value, invested.max)) : "",
   ].join("");
-  return html && `<div class="docker-purse">${html}</div>`;
+  return html || more ? `<div class="docker-purse">${html}${more}</div>` : "";
 }
 
 const CARRY_ICONS = { worn: "shirt", stowed: "box", dropped: "grip-lines", implanted: "plug" };
@@ -956,7 +963,7 @@ const carryIcon = (i) => (i.carry === "held" ? heldIcon(i.hands) : CARRY_ICONS[i
 
 /** One thing carried: a click uses a consumable and moves anything else; the small buttons stand beside it. */
 function gearItem(i, group, t) {
-  const sub = [i.expired ? `<span class="docker-bad">${esc(t("Alchemy.Expired"))}</span>` : "", i.broken ? `<span class="docker-bad">${esc(t("Gear.Broken"))}</span>` : "", i.carry === "held" && i.hands === 2 ? esc(t("Gear.TwoHands")) : "", i.uses ? `${i.uses.value}/${i.uses.max}` : ""].filter(Boolean).join(" · ");
+  const sub = [i.expired ? `<span class="docker-bad">${esc(t("Alchemy.Expired"))}</span>` : "", i.broken ? `<span class="docker-bad">${esc(t("Gear.Broken"))}</span>` : "", i.hp ? `<span class="${i.broken ? "docker-bad" : "docker-warn"}">${esc(t("Gear.Hp").replace("{n}", i.hp.value).replace("{max}", i.hp.max))}</span>` : "", i.carry === "held" && i.hands === 2 ? esc(t("Gear.TwoHands")) : "", i.uses ? `${i.uses.value}/${i.uses.max}` : ""].filter(Boolean).join(" · ");
   // Bulk beside the amount, so a long name still fits in two rows and the picture stays whole.
   // On the weight when it fits there (L, 1, 4L); a longer one, a container's, beside it.
   const on = String(i.bulk ?? "").length <= 2;
@@ -969,11 +976,12 @@ function gearItem(i, group, t) {
   const main = card({ action: i.usable ? "consumable" : "carry", attrs: id, detail: `item:${i.id}`, img: i.img, icon: i.usable ? KIND_ICONS.consumable : "suitcase", name: i.name, sub, cls: i.usable && !i.quantity ? "docker-expended" : "", cost: glyph(i.glyph) });
   const invest = i.invested === null ? "" : `<button type="button" class="docker-gear-btn ${i.invested ? "docker-on" : ""}" data-action="invest" ${id} aria-pressed="${i.invested}" ${tip(t(i.invested ? "Gear.Uninvest" : "Gear.Invest"))} aria-label="${esc(t(i.invested ? "Gear.Uninvest" : "Gear.Invest"))}: ${esc(i.name)}"><i class="fa-${i.invested ? "solid" : "regular"} fa-gem"></i></button>`;
   const quantity = i.countable ? `<input type="number" class="docker-qty-input" min="0" step="1" value="${i.quantity}" ${id} aria-label="${esc(t("Details.Quantity"))}: ${esc(i.name)}">` : "";
+  const mend = i.mend ? `<button type="button" class="docker-gear-btn docker-mend" data-action="repair" ${id} ${tip(t("Repair"))} aria-label="${esc(t("Repair"))}: ${esc(i.name)}"><i class="fa-solid fa-hammer"></i></button>` : "";
   // Everything else opens the same menu with a click on its name; for a consumable this is the way there.
   const move = i.usable ? `<button type="button" class="docker-gear-btn" data-action="carry" ${id} ${tip(t("Gear.Move"))} aria-label="${esc(t("Gear.Move"))}: ${esc(i.name)}"><i class="fa-solid fa-${group.kind === "container" ? "box" : carryIcon(i)}"></i></button>` : "";
   // Without an amount the bulk keeps the same corner, as if one were there.
   const amount = quantity || bulk ? `<span class="docker-amount${quantity ? "" : " docker-no-qty"}">${quantity}${bulk}</span>` : "";
-  return `<div class="docker-item">${main}${invest}${amount}${move}</div>`;
+  return `<div class="docker-item" data-name="${esc(i.name)}" data-kind="${esc(i.kind ?? "")}"${i.unknown ? " data-unknown" : ""}>${main}${mend}${invest}${amount}${move}</div>`;
 }
 
 /** A number the way the language writes it. Some language modules use codes the browser doesn't accept. */
@@ -989,11 +997,11 @@ function amount(value) {
 function inventory(data, t, ui = {}) {
   if (data.alchemy && ui.gearView === "alchemy") return alchemy(data.alchemy, t);
   const gear = data.gear;
-  const top = purse(gear, t);
+  const top = purse(gear, t, gearFilterHtml(gear.groups, t));
   if (!gear.groups.length) return `${top}<p class="docker-empty-note">${esc(t("Empty.Inventory"))}</p>`;
   // A group is as many columns wide as it has things, so small ones share a row.
   const groups = gear.groups.map((g) => `<section class="docker-gear-group" style="--n: ${Math.max(1, g.items.length)}"><header><h4>${esc(g.name ?? t(`Gear.Place.${g.kind}`))}</h4>${g.capacity ? `<small>${esc(g.capacity)}</small>` : ""}</header>${g.items.map((i) => gearItem(i, g, t)).join("")}</section>`);
-  return `${top}<div class="docker-gear">${groups.join("")}</div>`;
+  return `${top}<div class="docker-gear">${groups.join("")}</div>${gearNone(t)}`;
 }
 
 /**

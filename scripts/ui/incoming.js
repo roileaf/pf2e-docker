@@ -1,6 +1,7 @@
 // Saves asked of targeted creatures, above the dock: a player rolls theirs and takes the damage; the GM sees who has
 // rolled, rolls for the NPCs and reminds a player. Also hits a raised shield can block, spells to sustain, a dying
-// character's recovery check, and what the end of a turn leaves to do. It all follows from the chat (foundry/incoming.js).
+// character's recovery check, Escape, a prepared Aid, a readied action, and what the end of a turn leaves to do. What
+// has to do with rolls follows from the chat (foundry/incoming.js).
 import { I18N, MODULE_ID } from "../constants.js";
 import { basicShare, blockedDamage, cardDone, dieNeeded, saveOf, stepOf, undecided } from "../domain/incoming.js";
 import { leftToDo, lineStep } from "../domain/end-turn.js";
@@ -11,10 +12,17 @@ import { readPrompt } from "../foundry/afflictions.js";
 import { letGo, noteSustained, sustain, sustainCard, sustainTurnOver } from "../foundry/sustain.js";
 import { noteRecovery, noteRecoveryRoll } from "../foundry/recovery.js";
 import { undoDamage } from "../foundry/dealt.js";
+import { noteEscapeRoll } from "../foundry/escape.js";
+import { registerAid } from "../foundry/held-actions.js";
+import { noteRepairRoll, registerRepair } from "../foundry/repair.js";
 import { setting } from "../settings.js";
+import { breakEntries } from "./break.js";
 import { dealtCard, dealtState, dealtView } from "./dealt.js";
 import { esc } from "./dock-view.js";
+import { escapeEntries } from "./escape.js";
 import { hazardClick, hazardEntries, withdraw } from "./hazard.js";
+import { aidEntries, readyEntries } from "./held-actions.js";
+import { refocusEntries, repairEntries } from "./repair.js";
 import { recoveryClick, recoveryEntries } from "./recovery.js";
 import { dismissLoot, lootClick, lootEntries } from "./loot.js";
 
@@ -27,6 +35,7 @@ const LINGER = 6000;
 const UNDO_FOR = 20000;
 const FOLLOW = 200;
 const MAX_CARDS = 3;
+const REMINDERS = ["Recovery", "Aid", "Ready", "Break"];
 // How long another module gets to do its part before the card offers it.
 const AUTOMATION = 5000;
 const GAP = 8;
@@ -206,7 +215,8 @@ class Incoming {
     if (!this.on) return [];
     const { cards, hits, dealt, ends } = incoming();
     const at = ({ card }) => card.time ?? card.message.timestamp;
-    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries((...args) => this.shows(...args)), ...recoveryEntries((...args) => this.shows(...args), answersFor, UNDO_FOR)].sort((a, b) => at(a) - at(b));
+    const shows = (...args) => this.shows(...args);
+    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, UNDO_FOR), ...escapeEntries(shows, answersFor, UNDO_FOR), ...aidEntries(shows, answersFor), ...readyEntries(shows, answersFor), ...breakEntries(shows, answersFor), ...repairEntries(shows, UNDO_FOR), ...refocusEntries(shows, UNDO_FOR)].sort((a, b) => at(a) - at(b));
   }
 
   sustains() {
@@ -353,6 +363,7 @@ class Incoming {
     if (entry.pile && !(action === "dismiss" && !game.user.isGM)) return action === "dismiss" ? dismissLoot(entry) : this.clickLoot(entry, target);
     if (action === "dismiss") {
       if (entry.ask && (await withdraw(entry))) return;
+      if (entry.close) return entry.close();
       this.dismiss(key);
       return this.draw();
     }
@@ -367,6 +378,7 @@ class Incoming {
       const save = card.saves?.[Number(target.dataset.save) || 0];
       const rowAt = () => rows.find((row) => row.actor === target.dataset.row);
       if (entry.recovers && action !== "remind") await recoveryClick(entry, action, event);
+      else if (entry.does && action !== "remind") await entry.does(action, event, target);
       else if (entry.ask) await hazardClick(entry, action, event);
       else if (action === "settle" || action === "helped") await settleLine(line, { helped: action === "helped" });
       else if (action === "sustain") await sustain(card, line, { event, untracked });
@@ -461,7 +473,7 @@ function gmView(card) {
 async function remind(card, row) {
   if (!row) return;
   const users = rollersOf(row.token.actor);
-  await Promise.allSettled(users.map((user) => user.query(QUERY, { key: `${card.id}:${row.actor}`, name: row.token.name, what: card.name || say("ASave"), recovery: Boolean(card.recovery) })));
+  await Promise.allSettled(users.map((user) => user.query(QUERY, { key: `${card.id}:${row.actor}`, name: row.token.name, what: card.what || card.name || say("ASave"), reminder: card.reminder ?? "" })));
   ui.notifications.info(say("Reminded", { name: row.token.name }));
 }
 
@@ -485,9 +497,11 @@ export async function mayEndTurn() {
 export function registerIncoming() {
   const cards = new Incoming();
   shownCards = cards;
-  CONFIG.queries[QUERY] = ({ key, name, what, recovery }) => {
+  registerAid();
+  registerRepair();
+  CONFIG.queries[QUERY] = ({ key, name, what, reminder }) => {
     if (!cards.on) return false;
-    ui.notifications.info(say(recovery ? "RecoveryReminder" : "Reminder", { name, what }));
+    ui.notifications.info(say(`${REMINDERS.includes(reminder) ? reminder : ""}Reminder`, { name, what }));
     cards.remind(key);
     return true;
   };
@@ -509,20 +523,26 @@ export function registerIncoming() {
   // The system says a turn starts on one computer.
   Hooks.on("pf2e.startTurn", (combatant, combat) => void noteRecovery(combatant, combat));
   Hooks.on("createChatMessage", (message, _options, userId) => void noteRecoveryRoll(message, userId));
+  Hooks.on("createChatMessage", (message, _options, userId) => {
+    if (!cards.on) return;
+    void noteEscapeRoll(message, userId);
+    void noteRepairRoll(message, userId);
+  });
   for (const hook of ["updateCombat", "deleteCombat"]) Hooks.on(hook, () => cards.scheduleRefresh());
   Hooks.on("updateCombatant", (combatant, changes) => {
     void sustainTurnOver(combatant, changes).then((names) => names.length && ui.notifications.info(say("NotSustained", { names: names.join(", ") })));
-    if (cards.on && noteTurnEnd(combatant, changes, answersFor)) cards.scheduleRefresh();
+    // What it has readied, or prepared, is kept on it.
+    if (cards.on && (noteTurnEnd(combatant, changes, answersFor) || changes.flags)) cards.scheduleRefresh();
   });
   // Afflictioner keeps an unlinked creature's stages on its token.
   // A hazard revealed or marked disabled is settled.
   Hooks.on("updateToken", (_token, change) => (change.flags || "hidden" in change) && cards.box && cards.scheduleRefresh());
   // Hero and Mythic Points left, whose creature it is, and where a recovery check stands.
   Hooks.on("updateActor", (_actor, change) => (cards.box || change.flags?.[MODULE_ID]) && cards.scheduleRefresh());
-  // A shield raised or lowered is an effect.
-  for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(hook, () => cards.box && cards.scheduleRefresh());
+  // A shield raised or lowered is an effect; so is being grabbed, on one's own turn too.
+  for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(hook, () => (cards.box || game.combat?.started) && cards.scheduleRefresh());
   Hooks.on(`${MODULE_ID}.recordChanged`, () => cards.box && cards.scheduleRefresh());
-  Hooks.on(`${MODULE_ID}.loot`, () => cards.scheduleRefresh());
+  for (const hook of ["loot", "cards"]) Hooks.on(`${MODULE_ID}.${hook}`, () => cards.scheduleRefresh());
   // Whose turn it is to take: the creature on the dock.
   Hooks.on("controlToken", () => cards.box && cards.scheduleRefresh());
   Hooks.on(`${MODULE_ID}.layout`, () => cards.place());

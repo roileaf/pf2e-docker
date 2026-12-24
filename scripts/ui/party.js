@@ -20,6 +20,7 @@ import { partyMembers } from "../foundry/members.js";
 import { dockArea } from "./dock-place.js";
 import { Overlay, besideDock, spanOf, tokenFor } from "./overlay.js";
 import { attachRows, rowHint, rowTitle } from "./rows.js";
+import { callBreak } from "./break.js";
 import { openHeroAward } from "./hero-award.js";
 import { lootStripButton, openLoot } from "./loot.js";
 import { openXpAward } from "./xp-award.js";
@@ -91,7 +92,7 @@ export function checksHtml(tr, labels, xp = "xp", secret = true, loot = "") {
     ${QUICK_CHECKS.map((slug) => `<button type="button" data-check="${slug}">${esc(labels[slug] ?? slug)}</button>`).join("")}
     <button type="button" data-check-menu ${tipName(tr("OtherCheck"))} data-tooltip-direction="UP"><i class="fa-solid fa-ellipsis"></i></button>
     <span class="docker-pc-row"></span>
-    ${QUICK_SAVES.map(([slug, key]) => `<button type="button" class="docker-pc-save" data-check="${slug}">${esc(tr(key))}</button>`).join("")}${loot}
+    ${QUICK_SAVES.map(([slug, key]) => `<button type="button" class="docker-pc-save" data-check="${slug}">${esc(tr(key))}</button>`).join("")}${loot}<button type="button" class="docker-pc-rest" data-party-break ${tipName(tr("BreakAll"))} data-tooltip-direction="UP"><i class="fa-solid fa-campground"></i></button>
     <span class="docker-pc-row"></span>
     <input type="number" class="docker-pc-dc" min="0" max="60" placeholder="${esc(tr("DC"))}" aria-label="${esc(tr("DcHint"))}">
     <button type="button" data-dc-menu ${tipName(tr("LevelDC"))} data-tooltip-direction="UP">${esc(tr("LevelShort"))}</button>
@@ -209,6 +210,7 @@ export function stripClick(event) {
   else if (event.target.closest("[data-party-hero]")) heroAward(event.target.closest("[data-party-hero]"));
   // The system's own rest, which asks first.
   else if (event.target.closest("[data-party-rest]")) void game.pf2e?.actions?.restForTheNight?.({ actors: partyMembers() });
+  else if (event.target.closest("[data-party-break]")) void callBreak();
   else if (event.target.closest("[data-party-loot]")) void openLoot();
   else if (event.target.closest("[data-xp-award-open]")) void openXpAward(event.target.closest("[data-xp-award-open]"), partyMembers(), { mode: setting("partyXpMode"), tr: t });
   else if (event.target.closest("[data-dc-menu]")) dcMenu(event.target.closest("[data-dc-menu]"), (dc) => {

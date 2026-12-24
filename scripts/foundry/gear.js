@@ -1,7 +1,9 @@
 // What a creature carries: where each thing is, and moving, investing and counting it through the PF2e system.
+import { gearKind } from "../domain/gear-filter.js";
 import { consumableGlyph } from "../domain/glyphs.js";
 import { hasExpired } from "./alchemy.js";
 import { isActing } from "./economy-store.js";
+import { itemHp, mayRepair, needsRepair } from "./repair.js";
 import { pay } from "./use.js";
 
 const COINS = ["pp", "gp", "sp", "cp", "credits", "upb"];
@@ -26,6 +28,11 @@ function placeOf(item) {
   return item.type === "consumable" ? "consumables" : "carried";
 }
 
+function damaged(item) {
+  const hp = itemHp(item);
+  return hp && hp.value < hp.max ? { value: hp.value, max: hp.max } : null;
+}
+
 export function itemView(item, actor) {
   const quantity = num(item.quantity ?? item.system?.quantity, 1);
   const investable = actor.type === "character" && item.traits?.has?.("invested") && !item.isStowed && item.isIdentified !== false;
@@ -34,6 +41,8 @@ export function itemView(item, actor) {
     id: item.id,
     name: item.name,
     img: item.img,
+    kind: gearKind(item.type, item.system?.category),
+    unknown: item.isIdentified === false,
     usable: item.type === "consumable",
     glyph: item.type === "consumable" ? consumableGlyph(item) : "",
     quantity,
@@ -45,6 +54,9 @@ export function itemView(item, actor) {
     hands: num(item.handsHeld),
     invested: investable ? Boolean(item.isInvested) : null,
     broken: Boolean(item.isBroken || item.isDestroyed),
+    // Its Hit Points once it is damaged, and whether there is time to repair it.
+    hp: damaged(item),
+    mend: needsRepair(item) && mayRepair(actor),
     // Made with Quick Alchemy and no longer potent.
     expired: hasExpired(item),
   };

@@ -2,6 +2,7 @@
 // healing or harm, the immunity effect, and a card in chat. The rules are in domain/medicine.js. A player can't change
 // another player's character, so what they do to someone they don't own is sent to the GM, who applies it.
 import { I18N, MODULE_ID } from "../constants.js";
+import { noteChoice } from "./break.js";
 import { assuranceTotal, battleStatus, conditionShift, levelDc, treatableConditions, dcTiers, degreeOf, healerSkills, immunityName, maxTargets, treatment } from "../domain/medicine.js";
 
 const SOCKET = `module.${MODULE_ID}`;
@@ -183,6 +184,21 @@ async function check(healer, skill, plan, { battle, assurance, risky, event }) {
  * `o`: { battle, skill, tier, dcMod, risky, mortal, assurance, baton, event }. Returns the outcomes.
  */
 export async function treat(healer, patients, o) {
+  const outcomes = await treatEach(healer, patients, o);
+  if (o.battle || !outcomes.length) return outcomes;
+  // In a 10-minute break this is what the healer did with it.
+  const [{ result }] = outcomes;
+  const change = outcomes.reduce((sum, { heal, harm }) => sum + heal - harm, 0);
+  await noteChoice(healer.actor, "treat", {
+    detail: outcomes.map(({ patient }) => patient.name).join(", "),
+    total: outcomes.length === 1 ? result.total : null,
+    outcome: outcomes.length === 1 ? DEGREE_KEYS[result.degree] : null,
+    gain: change ? game.i18n.format(`${I18N}.Repair.Hp`, { n: `${change > 0 ? "+" : "−"}${Math.abs(change)}` }) : "",
+  });
+  return outcomes;
+}
+
+async function treatEach(healer, patients, o) {
   const outcomes = [];
   let medicUsed = healer.medicUsed;
   for (const patient of patients) {

@@ -102,7 +102,7 @@ test("the card says what helps you: off-guard, cover and the roll that hits", ()
   assert.match(html, /OffGuard/);
   assert.match(html, /Cover\.lesser/);
   assert.match(html, /Hits<\/?[^>]*> ?<b>8\+<\/b>|Hits <b>8\+<\/b>/);
-  assert.match(html, /AC<b>19<\/b>/, "flanked, as the dock counts it");
+  assert.match(html, /AC<b><s>21<\/s> 19<\/b>/, "flanked, as the dock counts it");
 });
 
 test("a world that shares the roll needed shares the defenses behind it", () => {

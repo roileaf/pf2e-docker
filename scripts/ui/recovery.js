@@ -60,7 +60,7 @@ export function recoveryEntries(shows, answers, undoFor) {
   return recoveries().flatMap(({ actor, token, record, life }) => {
     const own = answers(actor);
     if (!own && !game.user.isGM) return [];
-    const card = { id: `dying-${record.turn}`, actor: actor.uuid, time: record.at, name: say("Title"), recovery: true };
+    const card = { id: `dying-${record.turn}`, actor: actor.uuid, time: record.at, name: say("Title"), reminder: "Recovery" };
     const key = `${card.id}:${actor.uuid}`;
     if (!shows(key, record.step === "done", `${record.total}${record.outcome}`, record.ended === "dead" ? undoFor : undefined)) return [];
     const view = { own, gm: game.user.isGM, name: token.name, img: actor.img, reroll: canReroll(actor, record) };

@@ -8,6 +8,7 @@ import { namesakeNumbers, ringOf, tokensSetNames } from "../foundry/creature.js"
 import { applyHp } from "../foundry/gm.js";
 import { encounterEntry, targetFacts } from "../foundry/moment.js";
 import { rollRecoveryAndApply } from "../foundry/recovery.js";
+import { flankPlan, hideSpots, offGuardTo, showSpots } from "../foundry/flank.js";
 import { recallKnowledge } from "../foundry/use.js";
 import { coverFrom, onVisionerChange } from "../foundry/visioner.js";
 import { setting } from "../settings.js";
@@ -60,9 +61,10 @@ const bandTone = (band) => (/low|weak/i.test(band) ? "good" : /high|extreme/i.te
  * What the card shows. The caller says what can be done: `recall` (`recallBlocked`: why not any more), `intel` (open
  * what the party learned, once something is), `treat`, `firstAid`, `recover` (its recovery
  * check), `adjust`, `target` (and whether it is `aimed` at), `select`, and for the GM `tools` ({ hidden, defeated,
- * nameShown }) while it is in an encounter. `number` tells creatures of the same name apart.
+ * nameShown }) while it is in an encounter. `why`: through what it is off-guard; `plan`: where to flank it from
+ * (foundry/flank.js). `number` tells creatures of the same name apart.
  */
-export function cardView(token, { user, from = null, shared = false, hit = null, cover = null, recall = false, recallBlocked = "", intel: canOpenIntel = false, treat = false, firstAid = false, recover = false, adjust = false, target = false, aimed = false, select = false, ping = false, tools = null, number = null } = {}) {
+export function cardView(token, { user, from = null, shared = false, hit = null, cover = null, recall = false, recallBlocked = "", intel: canOpenIntel = false, treat = false, firstAid = false, recover = false, adjust = false, target = false, aimed = false, select = false, ping = false, tools = null, number = null, why = null, plan = null } = {}) {
   const v = targetView(token, { user, from });
   if (!v) return null;
   const { actor } = token;
@@ -78,17 +80,20 @@ export function cardView(token, { user, from = null, shared = false, hit = null,
   const low = all ? Math.min(...saves.map((s) => s.mod)) : null;
   const marked = !actor.hasPlayerOwner && all && saves.some((s) => s.mod !== low);
   const dying = dyingOf(actor, v.conditions);
+  const offGuard = facts.offGuard && from !== token && !dying;
   return {
     ...v,
     number,
     dying,
     conditions: v.conditions.filter((c) => c.slug !== "dying"),
     // Someone dying is unconscious, so always off-guard.
-    offGuard: facts.offGuard && from !== token && !dying,
+    offGuard, why: offGuard ? why : null, plan: offGuard || dying ? null : plan,
     cover,
     hit,
     defenses: known || v.player ? {
       ac, acBand: bandOf("ac", ac),
+      // Flanking lowers it for this attacker only: the AC it has otherwise.
+      acWas: ac !== null && offGuard && facts.rangedAc > ac ? facts.rangedAc : null,
       saves: saves.map((s) => ({ ...s, low: marked && s.mod === low })),
       // A player sees the question mark until it is learned; the GM's own creatures need no Perception tile.
       perception, perceptionBand: bandOf("perception", perception), showPerception: perception !== null || v.player,
@@ -113,10 +118,17 @@ function dyingOf(actor, conditions) {
 
 const dyingLine = (d, tr) => (d ? `<div class="docker-tc-dying"><b>${esc(d.label)}</b>${d.max ? `<span>${esc(tr("DiesAt", { value: d.max }))}</span>` : ""}${d.dc ? `<span>${esc(tr("RecoveryDC", { dc: d.dc }))}</span>` : ""}</div>` : "");
 
+/** "Off-guard: flanked with Valeros", "Off-guard: Prone", or only that it is. */
+function offGuardText(why, tr) {
+  if (why?.flanked) return why.by ? tr("FlankedWith", { name: why.by }) : tr("Flanked");
+  return why?.by ? tr("OffGuardBy", { name: why.by }) : tr("OffGuard");
+}
+
 function youLine(v, tr) {
   const bits = [
     v.distance ? `<b>${esc(v.distance)}</b>` : "",
-    v.offGuard ? `<span class="docker-good">${esc(tr("OffGuard"))}</span>` : "",
+    v.offGuard ? `<span class="docker-good">${esc(offGuardText(v.why, tr))}</span>` : "",
+    v.plan ? `<span>${esc(tr("NotOffGuard"))}</span><span class="docker-tc-flank"><i class="fa-solid fa-shoe-prints"></i> ${esc(tr("FlankWith", { name: v.plan.name, distance: v.plan.distance }))}</span>` : "",
     v.cover ? `<span class="docker-tc-warn">${esc(tr(`Cover.${v.cover}`))}</span>` : "",
     v.hit ? `<span ${tip(v.hit.label)}>${esc(tr("Hits"))} <b>${esc(v.hit.need)}</b></span>` : "",
     v.recallDC ? `<span ${tip(tr("RecallDC"))}><i class="fa-solid fa-brain"></i> <b>${v.recallDC}</b></span>` : "",
@@ -129,14 +141,14 @@ function youLine(v, tr) {
 function defenseLine(v, tr) {
   const d = v.defenses;
   if (!d) return "";
-  const cell = (label, value, low = false, band = null) => {
+  const cell = (label, value, low = false, band = null, was = null) => {
     const hint = low ? ` class="docker-tc-low" ${tip(tr("LowestSave"))}`
       : band ? ` class="docker-tc-band docker-tc-${bandTone(band)}" ${tip(tr("BandHint"))}`
       : value === null ? ` class="docker-tc-unknown" ${tip(tr("NotLearned"))}` : "";
-    return `<span${hint}>${esc(label)}<b>${esc(band ?? (value === null ? "?" : value))}</b></span>`;
+    return `<span${hint}>${esc(label)}<b>${was === null ? "" : `<s>${esc(was)}</s> `}${esc(band ?? (value === null ? "?" : value))}</b></span>`;
   };
   const perception = d.showPerception ? cell(tr("Perception"), d.perception === null ? null : signed(d.perception), false, d.perceptionBand) : "";
-  return `<div class="docker-tc-defs">${cell(tr("AC"), d.ac, false, d.acBand)}${d.saves.map((s) => cell(tr(`Save.${s.slug}`), s.mod === null ? null : signed(s.mod), s.low, s.band)).join("")}${perception}</div>`;
+  return `<div class="docker-tc-defs">${cell(tr("AC"), d.ac, false, d.acBand, d.acWas ?? null)}${d.saves.map((s) => cell(tr(`Save.${s.slug}`), s.mod === null ? null : signed(s.mod), s.low, s.band)).join("")}${perception}</div>`;
 }
 
 /** What the party knows, a row of chips per kind, under a header that opens Combater's whole Intel window. */
@@ -157,6 +169,7 @@ function buttons(v, tr) {
   const aid = [v.firstAid ? text("firstAid", "kit-medical", "FirstAid", false, true) : "", v.recover ? text("recover", "heart-pulse", "Recover", false, true) : ""].join("");
   const row = [
     v.target ? (aid ? icon : text)("target", "crosshairs", v.aimed ? "Targeted" : "Aim", v.aimed) : "",
+    v.plan ? text("where", "shoe-prints", "ShowWhere") : "",
     v.recall ? text("recall", "brain", "Recall", false, false, v.recallBlocked) : "",
     v.treat ? text("treat", "kit-medical", "Treat") : "",
     v.select ? icon("select", "arrow-pointer", "Select") : "",
@@ -303,14 +316,21 @@ class CreatureCard {
     return true;
   }
 
-  close() {
+  /** `keepSpots`: the places to flank from stay marked on the map, until either creature moves or the turn ends. */
+  close({ keepSpots = false } = {}) {
     clearTimeout(this.timer);
+    if (!keepSpots) this.unmark();
     const focused = Boolean(this.element?.contains(document.activeElement));
     this.element?.remove();
     this.element = null;
     this.creature = null;
     if (focused && this.back?.key) this.back.list?.querySelector(this.back.key)?.focus();
     this.back = null;
+  }
+
+  unmark() {
+    if (this.marked) hideSpots();
+    this.marked = null;
   }
 
   /** The token, or a stand-in for a creature that has none here. */
@@ -339,8 +359,10 @@ class CreatureCard {
     const hp = actor.system?.attributes?.hp;
     const dying = Boolean(actor.hasCondition?.("dying"));
     const offer = here && own ? combaterRecallOffer(own, token) : null;
+    const why = here && from && from !== token ? offGuardTo(from, token) : null;
+    this.plan = why && !why.offGuard ? flankPlan(from, token) : null;
     const view = cardView(token, {
-      user, from,
+      user, from, why, plan: this.plan,
       shared: setting("rollNeededShared"),
       hit: here ? hitOn(from, token, { user }) : null,
       cover: here ? coverFrom(from, token) : null,
@@ -438,6 +460,13 @@ class CreatureCard {
         if (this.getDock()?.actor) use("recall-knowledge");
         else await recallKnowledge(this.getActor());
         break;
+      // The card would lie over the very squares.
+      case "where":
+        if (!this.plan) break;
+        showSpots(this.plan);
+        this.marked = [tokenFor(this.getActor())?.document, token.document];
+        this.close({ keepSpots: true });
+        return;
       case "intel": this.close(); await showCombaterIntel(token); return;
       case "treat": aim(); use("treat-wounds", { statistic: "medicine" }); break;
       case "firstAid": aim(); use("administer-first-aid", { statistic: "medicine", variant: "stabilize" }); break;
@@ -465,7 +494,7 @@ class CreatureCard {
       // Using the dock or a menu it opened doesn't put the card away.
       if (event.target.closest?.(`#${MODULE_ID}-dock, .docker-menu, .docker-detail`)) return;
       const { actor } = this.creature;
-      this.close();
+      this.close({ keepSpots: onMap });
       this.closed = actor;
     }, { capture: true });
     document.addEventListener("pointerup", (event) => {
@@ -493,7 +522,9 @@ class CreatureCard {
     Hooks.on("targetToken", (user) => {
       if (user === game.user) refresh();
     });
-    Hooks.on("updateToken", (doc) => {
+    Hooks.on("updateCombat", (_combat, changes) => ("turn" in changes || "round" in changes) && this.unmark());
+    Hooks.on("updateToken", (doc, changes) => {
+      if (this.marked?.includes(doc) && ("x" in changes || "y" in changes)) this.unmark();
       if (this.element) void Promise.resolve(doc.object?.movementAnimationPromise).finally(refresh);
     });
     Hooks.on("canvasPan", () => this.place());

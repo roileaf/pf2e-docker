@@ -196,6 +196,23 @@ export const combaterWaiting = (combatant) => (combatant ? ask("turnMenu", "wait
 /** Jump in: the delaying creature takes its turn when the current one ends. */
 export const rejoinCombater = (combatant) => (combatant ? turnApi()?.rejoin?.(combatant.id) : null);
 
+/** Whether readied actions and prepared Aid are Combater's to keep for this creature: it counts the turn, and can share them (Combater 3.16). */
+export const combaterHolds = (combatant) => Boolean(setting("combaterEnabled") && typeof turnApi()?.readied === "function" && combaterState(combatant));
+/** What the creature holds in Combater: { label, strike, mapIndex, round, aid: { allyUuid, allyName } | null }, or null. */
+export function readiedInCombater(combatant) {
+  try {
+    return turnApi()?.readied?.(combatant.id) ?? null;
+  } catch (error) {
+    console.warn("pf2e-docker | Combater readied failed", error);
+    return null;
+  }
+}
+/** Uses it as the creature's reaction. Null when it is still held afterwards. */
+export const useReadiedInCombater = async (combatant, event) => ((await turnApi()?.useReadied?.(combatant.id, event)) ? true : null);
+export const clearInCombater = (combatant) => turnApi()?.clearReadied?.(combatant.id);
+/** Tells it about an Aid prepared here. */
+export const prepareAidInCombater = async (combatant, ally) => (combaterHolds(combatant) ? turnApi().prepareAid(combatant.id, ally) : false);
+
 /**
  * Combater's Recall Knowledge: its question, one secret roll against every skill, and the GM's ruling, which fills in
  * what the party knows. { blocked, attempts, hint } for this creature, or null when it isn't offered.

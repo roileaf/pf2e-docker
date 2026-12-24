@@ -26,6 +26,12 @@ import {
   castSpell, changeCondition, setDead, reloadWeapon, selectAmmo, setHeroPoints, setPreparedExpended, setSpellUses, setShieldHp, setVersatile, toggleExploration, toggleShield, unloadWeapon, useAuxiliary, rollDamage, rollPerception, rollSave, rollSkill, rollStrike, useBasicAction, recallKnowledge, variantChoices, statisticChoices, initiativeChoices, rollInitiativeWith, addTimedCondition, aidWithStrike, CONDITION_DURATIONS, drawIndex, useConsumable, useItemAction,
 } from "../foundry/use.js";
 import { rollRecoveryAndApply } from "../foundry/recovery.js";
+import { escapeWith } from "../foundry/escape.js";
+import { startRepair } from "../foundry/repair.js";
+import { refocus as getFocusBack } from "../foundry/refocus.js";
+import { aidOf, preparing } from "../foundry/held-actions.js";
+import { aidCheckMenu, aidMenu, readyMenu } from "./held-actions.js";
+import { applyGearFilter, attachGearFilter } from "./gear-filter.js";
 import { attachPlace, createFold, readFolded, readHideSkillStrip, readShowUntrained, readSkillPick, saveFolded, saveHideSkillStrip, saveShowUntrained, saveSkillPick } from "./dock-place.js";
 import { dockHtml, emptyDockHtml, reorderedTabs } from "./dock-view.js";
 import { setAdjustment, setAlliance } from "../foundry/gm.js";
@@ -209,6 +215,10 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         this.lastTab = null;
         void this.render();
       },
+      gearPick: function (_event, target) {
+        this.gearFilter.pick = this.gearFilter.pick === target.dataset.kind ? null : target.dataset.kind;
+        applyGearFilter(this.element, this.gearFilter);
+      },
       gearView: function (_event, target) {
         this.showGear(target.dataset.group);
       },
@@ -371,6 +381,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       },
       quickHp: (_event, target) => openHpPopover(target, Dock.instance?.actor),
       shieldRaise: () => toggleShield(Dock.instance?.actor),
+      repair: (event, target) => void startRepair(Dock.instance?.actor, Dock.instance?.actor?.items.get(target.dataset.id), event),
+      refocus: () => void getFocusBack(Dock.instance?.actor),
       exploration: (_event, target) => toggleExploration(Dock.instance?.actor, target.dataset.id),
       reload: (_event, target) => reloadWeapon(Dock.instance?.actor, Number(target.dataset.index), target.dataset.ammo),
       selectAmmo: (_event, target) => selectAmmo(Dock.instance?.actor, Number(target.dataset.index), target.dataset.ammo),
@@ -416,20 +428,14 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
           });
           return null;
         }
+        // Escape is rolled against whoever holds the creature, when that is known.
+        const use = (from, picked) => (slug === "escape" ? escapeWith(actor, picked, from) : useBasicAction(actor, slug, from, picked, undefined, variant));
+        if (slug === "ready" && Dock.#ready(target, actor, event, tab)) return null;
+        // Prepared on the turn, rolled when the ally acts.
+        if (slug === "aid" && !statistic && Dock.#aid(target, actor, tab)) return null;
         // Actions that roll one of several skills (Aid, Escape…) ask which one first.
-        let choices = statisticChoices(actor, slug, statistic);
-        if (!choices) return useBasicAction(actor, slug, event, statistic, undefined, variant);
-        // Aid can also be a Strike (the attack roll against the Aid DC).
-        if (slug === "aid") {
-          const strikes = (actor.system?.actions ?? []).map((s, i) => ({ s, i })).filter(({ s }) => s?.type === "strike" && s?.variants?.length && s.ready !== false);
-          choices = [...choices, ...strikes.map(({ s, i }) => ({ value: `strike:${i}`, label: `${s.label} ${s.totalModifier >= 0 ? "+" : ""}${s.totalModifier}`, icon: "fa-solid fa-sword", cls: "docker-aid-strike" }))];
-        }
-        openMenu(target, {
-          title: game.i18n.localize(game.pf2e.actions.get(slug)?.name ?? slug),
-          items: choices.map(({ value, label, icon, cls }) => ({ value, label, icon, cls })),
-          cls: "docker-menu-grid",
-          onPick: (value, pickEvent) => void closeAfter(Dock.instance, value.startsWith("strike:") ? aidWithStrike(actor, Number(value.slice(7)), pickEvent) : useBasicAction(actor, slug, pickEvent, value), tab),
-        });
+        if (!statisticChoices(actor, slug, statistic)) return use(event, statistic);
+        Dock.#statisticMenu(target, actor, { slug, statistic, tab, use });
         return null;
       },
       spell: (event, target) => castSpell(Dock.instance?.actor, target.dataset.entry, target.dataset.id, target.dataset.rank, target.dataset.slot, event),
@@ -478,6 +484,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     this.actor = null;
     // Drawers start closed: the bar has what most turns need.
     this.ui = { tab: null, openStrike: null, showUntrained: readShowUntrained(), skillPick: readSkillPick(), hideSkillStrip: readHideSkillStrip() };
+    this.gearFilter = { find: "", pick: null };
     this.fold = createFold(readFolded());
     this.watched = new Set();
     this.refreshTimer = null;
@@ -669,6 +676,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       return;
     }
     const field = typedField(content);
+    const caret = field?.selectionStart ?? null;
+    if (this.drawn !== this.actor) this.gearFilter = { find: "", pick: null };
     // A number half typed isn't lost to a redraw: that waits until it is entered, unless the dock shows something else.
     this.waiting = halfTyped(field) && this.drawn === this.actor && this.lastTab === this.ui.tab;
     if (this.waiting) return;
@@ -697,7 +706,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     if (this.wantScroll) next.scrollTop = scroll;
     this.keys?.mark();
     this.keys?.restore(held);
-    refocus(content, field);
+    applyGearFilter(content, this.gearFilter);
+    refocus(content, field, caret);
     this.lastTab = this.ui.tab;
   }
 
@@ -849,6 +859,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     this.keys = attachKeyboard(this.element);
     attachTabDrag(this.element, { onDrop: (shown) => void game.settings.set(MODULE_ID, "dockTabOrder", reorderedTabs(setting("dockTabOrder"), shown)), signal: this.lifetime.signal });
     this.keys.mark();
+    attachGearFilter(this.element, () => this.gearFilter, this.lifetime.signal);
     attachHotbar(this);
     attachMacros(this);
     attachJournals(this);
@@ -1002,6 +1013,51 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         { value: "window", icon: "fa-solid fa-up-right-and-down-left-from-center", label: t("Plan.Window") },
       ],
       onPick: (id) => void openCombaterSetup(combatant, id),
+    });
+  }
+
+  /** Ready: Combater's own window when it counts the turn, else what to ready, which ends the turn. False: neither can. */
+  static #ready(anchor, actor, event, tab) {
+    const combatant = combatantFor(actor);
+    const offer = combaterControls(combatant)?.ready;
+    if (offer?.enabled) {
+      void closeAfter(Dock.instance, runCombaterControl(combatant, "ready", event), tab);
+      return true;
+    }
+    const turn = offer ? null : preparing(actor);
+    if (!turn) return false;
+    readyMenu(anchor, turn, {
+      done: async (used) => {
+        void closeAfter(Dock.instance, used, tab);
+        if (await used) Dock.instance?.runAction("endTurn");
+      },
+    });
+    return true;
+  }
+
+  /** Aid: whom to help on the turn, and the check once it is prepared. False: only the check, as outside a fight. */
+  static #aid(anchor, actor, tab) {
+    const done = (used) => void closeAfter(Dock.instance, used, tab);
+    const turn = preparing(actor);
+    if (turn) return aidMenu(anchor, turn, { done, other: () => Dock.#statisticMenu(anchor, actor, { slug: "aid", tab }) });
+    const combatant = game.combat?.started ? combatantFor(actor) : null;
+    if (!combatant?.isOwner || aidOf(combatant)?.step !== "ready") return false;
+    aidCheckMenu(anchor, combatant, done);
+    return true;
+  }
+
+  /** Which skill to roll an action with. Aid can also be a Strike (the attack roll against the Aid DC). */
+  static #statisticMenu(anchor, actor, { slug, statistic, tab, use = (event, picked) => useBasicAction(actor, slug, event, picked) }) {
+    let choices = statisticChoices(actor, slug, statistic);
+    if (slug === "aid") {
+      const strikes = (actor.system?.actions ?? []).map((s, i) => ({ s, i })).filter(({ s }) => s?.type === "strike" && s?.variants?.length && s.ready !== false);
+      choices = [...choices, ...strikes.map(({ s, i }) => ({ value: `strike:${i}`, label: `${s.label} ${s.totalModifier >= 0 ? "+" : ""}${s.totalModifier}`, icon: "fa-solid fa-sword", cls: "docker-aid-strike" }))];
+    }
+    openMenu(anchor, {
+      title: game.i18n.localize(game.pf2e.actions.get(slug)?.name ?? slug),
+      items: choices.map(({ value, label, icon, cls }) => ({ value, label, icon, cls })),
+      cls: "docker-menu-grid",
+      onPick: (value, event) => void closeAfter(Dock.instance, value.startsWith("strike:") ? aidWithStrike(actor, Number(value.slice(7)), event) : use(event, value), tab),
     });
   }
 

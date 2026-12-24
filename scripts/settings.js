@@ -47,6 +47,8 @@ const SETTINGS = {
   // What the defeated carried, for the GM to hand out: see ui/loot.js. The piles themselves are in `loot`.
   lootEnabled: { scope: "world", type: Boolean, default: true },
   loot: { scope: "world", config: false, type: Array, default: [] },
+  // The 10-minute break under way: see foundry/break.js.
+  break: { scope: "world", config: false, type: Object, default: {} },
   // A selected hazard on the GM's dock, and asking players for the checks it calls for: see ui/hazard.js.
   hazardEnabled: { scope: "world", type: Boolean, default: true },
   // Treat Wounds and Battle Medicine: the odds of each outcome on the DC cards. The GM always sees them.

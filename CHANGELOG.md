@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **Escape card.** When a grabbed, restrained or immobilized creature's turn starts, its card above the dock says who holds it and offers the ways out, best first, with the multiple attack penalty. Getting free removes the condition; a failure offers another try or a Hero Point reroll. The GM is asked who holds a creature only when nothing says so.
+- **Aid from start to end.** On your turn Aid asks whom to help and spends the action. When that ally's turn starts, your card offers your best skills and a Strike with what each roll gives. The bonus is added to the ally's next attack roll or skill check. The GM can change the DC.
+- **Ready.** Ready a Strike or another single action for two actions. A card keeps it, with your attack penalty, until you use it as a reaction, let it go or your next turn starts. With PF2e Combater, Ready opens Combater's window; the card, and Aid prepared in either module, are shared with Combater 3.16.0 or newer.
+- **Why a target is off-guard, and how to get it there.** The creature card names the ally you flank with or the condition, and the AC it leaves. When the target isn't off-guard, it says how far the nearest flanking place is, and Show where marks it on the map.
+- **Find things in the Inventory tab.** Type part of a name, or show only weapons, armor and shields, consumables, scrolls and wands, or what isn't identified yet.
+- **Repair from the dock.** Outside encounters, a damaged shield or item has a hammer. Its card shows the item's Hit Points, the DC and what each roll gives; the Hit Points go on by themselves, with Undo. A critical failure rolls the damage, less the item's Hardness. You can repair what another player carries too, when a GM is online.
+- **Refocus.** Outside encounters, a button beside your Focus Points gives one back for 10 minutes.
+- **10-minute break.** The GM calls it from the party's buttons, beside Rest for the Night. Each player picks Treat Wounds, Repair, Refocus or something else, whichever would help; the GM sees who did what and passes the 10 minutes once for everyone. The card then lists what is still missing and offers another 10 minutes.
+
 ## 1.16.1
 
 - **Recovery checks beside PF2e Workbench.** A check's result is applied again when Workbench's own handling is ticked on your computer but not allowed in the world. When Workbench gives Wounded, it alone decides how much, so Bounce Back and Numb to Death work.

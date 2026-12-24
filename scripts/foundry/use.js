@@ -1,5 +1,6 @@
 // Runs what a dock button asks for through the PF2e system's own rolls and actions.
 import { I18N } from "../constants.js";
+import { AID_DC } from "../domain/aid.js";
 import { consumableCost, costSpend, spellCost, itemCost } from "../domain/glyphs.js";
 import { coverUse, includedActions, mapIndex, spend, turnCharge } from "../domain/economy.js";
 import { readyingIndex } from "../domain/weapon.js";
@@ -349,14 +350,14 @@ export async function addTimedCondition(actor, slug, duration, label) {
   }]);
 }
 
-/** Aid with a Strike: the attack roll against the Aid DC (15), paid as the reaction Aid is. */
-export async function aidWithStrike(actor, index, event) {
+/** Aid with a Strike: the attack roll against the Aid DC, paid as the reaction Aid is. */
+export async function aidWithStrike(actor, index, event, dc = AID_DC) {
   const strike = actor?.system?.actions?.[index];
   const variant = strike?.variants?.[0];
-  if (!variant) return;
-  await pay(actor, { type: "reaction" }, { label: game.i18n.localize("PF2E.Actions.Aid.Title") }, () => variant.roll({
+  if (!variant) return undefined;
+  return pay(actor, { type: "reaction" }, { label: game.i18n.localize("PF2E.Actions.Aid.Title") }, () => variant.roll({
     event,
-    dc: { value: 15, label: game.i18n.localize("PF2E.Actions.Aid.Title") },
+    dc: { value: dc, label: game.i18n.localize("PF2E.Actions.Aid.Title") },
     options: ["action:aid", "action:aid:strike"],
   }));
 }
@@ -369,9 +370,9 @@ export function variantChoices(slug) {
 
 /**
  * A system action (game.pf2e.actions). `statistic` picks the skill for actions several skills can roll, `variant`
- * the kind for actions that come in several.
+ * the kind for actions that come in several. `more`: anything else for the system, such as a DC.
  */
-export async function useBasicAction(actor, slug, event, statistic, mapOverride, variant) {
+export async function useBasicAction(actor, slug, event, statistic, mapOverride, variant, more = {}) {
   const action = game.pf2e?.actions?.get?.(slug);
   if (!action) return;
   // Exploration and downtime activities cost nothing from the turn.
@@ -382,7 +383,7 @@ export async function useBasicAction(actor, slug, event, statistic, mapOverride,
   // Attack actions (Trip, Grapple, Shove…) take the turn's multiple attack penalty like a Strike does.
   // An override comes from the right-click menu; a negative number is the penalty itself.
   const map = Number.isFinite(mapOverride) ? mapOverride : attack && isTracking(actor) ? mapIndex(readRecord(actor)) : 0;
-  const options = { actors: [actor], ...(statistic ? { statistic } : {}), ...(variant ? { variant } : {}), ...(map ? { multipleAttackPenalty: map } : {}) };
+  const options = { actors: [actor], ...(statistic ? { statistic } : {}), ...(variant ? { variant } : {}), ...(map ? { multipleAttackPenalty: map } : {}), ...more };
   // Stride and Step: an action like Sudden Charge may already have paid for them.
   const kind = slug === "stride" || slug === "step" ? slug : null;
   const result = await pay(actor, cost, { attack, label: game.i18n.localize(action.name), kind }, async () => {
