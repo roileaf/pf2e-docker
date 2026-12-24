@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.19.2
 
 - **A quick way to a creature's card for the GM,** whose click on a token selects it:
   - The dock has a card button beside Intel, for the creature it shows.
