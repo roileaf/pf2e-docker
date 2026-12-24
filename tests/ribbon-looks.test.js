@@ -93,7 +93,9 @@ test("carousel: a framed picture with its initiative, the name on a label, HP on
   assert.doesNotMatch(markup, /--docker-rank/, "no one sits further back");
   assert.doesNotMatch(markup, /docker-face/);
   assert.doesNotMatch(css, /docker-rb-carousel[^{]*\{[^}]*(scale:|--depth)/, "the cards don't shrink");
-  assert.match(css, /\.docker-rb-carousel \.docker-rb\.docker-rb-current \{ --edge: #e6c27a; width: 88px;/);
+  assert.match(css, /\.docker-rb-carousel \.docker-rb\.docker-rb-current \{ --edge: #e6c27a; --art: 100px; width: 90px;/);
+  assert.match(css, /\.docker-rb-carousel \.docker-rb \{[^}]*border: 2px solid var\(--edge\)/, "the frame holds the name and the HP too");
+  assert.match(css, /\.docker-rb-carousel \.docker-rb-meter \{[^}]*justify-self: stretch/, "or the empty bar shrinks to nothing");
 });
 
 test("every look keeps its background; the background setting decides how solid, and at 0 the round and buttons get plates", () => {

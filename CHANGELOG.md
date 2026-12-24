@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Tidier carousel in the initiative tracker:** each creature is one framed card with its name, hit points and health bar inside. The bar was missing. What is running out stays within the card, and the mark for a hidden name moved out of the middle of the picture.
+- In every look of the tracker, a reaction that is used shows its arrow under the red line again.
+
 ## 1.19.3
 
 - The icons beside a creature's name on the GM's dock stand in two short rows, so its name and hit points have room again.

@@ -1297,7 +1297,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb-defeated .docker-face img { filter: grayscale(1) brightness(0.5); }
 .docker-rb-skull { position: absolute; top: 24px; left: 50%; transform: translate(-50%, -50%); font-size: 16px; color: var(--docker-bad); }
 .docker-rb-re { position: absolute; top: 3px; right: 5px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--docker-ink); font-size: 13px; line-height: 1; color: var(--docker-arcane); }
-.docker-rb-re.docker-spent { color: var(--docker-dim); }
+.docker-rb-re.docker-spent { color: var(--docker-muted); }
 .docker-rb-re.docker-spent::after, .docker-rb-ext .combater-tracker-reaction.is-used::after { content: ""; position: absolute; top: 50%; left: 50%; width: 17px; height: 2px; transform: translate(-50%, -50%) rotate(-45deg); background: var(--docker-bad); }
 .docker-ribbon button.docker-rb-roll { position: absolute; top: 26px; left: calc(50% + 6px); width: 22px; height: 22px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: var(--docker-brass-lo); border-color: var(--docker-brass); color: var(--docker-brass); }
 .docker-ribbon button.docker-rb-roll:hover { background: var(--docker-brass); color: var(--docker-ink); }
@@ -1337,7 +1337,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb .docker-rb-ext :is(.pf2e-combater-tracker-actions > .combater-tracker-reaction, .combater-tracker-reactions, .pf2e-guarder-reactions) { position: absolute; top: 3px; right: 5px; padding: 2px 3px; border-radius: 9px; background: var(--docker-ink); }
 .docker-rb-many .docker-rb-ext :is(.pf2e-combater-tracker-actions > .combater-tracker-reaction, .combater-tracker-reactions, .pf2e-guarder-reactions) { right: 1px; }
 .docker-rb .docker-rb-ext .combater-tracker-reaction.is-ready:not(.is-guardian) { color: var(--docker-arcane); }
-.docker-rb .docker-rb-ext .combater-tracker-reaction.is-used { position: relative; color: var(--docker-dim); }
+.docker-rb .docker-rb-ext .combater-tracker-reaction.is-used { position: relative; color: var(--docker-muted); opacity: 1; }
 .docker-rb .docker-rb-ext .pf2e-combater-tracker-actions > .combater-tracker-reaction.is-used { position: absolute; }
 .docker-rb:has(.combater-tracker-reaction, .combater-tracker-reactions, .pf2e-guarder-reactions) .docker-rb-re { display: none; }
 .docker-ribbon .docker-rb .pf2e-combater-combatant-intel, .docker-ribbon .docker-rb .pf2e-combater-combatant-intel-gm, .docker-rb > .pf2e-visioner-stealth-initiative-marker { position: absolute; top: 3px; left: 4px; z-index: 4; width: 18px; height: 18px; display: grid; place-items: center; margin: 0; padding: 0; font-size: 10px; color: var(--docker-pale); background: var(--docker-ink); border: 1px solid var(--docker-line); border-radius: 50%; }
@@ -1477,40 +1477,42 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb-spotlight .docker-rb:not(.docker-rb-current) .docker-rb-skull { top: 22px; }
 .docker-rb-spotlight .docker-rb-wrap { height: 34px; margin: 0 2px; padding: 0 0 0 6px; font-size: 11px; }
 
-/* carousel: framed portraits in a row, each with its initiative in the corner and its name on a label across its foot,
-   HP below; all the same size but the one acting now, larger and in gold. */
+/* carousel: framed cards in a row, each a picture with its initiative in the corner over a foot with its name, its HP and
+   the bar of them; all the same size but the one acting now, larger and in gold. */
 .docker-ribbon.docker-rb-carousel { align-items: flex-start; gap: 6px; }
 /* the round and the buttons centred on the cards, whatever their height (buttons in a column are taller) */
 .docker-rb-carousel :is(.docker-rb-round, .docker-rb-controls), .docker-ribbon.docker-rb-carousel button.docker-rb-rest { align-self: center; }
 .docker-rb-clear.docker-rb-carousel :is(.docker-rb-round, .docker-rb-controls), .docker-ribbon.docker-rb-clear.docker-rb-carousel button.docker-rb-rest { padding: 8px 10px; background: var(--docker-panel); border: 1px solid var(--docker-line); border-radius: 7px; box-shadow: 0 6px 14px -8px #000c; }
 .docker-rb-clear.docker-rb-carousel .docker-rb-controls { padding: 6px; }
 .docker-rb-carousel ol { align-items: flex-start; gap: 4px; padding: 2px 2px 4px; }
-.docker-rb-carousel .docker-rb { --edge: var(--docker-line-hi); width: 66px; padding: 0; background: none; border: 0; transition: filter 0.15s; }
-.docker-rb-carousel .docker-rb:hover { background: none; filter: brightness(1.12); }
+.docker-rb-carousel .docker-rb { --edge: var(--docker-line-hi); --art: 72px; box-sizing: border-box; width: 70px; padding: 0; background: var(--docker-panel); border: 2px solid var(--edge); border-radius: 8px; box-shadow: 0 5px 12px -6px #000d; transition: filter 0.15s; }
+.docker-rb-carousel .docker-rb:hover { background: var(--docker-panel); filter: brightness(1.12); }
 .docker-rb-carousel .docker-rb-party { --edge: color-mix(in srgb, var(--docker-good) 70%, var(--docker-line-hi)); }
 .docker-rb-carousel .docker-rb-opposition { --edge: color-mix(in srgb, var(--docker-bad) 75%, var(--docker-line-hi)); }
-.docker-rb-carousel .docker-rb-art { position: relative; z-index: auto; display: block; box-sizing: border-box; width: 100%; height: 80px; overflow: hidden; border: 2px solid var(--edge); border-radius: 8px 8px 3px 3px; background: var(--docker-ink); box-shadow: 0 5px 12px -6px #000d; }
+.docker-rb-carousel .docker-rb-art { position: relative; z-index: auto; display: block; width: 100%; height: var(--art); overflow: hidden; border-radius: 6px 6px 0 0; background: var(--docker-ink); }
 .docker-rb-carousel .docker-rb-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; border: 0; }
 .docker-rb-carousel .docker-rb-defeated .docker-rb-art img { filter: grayscale(1) brightness(0.6); }
 .docker-rb-init { position: absolute; top: 3px; left: 3px; min-width: 18px; height: 18px; padding: 0 3px; box-sizing: border-box; border: 1px solid var(--docker-brass); border-radius: 9px; background: color-mix(in srgb, var(--docker-ink) 88%, transparent); color: var(--docker-brass-hi); font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; }
-.docker-rb-label { position: relative; z-index: 1; display: block; margin: -11px 3px 0; padding: 2px 3px; border-radius: 3px; background: var(--docker-panel-2); box-shadow: 0 0 0 1px var(--edge), 0 2px 4px #0009; }
+.docker-rb-label { display: block; padding: 2px 3px 0; }
 /* the card centres what it holds, which would size the label to the whole name: stretched, it keeps to the card and the
    name ends in an ellipsis */
 .docker-rb-carousel .docker-rb-label { justify-self: stretch; min-width: 0; }
 .docker-rb-carousel .docker-rb-label .docker-rb-name { display: flex; justify-content: center; min-width: 0; }
-.docker-rb-carousel .docker-rb-note { margin-top: 2px; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
-.docker-rb-carousel .docker-rb-meter { display: block; width: auto; height: 4px; margin: 2px 6px 0; }
+.docker-rb-carousel .docker-rb-note { margin: 0; padding-bottom: 2px; }
+.docker-rb-carousel .docker-rb-meter { display: block; justify-self: stretch; height: 4px; border-radius: 0 0 6px 6px; box-shadow: none; }
+.docker-rb-carousel .docker-rb-meter .docker-rb-hp { border-radius: 0; }
+/* the hidden name's mark in the picture's lower corner, clear of the face */
+.docker-rb-carousel .docker-rb-veil { top: calc(var(--art) - 17px); right: 3px; left: auto; translate: none; }
+.docker-rb-carousel .docker-rb-current .docker-rb-veil { top: calc(var(--art) - 38px); }
 .docker-rb-carousel .docker-rb:not(.docker-rb-current) .docker-rb-ext .combater-tracker-pips { display: none; }
 /* still to roll: the d20 takes the initiative's corner, and says it; no "To roll" under every card */
 .docker-rb-carousel button.docker-rb-roll { z-index: 2; top: 3px; left: 3px; width: 20px; height: 20px; font-size: 11px; box-shadow: 0 1px 4px #000a; }
 .docker-rb-carousel .docker-rb:has(.docker-rb-roll) .docker-rb-note { display: none; }
 /* the actions left sit on the portrait, above the name label */
-.docker-rb-carousel .docker-rb-art .combater-tracker-pips { position: absolute; z-index: 1; left: 50%; bottom: 14px; translate: -50% 0; padding: 1px 6px; border-radius: 9px; background: color-mix(in srgb, var(--docker-ink) 82%, transparent); box-shadow: 0 1px 4px #000a; }
+.docker-rb-carousel .docker-rb-art .combater-tracker-pips { position: absolute; z-index: 1; left: 50%; bottom: 5px; translate: -50% 0; padding: 1px 6px; border-radius: 9px; background: color-mix(in srgb, var(--docker-ink) 82%, transparent); box-shadow: 0 1px 4px #000a; }
 .docker-rb-carousel .docker-rb-art .combater-tracker-pips .action-glyph { font-size: 14px; line-height: 16px; }
-/* the one acting now: larger, in front, framed in gold, what is ending stacked down its left edge */
-.docker-rb-carousel .docker-rb.docker-rb-current { --edge: #e6c27a; width: 88px; margin: 0 4px; background: none; border: 0; box-shadow: none; }
-.docker-rb-carousel .docker-rb-current .docker-rb-art { height: 110px; border-width: 2px; box-shadow: 0 0 0 1px #e6c27a59, 0 0 14px -2px #e6c27a88, 0 8px 16px -6px #000d; }
-.docker-rb-carousel .docker-rb-current .docker-rb-label { background: color-mix(in srgb, #e6c27a 22%, var(--docker-panel-2)); }
+/* the one acting now: larger, in front, framed in gold, what is ending stacked down its right edge */
+.docker-rb-carousel .docker-rb.docker-rb-current { --edge: #e6c27a; --art: 100px; width: 90px; margin: 0 4px; background: color-mix(in srgb, #e6c27a 14%, var(--docker-panel)); border-color: var(--edge); box-shadow: 0 0 0 1px #e6c27a59, 0 0 14px -2px #e6c27a88, 0 8px 16px -6px #000d; }
 /* the initiative (or the d20) owns the top-left corner: conditions and Combater's intel sit below it, what is ending down the right edge */
 .docker-rb-carousel .docker-rb .docker-rb-conds { top: 24px; }
 .docker-ribbon.docker-rb-carousel .docker-rb :is(.pf2e-combater-combatant-intel, .pf2e-combater-combatant-intel-gm) { top: 24px; left: 3px; }
@@ -1521,12 +1523,10 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-ribbon.docker-rb-plates .docker-rb :is(.pf2e-combater-combatant-intel, .pf2e-combater-combatant-intel-gm) { top: 24px; left: 3px; }
 .docker-rb-plates .docker-rb:has(.pf2e-combater-combatant-intel, .pf2e-combater-combatant-intel-gm) .docker-rb-conds { top: 45px; }
 .docker-rb-plates.docker-rb-many .docker-rb-init { top: 2px; left: 2px; min-width: 16px; height: 16px; font-size: 9px; line-height: 14px; }
-.docker-rb-carousel .docker-rb-current .docker-rb-ends { position: absolute; top: 26px; right: -6px; left: auto; z-index: 2; flex-direction: column; gap: 2px; }
+.docker-rb-carousel .docker-rb-current .docker-rb-ends { position: absolute; top: 26px; right: 3px; left: auto; z-index: 2; flex-direction: column; gap: 2px; }
 .docker-rb-carousel .docker-rb-wrap { align-self: flex-start; height: 80px; margin: 0 2px; color: var(--docker-pale); text-shadow: 0 1px 2px #000, 0 0 4px #000; }
-.docker-rb-carousel.docker-rb-many .docker-rb { width: 54px; }
-.docker-rb-carousel.docker-rb-many .docker-rb-art { height: 68px; }
-.docker-rb-carousel.docker-rb-many .docker-rb.docker-rb-current { width: 76px; }
-.docker-rb-carousel.docker-rb-many .docker-rb-current .docker-rb-art { height: 96px; }
+.docker-rb-carousel.docker-rb-many .docker-rb { --art: 60px; width: 58px; }
+.docker-rb-carousel.docker-rb-many .docker-rb.docker-rb-current { --art: 86px; width: 78px; }
 
 /* party frames */
 #pf2e-docker-party { top: calc(var(--docker-top, 0px) + 6px); left: var(--docker-party-left, var(--docker-left, 72px)); width: 212px; }
