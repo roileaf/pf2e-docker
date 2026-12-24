@@ -1493,7 +1493,7 @@
       "Unlock": "Unlock the party list so it can be moved",
       "Fortitude": "Fortitude",
       "Reflex": "Reflex",
-      "BreakAll": "10-minute break: each player picks Treat Wounds, Repair or Refocus"
+      "BreakAll": "10-minute break: each player picks Treat Wounds, Repair, Identify or Refocus"
     },
     "Target": {
       "AC": "AC",
@@ -2127,6 +2127,7 @@
         "treat": "Treat Wounds",
         "repair": "Repair",
         "refocus": "Refocus",
+        "identify": "Identify",
         "else": "Something else"
       },
       "HurtOne": "{name} {n}/{max} HP",
@@ -2135,7 +2136,7 @@
       "FocusLeft": "{n} of {max} Focus Points",
       "Hp": "{n}/{max} HP",
       "RepairWhat": "What to repair",
-      "NothingNeeded": "Nothing needs healing, repairing or refocusing.",
+      "NothingNeeded": "Nothing needs healing, repairing, identifying or refocusing.",
       "Chosen": "{n} of {all} have chosen",
       "Choosing": "Choosing…",
       "YoursToChoose": "Yours to choose",
@@ -2150,7 +2151,16 @@
       "Finish": "Done",
       "NotInFight": "A break takes 10 minutes: not during an encounter.",
       "CardsOff": "The break needs the saves, hits and turn reminders: turn them on in the settings.",
-      "UnderWay": "A break is already under way."
+      "UnderWay": "A break is already under way.",
+      "IdentifyWhat": "What to identify",
+      "MysteryOne": "{n} unidentified item",
+      "MysteryMany": "{n} unidentified items",
+      "IdentifyItem": "Identify {name}",
+      "GmHandles": "10 minutes · The GM handles the check",
+      "Unidentified": "Unidentified",
+      "Identified": "Identified",
+      "ItWas": "It was the {name}",
+      "Instead": "Do something else"
     }
   }
 }

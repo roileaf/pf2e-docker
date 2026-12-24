@@ -216,7 +216,7 @@ class Incoming {
     const { cards, hits, dealt, ends } = incoming();
     const at = ({ card }) => card.time ?? card.message.timestamp;
     const shows = (...args) => this.shows(...args);
-    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, UNDO_FOR), ...escapeEntries(shows, answersFor, UNDO_FOR), ...aidEntries(shows, answersFor), ...readyEntries(shows, answersFor), ...breakEntries(shows, answersFor), ...repairEntries(shows, UNDO_FOR), ...refocusEntries(shows, UNDO_FOR)].sort((a, b) => at(a) - at(b));
+    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, UNDO_FOR), ...escapeEntries(shows, answersFor, UNDO_FOR), ...aidEntries(shows, answersFor), ...readyEntries(shows, answersFor), ...breakEntries(shows, answersFor, UNDO_FOR), ...repairEntries(shows, UNDO_FOR), ...refocusEntries(shows, UNDO_FOR)].sort((a, b) => at(a) - at(b));
   }
 
   sustains() {

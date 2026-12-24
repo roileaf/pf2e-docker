@@ -2563,8 +2563,8 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-ready-menu .docker-menu-items { max-height: min(420px, 60vh); overflow-y: auto; scrollbar-width: thin; }
 
 /* repairing, refocusing and a 10-minute break */
-.docker-in-card:is([data-kind="repair"], [data-kind="refocus"], [data-kind="break"]) { --b: var(--in); }
-.docker-in-card[data-kind="repair"] { --in: var(--docker-warn); }
+.docker-in-card:is([data-kind="repair"], [data-kind="identify"], [data-kind="refocus"], [data-kind="break"]) { --b: var(--in); }
+.docker-in-card:is([data-kind="repair"], [data-kind="identify"]) { --in: var(--docker-warn); }
 .docker-in-card[data-kind="refocus"] { --in: var(--docker-arcane); }
 .docker-in-card[data-kind="break"] { --in: var(--docker-brass); min-width: min(440px, calc(100vw - 32px)); }
 .docker-in-card.docker-in-card.docker-in-tone-good { --in: var(--docker-good); }
@@ -2582,6 +2582,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-in-pick > i { grid-row: span 2; font-size: 18px; text-align: center; color: var(--in); }
 .docker-incoming .docker-in-card button.docker-in-pick:hover { border-color: var(--in); background: var(--docker-raise); }
 .docker-incoming .docker-in-card button.docker-in-small { justify-content: center; min-width: 32px; padding: 5px 8px; }
+.docker-incoming .docker-in-card button.docker-in-identify { border-color: color-mix(in srgb, var(--docker-brass) 60%, var(--docker-panel)); color: var(--docker-brass-hi); }
 .docker-wrap button.docker-mend { color: var(--docker-warn); }
 .docker-wrap .docker-shield-raise.docker-mend { border-color: var(--docker-warn); }
 .docker-wrap button.docker-refocus { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; width: auto; max-width: 100%; height: auto; margin-top: 3px; padding: 1px 4px; border: 1px solid color-mix(in srgb, var(--docker-arcane) 60%, var(--docker-panel)); border-radius: 5px; font-size: 11px; line-height: 1.4; }

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Identify in the 10-minute break.** When the party carries something unidentified, players can pick Identify and which item. The GM's card has a button that opens the window on that item: PF2e Toolbelt's tracker when its Identify is on, else PF2e's own. The player's card shows what the item is once the GM marks it identified. The card after the break counts what is still unidentified.
+
 ## 1.17.0
 
 - **Escape card.** When a grabbed, restrained or immobilized creature's turn starts, its card above the dock says who holds it and offers the ways out, best first, with the multiple attack penalty. Getting free removes the condition; a failure offers another try or a Hero Point reroll. The GM is asked who holds a creature only when nothing says so.

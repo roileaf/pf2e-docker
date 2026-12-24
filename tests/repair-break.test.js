@@ -10,10 +10,11 @@ globalThis.CONFIG ??= {};
 globalThis.game = { ...globalThis.game, system: { id: "pf2e" }, combat: null, user: { id: "me", isGM: false }, settings: { get: (_id, key) => settings[key] }, i18n: { localize, format: (key, data) => localize(key).replace(/\{(\w+)\}/g, (_, name) => data[name]) } };
 const { isRepairable, repairAmount, repairOdds, repairedTo } = await import("../scripts/domain/repair.js");
 const { breakNow, choiceOf, noteChoice } = await import("../scripts/foundry/break.js");
+const { mysteriesOf, openIdentify } = await import("../scripts/foundry/identify.js");
 const { damagedItems, itemHp } = await import("../scripts/foundry/repair.js");
 const { shieldPanel } = await import("../scripts/ui/dock-view.js");
 const { repairCard, refocusCard } = await import("../scripts/ui/repair.js");
-const { breakCard, breakGmCard, breakOverCard } = await import("../scripts/ui/break.js");
+const { breakCard, breakGmCard, breakOverCard, identifyCard } = await import("../scripts/ui/break.js");
 const words = (html) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const card = { id: "c1", actor: "Actor.a" };
 
@@ -104,4 +105,46 @@ test("a break stands only outside encounters, and notes only its own members' ch
   await noteChoice(actor, "refocus");
   assert.equal(flags.length, 1);
   settings.break = {};
+});
+
+test("what nobody identified yet, without a guess for things that have no such state", () => {
+  const list = [{ name: "Unusual Wand", isIdentified: false }, { name: "Rope", isIdentified: true }, { name: "Unusual Potion", isIdentified: false }, { name: "Coins" }];
+  assert.deepEqual(mysteriesOf({ inventory: { contents: list } }).map(({ name }) => name), ["Unusual Potion", "Unusual Wand"]);
+  assert.deepEqual(mysteriesOf(null), []);
+});
+
+test("the player's Identify card says nothing of the check, then what it was", () => {
+  const item = { name: "Unusual Potion", img: "", isIdentified: false };
+  assert.match(words(identifyCard(card, { item, was: item.name, open: true })), /Identify Unusual Potion 10 minutes · The GM handles the check Unidentified Do something else$/);
+  assert.doesNotMatch(identifyCard(card, { item, was: item.name, open: false }), /breakForget/);
+  assert.match(words(identifyCard(card, { item: { name: "Invisibility Potion", img: "", isIdentified: true }, was: item.name, open: true })), /^Invisibility Potion It was the Unusual Potion Identified$/);
+});
+
+test("the GM's row opens the window until the item is identified, after the break too", () => {
+  const html = (mystery) => breakGmCard(card, { time: "", rows: [{ actor: "a", name: "Seoni", img: "", choice: { what: "identify", detail: "Unusual Potion", total: null, outcome: null, gain: "", mystery }, options: null }] });
+  assert.match(html({ item: {}, name: "Unusual Potion", known: false }), /data-in="identify"[^>]*data-for="a"/);
+  assert.match(words(html({ item: {}, name: "Invisibility Potion", known: true })), /Identify · Invisibility Potion Identified/);
+  assert.doesNotMatch(html({ item: null, name: "Unusual Potion", known: false }), /data-in="identify"/);
+  const over = (identify) => breakOverCard(card, { time: "", img: "", rows: [{ actor: "a", name: "Seoni", img: "", missing: "1 unidentified item", identify }] });
+  assert.match(over(true), /data-in="identify"/);
+  assert.doesNotMatch(over(false), /data-in="identify"/);
+});
+
+test("the window is Toolbelt's when its Identify is on, else the system's, and only the GM opens it", async () => {
+  const opened = [];
+  const before = { user: game.user, modules: game.modules, document: globalThis.document };
+  let on = true;
+  globalThis.document = { createElement: () => ({ dataset: {} }) };
+  Object.assign(game, { user: { isGM: true }, modules: { get: () => ({ active: true }) }, toolbelt: { getToolSetting: () => on, api: { identify: { openTracker: (item) => opened.push(["toolbelt", item.id]) } } } });
+  const item = { id: "i", isIdentified: false, actor: { sheet: { activateClickListener: () => ({ "toggle-identified": async ({ target }) => opened.push(["system", target.dataset.itemId]) }) } } };
+  await openIdentify(item);
+  on = false;
+  await openIdentify(item);
+  await openIdentify({ ...item, isIdentified: true });
+  game.user = { isGM: false };
+  await openIdentify(item);
+  assert.deepEqual(opened, [["toolbelt", "i"], ["system", "i"]]);
+  delete game.toolbelt;
+  Object.assign(game, { user: before.user, modules: before.modules });
+  globalThis.document = before.document;
 });

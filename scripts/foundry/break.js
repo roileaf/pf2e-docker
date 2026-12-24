@@ -30,17 +30,17 @@ export async function passBreak(now) {
   await game.time.advance(BREAK_SECONDS);
 }
 
-/** What a character did in this break, or null: { what, detail, total, outcome, gain }. */
+/** What a character did in this break, or null: { what, detail, total, outcome, gain, item }. `item`: what it identifies. */
 export function choiceOf(actor, now) {
   const choice = actor.flags?.[MODULE_ID]?.[FLAG];
   return now && choice?.id === now.id ? choice : null;
 }
 
 /** Notes what a character does, wherever it was done from, when a break is on. */
-export async function noteChoice(actor, what, { detail = "", total = null, outcome = null, gain = "" } = {}) {
+export async function noteChoice(actor, what, { detail = "", total = null, outcome = null, gain = "", item = null } = {}) {
   const now = breakNow();
   if (now?.step !== "open" || !actor?.isOwner || !now.members.includes(actor.uuid)) return;
-  await actor.setFlag(MODULE_ID, FLAG, { id: now.id, what, detail, total, outcome, gain });
+  await actor.setFlag(MODULE_ID, FLAG, { id: now.id, what, detail, total, outcome, gain, item });
 }
 
 /** It was taken back: the character can choose again. */
