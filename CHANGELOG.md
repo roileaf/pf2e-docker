@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.14.0
+
+- **Hazards on the GM's dock.** Select a hazard to see its defenses, Strikes, reactions and routine, and what notices and disables it. Ask sends a player a card to roll that check, without the DC. With PF2e Hazarder 1.0.0 or newer, its parts, successes and actions are shown and counted too.
+- **Hand out loot.** When an encounter ends, the GM gets a card with what the defeated creatures carried: pick what the party finds and show it. Players take items, put them in the party stash or split the coins. The sack in the party strip does the same for a chest or a body.
+- **Damage card for the GM.** When damage is rolled against a target, a card shows its hit points now and after, with resistances and weaknesses counted. Apply all, half or double, and undo it. Bombs list everyone in the splash.
+- **Frosted glass.** An optional look that lets the map show through the dock, the initiative ribbon, the party frames, the clock and the dice tray, blurred. Off at first; each person chooses for themselves, and how solid it is.
+- **Clearer lists.** The lists to pick a creature, a check or an item, and the Strikes tab, are easier to read.
+- **Chests, merchants and the party token no longer open an empty creature card,** and a player's click no longer targets them.
+- **Parchment colors are readable again:** names in the initiative ribbon, the open tab and a weapon's range.
+
 ## 1.13.0
 
 - **Saves, hits and turn reminders above the dock.** Cast a spell that asks for a save and everyone it affects gets a card: roll the save, see the result and take the right share of the damage. The GM's card shows who has rolled, rolls for the NPCs and reminds a player. After a roll you can reroll with a Hero or Mythic Point from the card. It works with PF2e Toolbelt's Target Helper. The GM can turn the cards off for everyone, and each player for themselves.
