@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.19.3
 
 - The icons beside a creature's name on the GM's dock stand in two short rows, so its name and hit points have room again.
 
