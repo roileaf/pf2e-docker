@@ -1553,7 +1553,19 @@
       "Undefeated": "Not defeated",
       "NameHidden": "Name hidden from players",
       "HideName": "Hide name from players",
-      "RevealName": "Reveal name"
+      "RevealName": "Reveal name",
+      "Left": {
+        "Round": "{n}r",
+        "Minute": "{n}m",
+        "Hour": "{n}h",
+        "Day": "{n}d"
+      },
+      "LeftLong": {
+        "Round": "Rounds left: {n}",
+        "Minute": "Minutes left: {n}",
+        "Hour": "Hours left: {n}",
+        "Day": "Days left: {n}"
+      }
     },
     "Clock": {
       "Open": "Click to open the world clock",
@@ -1853,15 +1865,40 @@
       "Count": "{n} of {all} rolled",
       "RollNpcs": "Roll for NPCs",
       "RollNpcsSave": "Roll {save} for NPCs",
-      "HurtNpcs": "Damage NPCs",
-      "HurtNpcsHint": "Each NPC that rolled takes what its save leaves.",
+      "HurtNpcsHint": "Each NPC that rolled takes what its save leaves, and gets the conditions of its result.",
       "Remind": "Remind {name}",
       "Reminded": "{name}'s player was reminded.",
       "Reminder": "{name} still has to save against {what}.",
       "AidReminder": "{name} is ready to Aid {what}.",
       "ReadyReminder": "{name} has readied an action: {what}.",
       "RecoveryReminder": "{name} is dying: roll the recovery check.",
-      "BreakReminder": "What does {name} do in the 10-minute break?"
+      "BreakReminder": "What does {name} do in the 10-minute break?",
+      "RollDamage": "Roll damage",
+      "ApplyAllHint": "Each creature that rolled takes what its save leaves, and gets the conditions of its result.",
+      "ApplyNpcs": "Apply to NPCs",
+      "Lasts": {
+        "rounds": {
+          "One": "{n} round",
+          "Many": "{n} rounds"
+        },
+        "minutes": {
+          "One": "{n} minute",
+          "Many": "{n} minutes"
+        },
+        "hours": {
+          "One": "{n} hour",
+          "Many": "{n} hours"
+        },
+        "days": {
+          "One": "{n} day",
+          "Many": "{n} days"
+        }
+      },
+      "Rerolled": {
+        "hero-points": "Rerolled with a Hero Point",
+        "mythic-points": "Rerolled with a Mythic Point",
+        "other": "Rerolled"
+      }
     },
     "Loot": {
       "Title": "Loot",

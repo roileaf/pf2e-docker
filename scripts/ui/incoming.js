@@ -6,12 +6,13 @@ import { I18N, MODULE_ID } from "../constants.js";
 import { basicShare, blockedDamage, cardDone, dieNeeded, saveOf, stepOf, undecided } from "../domain/incoming.js";
 import { leftToDo, lineStep } from "../domain/end-turn.js";
 import { signed } from "../foundry/actor-data.js";
-import { blockingShield, casterName, damageOf, incoming, keepTargets, reactionSpent, targetArea, readSaves, reroll, rerollsOf, rollSave, rollersOf, seesDc, seesDegree, shieldBlock, takeDamage } from "../foundry/incoming.js";
+import { blockingShield, casterName, damageOf, damageRoller, incoming, keepTargets, reactionSpent, targetArea, readSaves, reroll, rerollsOf, rollDamage, rollSave, rollersOf, seesDc, seesDegree, shieldBlock, takeDamage } from "../foundry/incoming.js";
 import { automated, calm, canBeHelped, noteTurnEnd, settleLine } from "../foundry/end-turn.js";
 import { readPrompt } from "../foundry/afflictions.js";
 import { letGo, noteSustained, sustain, sustainCard, sustainTurnOver } from "../foundry/sustain.js";
 import { noteRecovery, noteRecoveryRoll } from "../foundry/recovery.js";
-import { undoDamage } from "../foundry/dealt.js";
+import { canUndo, lost, undoDamage } from "../foundry/dealt.js";
+import { conditionsFor, giveCondition, openConditions, takeBackConditions } from "../foundry/save-results.js";
 import { noteEscapeRoll } from "../foundry/escape.js";
 import { registerAid } from "../foundry/held-actions.js";
 import { noteRepairRoll, registerRepair } from "../foundry/repair.js";
@@ -46,7 +47,9 @@ const GOOD = new Set(["success", "criticalSuccess"]);
 const icon = (name) => `<i class="fa-solid fa-${name}" inert></i>`;
 const button = (action, text, { cls = "", attrs = "" } = {}) => `<button type="button" class="${cls}" data-in="${action}" ${attrs}>${text}</button>`;
 const picture = (img) => (img ? `<img src="${esc(img)}" alt="">` : icon("burst"));
-const degree = (save, known) => `<b class="${known ? (GOOD.has(save.outcome) ? "docker-in-good" : "docker-in-bad") : ""}">${esc(save.total)}${known && save.outcome ? ` ${esc(say(`Degree.${save.outcome}`))}` : ""}</b>`;
+/** Beside a result that was rerolled: with a Hero Point, a Mythic Point or otherwise. */
+const rerollMark = ({ rerolled, rerolledWith }) => (rerolled ? `<i class="fa-solid fa-${REROLL_ICONS[rerolledWith] ?? "dice"} docker-in-rerolled" role="img" aria-label="${esc(say(`Rerolled.${REROLL_ICONS[rerolledWith] ? rerolledWith : "other"}`))}" data-tooltip="${esc(say(`Rerolled.${REROLL_ICONS[rerolledWith] ? rerolledWith : "other"}`))}"></i>` : "");
+const degree = (save, known) => `<b class="${known ? (GOOD.has(save.outcome) ? "docker-in-good" : "docker-in-bad") : ""}">${rerollMark(save)}${esc(save.total)}${known && save.outcome ? ` ${esc(say(`Degree.${save.outcome}`))}` : ""}</b>`;
 
 /** The save a card asks for: "Reflex DC 24, basic", without the DC for those who may not know it. */
 function asks(save, dc) {
@@ -56,7 +59,23 @@ function asks(save, dc) {
 
 const head = (card, about, side) => `<div class="docker-in-row">${picture(card.img)}<div class="docker-in-name"><b>${esc(card.name || say("ASave"))}</b><small>${esc(about)}</small></div>${side}${button("dismiss", icon("xmark"), { cls: "docker-in-x", attrs: `aria-label="${esc(say("Dismiss"))}" data-tooltip="${esc(say("DismissHint"))}"` })}</div>`;
 
-/** A player's card for one of their creatures. `view`: { known, dc, need, amounts, rerolls, mods }. */
+const lastsText = (lasts) => (lasts ? say(`Lasts.${lasts.unit}.${lasts.value === 1 ? "One" : "Many"}`, { n: lasts.value }) : "");
+const conditionText = ({ name, value, lasts }) => [[name, value].filter(Boolean).join(" "), lastsText(lasts)].filter(Boolean).join(" · ");
+
+/** A creature's conditions: a button for each it can still get, and what became of the others. */
+function conditionsHtml(conditions, actor) {
+  const face = ({ img }) => `<img src="${esc(img)}" alt="">`;
+  return conditions.map((entry) => {
+    if (entry.state === "open") return button("give", `${face(entry)}${esc(conditionText(entry))}`, { cls: "docker-in-cond", attrs: `data-row="${esc(actor)}" data-slug="${esc(entry.slug)}"` });
+    if (entry.state === "immune") return `<span class="docker-in-did">${face(entry)}${esc(say("Why.Immune", { what: entry.name }))}</span>`;
+    return `<span class="docker-in-did">${face(entry)}${esc([entry.name, entry.value].filter(Boolean).join(" "))}${icon("check")}</span>`;
+  }).join("");
+}
+
+const undoButton = (actor) => button("undoResult", icon("rotate-left"), { cls: "docker-in-small", attrs: `data-row="${esc(actor)}" aria-label="${esc(say("Undo"))}" data-tooltip="${esc(say("Undo"))}"` });
+const tookHtml = (took) => (took === null ? "" : `<span class="docker-in-did">${esc(took ? say("TookOf", { n: took }) : say("TookNone"))}${icon("check")}</span>`);
+
+/** A player's card for one of their creatures. `view`: { known, dc, need, amounts, rerolls, mods, conditions, undoable }. */
 export function playerCard(card, row, view) {
   const step = stepOf(card, row);
   const save = saveOf(card, row);
@@ -66,14 +85,16 @@ export function playerCard(card, row, view) {
     does = card.saves.map((s, i) => button("roll", `${icon("dice-d20")}${esc(say("Roll", { save: saveName(s.type) }))} ${esc(view.mods[i] ?? "")}`, { cls: "docker-in-go", attrs: `data-save="${i}"` })).join("");
     if (view.need) does += `<span class="docker-in-good">${esc(say("Need", { n: view.need }))}</span>`;
   } else {
+    const conditions = view.conditions ?? [];
     does = degree(row.save, view.known);
     if (step === "wait") does += `<small>${esc(say("Waiting"))}</small>`;
     if (step === "take") does += view.amounts.map(({ share, total }) => button("take", esc(say(`Take.${SHARES[share]}`, { n: total ?? "" })), { cls: "docker-in-go", attrs: `data-share="${share}"` })).join("");
-    if (step === "done" && !undecided(card, row, { rerolls: view.rerolls.length > 0, known: view.known })) does += `<small>${esc(view.stage || say(row.taken ? "Taken" : save.basic ? "Unharmed" : "Rolled"))}</small>`;
-    const open = undecided(card, row, { rerolls: view.rerolls.length > 0, known: view.known });
+    if (step === "done" && !conditions.length && !undecided(card, row, { rerolls: view.rerolls.length > 0, known: view.known })) does += `<small>${esc(view.stage || say(row.taken ? "Taken" : save.basic ? "Unharmed" : "Rolled"))}</small>`;
+    const open = !conditions.length && undecided(card, row, { rerolls: view.rerolls.length > 0, known: view.known });
     const left = ({ resource, left: n }) => say(`Left.${resource}.${n === 1 ? "One" : "Many"}`, { n });
     if (!row.taken) does += view.rerolls.map((entry) => button("reroll", `${icon(REROLL_ICONS[entry.resource])}${esc(say(`Reroll.${entry.resource}`))}`, { cls: open ? "docker-in-go" : "", attrs: `data-resource="${esc(entry.resource)}" data-tooltip="${esc(left(entry))}"` })).join("");
     if (open) does += `${button("dismiss", esc(say("Keep")))}<small>${esc(view.rerolls.map(left).join(" · "))}</small>`;
+    does += conditionsHtml(conditions, row.actor) + (view.undoable ? undoButton(row.actor) : "");
   }
   return `<article class="docker-in-card docker-in-mine" data-kind="save" data-card="${esc(card.id)}" data-actor="${esc(row.actor)}">${head(card, about, `<span class="docker-in-chip">${esc(asks(save, view.dc))}</span>`)}<div class="docker-in-row">${does}</div></article>`;
 }
@@ -139,17 +160,37 @@ export function sustainHtml(card, view) {
   return `<article class="docker-in-card docker-in-mine" data-kind="sustain" data-card="${esc(card.id)}" data-actor="${esc(card.actor)}">${head({ name: say("ToSustain"), img: card.token?.texture?.src ?? null }, view.name, "")}${lines.join("")}</article>`;
 }
 
-/** The GM's card: everyone it asks. `view`: { caster, names, npcs, waitingFor }: actor uuids, and players' names to remind. */
+/** What is left for a creature on the GM's card: [the damage its save leaves, …its conditions]. */
+const leftFor = (card, row, conditions = []) => [...(stepOf(card, row) === "take" && saveOf(card, row).basic ? ["damage"] : []), ...conditions.filter(({ state }) => state === "open")];
+
+/** One creature that rolled, with what its result does. `about`: { img, conditions, amounts, took, undoable }. */
+function resultRow(card, row, name, about) {
+  const takes = stepOf(card, row) === "take" ? about.amounts.map(({ share, total }) => button("takeRow", esc(share === 1 || about.amounts.length === 1 ? say("Take.Full", { n: total ?? "" }) : say(share === 2 ? "DoubleOf" : "HalfOf", { n: total ?? "" })), { cls: "docker-in-go", attrs: `data-row="${esc(row.actor)}" data-share="${share}"` })).join("") : "";
+  return `<div class="docker-in-row docker-in-who docker-in-result">${picture(about.img)}<span>${esc(name)}<small>${degree(row.save, true)}</small></span><div class="docker-in-does">${takes}${tookHtml(about.took)}${conditionsHtml(about.conditions, row.actor)}${about.undoable ? undoButton(row.actor) : ""}</div></div>`;
+}
+
+const FEW = 3;
+/**
+ * The GM's card: everyone it asks. `view`: { caster, names, npcs, waitingFor, about, roller }: actor uuids, players' names to
+ * remind, what resultRow() needs by actor, and { formula } when the damage can be rolled from here.
+ */
 export function gmCard(card, view) {
   const rolled = card.rows.filter((row) => row.save).length;
-  const chips = card.rows.map((row) => `<span class="docker-in-chip">${esc(view.names[row.actor])} ${row.save ? degree(row.save, true) : `<em>${esc(say("Pending"))}</em>`}${row.taken ? icon("check") : ""}</span>`).join("");
+  const about = view.about ?? {};
+  const eventful = (row) => row.save && about[row.actor] && (card.rows.length <= FEW || row.taken || stepOf(card, row) === "take" || about[row.actor].conditions.length > 0);
+  const results = card.rows.filter(eventful).map((row) => resultRow(card, row, view.names[row.actor], about[row.actor])).join("");
+  const chips = card.rows.filter((row) => !eventful(row)).map((row) => `<span class="docker-in-chip">${esc(view.names[row.actor])} ${row.save ? degree(row.save, true) : `<em>${esc(say("Pending"))}</em>`}${row.taken ? icon("check") : ""}</span>`).join("");
   const npcs = card.rows.filter((row) => view.npcs.has(row.actor));
+  const left = (rows) => rows.flatMap((row) => leftFor(card, row, about[row.actor]?.conditions));
+  const [all, theirs] = [left(card.rows), left(npcs)];
   const does = [
     npcs.some((row) => !row.save) ? card.saves.map((save, i) => button("npcs", `${icon("dice-d20")}${esc(card.saves.length > 1 ? say("RollNpcsSave", { save: saveName(save.type) }) : say("RollNpcs"))}`, { cls: "docker-in-go", attrs: `data-save="${i}"` })).join("") : "",
-    npcs.some((row) => stepOf(card, row) === "take" && saveOf(card, row).basic) ? button("hurt", `${icon("burst")}${esc(say("HurtNpcs"))}`, { cls: "docker-in-go", attrs: `data-tooltip="${esc(say("HurtNpcsHint"))}"` }) : "",
+    view.roller ? `${button("rollDamage", `${icon("dice-d20")}${esc(say("RollDamage"))}`, { cls: "docker-in-go" })}<small>${esc(view.roller.formula)}</small>` : "",
+    all.length > 1 ? button("everyone", `${icon("check-double")}${esc(say("ApplyAll"))}`, { cls: "docker-in-go", attrs: `data-tooltip="${esc(say("ApplyAllHint"))}"` }) : "",
+    theirs.length && theirs.length < all.length ? button("hurt", `${icon("burst")}${esc(say("ApplyNpcs"))}`, { attrs: `data-tooltip="${esc(say("HurtNpcsHint"))}"` }) : "",
     ...view.waitingFor.map(({ actor, name }) => button("remind", `${icon("bell")}${esc(say("Remind", { name }))}`, { attrs: `data-actor="${esc(actor)}"` })),
   ].join("");
-  return `<article class="docker-in-card" data-kind="save" data-card="${esc(card.id)}">${head(card, [view.caster, card.saves.map((save) => asks(save, true)).join(" / ")].filter(Boolean).join(" · "), `<span class="docker-in-chip">${esc(say("Count", { n: rolled, all: card.rows.length }))}</span>`)}<div class="docker-in-row">${chips}</div>${does ? `<div class="docker-in-row">${does}</div>` : ""}</article>`;
+  return `<article class="docker-in-card" data-kind="save" data-card="${esc(card.id)}">${head(card, [view.caster, card.saves.map((save) => asks(save, true)).join(" / ")].filter(Boolean).join(" · "), `<span class="docker-in-chip">${esc(card.damage && rolled === card.rows.length && view.total ? say("Damage", { n: view.total }) : say("Count", { n: rolled, all: card.rows.length }))}</span>`)}${results ? `<div class="docker-in-list">${results}</div>` : ""}${chips ? `<div class="docker-in-row">${chips}</div>` : ""}${does ? `<div class="docker-in-row">${does}</div>` : ""}</article>`;
 }
 
 function readDismissed() {
@@ -267,10 +308,21 @@ class Incoming {
   }
 
   saves(cards) {
-    if (game.user.isGM) return cards.filter((card) => this.shows(card.id, cardDone(card), rolls(card))).map((card) => ({ key: card.id, card, rows: card.rows, html: gmCard(card, gmView(card)) }));
+    if (game.user.isGM) {
+      return cards.flatMap((card) => {
+        const view = gmView(card);
+        const settled = cardDone(card) && card.rows.every((row) => !view.about[row.actor].conditions.some(({ state }) => state === "open"));
+        const undoable = card.rows.some((row) => view.about[row.actor].undoable);
+        return this.shows(card.id, settled, rolls(card), undoable ? UNDO_FOR : LINGER) ? [{ key: card.id, card, rows: card.rows, settled, html: gmCard(card, view) }] : [];
+      });
+    }
     return cards.flatMap((card) => card.rows.filter((row) => isMine(row.token.actor)).map((row) => ({ key: `${card.id}:${row.actor}`, card, rows: [row] })))
-      .filter(({ key, card, rows }) => this.shows(key, cardDone(card, rows) && !undecided(card, rows[0], { rerolls: rerollsOf(rows[0]).length > 0, known: seesDegree() })))
-      .map((entry) => ({ ...entry, html: playerCard(entry.card, entry.rows[0], playerView(entry.card, entry.rows[0])) }));
+      .flatMap((entry) => {
+        const { key, card, rows: [row] } = entry;
+        const view = playerView(card, row);
+        const open = view.conditions.length ? view.conditions.some(({ state }) => state === "open") : undecided(card, row, { rerolls: view.rerolls.length > 0, known: view.known });
+        return this.shows(key, cardDone(card, [row]) && !open, rolls({ rows: [row] }), view.undoable ? UNDO_FOR : LINGER) ? [{ ...entry, html: playerCard(card, row, view) }] : [];
+      });
   }
 
   /** What the GM hands out has a switch of its own, and isn't pushed out by the fight's cards. */
@@ -306,7 +358,7 @@ class Incoming {
 
   /** Draws the cards, leaving a list scrolled to where it was and the keyboard on the button it was on. */
   write(html) {
-    const lists = () => [...this.box.querySelectorAll(".docker-loot-list")];
+    const lists = () => [...this.box.querySelectorAll(".docker-loot-list, .docker-in-list")];
     const idOf = (el) => el.closest("[data-card]").dataset.card;
     const scrolled = new Map(lists().map((list) => [idOf(list), list.scrollTop]));
     const at = this.box.contains(document.activeElement) ? document.activeElement : null;
@@ -397,8 +449,15 @@ class Incoming {
       else if (action === "reroll") await reroll(card, rows[0], target.dataset.resource);
       else if (action === "remind") await remind(card, rows.find((row) => row.actor === target.dataset.actor));
       else if (action === "npcs") for (const row of npcs.filter((r) => !r.save)) await rollSave(card, row, save, { quick: true });
-      else if (action === "hurt") {
-        for (const row of npcs.filter((r) => stepOf(card, r) === "take" && saveOf(card, r).basic)) await takeDamage(card, row, basicShare(row.save.outcome, row.save));
+      else if (action === "rollDamage") rollDamage(card, event.shiftKey);
+      else if (action === "takeRow") await takeDamage(card, rowAt(), Number(target.dataset.share));
+      else if (action === "give") await give(card, rowAt(), openConditions(card, rowAt()).filter(({ slug }) => slug === target.dataset.slug));
+      else if (action === "undoResult") await undoResult(card, rowAt());
+      else if (action === "hurt" || action === "everyone") {
+        for (const row of (action === "hurt" ? npcs : rows).filter((r) => r.save)) {
+          if (stepOf(card, row) === "take" && saveOf(card, row).basic) await takeDamage(card, row, basicShare(row.save.outcome, row.save));
+          await give(card, row, openConditions(card, row));
+        }
       }
     } finally {
       this.busy.delete(key);
@@ -429,6 +488,18 @@ async function applyTo(card, row, share) {
   for (const index of row.rolls) await takeDamage(card, row, share, { index });
 }
 
+async function give(card, row, conditions) {
+  for (const entry of conditions) await giveCondition(card, row, entry, lastsText(entry.lasts));
+}
+
+async function undoResult(card, row) {
+  if (row.takes?.length && card.damage) await undoDamage(card.damage.message, { ...row, taken: row.takes });
+  if (conditionsFor(card, row).some(({ state }) => state === "given")) await takeBackConditions(card, row);
+}
+
+/** Whether this user can take back what came of a row: its damage, or what the card gave. */
+const undoableFor = (row, conditions) => conditions.some(({ state }) => state === "given") || Boolean(row.takes?.length && canUndo(row.takes) && row.takes.every((message) => message.canUserModify(game.user, "update")));
+
 /** What everyone on a card rolled: a late reroll changes it, and the GM sees the card again. */
 const rolls = (card) => card.rows.map(({ save }) => `${save?.total}${save?.outcome}${Boolean(save?.rerolled)}`).join();
 const isNpc = (actor) => !actor?.hasPlayerOwner;
@@ -443,6 +514,7 @@ function playerView(card, row) {
   const known = seesDegree();
   const dc = seesDc(card);
   const mods = card.saves.map((save) => actor.saves?.[save.type]?.mod);
+  const conditions = known ? conditionsFor(card, row) : [];
   const own = known && row.save && saveOf(card, row).basic ? basicShare(row.save.outcome, row.save) : null;
   return {
     name: row.token.name,
@@ -454,6 +526,8 @@ function playerView(card, row) {
     // Not a basic save, or a degree they may not know: the text, or the GM, says how much.
     amounts: card.damage ? (own === null ? [1, 0.5, 2] : [own]).map((share) => ({ share, total: damageOf(card, share) })) : [],
     rerolls: rerollsOf(row),
+    conditions,
+    undoable: undoableFor(row, conditions),
     stage: card.now === "gone" ? say("Recovered") : card.now ? stageText(card.now) : "",
   };
 }
@@ -461,8 +535,25 @@ function playerView(card, row) {
 /** Where an affliction stands: "stage 2 of 3", "onset" or "first save". */
 export const stageText = ({ first, onset, stage, stages }) => (first ? say("FirstSave") : onset ? say("Onset") : say("Stage", { n: stage, all: stages }));
 
-function gmView(card) {
+/** What the GM's card says of each creature, for resultRow(). */
+function aboutOf(card, row) {
+  const conditions = conditionsFor(card, row);
+  const own = row.save && saveOf(card, row).basic ? basicShare(row.save.outcome, row.save) : null;
   return {
+    img: row.token.texture?.src ?? row.token.actor?.img ?? null,
+    conditions,
+    amounts: card.damage ? (own === null ? [1, 0.5, 2] : [own]).map((share) => ({ share, total: damageOf(card, share) })) : [],
+    took: row.takes?.length ? Math.max(0, lost(row.takes)) : null,
+    undoable: undoableFor(row, conditions),
+  };
+}
+
+function gmView(card) {
+  const rolling = card.rows.every((row) => row.save) && card.rows.some((row) => stepOf(card, row) === "wait") && (!card.caster || answersFor(card.caster));
+  return {
+    about: Object.fromEntries(card.rows.map((row) => [row.actor, aboutOf(card, row)])),
+    roller: rolling ? damageRoller(card) : null,
+    total: card.damage ? damageOf(card, 1) : null,
     caster: casterName(card),
     names: Object.fromEntries(card.rows.map((row) => [row.actor, row.token.name])),
     npcs: new Set(card.rows.filter((row) => gmRolls(card, row)).map((row) => row.actor)),

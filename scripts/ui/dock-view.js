@@ -1157,32 +1157,36 @@ const PICK_CONDITIONS = 3;
 /**
  * What a party member's button in the empty dock says besides name and hit points, and its hover text. `look`:
  * "lines" (AC, Perception and conditions under the portrait), "cards" (saves and exploration activity too) or
- * "portraits" (nothing). The hover text has what isn't written out, and the conditions by name.
+ * "portraits" (nothing). `card`, for its tooltip, has what isn't written out, and the conditions by name.
  */
-export function pickFacts({ stats = null, conditions = [], activity = "", hint = "" }, look, t = (key) => key) {
+export function pickFacts({ name = "", stats = null, conditions = [], activity = "", hint = "" }, look, t = (key) => key) {
   const known = (keys) => keys.filter((key) => stats?.[key] !== null && stats?.[key] !== undefined);
   const value = (key) => (key === "ac" ? String(stats[key]) : signed(stats[key]));
   const line = (keys) => {
     const has = known(keys);
     return has.length ? `<span class="docker-pick-stats">${has.map((key) => `<span><i>${esc(t(`Pick.Short.${key}`))}</i> ${value(key)}</span>`).join("")}</span>` : "";
   };
-  const said = (keys) => known(keys).map((key) => `${t(`Pick.${key}`)} ${value(key)}`).join(" · ");
+  const row = (keys) => {
+    const has = known(keys);
+    return has.length ? `<div class="docker-info-row">${has.map((key) => `<span>${esc(t(`Pick.${key}`))} <b>${value(key)}</b></span>`).join("")}</div>` : "";
+  };
   const base = ["ac", "perception"];
   const saves = ["fortitude", "reflex", "will"];
   const written = look !== "portraits";
   const cards = look === "cards";
   const rest = conditions.length - PICK_CONDITIONS;
   const icons = written && conditions.length ? `<span class="docker-pick-conds">${conditions.slice(0, PICK_CONDITIONS).map((c) => `<img src="${esc(c.img)}" alt="${esc(c.label)}">`).join("")}${rest > 0 ? `<b>+${rest}</b>` : ""}</span>` : "";
+  const facts = [
+    !written && row(base),
+    !cards && row(saves),
+    // Also on a card, where a long one is cut off.
+    activity && `<div>${esc(t("Pick.Exploring"))}: <b>${esc(activity)}</b></div>`,
+    conditions.length && `<div class="docker-info-conds">${conditions.map((c) => `<span><img src="${esc(c.img)}" alt="">${esc(c.label)}</span>`).join("")}</div>`,
+    hint && `<div class="docker-info-last">${esc(hint)}</div>`,
+  ].filter(Boolean).join("");
   return {
     html: `${written ? line(base) : ""}${cards ? line(saves) : ""}${cards && activity ? `<small class="docker-pick-activity">${esc(activity)}</small>` : ""}${icons}`,
-    hint: [
-      !written && said(base),
-      !cards && said(saves),
-      // Also on a card, where a long one is cut off.
-      activity && `${t("Pick.Exploring")}: ${activity}`,
-      conditions.map((c) => c.label).join(", "),
-      hint,
-    ].filter(Boolean).join("\n"),
+    card: facts && `<header><b>${esc(name)}</b></header>${facts}`,
   };
 }
 
@@ -1193,10 +1197,10 @@ export function emptyDockHtml(data, ui, t = (key) => key) {
   const look = ["cards", "portraits"].includes(data.partyLook) ? data.partyLook : "lines";
   const members = (data.party ?? []).map((member) => {
     const { id, name, img, ring, away, hp } = member;
-    const { html, hint } = pickFacts(member, look, t);
+    const { html, card } = pickFacts(member, look, t);
     const who = `<small>${esc(String(name).split(/\s+/)[0])}</small>${hp ? `<b class="docker-pick-hp docker-tone-text-${esc(hp.tone)}">${hp.value}/${hp.max}</b>` : ""}`;
     const text = look === "cards" ? `<span class="docker-pick-info"><span class="docker-pick-who">${who}</span>${html}</span>` : `${who}${html}`;
-    return `<button type="button" class="docker-pick-pm${away ? " docker-pick-away" : ""}" data-action="pickMember" data-actor="${esc(id)}" ${hint ? `${tip(hint)} data-tooltip-direction="UP"` : `aria-label="${esc(name)}"`}>${portrait(img, ring, hp)}${text}</button>`;
+    return `<button type="button" class="docker-pick-pm${away ? " docker-pick-away" : ""}" data-action="pickMember" data-actor="${esc(id)}" ${card ? `data-tooltip="${esc(card)}" data-tooltip-class="docker-info" data-tooltip-direction="UP"` : `aria-label="${esc(name)}"`}>${portrait(img, ring, hp)}${text}</button>`;
   }).join("");
   const pick = members ? `<span class="docker-pick${look === "cards" ? " docker-pick-cards" : ""}">${members}</span>` : "";
   return shellHtml(data, ui, `<div class="docker-dock docker-m-explore"><div class="docker-status"><span class="docker-empty-left"><span class="docker-empty-note"><i class="fa-solid fa-arrow-pointer"></i>${esc(t(pick ? "NoCreaturePick" : "NoCreature"))}</span>${data.partyStrip ?? ""}</span>${pick}</div></div>`, t);

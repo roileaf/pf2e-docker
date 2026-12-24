@@ -88,7 +88,8 @@ test("after rolling: the degree and the damage it leaves, or every choice when t
 
 test("the GM's card counts, rolls for NPCs, damages them and reminds players", () => {
   const names = { val: "<Val>", dog: "Dog" };
-  const gm = (facts, waitingFor = []) => gmCard(incomingCards(facts)[0], { caster: "Ogre", names, npcs: new Set(["dog"]), waitingFor });
+  const about = { dog: { img: "", conditions: [], amounts: [{ share: 1, total: 21 }], took: null, undoable: false } };
+  const gm = (facts, waitingFor = []) => gmCard(incomingCards(facts)[0], { caster: "Ogre", names, npcs: new Set(["dog"]), waitingFor, about });
   const start = gm([fireball("m1")], [{ actor: "val", name: "<Val>" }]);
   assert.match(start, /Count\(0\|2\)/);
   assert.match(start, /data-in="npcs"/);
@@ -96,7 +97,7 @@ test("the GM's card counts, rolls for NPCs, damages them and reminds players", (
   assert.doesNotMatch(start, /data-in="hurt"|<Val>/);
   const later = gm([fireball("m1"), save("dog", "failure"), damage("d1")]);
   assert.match(later, /Count\(1\|2\)/);
-  assert.match(later, /data-in="hurt"/);
+  assert.match(later, /data-in="takeRow" data-row="dog" data-share="1"/);
   assert.doesNotMatch(later, /data-in="npcs"/);
 });
 

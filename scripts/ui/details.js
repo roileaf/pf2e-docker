@@ -258,8 +258,11 @@ export function headingTo(from, to, card) {
   return near <= far;
 }
 
-/** Wires the hover card and shift-click-to-open onto the dock's root element. */
-export function attachDetails(root, getActor, extraHint = () => "") {
+/**
+ * Wires the hover card and shift-click-to-open onto the dock's root element, or another's. `place`: which side of it the
+ * card goes. `pressHides`: false where a press does nothing else, so the card stays.
+ */
+export function attachDetails(root, getActor, extraHint = () => "", { place: sideOf = () => setting("dockCardPlace"), pressHides = true } = {}) {
   let timer = null;
   let leaveTimer = null;
   let current = null;
@@ -316,7 +319,7 @@ export function attachDetails(root, getActor, extraHint = () => "") {
       card.style.width = `${width}px`;
       return card.getBoundingClientRect().height;
     };
-    const { left, top } = detailSpot(target.getBoundingClientRect(), dockArea(root), view, { place: setting("dockCardPlace"), heightAt });
+    const { left, top } = detailSpot(target.getBoundingClientRect(), dockArea(root) ?? root.getBoundingClientRect(), view, { place: sideOf(), heightAt });
     card.style.left = `${left}px`;
     card.style.top = `${top}px`;
   };
@@ -384,7 +387,9 @@ export function attachDetails(root, getActor, extraHint = () => "") {
     if (card) hideSoon();
     else hide();
   });
-  root.addEventListener("pointerdown", hide);
+  root.addEventListener("pointerdown", (event) => {
+    if (pressHides || !current?.contains(event.target)) hide();
+  });
   // While a card is open, the wheel over its target scrolls the card instead of the dock.
   root.addEventListener("wheel", (event) => {
     const body = card?.querySelector(".docker-detail-body");

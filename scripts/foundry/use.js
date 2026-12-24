@@ -330,9 +330,9 @@ export const CONDITION_DURATIONS = [
 
 /**
  * A condition for a set time: an effect with that duration grants the condition, and the system removes the
- * condition with the effect when it runs out (it ends at the start of the creature's turn).
+ * condition with the effect when it runs out (at the start of the turn it began in, unless `expiry` says otherwise).
  */
-export async function addTimedCondition(actor, slug, duration, label) {
+export async function addTimedCondition(actor, slug, duration, label, { value: badge = null, expiry = "turn-start", flags = {} } = {}) {
   const condition = game.pf2e?.ConditionManager?.getCondition?.(slug);
   const uuid = condition?.sourceId ?? condition?.flags?.core?.sourceId;
   if (!actor?.isOwner || !uuid) return null;
@@ -342,10 +342,11 @@ export async function addTimedCondition(actor, slug, duration, label) {
     type: "effect",
     name,
     img: condition.img,
+    flags,
     system: {
       tokenIcon: { show: false },
-      duration: { value: Number(value), unit, expiry: "turn-start", sustained: false },
-      rules: [{ key: "GrantItem", uuid, onDeleteActions: { granter: "cascade" } }],
+      duration: { value: Number(value), unit, expiry, sustained: false },
+      rules: [{ key: "GrantItem", uuid, onDeleteActions: { granter: "cascade" }, ...(badge ? { alterations: [{ mode: "override", property: "badge-value", value: badge }] } : {}) }],
     },
   }]);
 }

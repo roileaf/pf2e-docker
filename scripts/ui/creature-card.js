@@ -2,6 +2,8 @@
 // Tokens, the initiative tracker and the party frames all open this one card. It follows its token, keeps itself
 // up to date, and closes with Escape, a click elsewhere or a second click on the same creature.
 import { DOCK_TYPES, I18N, MODULE_ID } from "../constants.js";
+import { timeLeft } from "../domain/duration.js";
+import { cardEffects } from "../foundry/actor-data.js";
 import { showsHazard } from "../foundry/hazard.js";
 import { combaterRecallOffer, combaterShowsIntel, onCombaterChange, showCombaterIntel } from "../foundry/combater.js";
 import { namesakeNumbers, ringOf, tokensSetNames } from "../foundry/creature.js";
@@ -12,6 +14,7 @@ import { flankPlan, hideSpots, offGuardTo, showSpots } from "../foundry/flank.js
 import { recallKnowledge } from "../foundry/use.js";
 import { coverFrom, onVisionerChange } from "../foundry/visioner.js";
 import { setting } from "../settings.js";
+import { attachDetails } from "./details.js";
 import { dockArea } from "./dock-place.js";
 import { esc, tip } from "./dock-view.js";
 import { attachKeyboard, focusKey, usingKeyboard } from "./keys.js";
@@ -86,6 +89,7 @@ export function cardView(token, { user, from = null, shared = false, hit = null,
     number,
     dying,
     conditions: v.conditions.filter((c) => c.slug !== "dying"),
+    effects: cardEffects(actor, { known: v.known }).map(({ remaining, ...e }) => ({ ...e, detail: v.known, left: timeLeft(remaining ?? NaN, Boolean(globalThis.game?.combat?.started)) })),
     // Someone dying is unconscious, so always off-guard.
     offGuard, why: offGuard ? why : null, plan: offGuard || dying ? null : plan,
     cover,
@@ -116,7 +120,7 @@ function dyingOf(actor, conditions) {
   return { label: condition.label, max: max ?? null, dc: Number.isFinite(recoveryDC) ? recoveryDC + (condition.value ?? 0) : null };
 }
 
-const dyingLine = (d, tr) => (d ? `<div class="docker-tc-dying"><b>${esc(d.label)}</b>${d.max ? `<span>${esc(tr("DiesAt", { value: d.max }))}</span>` : ""}${d.dc ? `<span>${esc(tr("RecoveryDC", { dc: d.dc }))}</span>` : ""}</div>` : "");
+const dyingLine = (d, tr) => (d ? `<div class="docker-tc-dying"><b ${detailed("condition:dying")}>${esc(d.label)}${INFO}</b>${d.max ? `<span>${esc(tr("DiesAt", { value: d.max }))}</span>` : ""}${d.dc ? `<span>${esc(tr("RecoveryDC", { dc: d.dc }))}</span>` : ""}</div>` : "");
 
 /** "Off-guard: flanked with Valeros", "Off-guard: Prone", or only that it is. */
 function offGuardText(why, tr) {
@@ -124,16 +128,27 @@ function offGuardText(why, tr) {
   return why?.by ? tr("OffGuardBy", { name: why.by }) : tr("OffGuard");
 }
 
+const INFO = '<i class="fa-solid fa-circle-info docker-tc-info"></i>';
+/** What opens the details card of one of its conditions or effects (details.js). `hint`: the card's last line. */
+const detailed = (detail, hint = "") => `data-detail="${esc(detail)}" data-hint="${esc(hint)}"`;
+
+/** An effect: its icon, name and value, and how long it lasts. Its text is for who may read the creature. */
+function effectHtml(e, tr) {
+  const left = e.left ? tr(`LeftLong.${e.left.unit}`, { n: e.left.n }) : "";
+  return `<span class="docker-tc-cond docker-tc-effect" ${e.detail ? detailed(`item:${e.id}`, left) : tip([e.name, left].filter(Boolean).join("\n"))}>${e.img ? `<img src="${esc(e.img)}" alt="">` : ""}<span>${esc(e.label)}</span>${e.value ? ` <b>${esc(e.value)}</b>` : ""}${e.left ? `<small${e.left.last ? ' class="docker-tc-warn"' : ""}>${esc(tr(`Left.${e.left.unit}`, { n: e.left.n }))}</small>` : ""}${e.detail ? INFO : ""}</span>`;
+}
+
 function youLine(v, tr) {
   const bits = [
     v.distance ? `<b>${esc(v.distance)}</b>` : "",
-    v.offGuard ? `<span class="docker-good">${esc(offGuardText(v.why, tr))}</span>` : "",
+    v.offGuard ? `<span class="docker-good" ${detailed("condition:off-guard")}>${esc(offGuardText(v.why, tr))}${INFO}</span>` : "",
     v.plan ? `<span>${esc(tr("NotOffGuard"))}</span><span class="docker-tc-flank"><i class="fa-solid fa-shoe-prints"></i> ${esc(tr("FlankWith", { name: v.plan.name, distance: v.plan.distance }))}</span>` : "",
     v.cover ? `<span class="docker-tc-warn">${esc(tr(`Cover.${v.cover}`))}</span>` : "",
     v.hit ? `<span ${tip(v.hit.label)}>${esc(tr("Hits"))} <b>${esc(v.hit.need)}</b></span>` : "",
     v.recallDC ? `<span ${tip(tr("RecallDC"))}><i class="fa-solid fa-brain"></i> <b>${v.recallDC}</b></span>` : "",
     // Off-guard is said once, whether it comes from the condition or from flanking.
-    ...v.conditions.filter((c) => !(v.offGuard && c.slug === "off-guard")).map((c) => `<span class="docker-tc-cond">${c.img ? `<img src="${esc(c.img)}" alt="">` : ""}${esc(c.label)}</span>`),
+    ...v.conditions.filter((c) => !(v.offGuard && c.slug === "off-guard")).map((c) => `<span class="docker-tc-cond" ${detailed(`condition:${c.slug}`)}>${c.img ? `<img src="${esc(c.img)}" alt="">` : ""}${esc(c.label)}${INFO}</span>`),
+    ...(v.effects ?? []).map((e) => effectHtml(e, tr)),
   ].join("");
   return bits && `<div class="docker-tc-you">${bits}</div>`;
 }
@@ -319,6 +334,7 @@ class CreatureCard {
   /** `keepSpots`: the places to flank from stay marked on the map, until either creature moves or the turn ends. */
   close({ keepSpots = false } = {}) {
     clearTimeout(this.timer);
+    this.hideDetails?.();
     if (!keepSpots) this.unmark();
     const focused = Boolean(this.element?.contains(document.activeElement));
     this.element?.remove();
@@ -392,6 +408,7 @@ class CreatureCard {
       this.element.addEventListener("click", (event) => void this.act(event));
       this.element.addEventListener("keydown", (event) => this.key(event));
       this.keys = attachKeyboard(this.element);
+      this.hideDetails = attachDetails(this.element, () => this.creature?.actor, undefined, { place: () => this.awaySide(), pressHides: false });
       document.body.append(this.element);
     }
     this.element.innerHTML = cardHtml(view, (key, data) => t(key, data));
@@ -401,8 +418,15 @@ class CreatureCard {
       if (typed.focused) input.focus();
     }
     this.place();
+    this.hideDetails.ifGone();
     if (held) this.keys.restore(held);
     else if (opening && this.back) this.element.querySelector("button")?.focus();
+  }
+
+  /** The side of the card away from its token, for the details card: "left", "right", or whichever has room. */
+  awaySide() {
+    if (this.token.offScene || this.above) return "auto";
+    return this.element.getBoundingClientRect().left >= tokenRect(this.token).right ? "right" : "left";
   }
 
   place() {

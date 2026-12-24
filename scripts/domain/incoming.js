@@ -23,7 +23,7 @@ export const dieNeeded = (dc, mod) => (Number.isFinite(dc) && Number.isFinite(mo
  * - { kind: "damage", id, item, applied: [actor], targets: [{ actor, save, … }] }: with what Toolbelt moved there from
  *   the card, whose targets may have been picked after it was used
  * - { kind: "taken", actor, item, damage }: `damage` is known when taken from the dock
- * Each card comes back with `rows` ({ …target, save, taken }) and `damage`.
+ * Each card comes back with `rows` ({ …target, save, taken, takes }) and `damage`. `takes`: the messages that say so.
  */
 export function incomingCards(facts) {
   const cards = new Map();
@@ -53,7 +53,10 @@ export function incomingCards(facts) {
     } else if (fact.kind === "taken") {
       const card = fact.damage ? [...cards.values()].find((c) => c.damage?.id === fact.damage) : current?.damage ? current : null;
       const row = rowOf(card, fact.actor);
-      if (row) row.taken = true;
+      if (row) {
+        row.taken = true;
+        if (fact.message) row.takes = [...(row.takes ?? []), fact.message];
+      }
     }
   }
   return [...cards.values()].filter((card) => card.saves.length && card.rows.length && !(card.gone && card.rows.every((row) => !row.save)));

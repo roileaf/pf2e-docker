@@ -82,6 +82,24 @@ export function effectList(actor) {
     });
 }
 
+// "Spell Effect: Bless", "Stance: Crane Stance": the card has no room for what kind it is.
+const PREFIXED = /^(?:spell-effect|effect|stance)-/;
+const ENGLISH_PREFIX = /^(?:Spell Effect|Effect|Stance):/;
+
+/**
+ * The effects and afflictions on a creature for its card: { id, name, label (without the system's prefix), img, value,
+ * remaining }. Someone who may not read the creature gets those its token shows.
+ */
+export function cardEffects(actor, { known = false } = {}) {
+  const afflictions = values(actor?.itemTypes?.affliction).filter((item) => !item.isExpired).map((item) => ({ id: item.id, label: item.name, img: item.img, value: null, remaining: null }));
+  return [...effectList(actor ?? {}), ...afflictions].flatMap((entry) => {
+    const item = [...values(actor.itemTypes.effect), ...values(actor.itemTypes.affliction)].find(({ id }) => id === entry.id);
+    if (!known && item.system?.tokenIcon?.show === false) return [];
+    const { id, label: name, img, value, remaining } = entry;
+    return [{ id, name, label: PREFIXED.test(item.slug ?? item.system?.slug ?? "") || ENGLISH_PREFIX.test(name) ? name.replace(/^[^:]+:\s*/, "") : name, img, value, remaining }];
+  });
+}
+
 // The sheet's checkboxes: roll-option toggles from rule elements ("Torch is lit", "Hunker Down"…).
 export function toggleList(actor) {
   return Object.values(actor.synthetics?.toggles ?? {})

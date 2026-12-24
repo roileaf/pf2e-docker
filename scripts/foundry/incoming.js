@@ -18,6 +18,8 @@ const CAST = "origin:action:slug:cast-a-spell";
 // Kept in the roll's options, so a Hero Point's reroll still belongs to its card.
 const FOR_CARD = "docker:save-for:";
 const FOR_DAMAGE = "docker:damage-from:";
+// The system's mark on a reroll that cost a point.
+const REROLLED = "check:reroll:";
 const ASKS = /spell-save|@Check\[|inline-check/;
 // Class features by which a legendary save takes half damage on a failure.
 const SPARING = new Set(["TuL0UfqH14MtqYVh", "XFcCeBYqeXgfiA84", "rpLPCkTXCZlQ51SR", "BTpL6XvMk4jvVYYJ", "syEkISIi0F9946zo", "Kj59CmXnMJDKXKWx", "mRobjNNsABQdUUZq", "Hw6Ji7Fgx0XkVkac", "5LOARurr4qWkfS9K", "i3qjbhL7uukg9I80"]
@@ -82,10 +84,12 @@ const helperOf = (message) => (game.modules.get(TOOLBELT)?.active ? message.flag
 const sparesFailure = (actor, type, unadjusted) => unadjusted === "failure" && actor?.type === "character" && actor.saves?.[type]?.rank === 4
   && actor.itemTypes.feat.some((feat) => SPARING.has(feat.sourceId));
 
+const HELPER_REROLLS = { hero: "hero-points", mythic: "mythic-points" };
+
 function helperSave(helper, token) {
   for (const { statistic, saves } of Object.values(helper?.saveVariants ?? {})) {
     const save = saves?.[token.id];
-    if (save) return { type: statistic, total: save.value, outcome: save.success, rerolled: Boolean(save.rerolled), spared: sparesFailure(token.actor, statistic, save.unadjustedOutcome), message: null, helper: true };
+    if (save) return { type: statistic, total: save.value, outcome: save.success, rerolled: Boolean(save.rerolled), rerolledWith: HELPER_REROLLS[save.rerolled?.type] ?? null, spared: sparesFailure(token.actor, statistic, save.unadjustedOutcome), message: null, helper: true };
   }
   return null;
 }
@@ -155,7 +159,7 @@ function factOf(message) {
   if (context?.type === "saving-throw") {
     const type = SAVE_TYPES.find((save) => context.domains?.includes(save)) ?? null;
     const card = after(context.options, FOR_CARD);
-    return { kind: "save", id: message.id, message, actor, type, item, card, trait: Boolean(context.options?.some((option) => option.startsWith("item:trait:"))), total: message.rolls[0]?.total, outcome: context.outcome ?? null, rerolled: Boolean(context.isReroll), spared: sparesFailure(message.actor, type, context.unadjustedOutcome) };
+    return { kind: "save", id: message.id, message, actor, type, item, card, trait: Boolean(context.options?.some((option) => option.startsWith("item:trait:"))), total: message.rolls[0]?.total, outcome: context.outcome ?? null, rerolled: Boolean(context.isReroll), rerolledWith: after(context.options, REROLLED), spared: sparesFailure(message.actor, type, context.unadjustedOutcome) };
   }
   if (context?.type === "damage-taken") {
     // Taken back: as if it never landed.
@@ -245,6 +249,24 @@ function helperButton(message, token, selector) {
   }
   return null;
 }
+
+/** The one roll of its damage a card's message offers, where this user sees it: { button, formula }, or null. */
+export function damageRoller(card) {
+  for (const log of [ui.chat?.element, ui.chat?.popout?.element, document.querySelector("#chat-notifications")]) {
+    const message = log?.querySelector(`[data-message-id="${card.id}"]`);
+    const spell = message?.querySelector('[data-action="spell-damage"]');
+    if (spell) return { button: spell, formula: "" };
+    const links = [...(message?.querySelectorAll("a.inline-roll[data-damage-roll]:not([data-persistent])") ?? [])];
+    // Several are for the reader to pick from.
+    if (links.length === 1) return { button: links[0], formula: links[0].textContent.trim() };
+  }
+  return null;
+}
+
+export const rollDamage = (card, shiftKey = false) => {
+  const roller = damageRoller(card);
+  return roller && press(roller.button, shiftKey);
+};
 
 const press = (button, shiftKey = false) => button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey }));
 /** The card itself, then the damage: Toolbelt moves its rows there. */

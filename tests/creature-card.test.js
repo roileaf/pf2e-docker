@@ -84,6 +84,28 @@ test("the card: a player sees what is known and question marks for the rest", ()
   assert.doesNotMatch(html, /\+15|\+9/);
 });
 
+test("the card lists effects with their time left; a player sees only what the token shows", () => {
+  setup();
+  const effect = (id, name, extra = {}, more = {}) => ({ id, name, slug: name.toLowerCase().replace(/[^a-z]+/g, "-"), img: `${id}.webp`, system: { duration: { unit: "minutes" }, tokenIcon: { show: true }, rules: [], ...extra }, ...more });
+  const itemTypes = { effect: [
+    effect("a", "Spell Effect: Bless", {}, { remainingDuration: { expired: false, remaining: 60 } }),
+    effect("b", "Effect: Hidden Aura", { tokenIcon: { show: false } }),
+    effect("c", "Secret Curse", { unidentified: true }),
+    effect("d", "Effect: Over", {}, { isExpired: true }),
+  ], affliction: [effect("e", "Giant Centipede Venom"), effect("f", "Effect: Homemade", {}, { slug: null })] };
+  const names = (user) => {
+    game.user = user;
+    return cardView(ogre({ itemTypes }), { user, from }).effects.map((e) => e.label);
+  };
+  assert.deepEqual(names(gm), ["Bless", "Hidden Aura", "Secret Curse", "Giant Centipede Venom", "Homemade"]);
+  assert.deepEqual(names(player), ["Bless", "Giant Centipede Venom", "Homemade"]);
+  const html = cardHtml(cardView(ogre({ itemTypes }), { user: player, from }), tr);
+  assert.match(html, /data-tooltip="Spell Effect: Bless&lt;br&gt;LeftLong\.Minute\(1\)"[^>]*><img src="a\.webp" alt=""><span>Bless<\/span><small>Left\.Minute\(1\)<\/small><\/span>/, "no rules text for a player");
+  const read = cardHtml(cardView(ogre({ itemTypes, conditions: { active: [{ slug: "prone", name: "Prone", img: "p.webp" }] } }), { user: gm, from }), tr);
+  assert.match(read, /data-detail="item:a" data-hint="LeftLong\.Minute\(1\)"[\s\S]*?docker-tc-info/);
+  assert.match(read, /data-detail="condition:prone"[^>]*><img[^>]*>Prone<i class="[^"]*docker-tc-info/);
+});
+
 test("the card: the GM sees defenses with the lowest save marked, and can change hit points", () => {
   setup();
   const html = cardHtml(cardView(ogre(), { user: gm, from, recall: true, adjust: true }), tr);

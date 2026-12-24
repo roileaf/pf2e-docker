@@ -33,7 +33,7 @@ import { registerIncoming } from "./ui/incoming.js";
 import { registerLoot } from "./foundry/loot.js";
 import { renderAsk } from "./foundry/hazard.js";
 import { applyTheme } from "./ui/theme.js";
-import { quickTips } from "./ui/quick-tips.js";
+import { isDockerTip, quickTips } from "./ui/quick-tips.js";
 import { registerDropped } from "./foundry/dropped.js";
 import { registerTurnLock } from "./foundry/turn-lock.js";
 import { groupSettings } from "./ui/settings-groups.js";
@@ -142,7 +142,7 @@ Hooks.once("ready", () => {
   trackLayout();
   // Like the browser's own hint, a tooltip goes away once its button is pressed. The middle button pins it.
   document.addEventListener("pointerdown", (event) => {
-    if (event.button !== 1 && event.target.closest?.("[data-tooltip]")?.closest("[class*='docker-']")) game.tooltip?.deactivate();
+    if (event.button !== 1 && isDockerTip(event.target.closest?.("[data-tooltip]"))) game.tooltip?.deactivate();
   }, { capture: true });
   if (game.tooltip) quickTips(document.body, game.tooltip);
   watchPictures();

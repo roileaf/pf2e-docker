@@ -367,7 +367,7 @@ function renderCard(mount, { label, secret, subjects, count, reason, skills, lor
     if (subjects[0]) subject = `<div class="rk-subject">${subjects[0]}</div>`;
     if (reason) subject += notice("TotalsOnly", reason);
   }
-  mount.innerHTML = `<section class="docker-recall-card${compact ? " rk-compact" : ""}">${title}${subject}${results}</section>`;
+  mount.innerHTML = `<section class="docker-recall-card${compact ? " rk-compact" : ""}" data-tooltip-class="docker-tip">${title}${subject}${results}</section>`;
   const section = mount.firstElementChild;
   section.addEventListener("error", ({ target }) => { if (target.matches(".rk-art img")) target.remove(); }, true);
   section.addEventListener("click", ({ target }) => {

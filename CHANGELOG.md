@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Damage and conditions on the save card.** After a save, the card finishes the job:
+  - **Roll damage** is on the GM's card once everyone has saved, for abilities like Constrict too.
+  - **Take** gives each creature the damage its save leaves. The GM can click it for players' characters as well.
+  - **Conditions:** the card offers those the text gives for the result that was rolled, like Frightened 2 on a failed save against Fear, with their duration when it is a simple one. One the creature already has isn't offered or lowered.
+  - **Apply to all** does everyone's damage and conditions at once, and Undo takes a creature's back.
+- **Rerolled saves are marked** on the save card, with a Hero Point's or Mythic Point's icon beside the result.
+- **The creature card lists effects** beside the conditions: spells, stances, auras and afflictions, with the time they have left. Players only see those the token shows, and never an unidentified one's name. The info icon beside each condition and effect opens its rules text.
+- **Tooltips in Docker's own look** all over the module. Hovering a party portrait shows a small card with the saves, exploration activity and conditions.
+- Fixed: Docker's quick tooltip timing also applied to tooltips outside Docker. They keep Foundry's own timing again.
+
 ## 1.18.1
 
 - The 10-minute break button above the party frames sits beside the loot sack again, not on a row of its own.

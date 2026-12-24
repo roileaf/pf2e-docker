@@ -83,20 +83,22 @@ test("each member shows their hit points under the name, in their health's colou
 test("the party's numbers: lines under the portrait, whole cards, or only on hover", async () => {
   const { pickFacts } = await import("../scripts/ui/dock-view.js");
   const conditions = ["Frightened 1", "Wounded 2", "Clumsy 1", "Drained 1", "Prone"].map((label) => ({ label, img: "c.webp" }));
-  const member = { stats: { ac: 19, perception: 7, fortitude: 8, reflex: 10, will: -1 }, conditions, activity: "Scout", hint: "Away" };
+  const member = { name: "Kael <x>", stats: { ac: 19, perception: 7, fortitude: 8, reflex: 10, will: -1 }, conditions, activity: "Scout", hint: "Away" };
   const lines = pickFacts(member, "lines", tr);
   assert.match(lines.html, /ac<\/i> 19<\/span><span><i>Pick\.Short\.perception<\/i> \+7/);
   assert.doesNotMatch(lines.html, /fortitude|Scout/);
   assert.equal(lines.html.match(/<img/g).length, 3);
   assert.match(lines.html, /<b>\+2<\/b>/, "the rest are counted");
-  assert.equal(lines.hint, "Pick.fortitude +8 · Pick.reflex +10 · Pick.will -1\nPick.Exploring: Scout\nFrightened 1, Wounded 2, Clumsy 1, Drained 1, Prone\nAway");
+  const words = (html) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  assert.equal(words(lines.card), "Kael &lt;x&gt; Pick.fortitude +8 Pick.reflex +10 Pick.will -1 Pick.Exploring: Scout Frightened 1 Wounded 2 Clumsy 1 Drained 1 Prone Away");
+  assert.equal(lines.card.match(/<img/g).length, 5, "all of them, with their icons");
   const cards = pickFacts(member, "cards", tr);
   assert.match(cards.html, /fortitude<\/i> \+8[\s\S]*docker-pick-activity">Scout/);
-  assert.doesNotMatch(cards.hint, /fortitude/);
+  assert.doesNotMatch(cards.card, /fortitude/);
   const bare = pickFacts(member, "portraits", tr);
   assert.equal(bare.html, "");
-  assert.match(bare.hint, /^Pick\.ac 19 · Pick\.perception \+7\nPick\.fortitude/);
-  assert.deepEqual(pickFacts({ stats: { ac: null } }, "lines", tr), { html: "", hint: "" }, "nothing known, nothing said");
+  assert.match(words(bare.card), /Pick\.ac 19 Pick\.perception \+7 Pick\.fortitude/);
+  assert.deepEqual(pickFacts({ stats: { ac: null } }, "lines", tr), { html: "", card: "" }, "nothing known, nothing said");
 });
 
 test("the look of the party is each GM's own setting, and the empty dock follows it", async () => {
@@ -114,7 +116,7 @@ test("the look of the party is each GM's own setting, and the empty dock follows
   for (const key of ["ac", "perception", "fortitude", "reflex", "will"]) assert.ok(lang.Dock.Pick[key] && lang.Dock.Pick.Short[key], key);
   assert.match(emptyDockHtml({ party, partyLook: "cards" }, {}, tr), /class="docker-pick docker-pick-cards"[\s\S]*docker-pick-info/);
   assert.match(emptyDockHtml({ party, partyLook: "lines" }, {}, tr), /class="docker-pick">/);
-  assert.match(emptyDockHtml({ party }, {}, tr), /data-actor="s" data-tooltip="Away" data-tooltip-direction="UP"/, "the hover text opens above, off the numbers under the portrait");
+  assert.match(emptyDockHtml({ party }, {}, tr), /data-actor="s" data-tooltip="[^"]*Away[^"]*" data-tooltip-class="docker-info" data-tooltip-direction="UP"/, "the hover text opens above, off the numbers under the portrait");
 });
 
 test("a party member's change redraws the GM's empty dock, nobody else's does", async () => {
