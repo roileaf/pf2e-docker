@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.16.1
 
 - **Recovery checks beside PF2e Workbench.** A check's result is applied again when Workbench's own handling is ticked on your computer but not allowed in the world. When Workbench gives Wounded, it alone decides how much, so Bounce Back and Numb to Death work.
 
