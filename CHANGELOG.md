@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.18.0
 
 - **Identify in the 10-minute break.** When the party carries something unidentified, players can pick Identify and which item. The GM's card has a button that opens the window on that item: PF2e Toolbelt's tracker when its Identify is on, else PF2e's own. The player's card shows what the item is once the GM marks it identified. The card after the break counts what is still unidentified.
 
