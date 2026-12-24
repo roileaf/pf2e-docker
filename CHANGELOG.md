@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.15.0
+
+- **Count a hazard's successes from the dock.** Each way to disable a hazard has dots: click to count a success, click again to take it back. How many it takes is read from the hazard's text, and the GM can change it. When a player succeeds at a check you asked for, their card has a button that counts it (two for a critical success). Mark disabled lights up when the dots are full; the GM decides. No other module is needed. With PF2e Hazarder, Hazarder keeps the count as before.
+
 ## 1.14.0
 
 - **Hazards on the GM's dock.** Select a hazard to see its defenses, Strikes, reactions and routine, and what notices and disables it. Ask sends a player a card to roll that check, without the DC. With PF2e Hazarder 1.0.0 or newer, its parts, successes and actions are shown and counted too.
