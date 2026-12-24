@@ -1561,6 +1561,9 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-pc .docker-pc-loot i { color: var(--docker-brass); }
 /* the quick checks fill the top row, so both rows end flush */
 .docker-pc button[data-check] { flex: 1; }
+/* the frames are narrower than the dock: the saves, the sack and the tent still share one row */
+#pf2e-docker-party .docker-pc .docker-pc-save { padding-inline: 3px; }
+#pf2e-docker-party .docker-pc :is([data-party-loot], [data-party-break]) { padding-inline: 4px; }
 .docker-pc input.docker-pc-dc { border-color: var(--docker-line-hi); }
 .docker-pc input.docker-pc-dc::placeholder { color: var(--docker-muted); }
 .docker-pc:only-child { width: max-content; }
