@@ -366,20 +366,31 @@ export function infoCard(data, t) {
   ].join("");
 }
 
-/** Rest, daily preparations, the sheet's toggles, and everything worth looking up behind one icon. */
+// This many of the icons fit on one line beside the name and the hit points.
+const TOOLS_ABREAST = 3;
+
+/**
+ * Rest, daily preparations, the sheet's toggles, and everything worth looking up behind one icon. More than fit stand in
+ * two short rows, what changes the creature over what tells about it; above hero points there is one, closer together.
+ */
 function tools(data, t) {
   const button = (action, icon, label, hint) => `<button type="button" class="docker-tool" data-action="${action}" data-tooltip="${esc(t(hint))}" aria-label="${esc(t(label))}"><i class="fa-solid fa-${icon}"></i></button>`;
   const life = data.life;
   const info = infoCard(data, t);
-  const html = [
+  const changes = [
     life && !(life.dying > 0) && (data.moment ?? "explore") === "explore" ? button("restNight", "bed", "Rest", "RestHint") + (life.dailies ? button("dailies", "sun", "Dailies", "DailiesHint") : "") : "",
     sideButtons(data.sides, t),
     togglesButton(data.toggles, t),
+  ].join("");
+  const tells = [
     data.opensCard ? button("openCard", "address-card", "OpenCard", "OpenCardHint") : "",
     data.editsIntel ? button("editIntel", "brain", "EditIntel", "EditIntelHint") : "",
     info ? `<button type="button" class="docker-tool" data-action="openSheet" data-tooltip="${esc(info)}" data-tooltip-class="docker-info" aria-label="${esc(t("OpenSheet"))}"><i class="fa-solid fa-circle-info"></i></button>` : "",
   ].join("");
-  return html && `<div class="docker-tools">${html}</div>`;
+  const count = (changes + tells).split("<button").length - 1;
+  if (!count) return "";
+  if (count > TOOLS_ABREAST && changes && tells && !data.heroPoints) return `<div class="docker-tools docker-tools-rows"><span>${changes}</span><span>${tells}</span></div>`;
+  return `<div class="docker-tools${count > TOOLS_ABREAST + 1 ? " docker-tools-close" : ""}">${changes}${tells}</div>`;
 }
 
 export const SIDE_ICONS = { party: "user-group", neutral: "handshake", opposition: "hand-fist" };

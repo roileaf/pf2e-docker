@@ -577,6 +577,11 @@ body.docker-dock-left #ui-left-column-1 { padding-bottom: var(--docker-corner-li
 .docker-tools { display: flex; }
 .docker-wrap .docker-tool { position: relative; display: grid; place-items: center; width: 24px; height: 26px; border-radius: 6px; color: var(--docker-muted); }
 .docker-wrap .docker-tool:hover { color: var(--docker-fg); background: var(--docker-panel-2); }
+/* two rows as high as the name over the hit points */
+.docker-tools-rows { display: grid; justify-items: end; }
+.docker-tools-rows > span { display: flex; }
+.docker-wrap .docker-tools-rows .docker-tool { height: 21px; }
+.docker-wrap .docker-tools-close .docker-tool { width: 20px; }
 .docker-wrap .docker-side-party, .docker-wrap .docker-adjust-elite { color: var(--docker-good); }
 .docker-wrap .docker-side-opposition, .docker-wrap .docker-adjust-weak { color: var(--docker-bad); }
 .docker-toggles-btn b { position: absolute; right: -1px; top: 0; font-size: 12px; line-height: 1; color: var(--docker-pale); text-shadow: 0 0 3px #000; }

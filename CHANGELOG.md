@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The icons beside a creature's name on the GM's dock stand in two short rows, so its name and hit points have room again.
+
 ## 1.19.2
 
 - **A quick way to a creature's card for the GM,** whose click on a token selects it:
