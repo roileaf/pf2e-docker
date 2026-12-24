@@ -82,11 +82,21 @@ jobs:
             exit 1
           fi
           # main's module.json is what Foundry reads for updates: it must point at this release's zip.
-          MAIN_MANIFEST="$(curl --fail --silent "$MANIFEST_URL")"
-          if [[ "$(jq -r '.version' <<<"$MAIN_MANIFEST")" != "$VERSION" || "$(jq -r '.download' <<<"$MAIN_MANIFEST")" != "$DOWNLOAD_URL" || "$(jq -r '.manifest' <<<"$MAIN_MANIFEST")" != "$MANIFEST_URL" ]]; then
-            echo "module.json on main must have version $VERSION, manifest $MANIFEST_URL and download $DOWNLOAD_URL" >&2
-            exit 1
-          fi
+          # GitHub may serve the one before for up to five minutes after a push, so it is asked again for a while.
+          manifest_ready() {
+            local manifest
+            manifest="$(curl --fail --silent --max-time 20 "$MANIFEST_URL")" || return 1
+            [[ "$(jq -r '.version' <<<"$manifest")" == "$VERSION" && "$(jq -r '.download' <<<"$manifest")" == "$DOWNLOAD_URL" && "$(jq -r '.manifest' <<<"$manifest")" == "$MANIFEST_URL" ]]
+          }
+          for attempt in {1..28}; do
+            if manifest_ready; then break; fi
+            if [[ "$attempt" == 28 ]]; then
+              echo "module.json on main must have version $VERSION, manifest $MANIFEST_URL and download $DOWNLOAD_URL" >&2
+              exit 1
+            fi
+            echo "main's module.json isn't $VERSION yet; trying again in 15 seconds ($attempt)"
+            sleep 15
+          done
           jq \
             --arg url "$PROJECT_URL" \
             --arg manifest "$MANIFEST_URL" \
