@@ -27,6 +27,12 @@ const data = () => ({
   economy: { budget: 3, spent: 1, reactionUsed: false, attacks: 1 },
 });
 
+test("the card button is there only where the creature card can open", () => {
+  const html = (extra) => dockHtml({ ...data(), ...extra }, {}, (key) => key);
+  assert.match(html({ opensCard: true }), /data-action="openCard"[^>]*aria-label="OpenCard"><i class="fa-solid fa-address-card">/);
+  assert.doesNotMatch(html({}), /openCard/);
+});
+
 test("the brain button is there only when the creature's intel can be edited", () => {
   const html = (extra) => dockHtml({ ...data(), ...extra }, {}, (key) => key);
   assert.match(html({ editsIntel: true }), /docker-tools">[\s\S]*data-action="editIntel"[^>]*aria-label="EditIntel"><i class="fa-solid fa-brain">/);

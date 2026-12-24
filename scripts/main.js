@@ -10,12 +10,12 @@ import { registerShown, showPointed } from "./ui/show-players.js";
 import { nextPanel } from "./ui/keys.js";
 import { registerRibbon } from "./ui/ribbon.js";
 import { registerParty, registerPartyInlineChecks } from "./ui/party.js";
-import { isCardOpen, registerCreatureCard } from "./ui/creature-card.js";
+import { isCardOpen, registerCreatureCard, toggleCardByKey } from "./ui/creature-card.js";
 import { registerTargetCard } from "./ui/target-card.js";
 import { registerClock, registerDiceTray } from "./ui/clock.js";
 import { registerCombaterWindow } from "./ui/combater-window.js";
 import { registerTurnStartFill } from "./foundry/turn-start.js";
-import { trackLayout } from "./ui/overlay.js";
+import { tokenFor, trackLayout } from "./ui/overlay.js";
 import { openSidebar } from "./foundry/sidebar.js";
 import { registerHealthStates } from "./ui/health-states.js";
 import { registerSecretRolls } from "./ui/secret-rolls.js";
@@ -120,6 +120,13 @@ Hooks.once("init", () => {
     restricted: true,
     precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY,
     onDown: () => showPointed(Dock.instance),
+  });
+  game.keybindings.register(MODULE_ID, "creatureCard", {
+    name: "PF2E_DOCKER.Keys.CreatureCard",
+    hint: "PF2E_DOCKER.Keys.CreatureCardHint",
+    editable: [{ key: "KeyC", modifiers: ["Alt"] }],
+    precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY,
+    onDown: () => toggleCardByKey(setting("dockShow") && Dock.instance?.actor && !Dock.instance.showsCrowd ? tokenFor(Dock.instance.actor) : null),
   });
   registerShown(() => (setting("dockShow") ? Dock.instance : null));
   game.keybindings.register(MODULE_ID, "search", {

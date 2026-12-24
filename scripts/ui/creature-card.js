@@ -256,6 +256,21 @@ export function toggleCreatureCard(creature, button) {
   else current?.open(creature, button, { above: true });
 }
 
+/**
+ * The key: the card of the creature pointed at (on the map, in the tracker or the party frames), else of the one on the
+ * dock, `shown`. Closes it if it shows already. Says whether it did anything, so the key goes on to others if not.
+ */
+export function toggleCardByKey(shown = null) {
+  const pointed = canvas.tokens?.hover;
+  const token = pointed?.actor ? pointed : shown;
+  if (!token || !current) return false;
+  if (current.shows(token)) {
+    current.close();
+    return true;
+  }
+  return current.open({ token });
+}
+
 /** Says so, as Foundry's own tracker does, when this user can't see the token. */
 function unseen(token) {
   if (!token || seenBy(token)) return false;

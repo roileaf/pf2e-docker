@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **A quick way to a creature's card for the GM,** whose click on a token selects it:
+  - The dock has a card button beside Intel, for the creature it shows.
+  - **Alt+C** opens the card of the creature you point at, on the map, in the initiative tracker or in the party frames, and closes it again. Players can use it too, and it can be changed under Configure Controls.
+
 ## 1.19.1
 
 - **Clearer pictures in the initiative tracker.** The conditions, the target mark and PF2e Combater's Intel brain no longer cover them: a click opens the creature card, which has all three, and pointing at a creature still names its conditions. With the creature card turned off, the icons stay.

@@ -1249,6 +1249,8 @@
         "elite": "Elite",
         "weak": "Weak"
       },
+      "OpenCard": "Creature card",
+      "OpenCardHint": "Creature card: defenses, conditions, effects and more",
       "EditIntel": "Intel",
       "EditIntelHint": "Intel: what the party knows about it",
       "CycleClick": "click:",
@@ -1329,6 +1331,8 @@
     "Keys": {
       "FocusDock": "PF2e Docker: use the panels with the keyboard",
       "FocusDockHint": "Goes to the dock; press it again for the initiative tracker, then the party frames. Tab moves, Enter or Space clicks, and Escape gives the keys back. In the lists, the arrow keys move and Shift+Enter targets.",
+      "CreatureCard": "PF2e Docker: open the creature card",
+      "CreatureCardHint": "Point at a creature on the map, in the initiative tracker or in the party frames and press this. With nothing pointed at, it opens for the creature on your dock. Press it again to close the card.",
       "ShowPlayers": "PF2e Docker: show the players a button",
       "ShowPlayersHint": "Point at a button on the dock and press this: it glows on every player's dock. Press it there again to stop.",
       "Search": "PF2e Docker: search actions",
