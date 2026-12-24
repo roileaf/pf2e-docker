@@ -1,7 +1,7 @@
 // Hazards on the GM's dock: what they are, how they are noticed and disabled, and asking a player for that check. An ask
 // is a chat message whispered to the player and the GMs; the player's roll is told by an option only that ask has.
 import { I18N, MODULE_ID } from "../constants.js";
-import { answerTo, checksIn, noticeChecks, reaches } from "../domain/hazard.js";
+import { answerTo, disabling, noticeChecks, reaches, withKept, worth } from "../domain/hazard.js";
 import { healthTone, hpRatio } from "../domain/health.js";
 import { setting } from "../settings.js";
 import { actionList, isOwnTurn, strikeList, values } from "./actor-data.js";
@@ -11,6 +11,7 @@ import { tokensSetNames } from "./creature.js";
 
 const FLAG = "hazardAsk";
 const DISABLED = "hazardDisabled";
+const COUNTS = "hazardCounts";
 const RECENT = 10 * 60 * 1000;
 const LOOK_BACK = 80;
 const CHECKS = new Set(["skill-check", "perception-check", "saving-throw"]);
@@ -48,6 +49,7 @@ export async function hazardData(actor) {
   const source = actor._source?.system?.attributes?.stealth ?? at.stealth;
   const stealth = number(at.stealth?.dc) ?? (number(source?.value) === null ? null : 10 + number(source.value));
   const hazarder = hazarderState(token);
+  const disable = disabling(details.disable);
   return {
     name: token?.name ?? actor.name,
     img: actor.img,
@@ -66,7 +68,7 @@ export async function hazardData(actor) {
     passives: values(actor.itemTypes?.action).filter(({ id }) => !costed.has(id)).map(({ id, name, img }) => ({ id, name, img })),
     routine: details.isComplex ? await enrich(details.routine, actor) : "",
     notice: noticeChecks({ dc: stealth, details: at.stealth?.details ?? source?.details }),
-    disable: { text: await enrich(details.disable, actor), checks: checksIn(details.disable) },
+    disable: { text: await enrich(details.disable, actor), checks: disable.checks, counts: hazarder ? [] : hazardCounts(token, disable) },
     hidden: Boolean(token?.hidden),
     onScene: Boolean(token),
     disabled: isDisabled(token),
@@ -84,6 +86,20 @@ export function isDisabled(token) {
 }
 
 export const markDisabled = (token, on = true) => (on ? token.setFlag(MODULE_ID, DISABLED, true) : token.unsetFlag(MODULE_ID, DISABLED));
+/** The successes the dock keeps for this token: [{ key, need, have }]. None where there is no token to keep them on. */
+export const hazardCounts = (token, disable = disabling(token?.actor?.system?.details?.disable)) => (token ? withKept(disable.counts, token.getFlag?.(MODULE_ID, COUNTS)) : []);
+
+/** Keeps a count: { have, need }, either or both. */
+export const keepCount = (token, key, change) => token.setFlag(MODULE_ID, COUNTS, { [key]: change });
+
+/** Counts what a character's answer is worth, once. */
+export async function countAnswer(ask) {
+  const count = hazardCounts(ask.token).find(({ key }) => key === ask.count);
+  if (!count || ask.counted) return;
+  await ask.message.setFlag(MODULE_ID, FLAG, { counted: true });
+  await keepCount(ask.token, ask.count, { have: Math.min(count.need, count.have + worth(ask.answer)) });
+}
+
 export const setHidden = (token, hidden) => token.update({ hidden });
 
 /** Every creature the user targets gets the Strike, one after the other. A closed roll window ends it. */
@@ -111,16 +127,16 @@ function shownName(token) {
 }
 
 /**
- * Asks a character's player for a check: { what: "notice" | "disable", skill, dc, traits, option }. `option`: Hazarder's,
- * which then rolls it and counts the result.
+ * Asks a character's player for a check: { what: "notice" | "disable", skill, dc, traits, option, count }. `option`:
+ * Hazarder's, which then rolls it and counts the result. `count`: the key of the dock's own count.
  */
-export async function askFor(hazard, hero, { what, skill, dc, traits = [], option = null }) {
+export async function askFor(hazard, hero, { what, skill, dc, traits = [], option = null, count = null }) {
   const token = hazardToken(hazard);
   const id = foundry.utils.randomID();
   const skillText = skillName(skill);
   const text = what === "notice" ? say("AskNotice", { name: hero.name, skill: skillText }) : say("AskDisable", { name: hero.name, skill: skillText, hazard: shownName(token) });
   const ask = {
-    id, what, skill, dc, traits, hero: hero.uuid, hazard: token?.uuid ?? null, name: what === "notice" ? null : shownName(token),
+    id, what, skill, dc, traits, count, hero: hero.uuid, hazard: token?.uuid ?? null, name: what === "notice" ? null : shownName(token),
     option: option && { instanceKey: option.instanceKey, disableId: option.disableId },
     tag: option ? disableTag(token.id, option) : `docker:hazard-ask:${id}`,
   };

@@ -2,10 +2,10 @@
 // disabled, with a button that asks a player for that check. The player's card and the GM's stand with the others above
 // the dock (ui/incoming.js). With PF2e Hazarder its parts, counts and turn come from there.
 import { I18N } from "../constants.js";
-import { followUp, plainText, progressOf, succeeded } from "../domain/hazard.js";
+import { dotTo, enough, followUp, MOST, plainText, progressOf, succeeded, worth } from "../domain/hazard.js";
 import { signed } from "../foundry/actor-data.js";
 import { ringOf } from "../foundry/creature.js";
-import { askFor, candidates, hazardAsks, hazardToken, isDisabled, markDisabled, rankName, rollAsk, setHidden, skillName, strikeAll } from "../foundry/hazard.js";
+import { askFor, candidates, countAnswer, hazardAsks, hazardCounts, hazardToken, isDisabled, keepCount, markDisabled, rankName, rollAsk, setHidden, skillName, strikeAll } from "../foundry/hazard.js";
 import { editPlan, runHazarder, spendTo } from "../foundry/hazarder.js";
 import { rollersOf, seesDegree } from "../foundry/incoming.js";
 import { partyMembers } from "../foundry/members.js";
@@ -81,13 +81,24 @@ function partsHtml({ options }, mayCount) {
   }).join("");
 }
 
-const markButton = (data) => (data.disabled || data.hazarder || !data.onScene ? "" : button("hazardMark", "check", say("Mark"), { attrs: 'data-on="1"' }));
+/** Successes the GM counts here: dots to click, then how many it takes, which can be changed. */
+function dotsHtml({ key, have, need }) {
+  const dots = Array.from({ length: need }, (_, n) => `<button type="button" class="${n < have ? "docker-on" : ""}" data-action="hazardDot" data-key="${esc(key)}" data-index="${n}" ${tipName(say("DotHint", { n: n + 1, all: need }))}><i></i></button>`).join("");
+  return `<span class="docker-hazard-pips docker-hazard-dots">${dots}</span><button type="button" class="docker-hazard-need" data-action="hazardNeed" data-key="${esc(key)}" ${tipName(say("NeedHint", { n: have, all: need }))}>${have}/${need}</button>`;
+}
+
+const markButton = (data) => (data.disabled || data.hazarder || !data.onScene ? "" : button("hazardMark", "check", say("Mark"), { attrs: 'data-on="1"', cls: enough(data.disable.counts) ? "docker-hazard-ready" : "" }));
 
 function disableHtml(data, mark = "") {
   if (data.disabled) return `<b class="docker-good">${esc(say("IsDisabled"))}</b>${data.hazarder?.disabled ? "" : button("hazardMark", "rotate-left", say("NotDisabled"), { attrs: 'data-on=""' })}`;
   const parts = data.hazarder?.options?.length ? partsHtml(data.hazarder, data.mayRun) : "";
-  const checks = parts || data.disable.checks.map((check, i) => askChip(check, { what: "disable", key: i }, { label: check.label })).join("");
-  return `${checks}${mark}${data.disable.text ? text(data.disable.text) : ""}`;
+  const { checks: found, counts = [] } = data.disable;
+  const shared = !parts && counts.find(({ key }) => key === "all");
+  // A count of some checks stands with the last of them.
+  const own = (check, i) => counts.find(({ key }) => key !== "all" && key === check.count && found.findLastIndex((other) => other.count === key) === i);
+  const checks = parts || found.map((check, i) => askChip(check, { what: "disable", key: i }, { label: check.label, more: own(check, i) ? dotsHtml(own(check, i)) : "" })).join("");
+  const total = shared ? `<span class="docker-hazard-check docker-hazard-total"><span>${esc(say("Count"))}</span>${dotsHtml(shared)}</span>` : "";
+  return `${checks}${total}${mark}${data.disable.text ? text(data.disable.text) : ""}`;
 }
 
 /** What only Hazarder knows and does: where it stands, and the buttons of its card. */
@@ -161,7 +172,7 @@ function askMenu(anchor, dock, what, at) {
     body: () => askRows(heroes, check.rank),
     onPick: (uuid) => {
       const hero = heroes.find((entry) => entry.actor.uuid === uuid);
-      if (hero) void askFor(actor, hero.actor, { what, skill: check.skill, dc: check.dc, traits: check.traits ?? [], option });
+      if (hero) void askFor(actor, hero.actor, { what, skill: check.skill, dc: check.dc, traits: check.traits ?? [], option, count: hazard.hazarder ? null : check.count ?? null });
     },
   });
 }
@@ -192,6 +203,22 @@ export const hazardActions = {
     const option = this.data.hazard?.hazarder?.options?.[Number(target.dataset.at)];
     return option && runHazarder("overridePip", hazardToken(this.actor), option.instanceKey, option.disableId);
   },
+  hazardDot: function (_event, target) {
+    const token = hazardToken(this.actor);
+    const count = hazardCounts(token).find(({ key }) => key === target.dataset.key);
+    return count && keepCount(token, count.key, { have: dotTo(count.have, Number(target.dataset.index)) });
+  },
+  hazardNeed: function (_event, target) {
+    const token = hazardToken(this.actor);
+    const count = hazardCounts(token).find(({ key }) => key === target.dataset.key);
+    if (!count) return;
+    openMenu(target, {
+      title: say("Need"),
+      cls: "docker-hazard-need-menu",
+      items: Array.from({ length: MOST }, (_, i) => ({ value: String(i + 1), label: String(i + 1), cls: i + 1 === count.need ? "docker-on" : "" })),
+      onPick: (value) => void keepCount(token, count.key, { need: Number(value), have: Math.min(count.have, Number(value)) }),
+    });
+  },
   hazardMark: function (_event, target) {
     return markDisabled(hazardToken(this.actor), Boolean(target.dataset.on));
   },
@@ -217,7 +244,7 @@ export const hazardActions = {
 const act = (action, words, cls = "", hint = "") => `<button type="button" class="${cls}" data-in="${action}" ${hint ? tip(hint) : ""}>${words}</button>`;
 const degree = (answer, known) => `<b class="${known && answer.outcome ? (succeeded(answer) ? "docker-in-good" : "docker-in-bad") : ""}">${esc(answer.total)}${known && answer.outcome ? ` ${esc(game.i18n.localize(`${DEGREE}.${answer.outcome}`))}` : ""}</b>`;
 
-/** `view`: { gm, name, mod, known, secret, rolled, next, waiting }. */
+/** `view`: { gm, name, mod, known, secret, rolled, next, waiting, count }. */
 export function askCard(ask, view) {
   const title = ask.what === "notice" ? say(view.gm ? "CardNotice" : "CardSeek") : say("CardDisable", { hazard: view.gm ? view.hazard : ask.name ?? say("TheHazard") });
   const about = view.gm && ask.what === "notice" ? `${view.name} · ${view.hazard}` : view.name;
@@ -230,6 +257,7 @@ export function askCard(ask, view) {
   else if (view.gm) does = `<em>${esc(say(view.waiting ? "Waiting" : "NoPlayer", { name: view.name }))}</em>${act("rollFor", `${icon("dice-d20")}${esc(say("RollFor"))}`, view.waiting ? "" : "docker-in-go")}`;
   else does = act("rollAsk", `${icon("dice-d20")}${esc(say("Roll", { skill: skillName(ask.skill) }))} ${esc(view.mod)}`, "docker-in-go");
   if (view.next === "reveal") does += act("reveal", `${icon("eye")}${esc(say("Reveal"))}`, "docker-in-go");
+  if (view.next === "count") does += act("count", `${icon("plus")}${esc(say(worth(answer) > 1 ? "CountTwo" : "CountOne"))}`, "docker-in-go", say("Successes", { n: view.count.have, all: view.count.need }));
   if (view.next === "disable") does += act("mark", `${icon("check")}${esc(say("Mark"))}`, "docker-in-go");
   if (view.gm && ask.option && answer) does += `<small>${esc(say("Counted"))}</small>`;
   const close = view.gm && !answer ? say("Withdraw") : game.i18n.localize(`${I18N}.Incoming.DismissHint`);
@@ -245,14 +273,15 @@ export function hazardEntries(shows) {
   return hazardAsks().flatMap((ask) => {
     const players = rollersOf(ask.actor);
     if (!gm && !players.includes(game.user)) return [];
-    const next = gm ? followUp(ask, ask.answer, { hidden: Boolean(ask.token?.hidden), disabled: !ask.token || isDisabled(ask.token), counted: Boolean(ask.option) }) : null;
+    const count = gm && ask.count && ask.token ? hazardCounts(ask.token).find(({ key }) => key === ask.count) ?? null : null;
+    const next = gm ? followUp(ask, ask.answer, { hidden: Boolean(ask.token?.hidden), disabled: !ask.token || isDisabled(ask.token), counted: Boolean(ask.option), count }) : null;
     const rolled = rolledHere.has(ask.id);
     const key = `hazard:${ask.id}`;
     if (!shows(key, Boolean((ask.answer || rolled) && !next), `${ask.answer?.total}${ask.answer?.outcome}`)) return [];
     const stat = ask.actor.getStatistic?.(ask.skill);
     const mod = stat?.check?.mod ?? stat?.mod;
     const view = {
-      gm, next, rolled, name: ask.actor.name, hazard: ask.token?.name ?? say("TheHazard"), waiting: players.length > 0, mod: Number.isFinite(mod) ? signed(mod) : "",
+      gm, next, count, rolled, name: ask.actor.name, hazard: ask.token?.name ?? say("TheHazard"), waiting: players.length > 0, mod: Number.isFinite(mod) ? signed(mod) : "",
       known: seesDegree(), secret: ask.what === "notice" && !showsSecretChecks(),
     };
     return [{ key, card: { id: ask.message.id, message: ask.message }, rows: [], ask, html: askCard(ask, view) }];
@@ -261,6 +290,7 @@ export function hazardEntries(shows) {
 
 export async function hazardClick({ ask }, action, event) {
   if (action === "reveal") return setHidden(ask.token, false);
+  if (action === "count") return countAnswer(ask);
   if (action === "mark") return markDisabled(ask.token);
   if ((action === "rollAsk" || action === "rollFor") && (await rollAsk(ask, event)) !== null) rolledHere.add(ask.id);
 }

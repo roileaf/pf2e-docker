@@ -2503,6 +2503,18 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-hazard-pips { display: inline-flex; gap: 3px; }
 .docker-hazard-pips i { width: 9px; height: 9px; border: 1px solid var(--docker-good); border-radius: 50%; }
 .docker-hazard-pips i.docker-on { background: var(--docker-good); }
+/* The GM's own count: the dot is small, what is pressed is not. */
+.docker-hazard-dots { gap: 0; margin-inline: -2px; }
+.docker-wrap .docker-hazard-dots > button { display: grid; place-items: center; width: 17px; height: 22px; min-height: 0; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.docker-hazard-dots i { width: 11px; height: 11px; }
+.docker-hazard-dots > button.docker-on i { background: var(--docker-good); }
+.docker-hazard-dots > button:is(:hover, :focus-visible) i { box-shadow: 0 0 0 2px color-mix(in srgb, var(--docker-good) 45%, transparent); }
+.docker-wrap .docker-hazard-need { height: 22px; min-height: 0; width: auto; margin: 0; padding: 0 5px; border: 1px solid transparent; border-radius: 5px; background: none; color: var(--docker-muted); font-size: 12px; line-height: 1; font-variant-numeric: tabular-nums; cursor: pointer; }
+.docker-wrap .docker-hazard-need:is(:hover, :focus-visible) { border-color: var(--docker-line-hi); background: var(--docker-panel-2); color: var(--docker-fg); }
+.docker-wrap .docker-crowd-do.docker-hazard-ready { border-color: var(--docker-good); background: color-mix(in srgb, var(--docker-good) 22%, var(--docker-panel)); color: var(--docker-fg); font-weight: 700; }
+.docker-menu.docker-hazard-need-menu .docker-menu-items { display: grid; grid-template-columns: repeat(5, 34px); gap: 3px; }
+.docker-menu.docker-hazard-need-menu button { justify-content: center; padding: 4px 0; text-align: center; }
+.docker-menu.docker-hazard-need-menu button.docker-on { border-color: var(--docker-good); color: var(--docker-good); font-weight: 700; }
 .docker-hazard-status { padding: 2px 8px; border-radius: 6px; background: var(--docker-panel-2); font-size: 13px; }
 .docker-hazard-status:is([data-status="triggered"], [data-status="active"]) { color: var(--docker-bad); }
 .docker-hazard-status[data-status="disabled"] { color: var(--docker-good); }

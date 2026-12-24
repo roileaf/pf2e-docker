@@ -9,7 +9,7 @@ globalThis.CONFIG = { ...globalThis.CONFIG, PF2E: { skills: { thievery: { label:
 globalThis.game = { ...globalThis.game, user: { isGM: true }, i18n: { localize, format: (key, data) => localize(key).replace(/\{(\w+)\}/g, (_, name) => data[name]) } };
 const { askCard, askRows, hazardDockHtml } = await import("../scripts/ui/hazard.js");
 const { dockActor } = await import("../scripts/ui/dock.js");
-const { candidates, showsHazard } = await import("../scripts/foundry/hazard.js");
+const { candidates, countAnswer, showsHazard } = await import("../scripts/foundry/hazard.js");
 const { hazarderPool, hazarderState, mayAttempt, mayRun, spendTo } = await import("../scripts/foundry/hazarder.js");
 const { isTracking } = await import("../scripts/foundry/economy-store.js");
 
@@ -83,6 +83,26 @@ test("another GM runs Hazarder: its buttons are off", () => {
   assert.match(html, /Disable Pillar/, "no options of Hazarder's: the text's own");
 });
 
+const all = (have, need) => ({ text: "Jam it.", checks: [check({ count: "all" }), check({ skill: "religion", count: "all" })], counts: [{ key: "all", have, need }] });
+
+test("without Hazarder the GM counts: one row of dots for all checks, and Mark disabled lights up when they are full", () => {
+  const html = draw({ disable: all(1, 3) });
+  assert.equal(html.match(/data-action="hazardDot"/g).length, 3);
+  assert.equal(html.match(/class="docker-on" data-action="hazardDot"/g).length, 1);
+  assert.match(html, /data-action="hazardNeed"[^>]*>1\/3</);
+  assert.doesNotMatch(html, /docker-hazard-ready/);
+  assert.match(draw({ disable: all(3, 3) }), /docker-hazard-ready" data-action="hazardMark"/);
+  assert.doesNotMatch(draw({ disable: all(3, 3), disabled: true }), /hazardDot/);
+});
+
+test("checks with numbers of their own have their own dots; those that share one have it once", () => {
+  const checks = [check({ count: "a" }), check({ skill: "religion", count: "a" }), check({ dc: 19, count: "b" })];
+  const html = draw({ disable: { text: "", checks, counts: [{ key: "a", have: 0, need: 2 }, { key: "b", have: 0, need: 1 }] } });
+  assert.equal(html.match(/data-action="hazardNeed"/g).length, 2);
+  assert.match(html, /Religion DC 21, expert<\/b><span class="docker-hazard-pips/);
+  assert.doesNotMatch(html, /docker-hazard-total/);
+});
+
 test("names and labels are text, not markup", () => {
   assert.doesNotMatch(draw({ name: "<img onerror=x>", disable: { text: "", checks: [check({ label: "<img onerror=x>" })] } }), /<img onerror/);
 });
@@ -112,6 +132,21 @@ test("the GM's card: who it waits for, then the result and what to do with it", 
   assert.match(done, /25 success/);
   assert.match(done, /data-in="mark"/);
   assert.doesNotMatch(done, /rollFor/);
+  const count = { have: 0, need: 3 };
+  assert.match(askCard(asked({ answer: { total: 25, outcome: "success" } }), { ...gm, next: "count", count }), /data-in="count"[\s\S]*Count success/);
+  assert.match(askCard(asked({ answer: { total: 35, outcome: "criticalSuccess" } }), { ...gm, next: "count", count }), /Count 2 successes/);
+});
+
+test("an answer is counted once, on the token, and never past what it takes", async () => {
+  const kept = {};
+  const token = { actor: { system: { details: { disable: "@Check[thievery|dc:21]; three successes are required" } } }, getFlag: () => ({ all: { have: 2 } }), setFlag: async (_scope, key, value) => { kept[key] = value; } };
+  const marks = [];
+  const answered = { token, count: "all", answer: { outcome: "criticalSuccess" }, message: { setFlag: async (...args) => marks.push(args[2]) } };
+  await countAnswer(answered);
+  assert.deepEqual(kept, { hazardCounts: { all: { have: 3 } } });
+  assert.deepEqual(marks, [{ counted: true }]);
+  await countAnswer({ ...answered, counted: true });
+  assert.equal(marks.length, 1);
 });
 
 test("the dock takes a selected hazard, for the GM only, and after any creature", () => {
