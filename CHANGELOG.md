@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Exploring**: the compass in the GM's party strip lists what each character does while exploring, and changes it with two clicks.
+- **Roll initiative from a card**: when a fight starts, each player gets a card to roll initiative, with Stealth picked for a character who was avoiding notice. A scout's +1 is added by itself (+2 with Incredible Scout). The GM sees who still has to roll, can remind them, and rolls for characters without a player. There is a setting to turn it off.
+- **Since your last turn**: as your character's turn starts, a card lists the damage and healing it took, its new conditions and what ended. It names an attacker only if you could see it and know its name. There is a setting to turn it off.
+- **Identify from the Inventory tab**: unidentified items have a magnifying glass outside encounters. A player's click asks the GM; the GM's opens the identify window.
+- **A card for every creature in the combat tracker**: pointing at one shows its hit points, reaction, conditions and effects with the time they have left. Move onto the card and point at a row to read it. It replaces the plain tooltip and the time chips that covered the picture; an hourglass marks who something ends for this round. Players see only what they may know.
+- The Plates combat tracker no longer cuts off long names, and the hidden-name mark sits under the initiative. Spotlight shows that mark on the waiting creatures too.
+- **Unidentified effects stay secret from players everywhere.** The list of what to counteract named the ones on their own character. A condition such an effect gives no longer shows them how long it lasts.
+
 ## 1.19.4
 
 - **Tidier carousel in the initiative tracker:** each creature is one framed card with its name, hit points and health bar inside. The bar was missing. What is running out stays within the card, and the mark for a hidden name moved out of the middle of the picture.

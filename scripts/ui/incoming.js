@@ -14,6 +14,7 @@ import { noteRecovery, noteRecoveryRoll } from "../foundry/recovery.js";
 import { canUndo, lost, undoDamage } from "../foundry/dealt.js";
 import { conditionsFor, giveCondition, openConditions, takeBackConditions } from "../foundry/save-results.js";
 import { noteEscapeRoll } from "../foundry/escape.js";
+import { registerSince } from "../foundry/since.js";
 import { registerAid } from "../foundry/held-actions.js";
 import { noteRepairRoll, registerRepair } from "../foundry/repair.js";
 import { setting } from "../settings.js";
@@ -21,9 +22,12 @@ import { breakEntries } from "./break.js";
 import { dealtCard, dealtState, dealtView } from "./dealt.js";
 import { esc } from "./dock-view.js";
 import { escapeEntries } from "./escape.js";
+import { exploringEntries } from "./exploring.js";
 import { hazardClick, hazardEntries, withdraw } from "./hazard.js";
 import { aidEntries, readyEntries } from "./held-actions.js";
+import { askEntries } from "./identify.js";
 import { refocusEntries, repairEntries } from "./repair.js";
+import { sinceEntries } from "./since.js";
 import { recoveryClick, recoveryEntries } from "./recovery.js";
 import { dismissLoot, lootClick, lootEntries } from "./loot.js";
 
@@ -36,7 +40,7 @@ const LINGER = 6000;
 const UNDO_FOR = 20000;
 const FOLLOW = 200;
 const MAX_CARDS = 3;
-const REMINDERS = ["Recovery", "Aid", "Ready", "Break"];
+const REMINDERS = ["Recovery", "Aid", "Ready", "Break", "Initiative"];
 // How long another module gets to do its part before the card offers it.
 const AUTOMATION = 5000;
 const GAP = 8;
@@ -257,7 +261,7 @@ class Incoming {
     const { cards, hits, dealt, ends } = incoming();
     const at = ({ card }) => card.time ?? card.message.timestamp;
     const shows = (...args) => this.shows(...args);
-    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, UNDO_FOR), ...escapeEntries(shows, answersFor, UNDO_FOR), ...aidEntries(shows, answersFor), ...readyEntries(shows, answersFor), ...breakEntries(shows, answersFor, UNDO_FOR), ...repairEntries(shows, UNDO_FOR), ...refocusEntries(shows, UNDO_FOR)].sort((a, b) => at(a) - at(b));
+    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, UNDO_FOR), ...escapeEntries(shows, answersFor, UNDO_FOR), ...aidEntries(shows, answersFor), ...readyEntries(shows, answersFor), ...breakEntries(shows, answersFor, UNDO_FOR), ...repairEntries(shows, UNDO_FOR), ...refocusEntries(shows, UNDO_FOR), ...exploringEntries(shows, answersFor), ...askEntries(shows, answersFor, UNDO_FOR), ...sinceEntries(shows, answersFor)].sort((a, b) => at(a) - at(b));
   }
 
   sustains() {
@@ -590,6 +594,7 @@ export function registerIncoming() {
   shownCards = cards;
   registerAid();
   registerRepair();
+  registerSince(answersFor);
   CONFIG.queries[QUERY] = ({ key, name, what, reminder }) => {
     if (!cards.on) return false;
     ui.notifications.info(say(`${REMINDERS.includes(reminder) ? reminder : ""}Reminder`, { name, what }));
@@ -619,11 +624,11 @@ export function registerIncoming() {
     void noteEscapeRoll(message, userId);
     void noteRepairRoll(message, userId);
   });
-  for (const hook of ["updateCombat", "deleteCombat"]) Hooks.on(hook, () => cards.scheduleRefresh());
+  for (const hook of ["createCombat", "updateCombat", "deleteCombat", "createCombatant", "deleteCombatant"]) Hooks.on(hook, () => cards.scheduleRefresh());
   Hooks.on("updateCombatant", (combatant, changes) => {
     void sustainTurnOver(combatant, changes).then((names) => names.length && ui.notifications.info(say("NotSustained", { names: names.join(", ") })));
     // What it has readied, or prepared, is kept on it.
-    if (cards.on && (noteTurnEnd(combatant, changes, answersFor) || changes.flags)) cards.scheduleRefresh();
+    if (cards.on && (noteTurnEnd(combatant, changes, answersFor) || changes.flags || "initiative" in changes)) cards.scheduleRefresh();
   });
   // Afflictioner keeps an unlinked creature's stages on its token.
   // A hazard revealed or marked disabled is settled.

@@ -989,11 +989,12 @@ function gearItem(i, group, t) {
   const invest = i.invested === null ? "" : `<button type="button" class="docker-gear-btn ${i.invested ? "docker-on" : ""}" data-action="invest" ${id} aria-pressed="${i.invested}" ${tip(t(i.invested ? "Gear.Uninvest" : "Gear.Invest"))} aria-label="${esc(t(i.invested ? "Gear.Uninvest" : "Gear.Invest"))}: ${esc(i.name)}"><i class="fa-${i.invested ? "solid" : "regular"} fa-gem"></i></button>`;
   const quantity = i.countable ? `<input type="number" class="docker-qty-input" min="0" step="1" value="${i.quantity}" ${id} aria-label="${esc(t("Details.Quantity"))}: ${esc(i.name)}">` : "";
   const mend = i.mend ? `<button type="button" class="docker-gear-btn docker-mend" data-action="repair" ${id} ${tip(t("Repair"))} aria-label="${esc(t("Repair"))}: ${esc(i.name)}"><i class="fa-solid fa-hammer"></i></button>` : "";
+  const identify = i.identify ? `<button type="button" class="docker-gear-btn docker-identify" data-action="identify" ${id} ${tip(t("Gear.Identify"))} aria-label="${esc(t("Gear.Identify"))}: ${esc(i.name)}"><i class="fa-solid fa-magnifying-glass"></i></button>` : "";
   // Everything else opens the same menu with a click on its name; for a consumable this is the way there.
   const move = i.usable ? `<button type="button" class="docker-gear-btn" data-action="carry" ${id} ${tip(t("Gear.Move"))} aria-label="${esc(t("Gear.Move"))}: ${esc(i.name)}"><i class="fa-solid fa-${group.kind === "container" ? "box" : carryIcon(i)}"></i></button>` : "";
   // Without an amount the bulk keeps the same corner, as if one were there.
   const amount = quantity || bulk ? `<span class="docker-amount${quantity ? "" : " docker-no-qty"}">${quantity}${bulk}</span>` : "";
-  return `<div class="docker-item" data-name="${esc(i.name)}" data-kind="${esc(i.kind ?? "")}"${i.unknown ? " data-unknown" : ""}>${main}${mend}${invest}${amount}${move}</div>`;
+  return `<div class="docker-item" data-name="${esc(i.name)}" data-kind="${esc(i.kind ?? "")}"${i.unknown ? " data-unknown" : ""}>${main}${mend}${identify}${invest}${amount}${move}</div>`;
 }
 
 /** A number the way the language writes it. Some language modules use codes the browser doesn't accept. */

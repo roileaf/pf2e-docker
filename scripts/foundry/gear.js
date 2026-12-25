@@ -43,6 +43,8 @@ export function itemView(item, actor) {
     img: item.img,
     kind: gearKind(item.type, item.system?.category),
     unknown: item.isIdentified === false,
+    // Whether there is time to identify it.
+    identify: item.isIdentified === false && mayRepair(actor),
     usable: item.type === "consumable",
     glyph: item.type === "consumable" ? consumableGlyph(item) : "",
     quantity,

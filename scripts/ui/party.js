@@ -21,6 +21,7 @@ import { dockArea } from "./dock-place.js";
 import { Overlay, besideDock, spanOf, tokenFor } from "./overlay.js";
 import { attachRows, rowHint, rowTitle } from "./rows.js";
 import { callBreak } from "./break.js";
+import { openExploring } from "./exploring.js";
 import { openHeroAward } from "./hero-award.js";
 import { lootStripButton, openLoot } from "./loot.js";
 import { openXpAward } from "./xp-award.js";
@@ -90,7 +91,7 @@ export function checksHtml(tr, labels, xp = "xp", secret = true, loot = "") {
   return `<div class="docker-pc${secret ? "" : " docker-pc-prompt"}">
     <button type="button" class="docker-pc-mode" data-check-mode aria-pressed="${secret}" aria-label="${esc(hint)}" ${tip(`${hint}\n${tr("ModeHint")}`)} data-tooltip-direction="UP"><i class="fa-solid ${secret ? "fa-eye-slash" : "fa-eye"}"></i></button>
     ${QUICK_CHECKS.map((slug) => `<button type="button" data-check="${slug}">${esc(labels[slug] ?? slug)}</button>`).join("")}
-    <button type="button" data-check-menu ${tipName(tr("OtherCheck"))} data-tooltip-direction="UP"><i class="fa-solid fa-ellipsis"></i></button>
+    <button type="button" data-check-menu ${tipName(tr("OtherCheck"))} data-tooltip-direction="UP"><i class="fa-solid fa-ellipsis"></i></button><button type="button" class="docker-pc-rest docker-pc-explore" data-party-explore ${tipName(tr("ExploreAll"))} data-tooltip-direction="UP"><i class="fa-solid fa-compass"></i></button>
     <span class="docker-pc-row"></span>
     ${QUICK_SAVES.map(([slug, key]) => `<button type="button" class="docker-pc-save" data-check="${slug}">${esc(tr(key))}</button>`).join("")}${loot}<button type="button" class="docker-pc-rest" data-party-break ${tipName(tr("BreakAll"))} data-tooltip-direction="UP"><i class="fa-solid fa-campground"></i></button>
     <span class="docker-pc-row"></span>
@@ -211,6 +212,7 @@ export function stripClick(event) {
   // The system's own rest, which asks first.
   else if (event.target.closest("[data-party-rest]")) void game.pf2e?.actions?.restForTheNight?.({ actors: partyMembers() });
   else if (event.target.closest("[data-party-break]")) void callBreak();
+  else if (event.target.closest("[data-party-explore]")) openExploring(event.target.closest("[data-party-explore]"));
   else if (event.target.closest("[data-party-loot]")) void openLoot();
   else if (event.target.closest("[data-xp-award-open]")) void openXpAward(event.target.closest("[data-xp-award-open]"), partyMembers(), { mode: setting("partyXpMode"), tr: t });
   else if (event.target.closest("[data-dc-menu]")) dcMenu(event.target.closest("[data-dc-menu]"), (dc) => {

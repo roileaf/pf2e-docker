@@ -37,6 +37,9 @@ export function signed(value) {
 /** Seconds an effect still lasts; null when it has no end of its own. */
 const remainingTime = (effect) => (effect.remainingDuration?.expired === false && effect.system?.duration?.unit !== "unlimited" ? effect.remainingDuration?.remaining ?? null : null);
 
+/** An effect the GM keeps unidentified: players aren't told of it, even on their own character. */
+export const keptSecret = (item) => item?.type !== "condition" && item?.system?.unidentified === true && !globalThis.game?.user?.isGM;
+
 /** An effect that only gives a condition its time, as addTimedCondition (use.js) makes them. */
 const isTimer = (effect) => effect.system?.tokenIcon?.show === false && effect.system?.rules?.length === 1 && effect.system.rules[0].key === "GrantItem";
 
@@ -58,7 +61,7 @@ export function conditionList(actor) {
         value: value ?? null,
         valued: VALUED_CONDITIONS.includes(slug),
         img: condition.img,
-        remaining: timer ? remainingTime(timer) : null,
+        remaining: timer && !keptSecret(timer) ? remainingTime(timer) : null,
       };
     });
 }
@@ -68,7 +71,7 @@ export function conditionList(actor) {
 export function effectList(actor) {
   const granters = new Set(ownConditionItems(actor).map(granterId));
   return values(actor.itemTypes?.effect)
-    .filter((effect) => !effect.isExpired && !(isTimer(effect) && granters.has(effect.id)) && (effect.system?.unidentified !== true || globalThis.game?.user?.isGM))
+    .filter((effect) => !effect.isExpired && !(isTimer(effect) && granters.has(effect.id)) && !keptSecret(effect))
     .map((effect) => {
       const badge = effect.badge ?? effect.system?.badge;
       return {

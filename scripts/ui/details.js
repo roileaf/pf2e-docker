@@ -260,9 +260,9 @@ export function headingTo(from, to, card) {
 
 /**
  * Wires the hover card and shift-click-to-open onto the dock's root element, or another's. `place`: which side of it the
- * card goes. `pressHides`: false where a press does nothing else, so the card stays.
+ * card goes. `level`: beside the row it is about instead of level with the bottom of `root`. `pressHides`: false where a press does nothing else, so the card stays.
  */
-export function attachDetails(root, getActor, extraHint = () => "", { place: sideOf = () => setting("dockCardPlace"), pressHides = true } = {}) {
+export function attachDetails(root, getActor, extraHint = () => "", { place: sideOf = () => setting("dockCardPlace"), level = false, pressHides = true } = {}) {
   let timer = null;
   let leaveTimer = null;
   let current = null;
@@ -321,7 +321,8 @@ export function attachDetails(root, getActor, extraHint = () => "", { place: sid
     };
     const { left, top } = detailSpot(target.getBoundingClientRect(), dockArea(root) ?? root.getBoundingClientRect(), view, { place: sideOf(), heightAt });
     card.style.left = `${left}px`;
-    card.style.top = `${top}px`;
+    const beside = level ? Math.min(target.getBoundingClientRect().top - EDGE, view.height - EDGE - card.getBoundingClientRect().height) : top;
+    card.style.top = `${Math.max(EDGE, beside)}px`;
   };
 
   const show = async (target) => {

@@ -16,7 +16,7 @@ const combat = () => {
   const turns = [npc("Nabasu", 30), npc("Ghoul", 28), npc("Ghoul2", 26), pc("Rootfall", 25), pc("Ed", 22), pc("Silva", 20), pc("Flint", 18)];
   return { started: true, round: 2, turns, combatant: turns[4] };
 };
-const endingsOf = () => [{ label: "Bless", img: "bless.webp", n: 2, unit: "Round", last: false }];
+const endingsOf = () => ["Bless"];
 const html = (style) => ribbonHtml(ribbonView(combat(), { isGM: true }, { endingsOf }), tr, { look: { style } });
 const row = (markup, id) => markup.match(new RegExp(`<li class="docker-rb [^"]*" data-combatant="${id}"[^]*?</li>`))[0];
 
@@ -47,14 +47,14 @@ test("runs of one side: broken by a change of side, the round line and the creat
   assert.doesNotMatch(row(markup, "Rootfall"), /docker-rb-run-/);
 });
 
-test("refined strip and spotlight lay the turn acting now out sideways, with what is ending and the badges' slot", () => {
+test("refined strip and spotlight lay the turn acting now out sideways, with the badges' slot", () => {
   for (const style of ["refined", "spotlight"]) {
     const ed = row(html(style), "Ed");
-    assert.match(ed, /<span class="docker-face">[^]*<span class="docker-rb-info"><b class="docker-rb-name">[^]*docker-rb-ends[^]*<span class="combatant-controls docker-rb-ext"><\/span><\/span><\/li>$/, style);
+    assert.match(ed, /<span class="docker-face">[^]*<span class="docker-rb-info"><b class="docker-rb-name">[^]*<span class="combatant-controls docker-rb-ext"><\/span><\/span><\/li>$/, style);
   }
   assert.match(row(html("spotlight"), "Ed"), /<span class="docker-rb-meter"><span class="docker-rb-hp/, "the spotlight's card has an HP bar on a track");
-  assert.doesNotMatch(row(html("spotlight"), "Silva"), /docker-rb-name/, "the queue is pictures; the name is in the tooltip");
-  assert.match(row(html("spotlight"), "Silva"), /data-tooltip/);
+  assert.doesNotMatch(row(html("spotlight"), "Silva"), /docker-rb-name/, "the queue is pictures; the name is in the hover card");
+  assert.match(row(html("spotlight"), "Silva"), /aria-label="Silva/);
 });
 
 test("the track dims the turns of the next round; banners carry how soon each acts", () => {
@@ -67,9 +67,8 @@ test("the track dims the turns of the next round; banners carry how soon each ac
   assert.doesNotMatch(html("track"), /--docker-rank/);
 });
 
-test("what is ending shows on the turn acting now in every look but the strip", () => {
-  for (const style of ["plates", "refined", "track", "banners", "spotlight", "carousel"]) assert.equal(html(style).match(/docker-rb-ends/g).length, 1, style);
-  assert.doesNotMatch(html("strip"), /docker-rb-ends/);
+test("every look marks who something ends for this round", () => {
+  for (const style of ["plates", "strip", "refined", "track", "banners", "spotlight", "carousel"]) assert.match(row(html(style), "Ed"), /docker-rb-soon/, style);
 });
 
 test("their looks: gold for the turn acting now in every theme, the track's line, banners shorter by rank", () => {
@@ -113,11 +112,9 @@ test("carousel before the fight: the d20 in the initiative's corner, no \"To rol
   assert.match(css, /\.docker-rb-carousel \.docker-rb:has\(\.docker-rb-roll\) \.docker-rb-note \{ display: none; \}/);
 });
 
-test("what is ending is named in a tooltip escaped as Foundry's tooltips need (twice: they render HTML)", () => {
-  const endings = () => [{ label: "<img src=x onerror=alert(1)>", img: "x.webp", n: 1, unit: "Round", last: false }];
-  const markup = ribbonHtml(ribbonView(combat(), { isGM: true }, { endingsOf: endings }), tr, { look: { style: "plates" } });
+test("what is ending is named with its own signs as text", () => {
+  const markup = ribbonHtml(ribbonView(combat(), { isGM: true }, { endingsOf: () => ["<img src=x onerror=alert(1)>"] }), tr, { look: { style: "plates" } });
   assert.doesNotMatch(markup, /<img src=x/);
-  assert.match(markup, /data-tooltip="&amp;lt;img src=x/);
 });
 
 test("crowded track, carousel corners, drag feedback, the arrive flash carried over", () => {

@@ -40,8 +40,8 @@ test("ribbon hides hidden combatants and health numbers from players", () => {
   assert.equal(view.entries.length, 2);
   const html = ribbonHtml(view, tr);
   assert.match(html, new RegExp(`docker-rb-round"><b>Round ${view.round}</b>`), "the round in full, not R4");
-  assert.match(html, /docker-rb-current[^"]*" data-combatant="a" data-combatant-id="a" data-tooltip="Kael/);
-  assert.match(html, /data-combatant="b" data-combatant-id="b" data-tooltip="Unknown/);
+  assert.match(html, /docker-rb-current[^"]*" data-combatant="a" data-combatant-id="a" aria-label="Kael/);
+  assert.match(html, /data-combatant="b" data-combatant-id="b" aria-label="Unknown/);
   assert.match(html, /Band\.bloodied/);
   assert.doesNotMatch(html, /previousTurn|endCombat/);
   assert.match(ribbonHtml(ribbonView(combat, { isGM: true }), tr), /data-action="nextTurn"/);
@@ -210,7 +210,7 @@ test("the GM sees which names the players don't", () => {
   const rows = (user, options) => rowsOf(ribbonHtml(ribbonView(combat, user, options), tr));
   const [shown, hidden] = rows({ isGM: true });
   assert.doesNotMatch(shown, /signature-slash|NameHidden/);
-  assert.match(hidden, /data-tooltip="[^"]*NameHidden[\s\S]*<i class="docker-rb-veil fa-solid fa-signature-slash"><\/i>[\s\S]*docker-rb-name/);
+  assert.match(hidden, /aria-label="[^"]*NameHidden[\s\S]*<i class="docker-rb-veil fa-solid fa-signature-slash"><\/i>[\s\S]*docker-rb-name/);
   assert.doesNotMatch(rows({ isGM: true }, { tokenNames: false })[1], /signature-slash/, "every name is shown when tokens don't decide");
   assert.doesNotMatch(rows({ isGM: false })[1], /signature-slash/, "players see only that it is unknown");
 });
@@ -239,7 +239,7 @@ test("conditions stand beside the portrait, the worst first, also on the creatur
   assert.deepEqual(icons(rows[0]), ["dying", "frightened", "prone"]);
   assert.deepEqual(icons(rows[1]), ["stunned", "sickened"]);
   assert.match(rows[1], /<b>\+2<\/b>/);
-  assert.match(rows[1], /data-tooltip="[^"]*stunned, sickened, prone, fatigued/, "all of them on hover");
+  assert.match(rows[1], /aria-label="[^"]*stunned, sickened, prone, fatigued/, "all of them on hover");
 });
 
 test("the tracker marks the creatures you target", () => {
@@ -253,13 +253,13 @@ test("where a click opens the creature card, the pictures carry no conditions or
   const html = ribbonHtml(ribbonView(combat, { isGM: true }), tr, { bare: true });
   assert.match(html, /docker-rb-bare/);
   assert.doesNotMatch(html, /docker-rb-conds|docker-rb-aim|prone\.webp/);
-  assert.match(html, /data-tooltip="[^"]*Prone[^"]*Targeted/);
+  assert.match(html, /aria-label="[^"]*Prone[^"]*Targeted/);
 });
 
-test("one tooltip at a time: inside a creature's row only Foundry's own, which swap instead of overlapping", () => {
+test("one tooltip at a time: the tracker's rows have the hover card instead of Foundry's, and the pictures on them none of their own", () => {
   const combat = encounter(["A", "B"], "A", { B: { name: "Rock <b>&</b> Roll", initiative: null } });
-  for (const row of rowsOf(ribbonHtml(ribbonView(combat, { isGM: true }, { reactionOf: () => true }), tr))) assert.doesNotMatch(row.split("</li>")[0], / title="/);
-  assert.match(ribbonHtml(ribbonView(combat, { isGM: true }), tr), /data-tooltip="Rock &amp;lt;b&amp;gt;/, "Foundry reads it as HTML, so a name's own signs stay text");
+  for (const row of rowsOf(ribbonHtml(ribbonView(combat, { isGM: true }, { reactionOf: () => true }), tr))) assert.doesNotMatch(row.split("</li>")[0].replace(/<button[^>]*>/g, ""), / title="|data-tooltip/);
+  assert.match(ribbonHtml(ribbonView(combat, { isGM: true }), tr), /aria-label="Rock &lt;b&gt;/, "a name's own signs stay text");
   const member = { id: "a", name: "Kael", img: "k.webp", onScene: true, conditions: [{ label: "Prone", img: "p.webp" }], health: null, stats: null };
   assert.doesNotMatch(partyHtml([member], tr), / title="/);
 });
@@ -305,7 +305,7 @@ test("creatures of the same name are numbered, whoever acts first", () => {
   combat.combatants = [combat.turns[2], combat.turns[0], combat.turns[1]];
   assert.deepEqual(numbers(combat), { C: 1, A: 2, B: null }, "in the order they joined, which initiative doesn't change");
   const rows = rowsOf(ribbonHtml(ribbonView(combat, { isGM: true }), tr));
-  assert.match(rows[0], /data-tooltip="Celdar 1 ·[\s\S]*docker-rb-name"><span>Celdar<\/span> <em>1<\/em></);
+  assert.match(rows[0], /aria-label="Celdar 1 ·[\s\S]*docker-rb-name"><span>Celdar<\/span> <em>1<\/em></);
   assert.doesNotMatch(rows.at(-1), /<em>/);
   // A number must not give away a hidden creature or a name.
   const ambush = encounter(["A", "B", "C"], "A", { A: { name: "Goblin", isOwner: false }, B: { ...same("B"), name: "Goblin", hidden: true, isOwner: false }, C: { name: "Goblin", isOwner: false, playersCanSeeName: false } });
@@ -318,7 +318,7 @@ test("a player tells two creatures they can't name apart, without learning the n
   const numbers = (c) => ribbonView(c, { isGM: false }).entries.map((e) => [e.id, e.name, e.number]);
   assert.deepEqual(numbers(combat), [["A", "A", null], ["B", null, 1], ["C", null, 2]]);
   assert.deepEqual(numbers(encounter(["A", "B"], "A", { B: unnamed("Ogre") })), [["A", "A", null], ["B", null, null]], "a single one needs no number");
-  assert.match(ribbonHtml(ribbonView(combat, { isGM: false }), tr), /data-tooltip="Unknown 1 ·/);
+  assert.match(ribbonHtml(ribbonView(combat, { isGM: false }), tr), /aria-label="Unknown 1 ·/);
 });
 
 test("a player's tracker marks their own creature and only says who is hurt", () => {
@@ -328,7 +328,7 @@ test("a player's tracker marks their own creature and only says who is hurt", ()
   assert.match(rows.A, /docker-rb-own/);
   assert.doesNotMatch(rows.C, /docker-rb-own/);
   assert.doesNotMatch(ribbonHtml(ribbonView(combat, { isGM: true }), tr), /docker-rb-own/, "the GM runs them all");
-  assert.match(rows.B, /data-tooltip="B · Band\.unharmed[\s\S]*docker-rb-note"><\/small>/, "its full green ring says it");
+  assert.match(rows.B, /aria-label="B · Band\.unharmed[\s\S]*docker-rb-note"><\/small>/, "its full green ring says it");
   assert.match(rows.C, />Band\.hurt<\/small>/);
 });
 
@@ -378,13 +378,8 @@ test("rolling initiative: a long skill name never hides its bonus", () => {
   assert.match(html, /docker-hb-name">Intimidation<\/span><b>\+12<\/b>/);
 });
 
-test("the tracker and the party frames say what a click does, the same way", () => {
-  const combat = encounter(["A", "B"], "A", { A: { actor: creature("A", { isOwner: true }) }, B: { isOwner: false } });
+test("the party frames say what a click does", () => {
   const tips = (html) => [...html.matchAll(/data-tooltip="([^"]*)"/g)].map((m) => m[1].split("&lt;br&gt;").at(-1)).filter((tip) => tip.includes("Hint."));
-  const [own, other] = tips(ribbonHtml(ribbonView(combat, { isGM: false }), tr));
-  assert.match(own, /Hint\.Select · Hint\.Target · Hint\.Sheet/);
-  assert.match(other, /Hint\.Show · Hint\.Target(?! · )/, "nobody opens a stranger's sheet");
-  assert.match(tips(ribbonHtml(ribbonView(combat, { isGM: true }), tr))[0], /Hint\.Show · Hint\.Target · Hint\.Sheet · Hint\.Menu/);
   const member = { id: "a", name: "Kael", img: "k.webp", onScene: true, conditions: [], health: null, stats: null };
   assert.match(tips(partyHtml([{ ...member, own: true, owner: true }], tr))[0], /Hint\.Select · Hint\.Target · Hint\.Sheet/);
   assert.match(tips(partyHtml([member], tr))[0], /Hint\.Show · Hint\.Target(?! · )/);

@@ -54,3 +54,17 @@ export function onVisionerChange(callback) {
     });
   }
 }
+
+/** Whether Visioner hides this token from the creature: hidden, undetected or unnoticed. */
+export function unseenBy(actor, token) {
+  const from = canvasToken(actor);
+  if (!from || !token) return false;
+  try {
+    const seen = visioner("getVisibility")?.getVisibility(from.id, token.id);
+    return ["hidden", "undetected", "unnoticed"].includes(seen);
+  } catch (error) {
+    console.warn("pf2e-docker | Visioner's visibility failed", error);
+    // Not known: as if it does.
+    return true;
+  }
+}

@@ -46,11 +46,12 @@ function rootOf(item) {
   return { root: at, natural: false };
 }
 
-/** Whether this user may know of `item`: all of it on their own creatures, else only what its token shows everyone. */
+/** Whether this user may know of `item`: never what the GM keeps unidentified; else all of it on their own creatures, and what its token shows on others. */
 function isKnown(item) {
   const { actor } = item;
-  if (game.user.isGM || actor.isOwner) return true;
-  if (item.isIdentified === false) return false;
+  if (game.user.isGM) return true;
+  if (item.isIdentified === false || item.system?.unidentified) return false;
+  if (actor.isOwner) return true;
   if (item.type === "effect") return item.system.tokenIcon?.show !== false;
   return actor.hasPlayerOwner || !game.settings.get(game.system.id, "metagame_secretCondition");
 }

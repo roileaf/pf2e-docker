@@ -62,7 +62,7 @@ Hooks.once("init", () => {
       applyTheme();
       return;
     }
-    if (key === "incomingEnabled" || key === "incomingShow" || key === "incomingDamage" || key === "loot" || key === "break") return void saves.scheduleRefresh();
+    if (key === "incomingEnabled" || key === "incomingShow" || key === "incomingDamage" || key === "initiativeCards" || key === "sinceTurnShow" || key === "loot" || key === "break") return void saves.scheduleRefresh();
     if (key === "healthStates") {
       for (const overlay of [...Object.values(overlays), Dock.instance]) overlay?.scheduleRefresh();
       card?.refresh();

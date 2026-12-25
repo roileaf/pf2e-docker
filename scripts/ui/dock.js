@@ -28,6 +28,7 @@ import {
 import { rollRecoveryAndApply } from "../foundry/recovery.js";
 import { escapeWith } from "../foundry/escape.js";
 import { startRepair } from "../foundry/repair.js";
+import { askIdentify } from "../foundry/identify-ask.js";
 import { refocus as getFocusBack } from "../foundry/refocus.js";
 import { aidOf, preparing } from "../foundry/held-actions.js";
 import { aidCheckMenu, aidMenu, readyMenu } from "./held-actions.js";
@@ -386,6 +387,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       quickHp: (_event, target) => openHpPopover(target, Dock.instance?.actor),
       shieldRaise: () => toggleShield(Dock.instance?.actor),
       repair: (event, target) => void startRepair(Dock.instance?.actor, Dock.instance?.actor?.items.get(target.dataset.id), event),
+      identify: (_event, target) => void askIdentify(Dock.instance?.actor, Dock.instance?.actor?.items.get(target.dataset.id)),
       refocus: () => void getFocusBack(Dock.instance?.actor),
       exploration: (_event, target) => toggleExploration(Dock.instance?.actor, target.dataset.id),
       reload: (_event, target) => reloadWeapon(Dock.instance?.actor, Number(target.dataset.index), target.dataset.ammo),

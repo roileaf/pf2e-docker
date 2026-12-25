@@ -1297,6 +1297,10 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb-defeated .docker-face img { filter: grayscale(1) brightness(0.5); }
 .docker-rb-skull { position: absolute; top: 24px; left: 50%; transform: translate(-50%, -50%); font-size: 16px; color: var(--docker-bad); }
 .docker-rb-re { position: absolute; top: 3px; right: 5px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--docker-ink); font-size: 13px; line-height: 1; color: var(--docker-arcane); }
+/* something ends this round: the hover card says what */
+.docker-rb-soon { position: absolute; z-index: 2; top: 24px; right: 5px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--docker-ink); color: var(--docker-warn); font-size: 10px; }
+.docker-rb-many .docker-rb-soon { right: 1px; }
+.docker-rb:has(.docker-rb-aim) .docker-rb-soon { top: 46px; }
 .docker-rb-re.docker-spent { color: var(--docker-muted); }
 .docker-rb-re.docker-spent::after, .docker-rb-ext .combater-tracker-reaction.is-used::after { content: ""; position: absolute; top: 50%; left: 50%; width: 17px; height: 2px; transform: translate(-50%, -50%) rotate(-45deg); background: var(--docker-bad); }
 .docker-ribbon button.docker-rb-roll { position: absolute; top: 26px; left: calc(50% + 6px); width: 22px; height: 22px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: var(--docker-brass-lo); border-color: var(--docker-brass); color: var(--docker-brass); }
@@ -1379,12 +1383,10 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb-plates .docker-rb-wrap { align-self: center; height: 56px; }
 .docker-rb-plates.docker-rb-many .docker-rb { width: 52px; height: 78px; }
 .docker-rb-plates.docker-rb-many .docker-rb.docker-rb-current { width: 70px; height: 104px; }
-.docker-rb-ends { display: flex; justify-content: center; gap: 2px; margin-bottom: 2px; max-width: 100%; }
-.docker-rb-end { display: inline-flex; align-items: center; gap: 2px; padding: 0 4px 0 1px; font-size: 11px; line-height: 14px; background: var(--docker-ink); border: 1px solid var(--docker-line); border-radius: 8px; }
-.docker-rb-end img { width: 12px; height: 12px; border: 0; border-radius: 3px; }
-.docker-rb-end b { font-weight: 600; color: var(--docker-pale); }
-.docker-rb-end.docker-last { border-color: var(--docker-warn); }
-.docker-rb-end.docker-last b { color: var(--docker-warn); }
+/* a plate's name is as wide as the plate; the hidden name's mark stands under its initiative */
+.docker-rb-foot { grid-template-columns: minmax(0, 1fr); }
+.docker-rb-foot .docker-rb-name { display: flex; justify-content: center; max-width: 100%; min-width: 0; }
+.docker-rb-plates .docker-rb-veil { top: 27px; left: 4px; right: auto; translate: none; }
 /* a new turn: the cards glide to their places (glide.js), and the one acting now lights up as it gets there.
    Brightness, not movement, so it doesn't fight the glide; the banners unfurl instead. */
 .docker-ribbon:not(.docker-rb-banners) .docker-rb.docker-rb-arrive { animation: docker-arrive 0.7s ease-out calc(0.15s - var(--docker-elapsed, 0s)) backwards; }
@@ -1397,7 +1399,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 :is(.docker-rb-track, .docker-rb-banners) .docker-rb-wrap { color: var(--docker-pale); text-shadow: 0 1px 2px #000, 0 0 4px #000; }
 /* the turn acting now laid out sideways (refined strip, spotlight): picture, then name, HP, what is ending, other modules' badges */
 .docker-rb-info { display: grid; justify-items: start; gap: 2px; min-width: 0; }
-.docker-rb-info .docker-rb-name, .docker-rb-info .docker-rb-ext, .docker-rb-info .docker-rb-ends { justify-content: flex-start; }
+.docker-rb-info .docker-rb-name, .docker-rb-info .docker-rb-ext { justify-content: flex-start; }
 
 /* refined strip: the turn acting now wide, and runs of one side's turns on one tinted base */
 .docker-rb-refined .docker-rb.docker-rb-current { display: flex; align-items: center; gap: 8px; width: auto; max-width: 230px; margin-right: 4px; padding: 5px 10px 5px 6px; border-color: #e6c27a; }
@@ -1421,13 +1423,12 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb-track .docker-rb-current .docker-face { width: 52px; height: 52px; filter: drop-shadow(0 0 5px #e6c27a); }
 .docker-rb-track :is(.docker-rb-name, .docker-rb-note) { text-shadow: 0 1px 2px #000, 0 0 4px #000; }
 .docker-rb-track .docker-rb-wrap { align-self: flex-start; height: 40px; margin: 10px 2px 0; }
-/* the round and the buttons sit on the line; what is ending rides beside the portrait, so the card stays short */
+/* the round and the buttons sit on the line */
 .docker-rb-track :is(.docker-rb-round, .docker-rb-controls), .docker-ribbon.docker-rb-track button.docker-rb-rest { align-self: flex-start; margin-top: 8px; }
 .docker-rb-track .docker-rb.docker-rb-current { margin-left: 12px; }
 .docker-rb-track.docker-rb-many .docker-rb { width: 56px; }
 .docker-rb-track.docker-rb-many .docker-rb::before { top: 25px; }
 .docker-rb-track.docker-rb-many .docker-rb.docker-rb-current { width: 72px; }
-.docker-rb-track .docker-rb-current .docker-rb-ends { position: absolute; top: 24px; left: -8px; flex-direction: column; gap: 2px; }
 
 /* banners: each creature's banner hangs from a brass rod; the sooner it acts, the further it hangs (--docker-rank: 0 now,
    1 next…). The one acting now is framed in gold, with a larger portrait, and hangs longest. */
@@ -1470,9 +1471,9 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb-spotlight .docker-rb-current .docker-rb-note { margin-left: auto; font-size: 12px; }
 .docker-rb-meter { position: relative; flex-basis: 100%; height: 5px; overflow: hidden; border-radius: 3px; background: color-mix(in srgb, var(--docker-ink) 80%, transparent); box-shadow: inset 0 0 0 1px var(--docker-line); }
 .docker-rb-meter .docker-rb-hp { position: absolute; inset: 0 auto 0 0; height: auto; border-radius: 3px; }
-.docker-rb-spotlight .docker-rb-current .docker-rb-ends, .docker-rb-spotlight .docker-rb-current .docker-rb-ext { align-self: center; }
+.docker-rb-spotlight .docker-rb-current .docker-rb-ext { align-self: center; }
 .docker-rb-spotlight .docker-rb-current .docker-rb-ext .action-glyph { font-size: 16px; line-height: 18px; }
-.docker-rb-spotlight .docker-rb:not(.docker-rb-current) :is(.docker-rb-conds, .docker-rb-aim, .docker-rb-veil) { display: none; }
+.docker-rb-spotlight .docker-rb:not(.docker-rb-current) :is(.docker-rb-conds, .docker-rb-aim) { display: none; }
 .docker-rb-spotlight .docker-rb:not(.docker-rb-current) .docker-rb-re, .docker-rb-spotlight .docker-rb:not(.docker-rb-current) .docker-rb-ext :is(.pf2e-combater-tracker-actions > .combater-tracker-reaction, .combater-tracker-reactions, .pf2e-guarder-reactions) { top: -4px; right: -4px; transform: scale(0.8); }
 .docker-rb-spotlight .docker-rb:not(.docker-rb-current) .docker-rb-skull { top: 22px; }
 .docker-rb-spotlight .docker-rb-wrap { height: 34px; margin: 0 2px; padding: 0 0 0 6px; font-size: 11px; }
@@ -1523,7 +1524,6 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-ribbon.docker-rb-plates .docker-rb :is(.pf2e-combater-combatant-intel, .pf2e-combater-combatant-intel-gm) { top: 24px; left: 3px; }
 .docker-rb-plates .docker-rb:has(.pf2e-combater-combatant-intel, .pf2e-combater-combatant-intel-gm) .docker-rb-conds { top: 45px; }
 .docker-rb-plates.docker-rb-many .docker-rb-init { top: 2px; left: 2px; min-width: 16px; height: 16px; font-size: 9px; line-height: 14px; }
-.docker-rb-carousel .docker-rb-current .docker-rb-ends { position: absolute; top: 26px; right: 3px; left: auto; z-index: 2; flex-direction: column; gap: 2px; }
 .docker-rb-carousel .docker-rb-wrap { align-self: flex-start; height: 80px; margin: 0 2px; color: var(--docker-pale); text-shadow: 0 1px 2px #000, 0 0 4px #000; }
 .docker-rb-carousel.docker-rb-many .docker-rb { --art: 60px; width: 58px; }
 .docker-rb-carousel.docker-rb-many .docker-rb.docker-rb-current { --art: 86px; width: 78px; }
@@ -1601,6 +1601,22 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-target header b { font-size: 14px; }
 .docker-target small { font-size: 12px; color: var(--docker-muted); }
 .docker-tc-hp { white-space: nowrap; }
+/* the tracker's hover card */
+.docker-target.docker-hover { z-index: 999; width: 286px; }
+.docker-hc-facts { display: flex; flex-wrap: wrap; gap: 1px 14px; font-size: 12px; color: var(--docker-muted); }
+.docker-hc-facts > span { display: inline-flex; align-items: center; gap: 5px; }
+.docker-hc-facts .action-glyph { position: relative; font-size: 14px; line-height: 1; }
+.docker-hc-facts .docker-ready { color: var(--docker-arcane); }
+.docker-hc-facts .docker-spent { opacity: 0.5; }
+.docker-hover ul { max-height: 40vh; margin: 0 -4px; padding: 4px 0 0; border-top: 1px solid var(--docker-line); overflow-y: auto; list-style: none; scrollbar-width: thin; }
+.docker-hover li { display: flex; align-items: center; gap: 8px; margin: 0; padding: 3px 4px; border-radius: 5px; font-size: 14px; }
+.docker-hover li[data-detail] { cursor: help; }
+.docker-hover li[data-detail]:hover { background: var(--docker-raise); }
+.docker-hover li:hover .docker-tc-info { color: var(--docker-fg); }
+.docker-hover li img { flex: none; width: 22px; height: 22px; border: 0; border-radius: 4px; }
+.docker-hover li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.docker-hover li > b { font-size: 13px; white-space: nowrap; }
+.docker-hover footer { font-size: 11px; line-height: 1.3; color: var(--docker-muted); }
 .docker-tc-bar { flex: 0 0 100%; height: 3px; border-radius: 2px; --docker-tone: var(--docker-good); background: linear-gradient(90deg, var(--docker-tone) var(--ratio), var(--docker-track) var(--ratio)); }
 .docker-tc-bar.docker-tone-warn { --docker-tone: var(--docker-warn); }
 .docker-tc-bar.docker-tone-bad { --docker-tone: var(--docker-bad); }
@@ -2617,6 +2633,16 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-in-card .docker-in-did > i { font-size: 11px; color: var(--docker-good); }
 .docker-incoming .docker-in-card button.docker-in-identify { border-color: color-mix(in srgb, var(--docker-brass) 60%, var(--docker-panel)); color: var(--docker-brass-hi); }
 .docker-wrap button.docker-mend { color: var(--docker-warn); }
+.docker-wrap button.docker-identify { color: var(--docker-brass-hi); }
+.docker-in-who > i { flex: none; width: 28px; text-align: center; color: var(--docker-muted); }
+.docker-in-plain { padding: 2px 8px; }
+.docker-in-list > .docker-in-who { padding-bottom: 7px; }
+.docker-in-list > .docker-in-who:first-child { border-top: 0; }
+.docker-in-card:is([data-kind="initiative"], [data-kind="since"]) { --in: var(--docker-brass); --b: var(--in); min-width: min(400px, calc(100vw - 32px)); }
+.docker-in-card:is([data-kind="initiative"], [data-kind="since"]) > .docker-in-row > img { border-radius: 50%; object-position: top; }
+.docker-in-card[data-kind="since"] > .docker-in-list { border-top: 1px solid var(--docker-line); }
+.docker-menu.docker-menu-activities .docker-menu-items button { display: flex; align-items: center; justify-content: flex-start; gap: 8px; text-align: left; }
+.docker-menu-activities button > i { width: 18px; text-align: center; color: var(--docker-brass-hi); }
 .docker-wrap .docker-shield-raise.docker-mend { border-color: var(--docker-warn); }
 .docker-wrap button.docker-refocus { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; width: auto; max-width: 100%; height: auto; margin-top: 3px; padding: 1px 4px; border: 1px solid color-mix(in srgb, var(--docker-arcane) 60%, var(--docker-panel)); border-radius: 5px; font-size: 11px; line-height: 1.4; }
 .docker-wrap button.docker-refocus:hover { background: var(--docker-panel-2); }

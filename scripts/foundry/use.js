@@ -18,6 +18,7 @@ import { hasLinkedMacro, useActionable } from "./actionable.js";
 import { COUNTER_SLUGS } from "./counter.js";
 import { isUntracked } from "./untracked.js";
 import { budgetFor, isActing, isTracking, liveTurn, ownRecord, readRecord, turnFor, writeRecord } from "./economy-store.js";
+import { scoutModifiers } from "./exploring.js";
 
 const say = (key, data) => globalThis.game?.i18n?.format?.(`${I18N}.${key}`, data) ?? key;
 
@@ -311,14 +312,15 @@ export function initiativeChoices(actor) {
   return choices.sort((a, b) => (b.current - a.current) || (b.mod - a.mod));
 }
 
-/** Rolls initiative for a combatant with the given statistic (null: the sheet's default). */
+/** Rolls initiative for a combatant with the given statistic (null: the sheet's default), a scout's bonus included. */
 export async function rollInitiativeWith(combatant, slug = null) {
   const actor = combatant?.actor;
   if (!actor?.initiative) return combatant?.parent?.rollInitiative([combatant.id]);
-  if (!slug || slug === (actor.system?.initiative?.statistic ?? "perception")) return actor.initiative.roll({ combatant });
+  const modifiers = scoutModifiers(actor);
+  if (!slug || slug === (actor.system?.initiative?.statistic ?? "perception")) return actor.initiative.roll({ combatant, modifiers });
   const Initiative = actor.initiative.constructor;
   const initiative = new Initiative(actor, { statistic: slug, tiebreakPriority: actor.initiative.tiebreakPriority });
-  return initiative.roll({ combatant });
+  return initiative.roll({ combatant, modifiers });
 }
 
 /** Durations offered for a timed condition. */

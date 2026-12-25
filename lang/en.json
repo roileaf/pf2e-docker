@@ -449,6 +449,14 @@
         "Name": "Damage card for the GM",
         "Hint": "When an attack's damage is rolled against a target, show the GM a card above the dock to apply it: full, half or double, with the hit points before and after, and Undo. Needs the saves, hits and turn reminders."
       },
+      "initiativeCards": {
+        "Name": "Roll initiative from a card",
+        "Hint": "When a fight starts, each player gets a card above the dock to roll initiative, with Stealth picked for a character who was avoiding notice. The GM sees who still has to roll. Needs the saves, hits and turn reminders."
+      },
+      "sinceTurnShow": {
+        "Name": "Since your last turn",
+        "Hint": "As your character's turn starts, a card above the dock lists the damage and healing it took since its last turn, its new conditions, and what ended. It only says what you could see happen. Needs the saves, hits and turn reminders."
+      },
       "medicineOddsShared": {
         "Name": "Treat Wounds: show players their odds",
         "Hint": "The Treat Wounds and Battle Medicine window shows the chance of each outcome on every DC. Turn this off to keep the odds to the GM."
@@ -1089,7 +1097,8 @@
           "credits": "credits",
           "upb": "UPB"
         },
-        "Hp": "{n}/{max} HP"
+        "Hp": "{n}/{max} HP",
+        "Identify": "Identify"
       },
       "Affliction": {
         "Unnamed": "Affliction",
@@ -1402,18 +1411,21 @@
       "InitiativeOf": "initiative {n}",
       "ReactionUsed": "Reaction spent",
       "ReactionReady": "Reaction ready",
-      "Left": {
-        "Round": "{n}r",
-        "Minute": "{n}m",
-        "Hour": "{n}h",
-        "Day": "{n}d"
-      },
       "LeftLong": {
         "Round": "rounds left: {n}",
         "Minute": "minutes left: {n}",
         "Hour": "hours left: {n}",
         "Day": "days left: {n}"
       },
+      "LeftCard": {
+        "Round": "{n} rounds",
+        "Minute": "{n} min",
+        "Hour": "{n} h",
+        "Day": "{n} d"
+      },
+      "ThisRound": "This round",
+      "EndsSoon": "Ends this round: {names}",
+      "TargetedByYou": "Targeted by you",
       "NameHidden": "Name hidden from players",
       "Hint": {
         "Show": "Click: show",
@@ -1497,7 +1509,8 @@
       "Unlock": "Unlock the party list so it can be moved",
       "Fortitude": "Fortitude",
       "Reflex": "Reflex",
-      "BreakAll": "10-minute break: each player picks Treat Wounds, Repair, Identify or Refocus"
+      "BreakAll": "10-minute break: each player picks Treat Wounds, Repair, Identify or Refocus",
+      "ExploreAll": "What everyone does while exploring"
     },
     "Target": {
       "AC": "AC",
@@ -1878,6 +1891,7 @@
       "ReadyReminder": "{name} has readied an action: {what}.",
       "RecoveryReminder": "{name} is dying: roll the recovery check.",
       "BreakReminder": "What does {name} do in the 10-minute break?",
+      "InitiativeReminder": "{name} still has to roll initiative.",
       "RollDamage": "Roll damage",
       "ApplyAllHint": "Each creature that rolled takes what its save leaves, and gets the conditions of its result.",
       "ApplyNpcs": "Apply to NPCs",
@@ -2203,6 +2217,51 @@
       "Identified": "Identified",
       "ItWas": "It was the {name}",
       "Instead": "Do something else"
+    },
+    "Exploring": {
+      "Title": "Exploring",
+      "Choose": "Choose",
+      "None": "None",
+      "Rolls": "Rolls {skill} for initiative",
+      "GivesScout": "+{n} to the party's initiative",
+      "ShieldUp": "Raises the shield when a fight starts",
+      "ScoutBonus": "Scout ({name})",
+      "RollInitiative": "Roll initiative",
+      "Initiative": "Initiative",
+      "WasAvoiding": "{name} was avoiding notice",
+      "Another": "Another skill",
+      "Scouted": "+{n} from {name} scouting",
+      "Rolled": "{n} of {all} have rolled",
+      "Remind": "Remind",
+      "NotInFight": "Exploration activities are for outside encounters."
+    },
+    "Since": {
+      "Title": "Since your last turn",
+      "First": "Since the fight started",
+      "Who": "{name} · {n}/{max} HP",
+      "Round": "Round {n}",
+      "Damage": "Damage",
+      "Healing": "Healing",
+      "Other": "Other changes",
+      "Times": "{n} times",
+      "Hp": "HP",
+      "New": "New",
+      "Worse": "Worse",
+      "Ended": "Ended"
+    },
+    "Identify": {
+      "Identify": "Identify",
+      "Title": "Identify {name}",
+      "Asks": "{name} asks",
+      "Minutes": "10 minutes",
+      "Does": "{name} identifies it · 10 minutes",
+      "Waiting": "Waiting for the GM",
+      "NotIdentified": "Not identified",
+      "Identified": "Identified",
+      "ItWas": "It was the {name}",
+      "NotInFight": "Identifying takes 10 minutes: not during an encounter.",
+      "CardsOff": "Asking the GM needs the saves, hits and turn reminders: turn them on in the settings.",
+      "NoGm": "No GM is online to identify it."
     }
   }
 }
