@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.20.0
 
 - **Exploring**: the compass in the GM's party strip lists what each character does while exploring, and changes it with two clicks.
 - **Roll initiative from a card**: when a fight starts, each player gets a card to roll initiative, with Stealth picked for a character who was avoiding notice. A scout's +1 is added by itself (+2 with Incredible Scout). The GM sees who still has to roll, can remind them, and rolls for characters without a player. There is a setting to turn it off.
