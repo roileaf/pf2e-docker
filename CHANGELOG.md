@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- The encounter difficulty and XP count every character as part of the party, also one no player owns, such as an iconic just added. They were left out or counted as enemies, so the fight showed as harder than it was. A character set to the opposing side still counts as an enemy.
+- **Delay and Jump in, without PF2e Combater.** The small arrow on End turn now opens Delay and Ready on its own. Delay passes the turn on, and an hourglass in the tracker shows everyone who is waiting. End turn becomes Jump in: press it during anyone's turn, and yours comes when that one ends. A GM has to be online for a player to jump in. With PF2e Combater counting the turn, its own Delay is used as before.
+- **PF2e Bestiary Tracking on the creature card.** What the GM reveals there now fills in a player's card: AC, saves, Perception, weaknesses, resistances and immunities. Vague descriptions stay words, and Open brings up the creature's page.
+- Readying an action without PF2e Combater ends the turn, as it should. The two actions were spent, but the turn could stay where it was.
+
 ## 1.21.0
 
 - The token hover tag and the creature card count spell attacks, Elemental Blasts and thrown weapons for the roll that hits, not only the first Strike. The tag shows the two easiest attacks that reach; the card lists them all.

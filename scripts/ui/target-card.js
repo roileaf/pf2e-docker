@@ -2,6 +2,7 @@
 // full card (creature-card.js). `targetView` is what this user may know, for the tag, the card and the dock.
 import { I18N, MODULE_ID } from "../constants.js";
 import { stateLabel, stateStyle } from "../domain/health.js";
+import { bestiaryFacts } from "../foundry/bestiary.js";
 import { combaterIntel } from "../foundry/combater.js";
 import { creatureConditions, creatureHealth, mayRead, tokensSetNames } from "../foundry/creature.js";
 import { isActing, readRecord, turnFor } from "../foundry/economy-store.js";
@@ -40,6 +41,7 @@ export function targetView(token, { user, from = null } = {}) {
     // Party members are known to the table: nothing to recall about them.
     player: !known && !(actor.hasPlayerOwner || actor.alliance === "party"),
     intel: known ? null : combaterIntel(token.document),
+    bestiary: known ? null : bestiaryFacts(token.document),
   };
 }
 

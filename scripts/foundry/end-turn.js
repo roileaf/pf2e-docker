@@ -75,6 +75,8 @@ function calmsTo(actor) {
 
 /** Notes Frightened as a turn ends. `mine`: whether this user answers for a creature. True when there is any. */
 export function noteTurnEnd(combatant, changes, mine) {
+  // Coming back from Delay marks the round, but no turn ended.
+  if (changes.flags?.[MODULE_ID]?.delay === null) return false;
   const round = foundry.utils.getProperty(changes, `flags.${game.system.id}.roundOfLastTurnEnd`);
   if (!Number.isFinite(round)) return false;
   if (moduleDoes(WORKBENCH, "decreaseFrightenedConditionEachTurn") || moduleDoes(PATREON, "decreaseFrightened")) return false;

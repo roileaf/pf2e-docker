@@ -14,6 +14,7 @@ import { drawFor, openHeroGive, openHeroHand, openHeroTrade } from "./hero-windo
 import { loadScaleTables, npcScale } from "../foundry/scale.js";
 import { autoFillCombater, clearCombaterPlan, mayChangeReaction, reactionBlock, combaterControls, combaterEditsIntel, editCombaterIntel, hasTurnMenu, combaterPlan, combaterPlanDetails, combaterPlanTools, combaterRecallOffer, combaterTactic, combaterVerdicts, combaterWaiting, rejoinCombater, moveCombaterStep, onCombaterChange, openCombaterSetup, previewCombaterStep, runCombaterControl, runCombaterStep, spendInCombater, undoCombaterClear } from "../foundry/combater.js";
 import { mayEndTurn } from "./incoming.js";
+import { delayOffer, delayWaiting, isDelaying, jumpIn, startDelay } from "../foundry/delay.js";
 import { coinsOf, give, receivers } from "../foundry/give.js";
 import { afflictionChoices, afflictionList, handleAffliction } from "../foundry/afflictions.js";
 import { openStepMenu } from "./step-menu.js";
@@ -165,6 +166,12 @@ function deadStatus(actor) {
   return { label: game.i18n.localize(status.name ?? status.label ?? "EFFECT.StatusDead"), img: status.img ?? status.icon ?? "icons/svg/skull.svg", on: Boolean(actor?.statuses?.has?.("dead")) };
 }
 
+/** Delay and Ready where Combater doesn't offer them: { delay, ready }, on this creature's own turn. */
+function ownTurnMenu(combatant) {
+  const delay = delayOffer(combatant);
+  return delay && { delay, ready: { enabled: true, label: game.i18n.localize(game.pf2e.actions.get("ready")?.name ?? "Ready"), hint: "" } };
+}
+
 export class Dock extends foundry.applications.api.ApplicationV2 {
   static DEFAULT_OPTIONS = {
     id: `${MODULE_ID}-dock`,
@@ -310,12 +317,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         const index = options.findIndex((option) => option.action === token.movementAction);
         await token.update({ movementAction: options[(index + 1) % options.length].action });
       },
-      endTurn: async function () {
-        if (!(await mayEndTurn())) return;
-        await game.combat?.nextTurn();
-        // The GM's dock goes on to the next monster.
-        const next = game.user?.isGM ? game.combat?.combatant : null;
-        if (next?.actor && !next.actor.hasPlayerOwner && next.actor !== this.actor) await this.lookAt(next.actor.uuid);
+      endTurn: function () {
+        return this.endTurn(game.combat);
       },
       targetCard: (_event, target) => {
         const [token] = seenTargets(tokenFor(Dock.instance?.actor));
@@ -335,16 +338,25 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       nextPlan: () => autoFillCombater(combatantFor(Dock.instance?.actor), { cycle: 1 }),
       clearPlan: () => clearCombaterPlan(combatantFor(Dock.instance?.actor)),
       undoClear: () => undoCombaterClear(combatantFor(Dock.instance?.actor)),
-      jumpIn: () => rejoinCombater(combatantFor(Dock.instance?.actor)),
-      turnMenu: (_event, target) => {
+      jumpIn: () => {
         const combatant = combatantFor(Dock.instance?.actor);
-        const offers = combaterControls(combatant);
+        return isDelaying(combatant) ? jumpIn(combatant) : rejoinCombater(combatant);
+      },
+      turnMenu: (_event, target) => {
+        const dock = Dock.instance;
+        const combatant = combatantFor(dock?.actor);
+        const combater = combaterControls(combatant);
+        const offers = combater ?? ownTurnMenu(combatant);
         if (!offers) return;
         openMenu(target, {
           title: t("TurnMenu"),
           items: [["delay", "fa-solid fa-hourglass-half"], ["ready", "fa-solid fa-bullseye"]]
             .map(([value, icon]) => ({ value, icon, label: offers[value].label, hint: offers[value].hint, disabled: !offers[value].enabled })),
-          onPick: (value, event) => void runCombaterControl(combatant, value, event),
+          onPick: (value, event) => {
+            if (combater) void runCombaterControl(combatant, value, event);
+            else if (value === "delay") void dock.delay();
+            else if (!Dock.#ready(target, dock.actor, event, null)) void useBasicAction(dock.actor, "ready", event);
+          },
         });
       },
       // RP Frame: the strip's buttons, and the same from the bar.
@@ -433,6 +445,8 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         // Escape is rolled against whoever holds the creature, when that is known.
         const use = (from, picked) => (slug === "escape" ? escapeWith(actor, picked, from) : useBasicAction(actor, slug, from, picked, undefined, variant));
         if (slug === "ready" && Dock.#ready(target, actor, event, tab)) return null;
+        // PF2e's own Delay only posts a card.
+        if (slug === "delay" && delayOffer(combatantFor(actor))?.enabled) return closeAfter(Dock.instance, Dock.instance.delay(), tab);
         // Prepared on the turn, rolled when the ally acts.
         if (slug === "aid" && !statistic && Dock.#aid(target, actor, tab)) return null;
         // Actions that roll one of several skills (Aid, Escape…) ask which one first.
@@ -566,10 +580,11 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     data.tactic = this.tactic;
     this.wantsPlan = data.plan.length > 0;
     const controls = combaterControls(combatant);
-    data.turnMenu = Boolean(controls);
-    data.turnMenuHas = hasTurnMenu(data.moment, controls);
-    data.waiting = data.moment === "wait" ? combaterWaiting(combatant) : null;
-    if (data.economy) Object.assign(data.economy, { readOnly: Boolean(record.live && !record.live.canAdjust), reactionReadOnly: !mayChangeReaction(record.live), reactionBlocked: reactionBlock(record.live) });
+    const ownMenu = controls ? null : ownTurnMenu(combatant);
+    data.turnMenu = Boolean(controls ?? ownMenu);
+    data.turnMenuHas = Boolean(ownMenu) || hasTurnMenu(data.moment, controls);
+    data.waiting = data.moment === "wait" ? combaterWaiting(combatant) ?? delayWaiting(combatant) : null;
+    if (data.economy) Object.assign(data.economy, { readOnly: Boolean(record.live && !record.live.canAdjust), reactionReadOnly: !mayChangeReaction(record.live), reactionOff: isDelaying(combatant), reactionBlocked: reactionBlock(record.live) || (isDelaying(combatant) ? t("Delay.NoReaction") : "") });
     data.quickHp = setting("quickHpEnabled") && setting("quickHpShow") && this.actor.isOwner;
     if (setting("statScaleEnabled") && setting("statScaleShow") && (await loadScaleTables())) {
       data.statScale = npcScale(this.actor, data);
@@ -581,6 +596,26 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     if (data.gear) data.gear.givesCoins = receivers(this.actor).length > 0 && coinsOf(this.actor).length > 0;
     this.data = data;
     return dockHtml(data, { ...this.ui, folded, scale: setting("dockScale") }, t);
+  }
+
+  /** Delay, where Combater doesn't count the turn. A spell nobody sustained is asked about first, as at a turn's end. */
+  async delay() {
+    const combatant = combatantFor(this.actor);
+    if (!(await mayEndTurn()) || !(await startDelay(combatant))) return null;
+    await this.followTurn(combatant.combat);
+    return true;
+  }
+
+  async endTurn(combat) {
+    if (!combat || !(await mayEndTurn())) return;
+    await combat.nextTurn();
+    await this.followTurn(combat);
+  }
+
+  /** The GM's dock goes on to the next monster. */
+  async followTurn(combat) {
+    const next = game.user?.isGM ? combat.combatant : null;
+    if (next?.actor && !next.actor.hasPlayerOwner && next.actor !== this.actor) await this.lookAt(next.actor.uuid);
   }
 
   /** Whether a change to this actor can show here: a monster's bar is kept on the actor its token comes from. */
@@ -1029,10 +1064,12 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     }
     const turn = offer ? null : preparing(actor);
     if (!turn) return false;
+    // Kept from now: `game.combat` can be empty for a moment after a combatant changes, while the tracker draws again.
+    const { combat } = turn;
     readyMenu(anchor, turn, {
       done: async (used) => {
         void closeAfter(Dock.instance, used, tab);
-        if (await used) Dock.instance?.runAction("endTurn");
+        if (await used) await Dock.instance?.endTurn(combat);
       },
     });
     return true;

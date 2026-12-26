@@ -13,6 +13,7 @@ import { encounterEntry, targetFacts } from "../foundry/moment.js";
 import { rollRecoveryAndApply } from "../foundry/recovery.js";
 import { flankPlan, hideSpots, offGuardTo, showSpots } from "../foundry/flank.js";
 import { recallKnowledge } from "../foundry/use.js";
+import { joinFacts, onBestiaryChange, openBestiary } from "../foundry/bestiary.js";
 import { coverFrom, onVisionerChange } from "../foundry/visioner.js";
 import { setting } from "../settings.js";
 import { attachDetails } from "./details.js";
@@ -74,7 +75,11 @@ export function cardView(token, { user, from = null, shared = false, hits = [], 
   const { actor } = token;
   const known = v.known || (shared && v.player);
   const facts = targetFacts(token.offScene ? null : from, token, { known }) ?? {};
-  const { values: learned, bands, facts: intel } = learnedDefenses(v.intel?.facts ?? []);
+  const told = learnedDefenses(v.intel?.facts ?? []);
+  // Combater's Intel and Bestiary Tracking know the same creature: what both have shows once.
+  const learned = { ...v.bestiary?.values, ...told.values };
+  const bands = { ...v.bestiary?.bands, ...told.bands };
+  const intel = joinFacts(told.facts, v.bestiary?.facts ?? []);
   const finite = (n) => (Number.isFinite(n) ? n : null);
   const bandOf = (slug, n) => (known || n !== null ? null : bands[slug] ?? null);
   const saves = SAVES.map((slug) => ({ slug, mod: finite(known ? actor.saves?.[slug]?.mod : learned[slug]) })).map((s) => ({ ...s, band: bandOf(s.slug, s.mod) }));
@@ -110,6 +115,8 @@ export function cardView(token, { user, from = null, shared = false, hits = [], 
     recallBlocked,
     // Combater's Intel window: everything learned, strikes and actions too, not only what fits on the card.
     intelOpen: canOpenIntel && Boolean(v.intel?.facts?.length),
+    // Without it, the creature's page in Bestiary Tracking.
+    bestiaryOpen: v.bestiary?.uuid ?? null,
     editsIntel, treat, firstAid, recover, adjust, target, aimed, select, ping, tools,
   };
 }
@@ -187,13 +194,13 @@ function defenseLine(v, tr) {
   return `<div class="docker-tc-defs">${cell(tr("AC"), d.ac, false, d.acBand, d.acWas ?? null)}${d.saves.map((s) => cell(tr(`Save.${s.slug}`), s.mod === null ? null : signed(s.mod), s.low, s.band)).join("")}${perception}</div>`;
 }
 
-/** What the party knows, a row of chips per kind, under a header that opens Combater's whole Intel window. */
+/** What the party knows, a row of chips per kind, under a header that opens all of it: Combater's Intel window or Bestiary Tracking's page. */
 function intelLine(v, tr) {
   const shown = (v.intel ?? []).filter((f) => INTEL_SHOWN.includes(f.id)).sort((a, b) => INTEL_SHOWN.indexOf(a.id) - INTEL_SHOWN.indexOf(b.id));
-  if (!shown.length && !v.intelOpen) return "";
+  if (!shown.length && !v.intelOpen && !v.bestiaryOpen) return "";
   const none = (value) => /^(none|no\b)/i.test(String(value));
   const chip = (f, value) => `<span class="docker-tc-chip${none(value) ? " docker-tc-none" : INTEL_TONE[f.id] ? ` docker-tc-${INTEL_TONE[f.id]}` : ""}">${esc(value)}</span>`;
-  const open = v.intelOpen ? `<button type="button" data-card="intel" ${tip(tr("IntelOpen"))}>${esc(tr("Open"))}<i class="fa-solid fa-up-right-from-square"></i></button>` : "";
+  const open = v.intelOpen || v.bestiaryOpen ? `<button type="button" data-card="${v.intelOpen ? "intel" : "bestiary"}" ${tip(tr(v.intelOpen ? "IntelOpen" : "BestiaryOpen"))}>${esc(tr("Open"))}<i class="fa-solid fa-up-right-from-square"></i></button>` : "";
   const rows = shown.map((f) => `<div class="docker-intel-${esc(f.id)}"><span>${esc(f.label)}</span><span>${f.values.map((value) => chip(f, value)).join("")}</span></div>`).join("");
   return `<div class="docker-tc-intel"><header><span><i class="fa-solid fa-brain"></i>${esc(tr("Intel"))}</span>${open}</header>${rows}</div>`;
 }
@@ -531,6 +538,12 @@ class CreatureCard {
         this.close({ keepSpots: true });
         return;
       case "intel": this.close(); await showCombaterIntel(token); return;
+      case "bestiary": {
+        const uuid = targetView(token, { user: game.user })?.bestiary?.uuid;
+        this.close();
+        if (uuid) await openBestiary(uuid);
+        return;
+      }
       case "editIntel": await editCombaterIntel(token.actor); return;
       case "treat": aim(); use("treat-wounds", { statistic: "medicine" }); break;
       case "firstAid": aim(); use("administer-first-aid", { statistic: "medicine", variant: "stabilize" }); break;
@@ -597,6 +610,7 @@ class CreatureCard {
       if (this.creature?.token?.document === doc) this.close();
     });
     onCombaterChange(refresh);
+    onBestiaryChange(refresh);
     onVisionerChange(refresh);
   }
 }

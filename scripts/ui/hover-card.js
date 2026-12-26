@@ -26,6 +26,7 @@ export function hoverHtml(entry, rows, hint, tr) {
   const ring = health?.reveal ? ringOf(health) : null;
   const name = [entry.name ?? tr("Unknown"), entry.number].filter(Boolean).join(" ");
   const facts = [
+    entry.delaying ? `<span><i class="fa-solid fa-hourglass-half"></i>${esc(tr("Delaying"))}</span>` : "",
     entry.reactionUsed === null ? "" : `<span><span class="action-glyph docker-${entry.reactionUsed ? "spent" : "ready"}">R</span>${esc(tr(entry.reactionUsed ? "ReactionUsed" : "ReactionReady"))}</span>`,
     entry.nameHidden ? `<span><i class="fa-solid fa-signature-slash"></i>${esc(tr("NameHidden"))}</span>` : "",
     entry.targeted ? `<span><i class="fa-solid fa-crosshairs"></i>${esc(tr("TargetedByYou"))}</span>` : "",

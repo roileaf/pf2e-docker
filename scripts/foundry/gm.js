@@ -191,20 +191,31 @@ export async function setHp(tokens, value) {
   }
 }
 
+/**
+ * The side a combatant counts on: "party", "foe" or null. A character is in the party unless someone set its alliance:
+ * PF2e puts one that no player owns on the other side by default. Ownership doesn't matter: most iconics have none.
+ */
+function sideOf(actor) {
+  if (actor.type === "hazard") return actor.hasPlayerOwner ? null : "foe";
+  const alliance = actor.type === "character" ? actor._source?.system?.details?.alliance : undefined;
+  if (actor.type === "character" && alliance === undefined) return "party";
+  if (actor.type === "character") return alliance === "party" ? "party" : alliance === "opposition" ? "foe" : null;
+  return !actor.hasPlayerOwner && actor.alliance === "opposition" ? "foe" : null;
+}
+
 /** Encounter difficulty from the system's XP rules; null outside an encounter with both sides. */
 export function encounterRating(combat) {
   const calc = game.pf2e?.gm?.calculateXP;
   if (!calc || !combat?.combatants?.size) return null;
   const actors = combat.combatants.contents.map((c) => c.actor).filter(Boolean);
-  const party = actors.filter((a) => a.type === "character" && a.hasPlayerOwner);
-  // As the system counts them: whoever opposes the party, and every hazard.
-  const foes = actors.filter((a) => !a.hasPlayerOwner && (a.type === "hazard" || a.alliance === "opposition"));
+  const party = actors.filter((a) => sideOf(a) === "party");
+  const foes = actors.filter((a) => sideOf(a) === "foe");
   if (!party.length || !foes.length) return null;
   const partyLevel = Math.round(party.reduce((sum, a) => sum + (a.level ?? 0), 0) / party.length);
   const hazards = foes.filter((a) => a.type === "hazard");
   const levels = foes.filter((a) => a.type !== "hazard").map((a) => a.level ?? 0);
   const result = calc(partyLevel, party.length, levels, hazards, { pwol: game.pf2e?.settings?.variants?.pwol?.enabled ?? false });
-  return result ? { rating: result.rating, xp: result.totalXP, partyLevel } : null;
+  return result ? { rating: result.rating, xp: result.totalXP, partyLevel, size: party.length } : null;
 }
 
 /** Puts a creature on a side (PF2e's alliance, null for neutral), its tokens' dispositions to match. */

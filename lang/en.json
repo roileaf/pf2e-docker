@@ -261,20 +261,20 @@
         "Hint": "Show the Auto-fill button in your dock, unless PF2e Combater's window already has it."
       },
       "turnMenuEnabled": {
-        "Name": "Delay and Ready in the dock (PF2e Combater)",
-        "Hint": "A small arrow on End turn opens Delay and Ready."
+        "Name": "Delay and Ready on End turn",
+        "Hint": "A small arrow on End turn opens Delay and Ready. PF2e Combater does both when it counts the turn; without it, Docker does."
       },
       "turnMenuShow": {
         "Name": "Show Delay and Ready",
-        "Hint": "Show the arrow on End turn, unless PF2e Combater's window already has it."
+        "Hint": "Show the arrow on End turn, and Jump in while you delay, unless PF2e Combater's window already has it."
       },
       "targetIntelEnabled": {
-        "Name": "Known intel on the hover card (PF2e Combater)",
-        "Hint": "A player hovering a creature sees the weaknesses, resistances, immunities, saves and senses their character has learned."
+        "Name": "Known intel on the creature card (PF2e Combater, PF2e Bestiary Tracking)",
+        "Hint": "A player's creature card shows the weaknesses, resistances, immunities, saves and senses their character has learned in PF2e Combater, and what the GM revealed in PF2e Bestiary Tracking."
       },
       "targetIntelShow": {
         "Name": "Show known intel",
-        "Hint": "Show what your character knows on the token hover card."
+        "Hint": "Show what your character knows on the creature card."
       },
       "combaterWindowAside": {
         "Name": "Dock instead of Combater's window",
@@ -1333,7 +1333,10 @@
       "SearchCounteractAgainstSub": "Something must counteract what protects you",
       "Repair": "Repair",
       "Refocus": "Refocus",
-      "RefocusHint": "10 minutes: get 1 Focus Point back"
+      "RefocusHint": "10 minutes: get 1 Focus Point back",
+      "Delay": {
+        "NoReaction": "No reactions while delaying"
+      }
     },
     "Keys": {
       "FocusDock": "PF2e Docker: use the panels with the keyboard",
@@ -1432,7 +1435,8 @@
         "Sheet": "Double-click: sheet",
         "Menu": "Right-click: menu",
         "Move": "Drag: move in the order"
-      }
+      },
+      "Delaying": "Delaying"
     },
     "Party": {
       "Band": {
@@ -1585,6 +1589,14 @@
         "Minute": "Minutes left: {n}",
         "Hour": "Hours left: {n}",
         "Day": "Days left: {n}"
+      },
+      "BestiaryOpen": "Its page in PF2e Bestiary Tracking",
+      "Known": {
+        "weaknesses": "Weaknesses",
+        "resistances": "Resistances",
+        "immunities": "Immunities",
+        "None": "None",
+        "Except": "except {list}"
       }
     },
     "Clock": {
@@ -2268,6 +2280,19 @@
       "NotInFight": "Identifying takes 10 minutes: not during an encounter.",
       "CardsOff": "Asking the GM needs the saves, hits and turn reminders: turn them on in the settings.",
       "NoGm": "No GM is online to identify it."
+    },
+    "Delay": {
+      "Delay": "Delay",
+      "Hint": "Wait, then jump in at the end of any creature's turn. What ends or hurts at your turn's end does so now.",
+      "AtStart": "Delay comes at the start of your turn, before you use an action.",
+      "Held": "{name} prevents Delay.",
+      "NoOther": "Nobody else can take a turn.",
+      "Waiting": "Delaying",
+      "WaitingHint": "No reactions while delaying.",
+      "JumpIn": "Jump in",
+      "JumpInHint": "Take your turn when the one under way ends. That is your new place in the order. If your old place comes first, the delayed turn is lost.",
+      "NoGm": "A GM has to be online for you to jump in.",
+      "Failed": "Jumping in didn't work. The GM can move you in the turn order."
     }
   }
 }

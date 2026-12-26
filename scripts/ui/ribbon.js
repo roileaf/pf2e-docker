@@ -15,6 +15,7 @@ import { cardEffects, conditionList, effectList } from "../foundry/actor-data.js
 import { timeLeft } from "../domain/duration.js";
 import { healthHidden, onVisionerChange } from "../foundry/visioner.js";
 import { encounterRating } from "../foundry/gm.js";
+import { isDelaying } from "../foundry/delay.js";
 import { reorderInitiative, turnOrder } from "../domain/initiative.js";
 import { initiativeChoices, rollInitiativeWith } from "../foundry/use.js";
 import { cycleMoveLock, moveLockNow } from "../foundry/turn-lock.js";
@@ -77,11 +78,12 @@ export function ribbonView(combat, user, { rating = null, tools = false, tokenNa
       health: !readable && healthHidden(c.token?.object) ? null : creatureHealth(actor, { reveal: readable }),
       conditions: creatureConditions(actor),
       targeted: Boolean(c.token?.object?.isTargeted),
-      reactionUsed: reveal && combat.started && !defeated ? reactionOf?.(c) ?? null : null,
+      reactionUsed: reveal && combat.started && !defeated && !isDelaying(c) ? reactionOf?.(c) ?? null : null,
       // How soon it acts (0 now, 1 next…), and whether in the next round: banners hang shorter,
       // the track dims. Before the fight starts no one acts first yet: all level.
       rank: combat.started ? i : 0,
       nextRound: wrapped,
+      delaying: isDelaying(c),
       // Only for those who run it: what ends this round.
       endings: combat.started && reveal && !defeated ? endingsOf?.(c) ?? [] : [],
       readable,
@@ -187,8 +189,8 @@ export function ribbonLook({ current = "highlight", controls = "row", opacity = 
   return { cls, style: fill < 100 ? ` style="--docker-rb-fill: ${fill}%"` : "" };
 }
 
-/** An hourglass on a creature something ends for this round; the hover card says what. */
-const soonMark = (e, tr) => (e.endings?.length ? `<i class="docker-rb-soon fa-solid fa-hourglass-end" role="img" aria-label="${esc(tr("EndsSoon", { names: e.endings.join(", ") }))}"></i>` : "");
+/** An hourglass on a creature that waits (Delay), or that something ends for this round; the hover card says what. */
+const soonMark = (e, tr) => (e.delaying ? `<i class="docker-rb-soon docker-rb-wait fa-solid fa-hourglass-half" role="img" aria-label="${esc(tr("Delaying"))}"></i>` : e.endings?.length ? `<i class="docker-rb-soon fa-solid fa-hourglass-end" role="img" aria-label="${esc(tr("EndsSoon", { names: e.endings.join(", ") }))}"></i>` : "");
 
 /** HP along a plate's bottom edge, as the portrait ring shows it: the share left, in its tone or the GM's colour. */
 function hpBar(e) {
@@ -204,10 +206,11 @@ export function ribbonHtml(view, tr = (key) => key, { bare = false, docked = nul
   const style = RIBBON_STYLES.includes(look.style) ? look.style : "strip";
   const runs = style === "refined" ? sideRuns(view.entries) : [];
   const card = (e, i) => {
-    const cls = [e.current && "docker-rb-current", runs[i] && `docker-rb-run-${runs[i]}`, e.nextRound && "docker-rb-later", e.hidden && "docker-rb-hidden", e.defeated && "docker-rb-defeated", docked && e.id === docked && "docker-rb-docked", !view.isGM && e.owner && "docker-rb-own", e.name === null && e.number && "docker-rb-unnamed", `docker-rb-${e.alliance}`].filter(Boolean).join(" ");
+    const cls = [e.current && "docker-rb-current", runs[i] && `docker-rb-run-${runs[i]}`, e.nextRound && "docker-rb-later", e.delaying && "docker-rb-delaying", e.hidden && "docker-rb-hidden", e.defeated && "docker-rb-defeated", docked && e.id === docked && "docker-rb-docked", !view.isGM && e.owner && "docker-rb-own", e.name === null && e.number && "docker-rb-unnamed", `docker-rb-${e.alliance}`].filter(Boolean).join(" ");
     const title = [
       [e.name ?? tr("Unknown"), e.number].filter(Boolean).join(" "),
       e.nameHidden && tr("NameHidden"),
+      e.delaying && tr("Delaying"),
       e.health && !e.defeated && (e.health.reveal ? `${e.health.value}/${e.health.max}` : stateLabel(e.health.state, tr)),
       e.initiative !== null && tr("InitiativeOf", { n: e.initiative }),
       e.conditions.map((c) => c.label).join(", "),
@@ -349,7 +352,6 @@ export class Ribbon extends Overlay {
   build() {
     const tools = Boolean(game.user?.isGM) && setting("encounterInfoEnabled") && setting("encounterInfoShow");
     const rating = tools ? encounterRating(game.combat) : null;
-    if (rating) rating.size = game.combat.combatants.contents.filter((c) => c.actor?.type === "character" && c.actor.hasPlayerOwner).length;
     const style = setting("ribbonStyle");
     return ribbonHtml(this.#view(rating, tools), t, { ...this.#shownElsewhere(), bare: cardOn(), look: { current: setting("ribbonCurrent"), controls: setting("ribbonControls"), opacity: setting("ribbonOpacity"), style }, moveLock: game.user?.isGM ? moveLockButton() : null });
   }

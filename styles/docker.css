@@ -1303,6 +1303,8 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb-re { position: absolute; top: 3px; right: 5px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--docker-ink); font-size: 13px; line-height: 1; color: var(--docker-arcane); }
 /* something ends this round: the hover card says what */
 .docker-rb-soon { position: absolute; z-index: 2; top: 24px; right: 5px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--docker-ink); color: var(--docker-warn); font-size: 10px; }
+.docker-rb-wait { color: var(--docker-brass); }
+.docker-rb-delaying:not(.docker-rb-hidden) { opacity: 0.7; }
 .docker-rb-many .docker-rb-soon { right: 1px; }
 .docker-rb:has(.docker-rb-aim) .docker-rb-soon { top: 46px; }
 .docker-rb-re.docker-spent { color: var(--docker-muted); }

@@ -36,6 +36,7 @@ import { applyTheme } from "./ui/theme.js";
 import { isDockerTip, quickTips } from "./ui/quick-tips.js";
 import { registerDropped } from "./foundry/dropped.js";
 import { registerTurnLock } from "./foundry/turn-lock.js";
+import { registerDelay } from "./foundry/delay.js";
 import { groupSettings } from "./ui/settings-groups.js";
 
 // Overlays by the client setting that shows or hides them.
@@ -51,6 +52,7 @@ Hooks.once("init", () => {
   const saves = registerIncoming();
   registerLoot();
   registerDropped();
+  registerDelay();
   Hooks.on("renderChatMessageHTML", renderRecallCard);
   Hooks.on("renderChatMessageHTML", renderMedicineCard);
   Hooks.on("renderChatMessageHTML", renderCounterCard);
