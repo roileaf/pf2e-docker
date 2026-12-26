@@ -28,8 +28,8 @@ import { openXpAward } from "./xp-award.js";
 
 const MAX_CONDITIONS = 4;
 const QUICK_CHECKS = ["perception", "stealth"];
-// A row of their own under the checks.
-const QUICK_SAVES = [["fortitude", "Fortitude"], ["reflex", "Reflex"], ["will", "Will"]];
+// A row of their own under the checks, by their short names: the sack, the tent and the compass share it.
+const QUICK_SAVES = [["fortitude", "FortitudeShort", "Fortitude"], ["reflex", "ReflexShort", "Reflex"], ["will", "Will"]];
 const t = (key) => game.i18n.localize(`${I18N}.Party.${key}`);
 const signed = (n) => (Number(n) >= 0 ? `+${n}` : String(n));
 // Foundry's and the system's stand-in pictures, which say nothing about who it is.
@@ -91,9 +91,9 @@ export function checksHtml(tr, labels, xp = "xp", secret = true, loot = "") {
   return `<div class="docker-pc${secret ? "" : " docker-pc-prompt"}">
     <button type="button" class="docker-pc-mode" data-check-mode aria-pressed="${secret}" aria-label="${esc(hint)}" ${tip(`${hint}\n${tr("ModeHint")}`)} data-tooltip-direction="UP"><i class="fa-solid ${secret ? "fa-eye-slash" : "fa-eye"}"></i></button>
     ${QUICK_CHECKS.map((slug) => `<button type="button" data-check="${slug}">${esc(labels[slug] ?? slug)}</button>`).join("")}
-    <button type="button" data-check-menu ${tipName(tr("OtherCheck"))} data-tooltip-direction="UP"><i class="fa-solid fa-ellipsis"></i></button><button type="button" class="docker-pc-rest docker-pc-explore" data-party-explore ${tipName(tr("ExploreAll"))} data-tooltip-direction="UP"><i class="fa-solid fa-compass"></i></button>
+    <button type="button" data-check-menu ${tipName(tr("OtherCheck"))} data-tooltip-direction="UP"><i class="fa-solid fa-ellipsis"></i></button>
     <span class="docker-pc-row"></span>
-    ${QUICK_SAVES.map(([slug, key]) => `<button type="button" class="docker-pc-save" data-check="${slug}">${esc(tr(key))}</button>`).join("")}${loot}<button type="button" class="docker-pc-rest" data-party-break ${tipName(tr("BreakAll"))} data-tooltip-direction="UP"><i class="fa-solid fa-campground"></i></button>
+    ${QUICK_SAVES.map(([slug, key, full]) => `<button type="button" class="docker-pc-save" data-check="${slug}"${full ? ` ${tipName(tr(full))} data-tooltip-direction="UP"` : ""}>${esc(tr(key))}</button>`).join("")}${loot}<button type="button" class="docker-pc-rest" data-party-break ${tipName(tr("BreakAll"))} data-tooltip-direction="UP"><i class="fa-solid fa-campground"></i></button><button type="button" class="docker-pc-rest docker-pc-explore" data-party-explore ${tipName(tr("ExploreAll"))} data-tooltip-direction="UP"><i class="fa-solid fa-compass"></i></button>
     <span class="docker-pc-row"></span>
     <input type="number" class="docker-pc-dc" min="0" max="60" placeholder="${esc(tr("DC"))}" aria-label="${esc(tr("DcHint"))}">
     <button type="button" data-dc-menu ${tipName(tr("LevelDC"))} data-tooltip-direction="UP">${esc(tr("LevelShort"))}</button>

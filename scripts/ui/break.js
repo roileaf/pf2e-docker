@@ -14,7 +14,7 @@ import { openMenu, pickRow } from "./menu.js";
 import { act, icon, result, row, turnCard } from "./turn-card.js";
 
 const say = (key, data) => (data ? game.i18n.format(`${I18N}.Break.${key}`, data) : game.i18n.localize(`${I18N}.Break.${key}`));
-const ICONS = { treat: "kit-medical", repair: "hammer", refocus: "spa", identify: "magnifying-glass", else: "ellipsis" };
+const ICONS = { treat: "kit-medical", repair: "hammer", refocus: "spa", identify: "magnifying-glass" };
 const hpOf = (actor) => actor.system?.attributes?.hp ?? {};
 
 /** The time of day, as the system's clock shows it. */
@@ -65,7 +65,7 @@ export function breakCard(card, { name, img, options }) {
   const picks = options.map(({ what, detail }) => act("breakPick", `${icon(ICONS[what])}<b>${esc(say(`Do.${what}`))}</b><small>${esc(detail)}</small>`, "docker-in-pick", `data-what="${what}"`)).join("");
   return turnCard({ kind: "break", card, img, mine: true, title: say("Title"), about: say("What", { name }), chip: say("Chip"), rows: [
     picks ? `<div class="docker-in-picks">${picks}</div>` : "",
-    row(`${picks ? "" : `<small>${esc(say("NothingNeeded"))}</small>`}${act("breakPick", esc(say("Do.else")), "", `data-what="else"`)}`),
+    row(`${picks ? "" : `<small>${esc(say("NothingNeeded"))}</small>`}${act("breakPick", esc(say(picks ? "NotListed" : "Ok")), "", `data-what="else"`)}`),
   ] });
 }
 
@@ -87,14 +87,16 @@ function choiceHtml({ total, outcome, gain, mystery }, actor) {
 /** The GM's card. `rows`: [{ actor, name, img, choice, options }]; `options` for those the GM answers for, `choice.mystery` as identifying() has it. */
 export function breakGmCard(card, { rows, time }) {
   const lines = rows.map(({ actor, name, img, choice, options }) => {
-    const about = choice ? [say(`Do.${choice.what}`), choice.mystery?.name ?? choice.detail].filter(Boolean).join(" · ") : say(options ? "YoursToChoose" : "Choosing");
+    const about = choice ? [say(`Do.${choice.what}`), choice.mystery?.name ?? choice.detail].filter(Boolean).join(" · ") : say(!options ? "Choosing" : options.length ? "YoursToChoose" : "NothingToDo");
     const side = choice ? choiceHtml(choice, actor)
-      : options ? [...options, { what: "else", detail: "" }].map(({ what, detail }) => act("breakPick", icon(ICONS[what]), "docker-in-small", `data-what="${what}" data-for="${esc(actor)}" ${tipName([say(`Do.${what}`), detail].filter(Boolean).join(" · "))}`)).join("")
+      : options ? options.map(({ what, detail }) => act("breakPick", icon(ICONS[what]), "docker-in-small", `data-what="${what}" data-for="${esc(actor)}" ${tipName([say(`Do.${what}`), detail].filter(Boolean).join(" · "))}`)).join("")
         : act("remind", `${icon("bell")}${esc(say("Remind"))}`, "", `data-actor="${esc(actor)}"`);
     return `<div class="docker-in-row docker-in-who"><img src="${esc(img)}" alt=""><span>${esc(name)}<small>${esc(about)}</small></span>${side}</div>`;
   });
-  const chosen = rows.filter(({ choice }) => choice).length;
-  return turnCard({ kind: "break", card, img: rows[0]?.img ?? "", title: say("Title"), about: say("Chosen", { n: chosen, all: rows.length }), chip: time, rows: [
+  // Those the GM picks for may do nothing: only the others are waited for.
+  const asked = rows.filter(({ options }) => !options);
+  const chosen = asked.filter(({ choice }) => choice).length;
+  return turnCard({ kind: "break", card, img: rows[0]?.img ?? "", title: say("Title"), about: asked.length ? say("Chosen", { n: chosen, all: asked.length }) : say("GmPicks"), chip: time, rows: [
     ...lines, row(`${act("breakPass", `${icon("clock")}${esc(say("Pass"))}`, "docker-in-go")}${act("breakEnd", esc(say("Cancel")))}`),
   ] });
 }

@@ -3,7 +3,9 @@ export const QUICK_TIP_MS = 80;
 
 // Not the page's body: it carries Docker's theme, and would make every tooltip in Foundry one of Docker's.
 const DOCKER = "[class*='docker-']:not(body)";
-export const isDockerTip = (element) => Boolean(element?.matches?.("[data-tooltip]") && element.closest(DOCKER));
+// The Recall Knowledge card gives its tooltips as plain text.
+const TIPS = "[data-tooltip], [data-tooltip-text]";
+export const isDockerTip = (element) => Boolean(element?.matches?.(TIPS) && element.closest(DOCKER));
 
 const TITLE_MAX = 60;
 
@@ -19,6 +21,33 @@ function lookOf(element) {
   if (element.closest("[data-tooltip-class]")) return {};
   const html = tipCard(element.dataset?.tooltip);
   return { cssClass: "docker-tip", ...(html ? { html } : {}) };
+}
+
+/**
+ * Where a tooltip that covers its own control goes instead: "UP", "DOWN", "RIGHT" or "LEFT", the first side with room.
+ * Null when it covers nothing, or fits nowhere. `tip` and `control`: { left, top, right, bottom }.
+ */
+export function clearSide(tip, control, { width, height, pad = 5 }) {
+  const covers = tip.left < control.right && tip.right > control.left && tip.top < control.bottom && tip.bottom > control.top;
+  if (!covers) return null;
+  const wide = tip.right - tip.left + 2 * pad;
+  const tall = tip.bottom - tip.top + 2 * pad;
+  if (control.top >= tall) return "UP";
+  if (height - control.bottom >= tall) return "DOWN";
+  if (width - control.right >= wide) return "RIGHT";
+  return control.left >= wide ? "LEFT" : null;
+}
+
+/**
+ * Moves the open tooltip off its control. Foundry opens it below when the tooltip alone would fit there, not counting
+ * the control's own height, and then pushes it back up over the control to keep it on the screen.
+ */
+export function keepClear(tooltip) {
+  const { element, tooltip: node } = tooltip;
+  if (!node?.getBoundingClientRect || !element?.getBoundingClientRect) return;
+  const { innerWidth: width, innerHeight: height } = element.ownerDocument.defaultView;
+  const side = clearSide(node.getBoundingClientRect(), element.getBoundingClientRect(), { width, height, pad: tooltip.constructor.TOOLTIP_MARGIN_PX });
+  if (side) tooltip._setAnchor?.(side);
 }
 
 /**
@@ -38,6 +67,12 @@ export function quickTips(root, tooltip, { delay = QUICK_TIP_MS, timers = global
     const element = event.target;
     if (!isDockerTip(element)) return;
     cancel();
+    // Moved here straight from another control: Foundry has it open already, in its own look.
+    if (tooltip.element === element) {
+      const look = lookOf(element);
+      if (look.cssClass && tooltip.tooltip) tooltip.activate(element, look);
+      return keepClear(tooltip);
+    }
     pending = element;
     timer = timers.setTimeout(() => {
       const target = pending;
@@ -46,6 +81,7 @@ export function quickTips(root, tooltip, { delay = QUICK_TIP_MS, timers = global
       if (!target?.isConnected || tooltip.element === target) return;
       tooltip.clearPending?.();
       tooltip.activate(target, lookOf(target));
+      keepClear(tooltip);
     }, delay);
   }, { capture: true, passive: true });
   root.addEventListener("pointerleave", (event) => {

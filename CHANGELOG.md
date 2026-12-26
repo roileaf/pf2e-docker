@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The compass has moved beside the tent in the GM's party strip, so it no longer takes a row of its own. Fortitude and Reflex are Fort and Ref there, to make room.
+- Tooltips no longer cover the button they are for, at the bottom of the screen above all.
+- 10-minute break: the GM's card no longer has "Something else" for the characters the GM picks for. Leave them alone if they do nothing special; only players who still have to answer are counted. On a player's card, the button says "Nothing listed here".
+
 ## 1.20.0
 
 - **Exploring**: the compass in the GM's party strip lists what each character does while exploring, and changes it with two clicks.

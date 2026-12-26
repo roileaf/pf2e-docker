@@ -3,8 +3,16 @@ import { signed } from "../foundry/actor-data.js";
 import { tokensSetNames } from "../foundry/creature.js";
 import { setting } from "../settings.js";
 import { esc } from "./dock-view.js";
+import { keepClear } from "./quick-tips.js";
 
 let cardInstance = 0;
+
+/** Opens a tooltip that the pointer didn't, clear of what it is for. */
+function showTip(node) {
+  if (!game.tooltip) return;
+  game.tooltip.activate(node);
+  keepClear(game.tooltip);
+}
 
 const text = (key) => game.i18n.localize(`${I18N}.RecallCard.${key}`);
 const tr = (key) => esc(text(key));
@@ -312,7 +320,7 @@ function applyComparison(section, view, attempt, compact) {
     else delete node.dataset.tooltipText;
     node.innerHTML = markup;
     if (game.tooltip?.element === node) {
-      if (tooltip) game.tooltip.activate(node);
+      if (tooltip) showTip(node);
       else game.tooltip.deactivate();
     }
   };
@@ -379,7 +387,7 @@ function renderCard(mount, { label, secret, subjects, count, reason, skills, lor
     if (button.dataset.extra) button.firstElementChild.textContent = panel.hidden ? fmt("More", { n: button.dataset.extra }) : text("Fewer");
   });
   section.addEventListener("focusin", ({ target }) => {
-    if (target.dataset.tooltipText && !target.matches(".rk-result:not(:focus-visible)")) game.tooltip?.activate(target);
+    if (target.dataset.tooltipText && !target.matches(".rk-result:not(:focus-visible)")) showTip(target);
   });
   section.addEventListener("focusout", ({ target }) => {
     if (game.tooltip?.element === target) game.tooltip.deactivate();

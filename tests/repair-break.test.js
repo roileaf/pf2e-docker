@@ -72,15 +72,18 @@ test("the Refocus card offers another only while points are missing", () => {
 
 test("a break's cards: the player's picks, the GM's rows, and what is missing after", () => {
   const mine = breakCard(card, { name: "Valeros", img: "", options: [{ what: "repair", detail: "Steel Shield 6/20" }] });
-  assert.match(words(mine), /What does Valeros do\? Break Repair Steel Shield 6\/20 Something else/);
-  assert.match(words(breakCard(card, { name: "V", img: "", options: [] })), /Nothing needs/);
+  assert.match(words(mine), /What does Valeros do\? Break Repair Steel Shield 6\/20 Nothing listed here/);
+  assert.match(words(breakCard(card, { name: "V", img: "", options: [] })), /Nothing needs.* OK/);
   const gm = breakGmCard(card, { time: "14:20", rows: [
     { actor: "a", name: "Kyra", img: "", choice: { what: "treat", detail: "Merisiel", total: 23, outcome: "success", gain: "+11 HP" } },
     { actor: "b", name: "Seoni", img: "", choice: null, options: null },
     { actor: "c", name: "Fumbus", img: "", choice: null, options: [{ what: "refocus", detail: "1 of 3" }] },
   ] });
-  assert.match(words(gm), /1 of 3 have chosen 14:20 Kyra Treat Wounds · Merisiel 23 success \+11 HP Seoni Choosing… Remind Fumbus Yours to choose/);
+  assert.match(words(gm), /1 of 2 have chosen 14:20 Kyra Treat Wounds · Merisiel 23 success \+11 HP Seoni Choosing… Remind Fumbus Yours to choose/);
   assert.match(gm, /data-what="refocus" data-for="c"/);
+  assert.doesNotMatch(gm, /data-what="else"/, "a character the GM picks for is left alone instead");
+  const alone = breakGmCard(card, { time: "14:20", rows: [{ actor: "c", name: "Fumbus", img: "", choice: null, options: [] }] });
+  assert.match(words(alone), /Pick what anyone does, then pass the time 14:20 Fumbus Nothing needed Pass/);
   assert.match(words(breakOverCard(card, { time: "", img: "", rows: [{ name: "Valeros", img: "", missing: "Shield 16/20" }, { name: "Seoni", img: "", missing: "" }] })), /passed Valeros Shield 16\/20 Another 10 minutes Done/);
   assert.match(words(breakOverCard(card, { time: "", img: "", rows: [{ name: "Seoni", img: "", missing: "" }] })), /Everyone is ready/);
 });

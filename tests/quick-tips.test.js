@@ -1,7 +1,7 @@
 // Docker's tooltips open almost at once, instead of after Foundry's half-second wait.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isDockerTip, quickTips, tipCard } from "../scripts/ui/quick-tips.js";
+import { clearSide, isDockerTip, quickTips, tipCard } from "../scripts/ui/quick-tips.js";
 
 function setup() {
   const handlers = {};
@@ -22,7 +22,7 @@ function setup() {
 const el = ({ tip = true, docker = true, text = "", own = false } = {}) => ({
   isConnected: true,
   dataset: { tooltip: text },
-  matches: (selector) => selector === "[data-tooltip]" && tip,
+  matches: (selector) => selector === "[data-tooltip], [data-tooltip-text]" && tip,
   closest: (selector) => ((selector === "[class*='docker-']:not(body)" && docker) || (selector === "[data-tooltip-class]" && own) ? {} : null),
 });
 
@@ -87,4 +87,26 @@ test("the page's own body, which carries Docker's theme, makes nothing a Docker 
   const asked = [];
   isDockerTip({ matches: () => true, closest: (selector) => { asked.push(selector); return null; } });
   assert.deepEqual(asked, ["[class*='docker-']:not(body)"]);
+});
+
+test("a tooltip that covers its own button goes to the first side with room", () => {
+  const box = (left, top, w, h) => ({ left, top, right: left + w, bottom: top + h });
+  const screen = { width: 1000, height: 600 };
+  assert.equal(clearSide(box(400, 500, 200, 30), box(480, 540, 40, 40), screen), null, "already clear");
+  assert.equal(clearSide(box(400, 565, 200, 30), box(480, 555, 40, 40), screen), "UP", "at the bottom of the screen");
+  assert.equal(clearSide(box(400, 5, 200, 30), box(480, 10, 40, 40), screen), "DOWN", "at the top");
+  assert.equal(clearSide(box(5, 5, 200, 580), box(10, 200, 40, 40), screen), "RIGHT", "too tall for above and below");
+  assert.equal(clearSide(box(795, 5, 200, 580), box(950, 200, 40, 40), screen), "LEFT");
+  assert.equal(clearSide(box(5, 5, 990, 590), box(500, 300, 40, 40), screen), null, "nowhere better");
+});
+
+test("a tooltip moved from one button to the next gets Docker's look too, and is moved off the button", () => {
+  const { handlers, looks, tooltip } = setup();
+  const rect = (left, top, w, h) => () => ({ left, top, right: left + w, bottom: top + h });
+  const button = { ...el({ text: "Rest" }), getBoundingClientRect: rect(480, 555, 40, 40), ownerDocument: { defaultView: { innerWidth: 1000, innerHeight: 600 } } };
+  const sides = [];
+  Object.assign(tooltip, { element: button, tooltip: { getBoundingClientRect: rect(400, 565, 200, 30) }, _setAnchor: (side) => sides.push(side) });
+  handlers.pointerenter({ target: button });
+  assert.deepEqual(looks, [{ cssClass: "docker-tip" }]);
+  assert.deepEqual(sides, ["UP"]);
 });
