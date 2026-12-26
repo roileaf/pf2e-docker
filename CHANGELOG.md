@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.20.2
 
 - The GM's dock no longer has a creature card button: the dock shows the same things already. **Alt+C** still opens the card.
 - Party frames on one line: conditions no longer push a character's name out, or the exploration activity over the hit points. Up to three conditions show, or two and how many more; point at the number for their names. An activity with no room is in the row's tooltip.
