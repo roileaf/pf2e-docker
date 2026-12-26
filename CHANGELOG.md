@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The buttons on an NPC's dock stand on one row, beside the hit points, and the name has the whole line above them. Beside very long hit points they stay in two rows.
+
 ## 1.20.2
 
 - The GM's dock no longer has a creature card button: the dock shows the same things already. **Alt+C** still opens the card.

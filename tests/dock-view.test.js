@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dockHtml, esc, pictureFailed } from "../scripts/ui/dock-view.js";
+import { dockHtml, esc, pictureFailed, toolsBesideHp } from "../scripts/ui/dock-view.js";
 import { healthState, healthTone } from "../scripts/domain/health.js";
 
 const data = () => ({
@@ -27,8 +27,18 @@ const data = () => ({
   economy: { budget: 3, spent: 1, reactionUsed: false, attacks: 1 },
 });
 
-test("more icons than fit beside the name stand in two rows: what changes the creature, then what tells about it", () => {
-  const html = (extra) => dockHtml({ ...data(), heroPoints: null, ...extra }, {}, (key) => key);
+test("more icons than fit beside the name stand on the hit points' line", () => {
+  const html = (hp, extra) => dockHtml({ ...data(), heroPoints: null, editsIntel: true, sides: { alliance: "opposition", adjustment: "normal" }, toggles: [{ label: "Rage", checked: false }], hp: { ...data().hp, ...hp }, ...extra }, {}, (key) => key);
+  const line = /docker-tools-line[^"]*">[\s\S]*?togglesMenu[\s\S]*?editIntel/;
+  assert.match(html({ value: 6, max: 6, temp: 0 }), line);
+  assert.doesNotMatch(html({ value: 6, max: 6, temp: 0 }), /docker-tools-rows/);
+  assert.deepEqual([[45, 60, 0], [305, 305, 0], [305, 305, 20]].map(([value, max, temp]) => toolsBesideHp({ value, max, temp }, 5)), ["wide", "close", ""]);
+  assert.doesNotMatch(html({ value: 1305, max: 1305, temp: 20 }), line);
+  assert.doesNotMatch(html({ value: 6, max: 6, temp: 0 }, { heroPoints: { key: "heroPoints", value: 1, max: 3 } }), line);
+});
+
+test("beside long hit points the icons stand in two rows: what changes the creature, then what tells about it", () => {
+  const html = (extra) => dockHtml({ ...data(), heroPoints: null, hp: { ...data().hp, value: 1305, max: 1305, temp: 20 }, ...extra }, {}, (key) => key);
   const npc = { editsIntel: true, sides: { alliance: "opposition", adjustment: null }, toggles: [{ label: "Rage", checked: false }] };
   const [, first, second] = html(npc).match(/docker-tools-rows"><span>([\s\S]*?)<\/span><span>([\s\S]*?)<\/span><\/div>/);
   assert.match(first, /togglesMenu/);

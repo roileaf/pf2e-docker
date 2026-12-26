@@ -368,10 +368,21 @@ export function infoCard(data, t) {
 
 // This many of the icons fit on one line beside the name and the hit points.
 const TOOLS_ABREAST = 3;
+// The line under the name, in pixels: its length where the dock is narrowest, an icon (and one closer to the next), and what the hit points take.
+const HP_LINE = { room: 177, icon: 24, close: 20, value: 9.5, max: 6.5, slash: 17, temp: 7.7, plus: 11.5 };
+
+/** How `count` icons fit on one line with the hit points: "wide", "close", or "" for not at all. */
+export function toolsBesideHp(hp, count) {
+  const { room, icon, close, value, max, slash, temp, plus } = HP_LINE;
+  const length = (n) => String(n ?? "").length;
+  const left = room - (length(hp.value) * value + slash + length(hp.max) * max + (hp.temp ? plus + length(hp.temp) * temp : 0));
+  return count * icon <= left ? "wide" : count * close <= left ? "close" : "";
+}
 
 /**
- * Rest, daily preparations, the sheet's toggles, and everything worth looking up behind one icon. More than fit stand in
- * two short rows, what changes the creature over what tells about it; above hero points there is one, closer together.
+ * Rest, daily preparations, the sheet's toggles, and everything worth looking up behind one icon. More than fit beside the
+ * name stand on the hit points' line, or beside long hit points in two short rows: what changes the creature over what
+ * tells about it. Above hero points there is one row, closer together.
  */
 function tools(data, t) {
   const button = (action, icon, label, hint) => `<button type="button" class="docker-tool" data-action="${action}" data-tooltip="${esc(t(hint))}" aria-label="${esc(t(label))}"><i class="fa-solid fa-${icon}"></i></button>`;
@@ -388,6 +399,8 @@ function tools(data, t) {
   ].join("");
   const count = (changes + tells).split("<button").length - 1;
   if (!count) return "";
+  const beside = count > TOOLS_ABREAST && !data.heroPoints ? toolsBesideHp(data.hp, count) : "";
+  if (beside) return `<div class="docker-tools docker-tools-line${beside === "close" ? " docker-tools-close" : ""}">${changes}${tells}</div>`;
   if (count > TOOLS_ABREAST && changes && tells && !data.heroPoints) return `<div class="docker-tools docker-tools-rows"><span>${changes}</span><span>${tells}</span></div>`;
   return `<div class="docker-tools${count > TOOLS_ABREAST + 1 ? " docker-tools-close" : ""}">${changes}${tells}</div>`;
 }
