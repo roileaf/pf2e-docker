@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.20.1
 
 - The compass has moved beside the tent in the GM's party strip, so it no longer takes a row of its own. Fortitude and Reflex are Fort and Ref there, to make room.
 - Tooltips no longer cover the button they are for, at the bottom of the screen above all.
