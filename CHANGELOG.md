@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.21.0
 
 - The token hover tag and the creature card count spell attacks, Elemental Blasts and thrown weapons for the roll that hits, not only the first Strike. The tag shows the two easiest attacks that reach; the card lists them all.
 - The creature card shows what a creature saves on against your spell DC, or a kineticist's class DC. Players see it for the saves they know.
