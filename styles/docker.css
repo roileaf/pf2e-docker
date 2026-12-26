@@ -1598,6 +1598,8 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-tag { position: fixed; z-index: 90; pointer-events: none; display: grid; justify-items: center; padding: 3px 9px; background: var(--docker-panel); border: 1px solid var(--docker-line); border-radius: 6px; box-shadow: 0 6px 16px -8px #000c; font-family: var(--font-sans, "Signika", sans-serif); font-size: 14px; line-height: 1.3; white-space: nowrap; color: var(--docker-fg); }
 .docker-tag > div { display: flex; gap: 8px; }
 .docker-tag small { font-size: 12px; color: var(--docker-muted); }
+.docker-tag small.docker-tag-hits { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+.docker-tag small b { color: var(--docker-fg); }
 .docker-tag small.docker-tag-condition { color: var(--docker-warn); }
 .docker-tag .docker-temp, .docker-target .docker-temp { font-size: 12px; }
 
@@ -1662,6 +1664,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-tc-chip { padding: 0 7px; border-radius: 9px; color: var(--docker-fg); background: var(--docker-panel-2); }
 .docker-tc-chip.docker-tc-good { color: var(--docker-good); background: color-mix(in srgb, var(--docker-good) 14%, transparent); }
 .docker-tc-chip.docker-tc-bad { color: var(--docker-bad); background: color-mix(in srgb, var(--docker-bad) 14%, transparent); }
+.docker-tc-rolls .docker-tc-chip b { margin-left: 2px; }
 .docker-tc-chip.docker-tc-none { color: var(--docker-muted); }
 .docker-tc-acts { display: flex; flex-wrap: wrap; gap: 4px; }
 .docker-tc-acts button > i { margin-right: 5px; }

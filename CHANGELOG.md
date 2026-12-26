@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The token hover tag and the creature card count spell attacks, Elemental Blasts and thrown weapons for the roll that hits, not only the first Strike. The tag shows the two easiest attacks that reach; the card lists them all.
+- The creature card shows what a creature saves on against your spell DC, or a kineticist's class DC. Players see it for the saves they know.
+
 ## 1.20.3
 
 - The buttons on an NPC's dock stand on one row, beside the hit points, and the name has the whole line above them. Beside very long hit points they stay in two rows.

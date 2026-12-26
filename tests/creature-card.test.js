@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 globalThis.foundry ??= { applications: { api: { ApplicationV2: class {} } }, data: { operators: {} } };
 const { tagHtml, tagPosition, tagView } = await import("../scripts/ui/target-card.js");
 const { aimAt, cardHtml, cardView, clickAim, clickedToken, pickCreature } = await import("../scripts/ui/creature-card.js");
-const { nextHit } = await import("../scripts/foundry/hits.js");
+const { hitList, saveDcOn } = await import("../scripts/foundry/hits.js");
 const { healthState } = await import("../scripts/domain/health.js");
 const { creatureConditions, ringOf } = await import("../scripts/foundry/creature.js");
 
@@ -45,7 +45,7 @@ test("the tag: distance and health, then one useful thing", () => {
   assert.doesNotMatch(html, /Ogre/, "the token has its name already");
   const hurt = ogre({ conditions: { active: [{ slug: "frightened", name: "Frightened 2", value: 2, img: "f.webp" }, { slug: "prone", name: "Prone", img: "p.webp" }] } });
   assert.equal(tagView(hurt, { user: player, from }).fact.text, "Frightened 2");
-  assert.match(tagHtml(tagView(hurt, { user: player, from, hit: { label: "Longsword", need: "8+" } }), tr), /HitsWith\(Longsword,8\+\)/, "the roll needed comes first");
+  assert.match(tagHtml(tagView(hurt, { user: player, from, hits: [{ label: "Longsword", need: "8+" }] }), tr), /HitsWith\(Longsword,8\+\)/, "the roll needed comes first");
 });
 
 test("the GM's tag has the exact health, and the AC when there is no roll to show", () => {
@@ -120,10 +120,10 @@ test("the card: the GM sees defenses with the lowest save marked, and can change
 
 test("the card says what helps you: off-guard, cover and the roll that hits", () => {
   setup();
-  const html = cardHtml(cardView(ogre(), { user: gm, from: { distanceTo: () => 5, isFlanking: () => true }, cover: "lesser", hit: { label: "Longsword", need: "8+" } }), tr);
+  const html = cardHtml(cardView(ogre(), { user: gm, from: { distanceTo: () => 5, isFlanking: () => true }, cover: "lesser", hits: [{ label: "Longsword", need: "8+" }] }), tr);
   assert.match(html, /OffGuard/);
   assert.match(html, /Cover\.lesser/);
-  assert.match(html, /Hits<\/?[^>]*> ?<b>8\+<\/b>|Hits <b>8\+<\/b>/);
+  assert.match(html, /Hits<\/span><span><span class="docker-tc-chip">Longsword <b>8\+<\/b>/);
   assert.match(html, /AC<b><s>21<\/s> 19<\/b>/, "flanked, as the dock counts it");
 });
 
@@ -233,16 +233,18 @@ test("creatures of the same name: the card says which one it is", () => {
   assert.match(cardHtml(cardView(ogre(), { user: gm, from, number: 2 }), tr), /<b>Ogre 2<\/b>/);
 });
 
-test("the roll that hits: the first strike that reaches, at its next penalty", () => {
+test("the rolls that hit: every strike that reaches, easiest first, at its next penalty", () => {
   setup();
   const strike = (label, reach, mods, extra = {}) => ({ type: "strike", label, ready: true, item: { slug: label.toLowerCase(), isMelee: true, reach }, variants: mods.map((m) => ({ label: m })), ...extra });
   const actor = { system: { actions: [strike("Fist", 5, ["+9", "+5"]), strike("Axe", 5, ["+13", "+8 (MAP -5)"], { ready: false }), strike("Spear", 10, ["+12", "+7 (MAP -5)"])] }, getReach: ({ weapon }) => weapon.reach };
   const at = (distance) => ({ actor, distanceTo: () => distance });
-  assert.deepEqual(nextHit(at(5), ogre(), { ac: 21 }), { label: "Spear", need: "9+" }, "a weapon before the fist, and only one in hand");
-  assert.deepEqual(nextHit(at(10), ogre(), { ac: 21, attacks: 1 }), { label: "Spear", need: "14+" });
-  assert.equal(nextHit(at(30), ogre(), { ac: 21 }), null, "nothing reaches");
-  assert.equal(nextHit(at(5), ogre(), {}), null, "AC not known");
-  assert.equal(nextHit(at(5), ogre({ alliance: "party" }), { ac: 21 }), null, "not against allies");
+  assert.deepEqual(hitList(at(5), ogre(), { ac: 21 }), [{ label: "Spear", need: "9+" }, { label: "Fist", need: "12+" }], "only what is in hand");
+  assert.deepEqual(hitList(at(10), ogre(), { ac: 21, attacks: 1 }), [{ label: "Spear", need: "14+" }]);
+  assert.deepEqual(hitList(at(30), ogre(), { ac: 21 }), [], "nothing reaches");
+  const runed = { actor: { system: { actions: [strike("+1 Striking Longsword", 5, ["+12"], { item: { slug: "longsword", reach: 5, _source: { name: "Longsword" } } })] }, getReach: ({ weapon }) => weapon.reach }, distanceTo: () => 5 };
+  assert.equal(hitList(runed, ogre(), { ac: 21 })[0].label, "Longsword", "no numbers beside the roll");
+  assert.deepEqual(hitList(at(5), ogre(), {}), [], "AC not known");
+  assert.deepEqual(hitList(at(5), ogre({ alliance: "party" }), { ac: 21 }), [], "not against allies");
 });
 
 test("what others may only guess, the ring doesn't give away", () => {
@@ -285,8 +287,8 @@ test("the roll that hits with a bow doesn't count flanking", () => {
   setup();
   const strike = (label, isRanged) => ({ type: "strike", label, ready: true, item: { slug: label.toLowerCase(), isRanged }, variants: [{ label: "+12" }] });
   const at = (isRanged) => ({ actor: { system: { actions: [strike("Weapon", isRanged)] }, getReach: () => 60 }, distanceTo: () => 5 });
-  assert.equal(nextHit(at(true), ogre(), { ac: 19, rangedAc: 21 }).need, "9+");
-  assert.equal(nextHit(at(false), ogre(), { ac: 19, rangedAc: 21 }).need, "7+");
+  assert.equal(hitList(at(true), ogre(), { ac: 19, rangedAc: 21 })[0].need, "9+");
+  assert.equal(hitList(at(false), ogre(), { ac: 19, rangedAc: 21 })[0].need, "7+");
 });
 
 test("a creature this user can't see is neither shown on the map nor targeted", () => {
@@ -352,4 +354,60 @@ test("the card opens Combater's Intel once the party has learned something, stri
   assert.equal(cardView(ogre(), { user: player, from, intel: true }).intelOpen, false, "nothing learned yet");
   setup({ modules: combater({ facts, note: "" }) });
   assert.equal(cardView(ogre(), { user: player, from }).intelOpen, false, "not offered without Combater's window");
+});
+
+const spell = (name, range, extra = {}) => ({ id: name, name, type: "spell", rank: 1, isAttack: true, isCantrip: true, isMelee: range === "touch", system: { range: { value: range } }, ...extra });
+const caster = (spells, entry = {}, actor = {}) => ({ type: "character", itemTypes: { action: [] }, system: { actions: [] }, getReach: () => 5, spellcasting: { regular: [{ statistic: { check: { mod: 12 }, dc: { value: 22 } }, spells, ...entry }] }, ...actor });
+const standing = (actor, distance) => ({ actor, distanceTo: () => distance });
+
+test("spell attacks are one entry: those in range that can still be cast, at the multiple attack penalty", () => {
+  setup();
+  const spells = [spell("Ignition", "30 feet"), spell("Gouging Claw", "touch"), spell("Fear", "30 feet", { isAttack: false })];
+  assert.deepEqual(hitList(standing(caster(spells), 30), ogre(), { ac: 21 }), [{ label: "Spell attack", need: "9+", names: ["Ignition"] }]);
+  assert.deepEqual(hitList(standing(caster(spells), 5), ogre(), { ac: 19, rangedAc: 21 }), [{ label: "Spell attack", need: "7+", names: ["Ignition", "Gouging Claw"] }], "flanking counts for the one that touches");
+  assert.equal(hitList(standing(caster(spells), 30), ogre(), { ac: 21, attacks: 1 })[0].need, "14+");
+  assert.deepEqual(hitList(standing(caster(spells), 60), ogre(), { ac: 21 }), []);
+  const bolt = spell("Thunderstrike", "120 feet", { isCantrip: false });
+  const hits = (entry, extra = {}) => hitList(standing(caster([{ ...bolt, ...extra }], entry), 30), ogre(), { ac: 21 }).length;
+  assert.equal(hits({ isPrepared: true, system: { slots: { slot1: { prepared: [{ id: "Thunderstrike", expended: true }] } } } }), 0, "already cast");
+  assert.equal(hits({ isPrepared: true, system: { slots: { slot1: { prepared: [{ id: "Thunderstrike", expended: false }] } } } }), 1);
+  assert.equal(hits({ isSpontaneous: true, system: { slots: { slot1: { value: 0 }, slot2: { value: 1 } } } }), 0, "no slot of its rank");
+  assert.equal(hits({ isSpontaneous: true, system: { slots: { slot1: { value: 0 }, slot2: { value: 1 } } } }, { system: { ...bolt.system, location: { signature: true } } }), 1, "a signature spell takes a higher one");
+});
+
+test("Elemental Blasts: from afar within their range, up close with flanking", () => {
+  setup();
+  const maps = { map0: "+12", map1: "+7 (MAP -5)", map2: "+2 (MAP -10)" };
+  game.pf2e = { ElementalBlast: class { configs = [{ element: "fire", label: "Fire Blast", ready: true, damageTypes: [], maps: { melee: maps, ranged: maps }, range: { max: 60, increment: null } }]; actionCost = 1; } };
+  const kineticist = caster([], {}, { itemTypes: { action: [{ slug: "elemental-blast" }] }, rollOptions: { all: { "self:effect:kinetic-aura": true } }, spellcasting: { regular: [] }, classDC: { dc: { value: 20 } } });
+  assert.deepEqual(hitList(standing(kineticist, 60), ogre(), { ac: 19, rangedAc: 21 }), [{ label: "Fire Blast", need: "9+" }]);
+  assert.deepEqual(hitList(standing(kineticist, 5), ogre(), { ac: 19, rangedAc: 21, attacks: 1 }), [{ label: "Fire Blast", need: "12+" }]);
+  assert.deepEqual(hitList(standing(kineticist, 65), ogre(), { ac: 21 }), []);
+  assert.equal(saveDcOn(standing(kineticist, 5), ogre()), 20, "impulses use the class DC");
+});
+
+test("the save DC: the best spell DC, for foes only", () => {
+  setup();
+  assert.equal(saveDcOn(standing(caster([]), 5), ogre()), 22);
+  assert.equal(saveDcOn(standing(caster([]), 5), ogre({ alliance: "party" })), null);
+  assert.equal(saveDcOn(standing(caster([], {}, { spellcasting: { regular: [] }, classDC: { dc: { value: 20 } } }), 5), ogre()), null, "a fighter's class DC isn't one for spells");
+});
+
+test("the tag compares two attacks; the card lists them all, and what the creature saves on", () => {
+  setup({ settings: { rollNeededShared: false } });
+  const hits = [{ label: "Spell attack", need: "9+", names: ["Ignition"] }, { label: "Staff", need: "14+" }, { label: "Fist", need: "15+" }];
+  assert.match(tagHtml(tagView(ogre(), { user: gm, from, hits }), tr), /docker-tag-hits">Hits <b>9\+<\/b> Spell attack · <b>14\+<\/b> Staff<\/small>/);
+  const html = cardHtml(cardView(ogre(), { user: gm, from, hits, saveDC: 22 }), tr);
+  assert.match(html, /docker-tc-good" data-tooltip="Ignition">Spell attack <b>9\+<[\s\S]*Staff <b>14\+<[\s\S]*Fist <b>15\+</);
+  assert.match(html, /SavesOn<\/span><span><span class="docker-tc-chip">Save.fortitude <b>7\+<[\s\S]*docker-tc-good">Save.reflex <b>13\+<[\s\S]*Save.will <b>11\+</);
+  assert.doesNotMatch(cardHtml(cardView(ogre(), { user: player, from, saveDC: 22 }), tr), /SavesOn/, "nothing learned, nothing given away");
+  assert.doesNotMatch(cardHtml(cardView(ogre(), { user: gm, from }), tr), /docker-tc-rolls/);
+});
+
+test("a thrown weapon out of reach counts its throw, with the range penalty", () => {
+  setup();
+  const thrown = { type: "strike", label: "Javelin", ready: true, item: { slug: "javelin", isRanged: true, range: { increment: 30, max: 180 } }, variants: [{ label: "+10" }] };
+  const actor = { system: { actions: [{ type: "strike", label: "Javelin", ready: true, item: { slug: "javelin", isMelee: true }, variants: [{ label: "+12" }], altUsages: [thrown] }] }, getReach: () => 5 };
+  assert.deepEqual(hitList(standing(actor, 5), ogre(), { ac: 21 }), [{ label: "Javelin", need: "9+" }], "one entry, the easier way");
+  assert.deepEqual(hitList(standing(actor, 40), ogre(), { ac: 21 }), [{ label: "Javelin", need: "13+" }]);
 });

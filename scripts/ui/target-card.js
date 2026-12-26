@@ -5,7 +5,7 @@ import { stateLabel, stateStyle } from "../domain/health.js";
 import { combaterIntel } from "../foundry/combater.js";
 import { creatureConditions, creatureHealth, mayRead, tokensSetNames } from "../foundry/creature.js";
 import { isActing, readRecord, turnFor } from "../foundry/economy-store.js";
-import { nextHit } from "../foundry/hits.js";
+import { hitList, saveDcOn } from "../foundry/hits.js";
 import { targetFacts } from "../foundry/moment.js";
 import { healthHidden, onVisionerChange } from "../foundry/visioner.js";
 import { setting } from "../settings.js";
@@ -43,13 +43,16 @@ export function targetView(token, { user, from = null } = {}) {
   };
 }
 
-/** What the dock's creature needs to hit this one, when this user may know its AC; null outside a fight. */
-export function hitOn(from, token, { user = game.user } = {}) {
-  if (!from?.actor || !turnFor(from.actor)) return null;
+/** What the dock's creature needs to hit this one with each attack that reaches, when this user may know its AC; none outside a fight. */
+export function hitsOn(from, token, { user = game.user } = {}) {
+  if (!from?.actor || !turnFor(from.actor)) return [];
   const known = Boolean(user.isGM) || setting("rollNeededShared");
   const { ac, rangedAc } = known ? targetFacts(from, token, { known }) ?? {} : {};
-  return nextHit(from, token, { ac, rangedAc, attacks: isActing(from.actor) ? readRecord(from.actor)?.attacks ?? 0 : 0 });
+  return hitList(from, token, { ac, rangedAc, attacks: isActing(from.actor) ? readRecord(from.actor)?.attacks ?? 0 : 0, spellName: t("SpellAttack") });
 }
+
+/** The DC this creature saves against when the dock's creature casts; null outside a fight. */
+export const saveDcFor = (from, token) => (from?.actor && turnFor(from.actor) ? saveDcOn(from, token) : null);
 
 /** Whether a click on a creature opens its card. */
 export const cardOn = () => Boolean(setting("creatureCardEnabled") && setting("creatureCardShow"));
@@ -60,12 +63,15 @@ export const hasCard = (actor) => Boolean(actor) && !["loot", "party"].includes(
 /** Whether the dock already says this creature's distance: for its target, when there is no card to open instead. */
 export const dockHasDistance = ({ dock, aimed }) => Boolean(dock && aimed && !cardOn());
 
+// The easiest attack, and the next one to compare it with.
+const TAG_HITS = 2;
+
 /** { distance, health, fact } or null when there is nothing to say. `distanceShown`: the dock has it already. */
-export function tagView(token, { user, from = null, hit = null, distanceShown = false } = {}) {
+export function tagView(token, { user, from = null, hits = [], distanceShown = false } = {}) {
   const v = targetView(token, { user, from });
   if (!v) return null;
   const ac = user?.isGM && !token.actor.hasPlayerOwner ? Number(token.actor.system?.attributes?.ac?.value) : NaN;
-  const fact = hit ? { kind: "hit", ...hit }
+  const fact = hits.length ? { kind: "hit", hits: hits.slice(0, TAG_HITS) }
     : v.conditions.length ? { kind: "condition", text: v.conditions[0].label, more: v.conditions.length - 1 }
       : Number.isFinite(ac) && ac > 0 ? { kind: "ac", text: `AC ${ac}` } : null;
   const distance = distanceShown ? null : v.distance;
@@ -83,10 +89,13 @@ export function healthText(h, tr) {
     : state;
 }
 
+const hitsText = (hits, tr) => (hits.length === 1 ? esc(tr("HitsWith", { name: hits[0].label, roll: hits[0].need }))
+  : `${esc(tr("Hits"))} ${hits.map((h) => `<b>${esc(h.need)}</b> ${esc(h.label)}`).join(" · ")}`);
+
 export function tagHtml(v, tr = t) {
   if (!v) return "";
   const f = v.fact;
-  const fact = !f ? "" : f.kind === "hit" ? `<small>${esc(tr("HitsWith", { name: f.label, roll: f.need }))}</small>`
+  const fact = !f ? "" : f.kind === "hit" ? `<small class="docker-tag-hits">${hitsText(f.hits, tr)}</small>`
     : `<small class="docker-tag-${f.kind}">${esc(f.text)}${f.more ? ` +${f.more}` : ""}</small>`;
   const line = `${v.distance ? `<b>${esc(v.distance)}</b>` : ""}${healthText(v.health, tr)}`;
   return `${line ? `<div>${line}</div>` : ""}${fact}`;
@@ -155,7 +164,7 @@ export function registerTargetCard(getDockActor, { isOpen = () => false, dockSho
     if (dockShows() && token.actor === actor) return;
     const from = tokenFor(actor);
     const aimed = [...game.user.targets].find((target) => target !== from && target.actor);
-    const html = tagHtml(tagView(token, { user: game.user, from, hit: hitOn(from, token), distanceShown: dockHasDistance({ dock: dockShows(), aimed: aimed === token }) }));
+    const html = tagHtml(tagView(token, { user: game.user, from, hits: hitsOn(from, token), distanceShown: dockHasDistance({ dock: dockShows(), aimed: aimed === token }) }));
     tag?.remove();
     tag = null;
     if (!html) return;

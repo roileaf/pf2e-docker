@@ -119,10 +119,15 @@ export function toggleList(actor) {
     }));
 }
 
+/** The spellcasting entry with the highest DC, or null. */
+export function bestSpellcasting(actor) {
+  const entries = values(actor.spellcasting?.regular ?? actor.spellcasting).filter((e) => e?.statistic);
+  return entries.reduce((top, e) => (num(e.statistic.dc?.value) > num(top?.statistic.dc?.value, -99) ? e : top), null);
+}
+
 // The best spellcasting entry's DC and attack, class DC, and immunities/weaknesses/resistances.
 export function heroExtras(actor) {
-  const entries = values(actor.spellcasting?.regular ?? actor.spellcasting).filter((e) => e?.statistic);
-  const best = entries.reduce((top, e) => (num(e.statistic.dc?.value) > num(top?.statistic.dc?.value, -99) ? e : top), null);
+  const best = bestSpellcasting(actor);
   const attrs = actor.system?.attributes ?? {};
   const iwr = [
     ...values(attrs.immunities).map((x) => ({ kind: "immunity", label: x.label ?? x.type })),

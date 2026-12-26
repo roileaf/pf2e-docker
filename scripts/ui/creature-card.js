@@ -2,6 +2,7 @@
 // Tokens, the initiative tracker and the party frames all open this one card. It follows its token, keeps itself
 // up to date, and closes with Escape, a click elsewhere or a second click on the same creature.
 import { DOCK_TYPES, I18N, MODULE_ID } from "../constants.js";
+import { needed } from "../domain/bar.js";
 import { timeLeft } from "../domain/duration.js";
 import { cardEffects } from "../foundry/actor-data.js";
 import { showsHazard } from "../foundry/hazard.js";
@@ -19,7 +20,7 @@ import { dockArea } from "./dock-place.js";
 import { esc, tip } from "./dock-view.js";
 import { attachKeyboard, focusKey, usingKeyboard } from "./keys.js";
 import { focusToken, panTo, seenBy, tokenFor } from "./overlay.js";
-import { badgeRects, cardOn, cardPosition, hasCard, healthText, hitOn, t, targetView, tokenRect } from "./target-card.js";
+import { badgeRects, cardOn, cardPosition, hasCard, healthText, hitsOn, saveDcFor, t, targetView, tokenRect } from "./target-card.js";
 
 const SAVES = ["fortitude", "reflex", "will"];
 // Saves, Perception and AC go in the defense tiles; whatever of them is vaguer than a number or a band stays a row.
@@ -67,7 +68,7 @@ const bandTone = (band) => (/low|weak/i.test(band) ? "good" : /high|extreme/i.te
  * nameShown }) while it is in an encounter. `why`: through what it is off-guard; `plan`: where to flank it from
  * (foundry/flank.js). `number` tells creatures of the same name apart.
  */
-export function cardView(token, { user, from = null, shared = false, hit = null, cover = null, recall = false, recallBlocked = "", intel: canOpenIntel = false, editsIntel = false, treat = false, firstAid = false, recover = false, adjust = false, target = false, aimed = false, select = false, ping = false, tools = null, number = null, why = null, plan = null } = {}) {
+export function cardView(token, { user, from = null, shared = false, hits = [], saveDC = null, cover = null, recall = false, recallBlocked = "", intel: canOpenIntel = false, editsIntel = false, treat = false, firstAid = false, recover = false, adjust = false, target = false, aimed = false, select = false, ping = false, tools = null, number = null, why = null, plan = null } = {}) {
   const v = targetView(token, { user, from });
   if (!v) return null;
   const { actor } = token;
@@ -93,7 +94,8 @@ export function cardView(token, { user, from = null, shared = false, hit = null,
     // Someone dying is unconscious, so always off-guard.
     offGuard, why: offGuard ? why : null, plan: offGuard || dying ? null : plan,
     cover,
-    hit,
+    hits,
+    saveRolls: Number.isFinite(saveDC) && !dying ? saveRolls(saves, saveDC) : [],
     defenses: known || v.player ? {
       ac, acBand: bandOf("ac", ac),
       // Flanking lowers it for this attacker only: the AC it has otherwise.
@@ -144,13 +146,32 @@ function youLine(v, tr) {
     v.offGuard ? `<span class="docker-good" ${detailed("condition:off-guard")}>${esc(offGuardText(v.why, tr))}${INFO}</span>` : "",
     v.plan ? `<span>${esc(tr("NotOffGuard"))}</span><span class="docker-tc-flank"><i class="fa-solid fa-shoe-prints"></i> ${esc(tr("FlankWith", { name: v.plan.name, distance: v.plan.distance }))}</span>` : "",
     v.cover ? `<span class="docker-tc-warn">${esc(tr(`Cover.${v.cover}`))}</span>` : "",
-    v.hit ? `<span ${tip(v.hit.label)}>${esc(tr("Hits"))} <b>${esc(v.hit.need)}</b></span>` : "",
     v.recallDC ? `<span ${tip(tr("RecallDC"))}><i class="fa-solid fa-brain"></i> <b>${v.recallDC}</b></span>` : "",
     // Off-guard is said once, whether it comes from the condition or from flanking.
     ...v.conditions.filter((c) => !(v.offGuard && c.slug === "off-guard")).map((c) => `<span class="docker-tc-cond" ${detailed(`condition:${c.slug}`)}>${c.img ? `<img src="${esc(c.img)}" alt="">` : ""}${esc(c.label)}${INFO}</span>`),
     ...(v.effects ?? []).map((e) => effectHtml(e, tr)),
   ].join("");
   return bits && `<div class="docker-tc-you">${bits}</div>`;
+}
+
+/** What it needs on each save this user knows, the likeliest to fail marked when they all are known. */
+function saveRolls(saves, dc) {
+  const known = saves.filter((s) => s.mod !== null).map((s) => ({ slug: s.slug, need: needed(s.mod, dc) }));
+  const roll = (s) => parseInt(s.need, 10);
+  const most = Math.max(...known.map(roll));
+  const marked = known.length === saves.length && known.some((s) => roll(s) !== most);
+  return known.map((s) => ({ ...s, best: marked && roll(s) === most }));
+}
+
+/** The rolls that hit it, and the ones it saves on against the dock's creature. */
+function rollsLine(v, tr) {
+  const chip = (label, need, best, hint = "") => `<span class="docker-tc-chip${best ? " docker-tc-good" : ""}"${hint ? ` ${tip(hint)}` : ""}>${esc(label)} <b>${esc(need)}</b></span>`;
+  const row = (key, chips) => (chips.length ? `<div><span>${esc(tr(key))}</span><span>${chips.join("")}</span></div>` : "");
+  const hits = v.hits ?? [];
+  const uneven = hits.some((h) => h.need !== hits[0].need);
+  const html = row("Hits", hits.map((h) => chip(h.label, h.need, uneven && h.need === hits[0].need, h.names?.join(", "))))
+    + row("SavesOn", (v.saveRolls ?? []).map((s) => chip(tr(`Save.${s.slug}`), s.need, s.best)));
+  return html && `<div class="docker-tc-intel docker-tc-rolls">${html}</div>`;
 }
 
 function defenseLine(v, tr) {
@@ -202,7 +223,7 @@ export function cardHtml(v, tr = t) {
   const ring = v.health?.reveal && !v.dying ? ringOf(v.health) : null;
   const level = Number.isFinite(v.level) ? ` <small>${esc(tr("Level", { level: v.level }))}</small>` : "";
   const hidden = v.tools?.nameShown === false ? `<i class="fa-solid fa-signature-slash" ${tip(tr("NameHidden"))}></i> ` : "";
-  return `<header><span>${hidden}<b>${esc(v.number ? `${v.name} ${v.number}` : v.name)}</b>${level}</span>${healthText(v.health, tr)}${ring ? `<i class="docker-tc-bar docker-tone-${ring.tone}" style="--ratio:${(ring.ratio * 100).toFixed(0)}%"></i>` : ""}</header>${dyingLine(v.dying, tr)}${youLine(v, tr)}${defenseLine(v, tr)}${intelLine(v, tr)}${buttons(v, tr)}`;
+  return `<header><span>${hidden}<b>${esc(v.number ? `${v.name} ${v.number}` : v.name)}</b>${level}</span>${healthText(v.health, tr)}${ring ? `<i class="docker-tc-bar docker-tone-${ring.tone}" style="--ratio:${(ring.ratio * 100).toFixed(0)}%"></i>` : ""}</header>${dyingLine(v.dying, tr)}${youLine(v, tr)}${defenseLine(v, tr)}${rollsLine(v, tr)}${intelLine(v, tr)}${buttons(v, tr)}`;
 }
 
 /** Where the card goes when a button opened it: above the button, its right edges level, or under it at the top of the screen. */
@@ -396,7 +417,8 @@ class CreatureCard {
     const view = cardView(token, {
       user, from, why, plan: this.plan,
       shared: setting("rollNeededShared"),
-      hit: here ? hitOn(from, token, { user }) : null,
+      hits: here ? hitsOn(from, token, { user }) : [],
+      saveDC: here ? saveDcFor(from, token) : null,
       cover: here ? coverFrom(from, token) : null,
       // Your character recalls whether or not the dock shows it; there is always more to learn.
       recall: here && Boolean(own),

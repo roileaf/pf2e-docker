@@ -1533,6 +1533,8 @@
       },
       "HitsWith": "{name} hits on {roll}",
       "Hits": "Hits on",
+      "SavesOn": "Saves on",
+      "SpellAttack": "Spell attack",
       "OffGuard": "Off-guard",
       "OffGuardBy": "Off-guard: {name}",
       "Flanked": "Off-guard: flanked",

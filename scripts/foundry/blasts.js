@@ -51,6 +51,7 @@ export function readBlasts(actor) {
     glyph: actionGlyph(Number(blast.actionCost) || 1),
     costs,
     range: config.range?.label ?? "",
+    reach: config.range ? { max: config.range.max, increment: config.range.increment ?? null } : null,
     types: config.damageTypes.map(({ value, label, icon, selected }) => ({ value, label, icon, selected: Boolean(selected) })),
     ways: [
       { ranged: true, label: loc("PF2E.NPCAttackRanged"), variants: variantsOf(config.maps?.ranged) },
