@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.22.0
 
 - The encounter difficulty and XP count every character as part of the party, also one no player owns, such as an iconic just added. They were left out or counted as enemies, so the fight showed as harder than it was. A character set to the opposing side still counts as an enemy.
 - **Delay and Jump in, without PF2e Combater.** The small arrow on End turn now opens Delay and Ready on its own. Delay passes the turn on, and an hourglass in the tracker shows everyone who is waiting. End turn becomes Jump in: press it during anyone's turn, and yours comes when that one ends. A GM has to be online for a player to jump in. With PF2e Combater counting the turn, its own Delay is used as before.
