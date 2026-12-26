@@ -1258,8 +1258,6 @@
         "elite": "Elite",
         "weak": "Weak"
       },
-      "OpenCard": "Creature card",
-      "OpenCardHint": "Creature card: defenses, conditions, effects and more",
       "EditIntel": "Intel",
       "EditIntelHint": "Intel: what the party knows about it",
       "CycleClick": "click:",

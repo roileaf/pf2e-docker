@@ -361,10 +361,6 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       addCondition: Dock.#addCondition,
       search: () => openSearch(Dock.instance),
       openSheet: () => Dock.instance?.actor?.sheet?.render(true),
-      openCard: (_event, target) => {
-        const actor = Dock.instance?.actor;
-        if (actor) toggleCreatureCard({ token: tokenFor(actor), actor }, target);
-      },
       editIntel: () => void editCombaterIntel(Dock.instance?.actor),
       recovery: (event) => rollRecoveryAndApply(Dock.instance?.actor, event),
       cycleAlliance: (event) => {
@@ -537,7 +533,6 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     data.upNext = data.moment === "wait" && upNext(actor);
     data.showsImages = Boolean(game.user?.isGM);
     // A GM's click on a token selects it, so its card is a click away here.
-    data.opensCard = Boolean(game.user?.isGM) && cardOn() && hasCard(actor);
     data.editsIntel = combaterEditsIntel(actor);
     data.trackerShown = setting("ribbonEnabled") && setting("ribbonShow");
     data.target = targetOf(actor);

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The GM's dock no longer has a creature card button: the dock shows the same things already. **Alt+C** still opens the card.
+- Party frames on one line: conditions no longer push a character's name out, or the exploration activity over the hit points. Up to three conditions show, or two and how many more; point at the number for their names. An activity with no room is in the row's tooltip.
+
 ## 1.20.1
 
 - The compass has moved beside the tent in the GM's party strip, so it no longer takes a row of its own. Fortitude and Reflex are Fort and Ref there, to make room.

@@ -27,6 +27,26 @@ import { lootStripButton, openLoot } from "./loot.js";
 import { openXpAward } from "./xp-award.js";
 
 const MAX_CONDITIONS = 4;
+// Names this short are never cut on one line.
+const SHORT_NAME = 8;
+// On one line, a third icon or how many more there are.
+const MAX_COMPACT = 3;
+// About as wide as they are drawn, in pixels: what is left of a line for the name and the rest, an icon, and a letter each.
+const LINE = { room: 161, icon: 19, gap: 6, name: 46, nameLetter: 6.5, hpLetter: 6.8, noteLetter: 5.7 };
+
+/** The conditions a row has room for: { shown, more }. */
+export function rowConditions(conditions, compact) {
+  const most = compact ? MAX_COMPACT : MAX_CONDITIONS;
+  const count = conditions.length > most && compact ? most - 1 : most;
+  return { shown: conditions.slice(0, count), more: conditions.slice(count) };
+}
+
+/** Whether a one-line row has room for its note beside the name and `marks` icons. With no icons the note is cut short instead. */
+export function noteFits({ name, note, marks, hp }) {
+  if (!marks) return true;
+  const { room, icon, gap, name: least, nameLetter, hpLetter, noteLetter } = LINE;
+  return Math.min(least, name.length * nameLetter) + gap + marks * icon + note.length * noteLetter <= room - hp.length * hpLetter;
+}
 const QUICK_CHECKS = ["perception", "stealth"];
 // A row of their own under the checks, by their short names: the sack, the tent and the compass share it.
 const QUICK_SAVES = [["fortitude", "FortitudeShort", "Fortitude"], ["reflex", "ReflexShort", "Reflex"], ["will", "Will"]];
@@ -125,17 +145,22 @@ export function partyHtml(view, tr = (key) => key, { checks = false, labels = {}
   if (!view.length) return "";
   return `${corner}${checks ? checksHtml(tr, labels, xp, secret, loot) : ""}<ol class="docker-party">${view.map((m) => {
     const h = m.health;
-    const conds = m.conditions.slice(0, MAX_CONDITIONS).map((c) => `<img src="${esc(c.img)}" alt="" ${tip(c.label)}>`).join("")
-      + (m.conditions.length > MAX_CONDITIONS ? `<small>+${m.conditions.length - MAX_CONDITIONS}</small>` : "");
+    const { shown, more } = rowConditions(m.conditions, compact);
+    const conds = shown.map((c) => `<img src="${esc(c.img)}" alt="" ${tip(c.label)}>`).join("")
+      + (more.length ? `<small class="docker-pm-more" ${tip(more.map((c) => c.label).join(", "))}>+${more.length}</small>` : "");
+    const hp = h?.reveal ? `${h.value}/${h.max}${h.temp ? ` +${h.temp}` : ""}` : "";
+    const noted = m.note && (!compact || noteFits({ name: m.name, note: m.note, marks: shown.length + (more.length ? 1 : 0), hp }));
+    // What the row has no room for.
+    const unsaid = m.note && !noted ? `<br>${esc(m.note)}` : "";
     const state = h && !h.reveal ? ` · ${stateLabel(h.state, tr)}` : "";
     const name = `${m.name}${m.onScene ? "" : ` (${tr(m.away || "NotOnScene")})`}${state}`;
     const hint = rowHint({ own: m.own, sheet: m.owner }, tr);
     const title = rowTitle(name, hint, m.stats
-      ? `<b>${esc(name)}</b><br>${[[tr("AC"), m.stats.ac, false], [tr("Perc"), m.stats.perception], [tr("Stealth"), m.stats.stealth], [tr("Will"), m.stats.will]].filter(([, v]) => v !== null && v !== undefined).map(([l, v, s = true]) => `${esc(l)} ${s ? signed(v) : v}`).join(" · ")}`
-      : esc(name));
-    const note = conds || m.note ? `<span class="docker-pm-note">${conds}${m.note ? `<small>${esc(m.note)}</small>` : ""}</span>` : "";
+      ? `<b>${esc(name)}</b><br>${[[tr("AC"), m.stats.ac, false], [tr("Perc"), m.stats.perception], [tr("Stealth"), m.stats.stealth], [tr("Will"), m.stats.will]].filter(([, v]) => v !== null && v !== undefined).map(([l, v, s = true]) => `${esc(l)} ${s ? signed(v) : v}`).join(" · ")}${unsaid}`
+      : `${esc(name)}${unsaid}`);
+    const note = conds || noted ? `<span class="docker-pm-note">${conds}${noted ? `<small>${esc(m.note)}</small>` : ""}</span>` : "";
     return `<li class="docker-pm ${compact ? "docker-pm-compact" : ""} ${m.active ? "docker-pm-active" : ""} ${m.onScene ? "" : "docker-pm-away"}" data-actor="${esc(m.id)}" ${title}>
-      ${face(m.img, ringOf(h))}<span class="docker-pm-who"><b>${esc(m.name)}</b>${note}</span>${h?.reveal ? `<b class="docker-pm-hp docker-tone-text-${h.tone}">${h.value}/${h.max}${h.temp ? ` <span class="docker-temp">+${h.temp}</span>` : ""}</b>` : ""}</li>`;
+      ${face(m.img, ringOf(h))}<span class="docker-pm-who"><b${m.name.length > SHORT_NAME ? "" : ' class="docker-pm-short"'}>${esc(m.name)}</b>${note}</span>${h?.reveal ? `<b class="docker-pm-hp docker-tone-text-${h.tone}">${h.value}/${h.max}${h.temp ? ` <span class="docker-temp">+${h.temp}</span>` : ""}</b>` : ""}</li>`;
   }).join("")}</ol>`;
 }
 

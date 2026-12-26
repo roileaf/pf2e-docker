@@ -29,19 +29,13 @@ const data = () => ({
 
 test("more icons than fit beside the name stand in two rows: what changes the creature, then what tells about it", () => {
   const html = (extra) => dockHtml({ ...data(), heroPoints: null, ...extra }, {}, (key) => key);
-  const npc = { opensCard: true, editsIntel: true, sides: { alliance: "opposition", adjustment: null }, toggles: [{ label: "Rage", checked: false }] };
+  const npc = { editsIntel: true, sides: { alliance: "opposition", adjustment: null }, toggles: [{ label: "Rage", checked: false }] };
   const [, first, second] = html(npc).match(/docker-tools-rows"><span>([\s\S]*?)<\/span><span>([\s\S]*?)<\/span><\/div>/);
   assert.match(first, /togglesMenu/);
-  assert.doesNotMatch(first, /openCard|editIntel/);
-  assert.match(second, /openCard[\s\S]*editIntel/);
-  assert.doesNotMatch(html({ opensCard: true, toggles: [] }), /docker-tools-rows/);
+  assert.doesNotMatch(first, /editIntel/);
+  assert.match(second, /editIntel/);
+  assert.doesNotMatch(html({ editsIntel: true, toggles: [] }), /docker-tools-rows/);
   assert.doesNotMatch(html({ ...npc, heroPoints: { key: "heroPoints", value: 1, max: 3 } }), /docker-tools-rows/, "hero points are the second row");
-});
-
-test("the card button is there only where the creature card can open", () => {
-  const html = (extra) => dockHtml({ ...data(), ...extra }, {}, (key) => key);
-  assert.match(html({ opensCard: true }), /data-action="openCard"[^>]*aria-label="OpenCard"><i class="fa-solid fa-address-card">/);
-  assert.doesNotMatch(html({}), /openCard/);
 });
 
 test("the brain button is there only when the creature's intel can be edited", () => {

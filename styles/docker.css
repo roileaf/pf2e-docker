@@ -1553,8 +1553,11 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-pm.docker-pm-compact { padding: 2px 8px 2px 3px; gap: 0 6px; }
 .docker-pm-compact .docker-face { width: 26px; height: 26px; }
 .docker-pm-compact .docker-pm-who { display: flex; align-items: center; gap: 6px; }
-.docker-pm-compact .docker-pm-who > b { flex: 0 1 auto; min-width: 0; font-size: 13px; }
-.docker-pm-compact .docker-pm-note { flex: 0 100 auto; min-width: min-content; }
+/* the name gives way first, but only so far; then the note is cut short */
+.docker-pm-compact .docker-pm-who > b { flex: 0 100 auto; min-width: 46px; font-size: 13px; }
+.docker-pm-compact .docker-pm-who > b.docker-pm-short { flex: none; min-width: 0; }
+.docker-pm-compact .docker-pm-note { flex: 0 1 auto; }
+.docker-pm-note .docker-pm-more { flex: none; }
 /* the GM's secret checks */
 .docker-pc { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; box-sizing: border-box; width: 0; min-width: 100%; margin-bottom: 5px; padding: 4px 6px; background: var(--docker-panel); border: 1px solid var(--docker-line); border-radius: 8px; }
 .docker-pc > i { font-size: 12px; color: var(--docker-muted); }

@@ -383,7 +383,6 @@ function tools(data, t) {
     togglesButton(data.toggles, t),
   ].join("");
   const tells = [
-    data.opensCard ? button("openCard", "address-card", "OpenCard", "OpenCardHint") : "",
     data.editsIntel ? button("editIntel", "brain", "EditIntel", "EditIntelHint") : "",
     info ? `<button type="button" class="docker-tool" data-action="openSheet" data-tooltip="${esc(info)}" data-tooltip-class="docker-info" aria-label="${esc(t("OpenSheet"))}"><i class="fa-solid fa-circle-info"></i></button>` : "",
   ].join("");
