@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.45.0
 
 - Flurry of Blows and other activities of several Strikes open one card from the dock: each Strike's weapon, target and bonus, then one roll for the damage of the hits on a creature, so its resistances and weaknesses count once. It works for Flurry of Blows, Double Slice, Twin Takedown, Hunted Shot, Overwhelming Combination, Paired Shots, Flowing Spirit Strike, Triangle Shot, Rebounding Assault, Tandem Strike, Duo Dragon Kick and Time Dilation Cascade. Double Shot, Triple Shot, Twin Feint, Two-Weapon Flurry, Two-Weapon Fusillade, Recharging Flurry, Dual Finisher, Impossible Flurry, Haft Beatdown, Hindquarter Kick, Clan's Edge, Twin Shot Knockdown, Quick Reversal, Bullet Split and Rejoin in Flight have the card too, with separate damage rolls, as their rules say.
 - The card counts right: the activity is paid for with its first Strike, its Strikes take no more actions, and each raises the multiple attack penalty when the activity says so (after both for Double Slice, once for Bullet Split). Closing it before the first roll costs nothing. It can be turned off in the settings.
