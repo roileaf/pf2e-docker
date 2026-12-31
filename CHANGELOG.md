@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.43.4
 
 - A weapon with "Ammo is Built In" ticked on its sheet no longer says "No ammo" in the dock, and no longer counts the arrows it used before.
 
