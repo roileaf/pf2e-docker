@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.43.2
 
 - With the creature card off, the condition icons on the combat tracker's plates stand in a row over the name instead of covering it.
 
