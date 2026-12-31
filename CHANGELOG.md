@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- On the combat tracker's plates, the hourglass no longer covers part of a two-line name, and numbered creatures show their whole name ("Crocodile 2" instead of "Croc… 2").
+
 ## 1.43.0
 
 - An Elemental Blast's choice of one or two actions is under its name, without opening the arrow.

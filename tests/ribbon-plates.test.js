@@ -74,7 +74,7 @@ test("plates are the default look, a setting of one's own that redraws the track
 
 test("the plates' look: cards that crop the picture, the one acting now taller in gold, rising on a new turn", () => {
   const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
-  assert.match(css, /\.docker-rb-plates \.docker-rb \{[^}]*height: 88px;[^}]*overflow: hidden/);
+  assert.match(css, /\.docker-rb-plates \.docker-rb \{[^}]*height: 96px;[^}]*overflow: hidden/);
   assert.match(css, /\.docker-rb-art img \{[^}]*object-fit: cover/);
   // Gold whatever the theme, not the theme's highlight (blue in some).
   assert.match(css, /\.docker-rb-plates \.docker-rb\.docker-rb-current \{ --plate-edge: #e6c27a;[^}]*height: 116px;/);
@@ -82,4 +82,10 @@ test("the plates' look: cards that crop the picture, the one acting now taller i
   assert.match(css, /\.docker-rb-art \{ position: absolute; z-index: -1;/, "the picture behind, so the foot and its badges stay in the flow");
   assert.match(css, /\.docker-ribbon:not\(\.docker-rb-banners\) \.docker-rb\.docker-rb-arrive \{ animation: docker-arrive/);
   assert.match(css, /prefers-reduced-motion: reduce\) \{ \.docker-ribbon \.docker-rb\.docker-rb-arrive \{ animation: none/);
+});
+
+test("a plate's name is never cut, and has room under the hourglass", () => {
+  const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
+  assert.match(css, /\.docker-rb-foot \.docker-rb-name > span \{ display: inline;/);
+  assert.doesNotMatch(css, /\.docker-rb-foot \.docker-rb-name > span \{[^}]*line-clamp/);
 });

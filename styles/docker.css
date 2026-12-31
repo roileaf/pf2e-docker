@@ -1451,7 +1451,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb-plates button.docker-rb-roll { z-index: 2; top: 3px; left: 3px; width: 20px; height: 20px; font-size: 11px; box-shadow: 0 1px 4px #000a; }
 .docker-rb-plates ol { align-items: flex-end; gap: 5px; padding: 2px 0; }
 .docker-rb-plates .docker-rb:not(.docker-rb-current) { box-shadow: 0 4px 10px -4px #000b; }
-.docker-rb-plates .docker-rb { --plate-edge: var(--docker-line-hi); isolation: isolate; align-content: end; width: 62px; height: 88px; padding: 0; overflow: hidden; background: var(--docker-ink); border: 1px solid var(--plate-edge); border-radius: 7px; transition: filter 0.15s; }
+.docker-rb-plates .docker-rb { --plate-edge: var(--docker-line-hi); isolation: isolate; align-content: end; width: 62px; height: 96px; padding: 0; overflow: hidden; background: var(--docker-ink); border: 1px solid var(--plate-edge); border-radius: 7px; transition: filter 0.15s; }
 .docker-rb-plates .docker-rb-party { --plate-edge: color-mix(in srgb, var(--docker-good) 70%, var(--docker-line)); }
 .docker-rb-plates .docker-rb-opposition { --plate-edge: var(--docker-bad); }
 .docker-rb-plates .docker-rb:hover { background: var(--docker-ink); filter: brightness(1.15); }
@@ -1462,19 +1462,26 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb-art { position: absolute; z-index: -1; inset: 0; }
 .docker-rb-art img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; border: 0; }
 .docker-rb-plates .docker-rb-defeated .docker-rb-art img { filter: grayscale(1) brightness(0.5); }
-.docker-rb-foot { box-sizing: border-box; width: 100%; display: grid; justify-items: center; gap: 1px; padding: 18px 3px 7px; background: linear-gradient(transparent, #000b 18px, #000d); }
+.docker-rb-foot { box-sizing: border-box; width: 100%; display: grid; justify-items: center; gap: 1px; padding: 18px 1px 7px; background: linear-gradient(transparent, #000b 18px, #000d); }
 .docker-rb-foot .docker-rb-name, .docker-rb-foot .docker-rb-note { text-shadow: 0 1px 2px #000; }
 .docker-rb-plates .docker-rb-foot .docker-rb-note { min-height: 0; }
 .docker-rb-hp { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--docker-good); }
 .docker-rb-hp.docker-tone-warn { background: var(--docker-warn); }
 .docker-rb-hp.docker-tone-bad { background: var(--docker-bad); }
 .docker-rb-plates .docker-rb-wrap { align-self: center; height: 56px; }
-.docker-rb-plates.docker-rb-many .docker-rb { width: 52px; height: 78px; }
+.docker-rb-plates.docker-rb-many .docker-rb { width: 52px; height: 92px; }
 .docker-rb-plates.docker-rb-many .docker-rb.docker-rb-current { width: 70px; height: 104px; }
 /* a plate's name is as wide as the plate; two lines at most; the hidden name's mark stands beside its initiative */
 .docker-rb-foot { grid-template-columns: minmax(0, 1fr); }
-.docker-rb-foot .docker-rb-name { display: flex; justify-content: center; max-width: 100%; min-width: 0; }
-.docker-rb-foot .docker-rb-name > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.1; text-align: center; white-space: normal; }
+/* The number belongs to the last word, and a long name grows upwards: neither is ever cut. */
+.docker-rb-foot .docker-rb-name { display: block; max-width: 100%; min-width: 0; line-height: 1.1; text-align: center; }
+.docker-rb-foot .docker-rb-name > span { display: inline; overflow-wrap: anywhere; white-space: normal; }
+.docker-rb-foot .docker-rb-name:has(> em) { font-size: 11px; }
+/* targeted too: the hourglass stands between Combater's Intel and the target mark, off the name */
+.docker-rb-plates .docker-rb:has(.docker-rb-aim) .docker-rb-soon { top: 24px; right: auto; left: 20px; width: 13px; height: 17px; background: none; }
+.docker-rb-plates .docker-rb .docker-rb-aim { top: 24px; right: 7px; }
+.docker-rb-plates.docker-rb-many .docker-rb .docker-rb-aim { right: 1px; }
+.docker-rb-plates.docker-rb-many .docker-rb:has(.docker-rb-aim) .docker-rb-soon { left: 18px; }
 .docker-rb-plates .docker-rb-veil { top: 5px; left: 23px; right: auto; translate: none; }
 /* a new turn: the cards glide to their places (glide.js), and the one acting now lights up as it gets there.
    Brightness, not movement, so it doesn't fight the glide; the banners unfurl instead. */
