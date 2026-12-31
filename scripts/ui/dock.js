@@ -60,7 +60,9 @@ import { openDurationInput, openMenu } from "./menu.js";
 import { rechargeMenu } from "./recharge.js";
 import { receiverRows } from "./give-menu.js";
 import { attachPlanAdd } from "./plan-add.js";
+import { askForRoomWith } from "../foundry/hands.js";
 import { strikeReady } from "../foundry/npc-weapons.js";
+import { askForRoom } from "./full-hands.js";
 import { onUntrackedClick } from "../foundry/untracked.js";
 import { UNTRACKABLE, watchUntrackedKeys } from "./untracked-hint.js";
 import { recallMenu } from "./recall-menu.js";
@@ -319,7 +321,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         const d = target.dataset;
         return setRollToggle(Dock.instance?.actor, { domain: d.domain, option: d.option, itemId: d.item, value: true, suboption: d.value });
       },
-      auxiliary: (_event, target) => useAuxiliary(Dock.instance?.actor, Number(target.dataset.index), Number(target.dataset.aux), target.dataset.selection || null),
+      auxiliary: (_event, target) => useAuxiliary(Dock.instance?.actor, Number(target.dataset.index), Number(target.dataset.aux), target.dataset.selection || null, target),
       versatile: (_event, target) => setVersatile(Dock.instance?.actor, Number(target.dataset.index), target.dataset.value),
       // Cycle the token's movement action through the movements this creature has.
       movement: async () => {
@@ -474,7 +476,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       },
       spell: (event, target) => castSpell(Dock.instance?.actor, target.dataset.entry, target.dataset.id, target.dataset.rank, target.dataset.slot, event),
       // Drawing it isn't using it: the tab stays open to cast it next.
-      consumable: (_event, target) => (target.dataset.draw ? setCarry(Dock.instance?.actor, target.dataset.id, "held:1").then(() => null) : useConsumable(Dock.instance?.actor, target.dataset.id)),
+      consumable: (_event, target) => (target.dataset.draw ? setCarry(Dock.instance?.actor, target.dataset.id, "held:1", target).then(() => null) : useConsumable(Dock.instance?.actor, target.dataset.id)),
       carry: function (_event, target) {
         this.carryMenu(target);
       },
@@ -884,7 +886,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
         };
       }), ...(others.length ? [{ value: "give", icon: "fa-solid fa-gift", label: t("Gear.Give") }] : [])],
       cls: "docker-carry-menu",
-      onPick: (value) => (value === "give" ? this.giveMenu(target, item) : void setCarry(actor, item.id, value)),
+      onPick: (value) => (value === "give" ? this.giveMenu(target, item) : void setCarry(actor, item.id, value, target)),
     });
   }
 
@@ -1173,7 +1175,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     const strike = actor?.system?.actions?.[index];
     if (!strike) return undefined;
     const draw = drawIndex(strike);
-    if (draw >= 0) return useAuxiliary(actor, index, draw);
+    if (draw >= 0) return useAuxiliary(actor, index, draw, null, event?.target?.closest?.("button") ?? null);
     if (!strikeReady(strike)) return void ui.notifications.warn(game.i18n.format(`${I18N}.Warn.SlotGone`, { name: strike.label }));
     const { variants } = (alt === undefined ? strike : strike.altUsages?.[alt]) ?? {};
     return rollStrike(actor, index, nextAttack(variants, isTracking(actor) ? readRecord(actor)?.attacks : 0), event, alt);
@@ -1501,6 +1503,7 @@ export function registerDock() {
   for (const hook of ["createActiveEffect", "deleteActiveEffect"]) Hooks.on(hook, (effect) => dock.showsCrowd && refreshFor(effect.parent));
   for (const hook of ["createCombat", "updateCombat", "deleteCombat", "createCombatant", "updateCombatant", "deleteCombatant"]) Hooks.on(hook, () => dock.scheduleRefresh());
   askTargetsWith(withTarget);
+  askForRoomWith(askForRoom);
   // Only the blow that fells it: a corpse targeted later stays so.
   Hooks.on("updateActor", (actor, change) => change.system?.attributes?.hp?.value === 0 && letGoOfFallen(actor));
   Hooks.on("updateCombatant", (combatant, change) => change.defeated && letGoOfFallen(combatant.actor));

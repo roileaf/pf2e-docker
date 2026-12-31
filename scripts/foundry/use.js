@@ -12,6 +12,7 @@ import { openMedicine } from "../ui/medicine-window.js";
 import { openTreatCondition } from "../ui/treat-condition-window.js";
 import { postRecallCard, recallTracks } from "../ui/recall-card.js";
 import { areaOf, storyPoints } from "./actor-data.js";
+import { withRoom } from "./hands.js";
 import { handsNeeded, npcReload, setLoaded, strikeAuxiliaries, strikeReady } from "./npc-weapons.js";
 import { rechargeOf } from "./recharge.js";
 import { recallIsSecret, rollFor } from "./secret-rolls.js";
@@ -129,13 +130,26 @@ export async function rollDamage(actor, index, critical, event, alt) {
   await (critical ? strike?.critical : strike?.damage)?.call(strike, { event });
 }
 
+const TAKES_HANDS = new Set(["draw", "pick-up", "retrieve", "grip"]);
+
 /** Draw, Sheathe, Drop, Change grip and the like, through the system's own auxiliary action. */
-export async function useAuxiliary(actor, index, auxIndex, selection = null) {
+export async function useAuxiliary(actor, index, auxIndex, selection = null, anchor = null) {
   const strike = actor.system?.actions?.[index];
   const aux = strikeAuxiliaries(strike)[auxIndex];
-  if (!aux) return;
+  if (!aux) return undefined;
   const cost = aux.actions ? { type: "action", value: Number(aux.actions) } : null;
-  await pay(actor, cost, { label: aux.label, kind: aux.action === "raise-a-shield" ? aux.action : "interact" }, () => aux.execute({ selection }));
+  const run = (price, free = async () => {}) => pay(actor, price, { label: aux.label, kind: aux.action === "raise-a-shield" ? aux.action : "interact" }, async () => {
+    await free();
+    return aux.execute({ selection });
+  });
+  if (!TAKES_HANDS.has(aux.annotation)) {
+    await run(cost);
+    return undefined;
+  }
+  // The Strike may be made with a copy of the weapon.
+  const weapon = actor.items?.get(strike.item?.id) ?? strike.item;
+  // Null when the question was closed: a drawer stays open.
+  return (await withRoom(actor, { item: weapon, hands: Number(aux.hands) || 1, cost, anchor }, run)) === null ? null : undefined;
 }
 
 /** Which of a strike's buttons gets the weapon in hand, when it isn't ready; -1 when it is, or nothing does. */

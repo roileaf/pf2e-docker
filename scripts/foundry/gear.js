@@ -3,6 +3,7 @@ import { gearKind } from "../domain/gear-filter.js";
 import { consumableGlyph } from "../domain/glyphs.js";
 import { hasExpired } from "./alchemy.js";
 import { isActing } from "./economy-store.js";
+import { withRoom } from "./hands.js";
 import { itemHp, mayRepair, needsRepair } from "./repair.js";
 import { pay } from "./use.js";
 
@@ -132,7 +133,7 @@ export function carryOptions(actor, item) {
 }
 
 /** Move an item to one of its carryOptions. On your own turn in a fight it takes its actions. */
-export async function setCarry(actor, itemId, to) {
+export async function setCarry(actor, itemId, to, anchor = null) {
   const item = actor?.items.get(itemId);
   const option = item && carryOptions(actor, item).find((entry) => entry.value === to);
   if (!option || option.current) return;
@@ -144,7 +145,11 @@ export async function setCarry(actor, itemId, to) {
     carry: { carryType: "worn", handsHeld: 0, inSlot: false },
   }[kind] ?? { carryType: kind, handsHeld: 0, inSlot: false };
   // Sorting your pack while others act isn't a reaction.
-  await pay(actor, isActing(actor) ? option.cost : null, { label: item.name, kind: "interact" }, () => (box ? actor.stowOrUnstow(item, box) : actor.changeCarryType(item, carry)));
+  const move = (cost, free = async () => {}) => pay(actor, isActing(actor) ? cost : null, { label: item.name, kind: "interact" }, async () => {
+    await free();
+    return box ? actor.stowOrUnstow(item, box) : actor.changeCarryType(item, carry);
+  });
+  await (kind === "held" ? withRoom(actor, { item, hands: carry.handsHeld, cost: option.cost, anchor }, move) : move(option.cost));
 }
 
 /** Invest an item, or stop: the system's own toggle, which also puts it on. */

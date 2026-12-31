@@ -478,6 +478,10 @@
         "Name": "Recharging abilities",
         "Hint": "After an ability such as a Breath Weapon, count the rounds until it can be used again. The dock dims it and shows how many are left, the GM can change them with a right-click, and a card says when it is back. Players see it for their own characters. Uses the count PF2e Combater or PF2e Workbench keeps, if one of them does."
       },
+      "fullHands": {
+        "Name": "Ask what to let go of when hands are full",
+        "Hint": "When a character draws, picks up or grips something and has no hand free for it, a menu asks what gives way: swap it, drop it, or keep one hand on a two-handed weapon. Off, the new item is held along with the rest, as on PF2e's character sheet."
+      },
       "npcHands": {
         "Name": "Monsters use the weapons they hold",
         "Hint": "A monster can only Strike with a weapon in its hands, like a character. The others show Draw, or Swap when its hands are full. Until it holds one, its first Strike in a fight picks the weapon. Claws, jaws and other natural attacks are always ready. PF2e Combater has a switch of its own for its plans."
@@ -2622,6 +2626,14 @@
       "Needs": "needs: {what}",
       "EveryFight": "Every fight",
       "EveryFightHint": "Do this by itself whenever you roll initiative"
+    },
+    "FullHands": {
+      "Title": "{name}: your hands are full",
+      "One": "It needs a free hand. What gives way?",
+      "Two": "It needs both hands. What gives way?",
+      "loosen": "Keep one hand on {name}",
+      "away": "Put away {name}",
+      "drop": "Drop {name}"
     },
     "PutAway": {
       "Title": "Put your things away?",

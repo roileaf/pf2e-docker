@@ -56,6 +56,8 @@ const SETTINGS = {
   recharges: { scope: "world", type: Boolean, default: true },
   // A monster Strikes with the weapons it holds, and draws or swaps for the rest: see foundry/npc-weapons.js.
   npcHands: { scope: "world", type: Boolean, default: true },
+  // A character with full hands is asked what gives way before it draws something: see foundry/hands.js.
+  fullHands: { scope: "world", type: Boolean, default: true },
   // When the GM's cards with nothing left to do leave: in a few seconds, as the turn ends, or when closed.
   handledCards: { scope: "world", type: String, default: "soon", choices: ["soon", "turn", "closed"] },
   // What a skill action's result does, from a card above the dock: see ui/skill-results.js.
