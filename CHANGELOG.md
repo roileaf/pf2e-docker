@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.44.3
 
 - "Roll for NPCs" on a save card no longer opens a roll window for each creature when PF2e Toolbelt is on. It was meant to roll straight away, as it does without Toolbelt.
 - The roll buttons on the cards follow the system's keys: Shift-click skips the roll window (or opens it, if yours are off), and Ctrl-click rolls in secret. Rolling initiative from its card, the dock or the tracker ignored both.
