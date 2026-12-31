@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.45.1
+
+- A weapon that can also be thrown, like a dagger, shows the sword on the bar when a click makes its melee Strike. It had the throwing mark, which now is only on the throw itself and on weapons that are mainly thrown.
+
 ## 1.45.0
 
 - Flurry of Blows and other activities of several Strikes open one card from the dock: each Strike's weapon, target and bonus, then one roll for the damage of the hits on a creature, so its resistances and weaknesses count once. It works for Flurry of Blows, Double Slice, Twin Takedown, Hunted Shot, Overwhelming Combination, Paired Shots, Flowing Spirit Strike, Triangle Shot, Rebounding Assault, Tandem Strike, Duo Dragon Kick and Time Dilation Cascade. Double Shot, Triple Shot, Twin Feint, Two-Weapon Flurry, Two-Weapon Fusillade, Recharging Flurry, Dual Finisher, Impossible Flurry, Haft Beatdown, Hindquarter Kick, Clan's Edge, Twin Shot Knockdown, Quick Reversal, Bullet Split and Rejoin in Flight have the card too, with separate damage rolls, as their rules say.
