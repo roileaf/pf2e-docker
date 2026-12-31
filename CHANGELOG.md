@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.43.3
+
+- With PF2e's "Tokens determine NPC name visibility" off, which is its default, players see creatures' names on every card. Skill actions, attacks, reactions, "You're next", Escape and the fight summary could still say "Someone". Thanks to 0utrider ([roileaf/pf2e-docker#12](https://github.com/roileaf/pf2e-docker/pull/12)).
+
 ## 1.43.2
 
 - With the creature card off, the condition icons on the combat tracker's plates stand in a row over the name instead of covering it.
