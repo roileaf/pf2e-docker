@@ -79,6 +79,8 @@ const SETTINGS = {
   fightReport: { scope: "world", config: false, type: Object, default: {} },
   // A Hero Point on a Strike that missed. Where players can't see results, a card after misses alone would tell them.
   strikeRerolls: { scope: "world", type: String, default: "missed", choices: ["missed", "always", "off"] },
+  // Cards wait until the 3D dice of what they tell have landed: see foundry/dice.js.
+  cardsWait: { scope: "client", type: Boolean, default: true },
   // A hit's damage roll, on a card: see ui/attacks.js.
   hitDamage: { scope: "client", type: Boolean, default: true },
   // Flurry of Blows, Double Slice and other activities of several Strikes on one card: see ui/paired.js.

@@ -64,7 +64,7 @@ export function recoveryEntries(shows, answers, undoFor) {
     const key = `${card.id}:${actor.uuid}`;
     if (!shows(key, record.step === "done", `${record.total}${record.outcome}`, record.ended === "dead" ? undoFor : undefined)) return [];
     const view = { own, gm: game.user.isGM, name: token.name, img: actor.img, reroll: canReroll(actor, record) };
-    return [{ key, card, rows: [{ actor: actor.uuid, token }], recovers: actor, settled: record.step === "done", html: recoveryCard({ card, record, life }, view) }];
+    return [{ key, card, rows: [{ actor: actor.uuid, token }], recovers: actor, tells: [record.message], settled: record.step === "done", html: recoveryCard({ card, record, life }, view) }];
   });
 }
 

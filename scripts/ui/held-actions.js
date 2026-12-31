@@ -2,6 +2,7 @@
 import { I18N } from "../constants.js";
 import { aidOdds } from "../domain/aid.js";
 import { signed } from "../foundry/actor-data.js";
+import { flyingRoll } from "../foundry/dice.js";
 import { aidChecks, aids, allies, letReadiedGo, prepareAid, readied, readyAction, readyChoices, rollAid, setAidDc, useReadied } from "../foundry/held-actions.js";
 import { reactionSpent } from "../foundry/incoming.js";
 import { esc, stillImage, tip, tipName } from "./dock-view.js";
@@ -83,7 +84,7 @@ export function aidEntries(shows, answers) {
       if (action === "aidOther") return aidCheckMenu(button, combatant);
       return ["dcUp", "dcDown"].includes(action) ? setAidDc(combatant, record, record.dc + (action === "dcUp" ? 1 : -1)) : null;
     };
-    return [{ key, card, rows: [{ actor: actor.uuid, token }], does, settled: done, html: aidCard(card, record, view) }];
+    return [{ key, card, rows: [{ actor: actor.uuid, token }], does, tells: [record.total === null ? null : flyingRoll(actor, record.total)], settled: done, html: aidCard(card, record, view) }];
   });
 }
 

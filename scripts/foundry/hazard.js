@@ -155,7 +155,7 @@ export async function askFor(hazard, hero, { what, skill, dc, traits = [], optio
 function rollOf(message) {
   const context = message.flags?.[game.system.id]?.context ?? message.flags?.pf2e?.context;
   if (!CHECKS.has(context?.type) || !message.isRoll) return null;
-  return { time: message.timestamp, actor: message.actor?.uuid ?? null, options: context.options ?? [], total: message.rolls[0]?.total ?? null, outcome: context.outcome ?? null };
+  return { message, time: message.timestamp, actor: message.actor?.uuid ?? null, options: context.options ?? [], total: message.rolls[0]?.total ?? null, outcome: context.outcome ?? null };
 }
 
 const find = (uuid) => {

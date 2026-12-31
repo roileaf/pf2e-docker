@@ -4,6 +4,7 @@
 // has to do with rolls follows from the chat (foundry/incoming.js).
 import { I18N, MODULE_ID } from "../constants.js";
 import { basicShare, blockedDamage, cardDone, dieNeeded, keeps, saveOf, stepOf, stillUp, undecided } from "../domain/incoming.js";
+import { holdBack, toldBy } from "../domain/dice.js";
 import { endKey, leftToDo, lineStep } from "../domain/end-turn.js";
 import { listRoom, mainButton, onlyWaits, openCard } from "../domain/fold.js";
 import { signed } from "../foundry/actor-data.js";
@@ -22,6 +23,7 @@ import { keepHealing } from "../foundry/fast-healing.js";
 import { hpAfter } from "../foundry/iwr.js";
 import { conditionsFor, giveCondition, openConditions, takeBackConditions } from "../foundry/save-results.js";
 import { MAX_AGE, noteAttack } from "../foundry/attacks.js";
+import { isFlying, noteDice } from "../foundry/dice.js";
 import { noteEscapeRoll } from "../foundry/escape.js";
 import { registerFightTally } from "../foundry/fight-tally.js";
 import { keepFlat, noteDisruption, noteFlat } from "../foundry/flat-check.js";
@@ -251,6 +253,14 @@ function readDismissed() {
   }
 }
 
+/** A card whose dice are still rolling: it says so, and there is nothing to press but to close or open it. */
+function pause(card) {
+  card.classList.add("docker-in-rolling");
+  card.setAttribute("aria-busy", "true");
+  for (const button of card.querySelectorAll('button:not([data-in="dismiss"], [data-in="open"])')) button.disabled = true;
+  card.children[0].querySelector(".docker-in-name")?.insertAdjacentHTML("afterend", `<i class="fa-solid fa-dice-d20 fa-spin docker-in-dice" role="img" aria-label="${esc(say("Rolling"))}" data-tooltip="${esc(say("Rolling"))}"></i>`);
+}
+
 /** A card as one line: its head, the button to press next, and one to open it. */
 function fold(card, main) {
   const [head] = card.children;
@@ -295,6 +305,8 @@ class Incoming {
   everything = false;
   /** The key of each end of a turn that had one by its turn, by the one its roll gives. */
   endKeys = new Map();
+  /** Each card as it was last drawn: { html, settled } by key. */
+  drawn = new Map();
   /** When each card that isn't in the chat was first shown. */
   seen = new Map();
   /** Whether the newest card is drawn first: the cards were moved to the top of the screen. */
@@ -372,7 +384,7 @@ class Incoming {
       const auto = wait > 0 ? automated() : {};
       // It didn't do it after all: the buttons come.
       if (auto.damage) setTimeout(() => this.scheduleRefresh(), wait + 50);
-      return [{ key, card, rows: [card], html: endCard(card, { name: card.token.name, auto, all: game.user.isGM, life: persistentLife }) }];
+      return [{ key, card, rows: [card], tells: card.lines.flatMap((line) => [line.message, line.check?.message]), html: endCard(card, { name: card.token.name, auto, all: game.user.isGM, life: persistentLife }) }];
     });
   }
 
@@ -457,8 +469,17 @@ class Incoming {
     return lootEntries((...args) => this.shows(...args));
   }
 
+  /** The entries, without what dice still rolling on the screen will tell. */
+  landed() {
+    const entries = holdBack(this.entries(), { tells: toldBy, flying: isFlying, drawn: this.drawn });
+    // Its time to leave starts once its result can be read.
+    for (const { key, rolling } of entries) if (rolling) this.done.delete(key);
+    this.drawn = new Map(entries.map(({ key, html, settled }) => [key, { html, settled }]));
+    return entries;
+  }
+
   draw() {
-    const entries = this.entries();
+    const entries = this.landed();
     const front = foremost(entries);
     // Those that give way with something left to do are counted, and a click away.
     const waiting = entries.filter((entry) => !entry.settled && !front.includes(entry));
@@ -496,7 +517,7 @@ class Incoming {
     const folded = shown.map((entry) => (entry.pile || entry.key === this.unfolded.open ? null : { main: mainButton(entry.html) }));
     const more = moreLine(waiting.length, this.everything, this.down);
     const stack = (parts) => (this.down ? [more, ...parts].reverse() : [more, ...parts]).join("");
-    const look = stack(shown.map((entry, at) => `${entry.html}${folded[at] ? "<!-- folded -->" : ""}`));
+    const look = stack(shown.map((entry, at) => `${entry.html}${folded[at] ? "<!-- folded -->" : ""}${entry.rolling ? "<!-- rolling -->" : ""}`));
     if (look !== this.html || !this.box.childElementCount) {
       this.write(stack(shown.map((entry) => entry.html)), folded);
       this.html = look;
@@ -523,7 +544,10 @@ class Incoming {
     const onMore = at?.matches(".docker-in-more");
     this.box.innerHTML = html;
     this.spot.attach(this.box);
-    this.articles.forEach((el, index) => folded[index] && fold(el, folded[index].main));
+    this.articles.forEach((el, index) => {
+      if (folded[index]) fold(el, folded[index].main);
+      if (this.shown[index].rolling) pause(el);
+    });
     for (const list of lists()) list.scrollTop = scrolled.get(idOf(list)) ?? 0;
     for (const tick of this.box.querySelectorAll("[data-some]")) tick.indeterminate = true;
     if (onMore) this.box.querySelector(".docker-in-more")?.focus({ preventScroll: true });
@@ -881,6 +905,7 @@ export function registerIncoming() {
     if (readSaves(message, html) || prompt) cards.scheduleRefresh();
   });
   for (const hook of ["createChatMessage", "updateChatMessage", "deleteChatMessage", "userConnected", "canvasReady"]) Hooks.on(hook, () => cards.scheduleRefresh());
+  Hooks.on("createChatMessage", (message) => cards.on && noteDice(message, () => cards.scheduleRefresh()));
   // Whoever places an area, or moves it, picks its targets.
   for (const hook of ["createRegion", "updateRegion"]) Hooks.on(hook, (region, ...rest) => {
     if (setting("incomingEnabled") && rest.at(-1) === game.user.id) {

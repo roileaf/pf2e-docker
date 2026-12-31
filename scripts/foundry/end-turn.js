@@ -43,7 +43,7 @@ export function flatFact(message) {
   const { context } = message.flags?.[game.system.id] ?? {};
   if (context?.type !== "flat-check" || !message.actor) return null;
   const id = context.options?.find((option) => option.startsWith("item:id:"))?.slice("item:id:".length);
-  return id ? { kind: "flat", actor: message.actor.uuid, item: `${message.actor.uuid}.Item.${id}`, total: message.rolls[0]?.total, outcome: context.outcome ?? null } : null;
+  return id ? { kind: "flat", message, actor: message.actor.uuid, item: `${message.actor.uuid}.Item.${id}`, total: message.rolls[0]?.total, outcome: context.outcome ?? null } : null;
 }
 
 function readTurns() {

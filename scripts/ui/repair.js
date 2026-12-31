@@ -53,7 +53,7 @@ export function repairEntries(shows, undoFor) {
     if (!shows(key, done && !reroll, `${record.total}${record.outcome}`, undoFor)) return [];
     const view = { name: item.name, img: item.img, hp: itemHp(item), check: repairCheck(actor, item), reroll, again: mayRepair(actor) && !breakNow() };
     const does = (action, event) => ({ repair: () => rollRepair(record, event), rerollRepair: () => rerollRepair(record), againRepair: () => againRepair(record), undoRepair: () => undoRepair(record) })[action]?.();
-    return [{ key, card, rows: [{ actor: actor.uuid, token: { actor, name: actor.name } }], does, settled: done, html: repairCard(card, record, view) }];
+    return [{ key, card, rows: [{ actor: actor.uuid, token: { actor, name: actor.name } }], does, tells: [record.message], settled: done, html: repairCard(card, record, view) }];
   });
 }
 

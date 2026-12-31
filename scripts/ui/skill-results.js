@@ -177,6 +177,6 @@ export function skillEntries(shows, answers, known) {
       return part ? doPart(card, row, part, event, button.dataset.way ?? null) : undefined;
     };
     const time = card.message ? undefined : since(card.id);
-    return [{ key: `skill:${card.id}`, card: { id: shownAs(card), message: card.message, time }, rows: rows.map((row) => ({ actor: row.actor.uuid, token: row.token.actor ? row.token : { actor: row.actor, name: row.name } })), does, settled: !open, html: skillCard(card, rows, { gm, about, chip, who, rerolls, dc }) }];
+    return [{ key: `skill:${card.id}`, tells: parts.flatMap((part) => [part.message, part.rolled?.message]), card: { id: shownAs(card), message: card.message, time }, rows: rows.map((row) => ({ actor: row.actor.uuid, token: row.token.actor ? row.token : { actor: row.actor, name: row.name } })), does, settled: !open, html: skillCard(card, rows, { gm, about, chip, who, rerolls, dc }) }];
   });
 }

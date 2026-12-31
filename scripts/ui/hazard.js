@@ -284,7 +284,7 @@ export function hazardEntries(shows) {
       gm, next, count, rolled, name: ask.actor.name, hazard: ask.token?.name ?? say("TheHazard"), waiting: players.length > 0, mod: Number.isFinite(mod) ? signed(mod) : "",
       known: seesDegree(), secret: ask.what === "notice" && !showsSecretChecks(),
     };
-    return [{ key, card: { id: ask.message.id, message: ask.message }, rows: [], ask, html: askCard(ask, view) }];
+    return [{ key, card: { id: ask.message.id, message: ask.message }, rows: [], ask, tells: [ask.answer?.message], html: askCard(ask, view) }];
   });
 }
 

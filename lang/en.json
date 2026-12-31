@@ -513,6 +513,10 @@
         "brief": "Only what stood out",
         "off": "Off"
       },
+      "cardsWait": {
+        "Name": "Cards wait for the dice",
+        "Hint": "With Dice So Nice, the cards for Strikes, damage, saves and other rolls show a result only once its dice have stopped rolling on your screen. Turn it off to have the cards at once. If Dice So Nice shows chat messages before the dice land, the cards don't wait either."
+      },
       "hitDamage": {
         "Name": "Roll damage after a hit",
         "Hint": "When a Strike from one of your characters, or for the GM a monster, hits, a card above the dock has its damage roll. Only for those who can see the results of rolls, and not while PF2e Workbench rolls the damage by itself. Needs the saves, hits and turn reminders."
@@ -2044,6 +2048,7 @@
       "Keep": "Keep it",
       "Dismiss": "Dismiss",
       "DismissHint": "Dismiss. It stays in the chat.",
+      "Rolling": "The dice are still rolling",
       "Take": "Take {n}",
       "Heal": "Heal {n}",
       "Healing": "{n} healing",

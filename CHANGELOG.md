@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- With Dice So Nice, the cards for Strikes, damage, saves and other rolls wait until the dice have landed, so they no longer give the result away. A card already on screen shows that its dice are rolling. **Cards wait for the dice** in the settings turns it off, for each player.
+
 ## 1.45.1
 
 - A weapon that can also be thrown, like a dagger, shows the sword on the bar when a click makes its melee Strike. It had the throwing mark, which now is only on the throw itself and on weapons that are mainly thrown.

@@ -2024,6 +2024,8 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-in-line > span { flex: 1; min-width: 130px; }
 .docker-in-good { color: var(--docker-good); }
 .docker-in-bad { color: var(--docker-bad); }
+/* Its dice are still rolling on the screen */
+.docker-in-card .docker-in-dice { color: var(--docker-brass); font-size: 16px; }
 /* How a roll went, in the system's own colors from the chat, lightened: they are made for paper. */
 .docker-in-card { --d4: var(--color-pf-text-critical-success, rgb(0, 128, 0)); --d3: var(--color-pf-text-success, rgb(0, 0, 255)); --d2: var(--color-pf-text-failure, rgb(255, 69, 0)); --d1: var(--color-pf-text-critical-failure, rgb(255, 0, 0)); }
 .docker-in-card :is([data-degree="criticalSuccess"], [data-outcome="criticalSuccess"]) { --degree: color-mix(in srgb, var(--d4) 50%, #b9ffb9); }

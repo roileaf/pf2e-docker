@@ -69,6 +69,6 @@ export function attackEntries(shows, answers, linger) {
       return action === "reroll" ? game.pf2e.Check.rerollFromMessage(message, { resource: button.dataset.resource }) : undefined;
     };
     const by = seesDc({ caster: target?.actor }) ? missedBy(attack) : null;
-    return [{ key, card, rows: [{ actor: actor.uuid, token }], also: target ? [{ actor: target.actor.uuid, token: target.token }] : [], does, settled, html: attackCard(card, attack, { flat, gm, offer, known, by, from: nameOf({ token }) || token.name, to: nameOf(target), rerolls, mine: !game.user.isGM }) }];
+    return [{ key, card, rows: [{ actor: actor.uuid, token }], also: target ? [{ actor: target.actor.uuid, token: target.token }] : [], does, tells: [flat?.check], settled, html: attackCard(card, attack, { flat, gm, offer, known, by, from: nameOf({ token }) || token.name, to: nameOf(target), rerolls, mine: !game.user.isGM }) }];
   });
 }

@@ -120,7 +120,7 @@ function savedFrom(card, part, actor) {
     const by = after(context.options, FOR_CARD);
     return by ? by === card.id : entry.item === card.message.item;
   });
-  return message ? { total: message.rolls[0]?.total, outcome: contextOf(message).outcome } : null;
+  return message ? { message, total: message.rolls[0]?.total, outcome: contextOf(message).outcome } : null;
 }
 const takenFrom = (message, actor) => game.messages.contents.filter((entry) => {
   const context = contextOf(entry);

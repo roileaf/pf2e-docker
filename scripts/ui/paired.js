@@ -166,6 +166,6 @@ export function pairEntries(shows) {
       return action === "damage" ? rollLot(state, button.dataset.lot.split(",").map(Number), event, seesDegree()) : undefined;
     };
     const also = [...new Set(state.targets.filter(Boolean))].map((target) => ({ actor: target.actor.uuid, token: target.document }));
-    return [{ key: card.id, card, rows: [{ actor: actor.uuid, token }], also, does, close: () => closePair(state), settled: view.settled, stays: true, html: pairCard(card, view) }];
+    return [{ key: card.id, card, rows: [{ actor: actor.uuid, token }], also, does, close: () => closePair(state), tells: strikes.flatMap(({ result }) => [result?.message, result?.flat?.check]), settled: view.settled, stays: true, html: pairCard(card, view) }];
   });
 }

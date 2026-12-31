@@ -75,7 +75,7 @@ export function escapeEntries(shows, answers) {
     if (action === "holder") return tellHolder(actor, held.hold, view.ask[Number(button.dataset.pick)]);
     return action === "setDc" ? askDc(actor, held.hold) : null;
   };
-  return [{ key, card, rows: [{ actor: actor.uuid, token }], does, settled: over, html: escapeCard(card, held, view) }];
+  return [{ key, card, rows: [{ actor: actor.uuid, token }], does, tells: [record?.message], settled: over, html: escapeCard(card, held, view) }];
 }
 
 async function askDc(actor, hold) {
