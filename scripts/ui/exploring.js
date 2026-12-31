@@ -52,12 +52,12 @@ function skillFor(actor) {
   return { slug: statistic === statisticFor(actor, slug) ? slug : null, label: statistic?.label ?? "", mod: Number.isFinite(statistic?.mod) ? signed(statistic.mod) : "" };
 }
 
-const does = (find) => (action, _event, button) => {
+const does = (find) => (action, event, button) => {
   const { actor, entry } = find(button.dataset.for) ?? {};
   if (!entry || rolled(entry)) return undefined;
   if (action === "opening") return useBeforeRoll(actor, entry, button);
-  if (action === "rollInit") return rollInitiativeWith(entry, skillFor(actor).slug);
-  if (action === "otherInit") return void openMenu(button, { title: say("RollInitiative"), items: initiativeChoices(actor), cls: "docker-menu-grid", onPick: (slug) => void rollInitiativeWith(entry, slug) });
+  if (action === "rollInit") return rollInitiativeWith(entry, skillFor(actor).slug, event);
+  if (action === "otherInit") return void openMenu(button, { title: say("RollInitiative"), items: initiativeChoices(actor), cls: "docker-menu-grid", onPick: (slug, event) => void rollInitiativeWith(entry, slug, event) });
   return undefined;
 };
 

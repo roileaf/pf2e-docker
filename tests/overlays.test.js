@@ -198,6 +198,9 @@ test("the tracker starts with who acts now and marks where the next round begins
   assert.match(html, /docker-rb-current[^>]*data-combatant="C"[\s\S]*data-combatant="D"[\s\S]*RoundStart3[\s\S]*data-combatant="A"/);
   assert.equal((html.match(/docker-rb-wrap/g) ?? []).length, 1);
   assert.equal(ribbonView(encounter(["A", "B"], "A"), { isGM: true }).entries.some((e) => e.newRound), false, "the round ends with the last one shown");
+  const first = ribbonHtml(ribbonView(encounter(["A", "B"], "A"), { isGM: true }), (key, data) => (data ? key + Object.values(data) : key));
+  assert.match(first, /data-combatant="B"[\s\S]*RoundStart3<\/li><\/ol>/, "then the line comes last, so the tracker keeps its width");
+  assert.equal((first.match(/docker-rb-wrap/g) ?? []).length, 1);
 });
 
 test("a hidden creature's turn: players see who comes next, nobody as acting", () => {
@@ -425,7 +428,10 @@ test("a second press while the search box is opening doesn't open another", asyn
 });
 
 test("the tracker measures whether it overflows only when its width or its creatures change", async () => {
-  const { overflowFor } = await import("../scripts/ui/ribbon.js");
+  const { cardsFit, overflowFor } = await import("../scripts/ui/ribbon.js");
+  const card = (offsetLeft) => ({ offsetLeft, offsetWidth: 60 });
+  const list = (clientWidth) => ({ clientWidth, scrollWidth: 900, firstElementChild: card(20), lastElementChild: card(360) });
+  assert.deepEqual([cardsFit(list(400)), cardsFit(list(300)), cardsFit({})], [true, false, true], "cards still sliding don't count");
   let measured = 0;
   const measure = () => { measured++; return true; };
   const memo = {};

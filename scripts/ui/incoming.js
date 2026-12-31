@@ -646,8 +646,8 @@ class Incoming {
       else if (action === "take") await takeDamage(card, rows[0], Number(target.dataset.share));
       else if (action === "reroll") await reroll(card, rows[0], target.dataset.resource);
       else if (action === "remind") await remind(card, rows.find((row) => row.actor === target.dataset.actor));
-      else if (action === "npcs") for (const row of npcs.filter((r) => !r.save)) await rollSave(card, row, save, { quick: true });
-      else if (action === "rollDamage") rollDamage(card, event.shiftKey);
+      else if (action === "npcs") for (const row of npcs.filter((r) => !r.save)) await rollSave(card, row, save, { event, quick: true });
+      else if (action === "rollDamage") rollDamage(card, event);
       else if (action === "takeRow") await takeDamage(card, rowAt(), Number(target.dataset.share));
       else if (action === "give") await give(card, rowAt(), openConditions(card, rowAt()).filter(({ slug }) => slug === target.dataset.slug));
       else if (action === "undoResult") await undoResult(card, rowAt());

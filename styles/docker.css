@@ -1332,6 +1332,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 #pf2e-docker-ribbon { top: calc(var(--docker-top, 0px) + 6px); --from: min(var(--docker-party-left, 72px) + 226px, 50vw - 220px); --to: min(var(--docker-clock-right, 378px) + 210px, 50vw - 220px); left: var(--from); right: var(--to); width: fit-content; max-width: calc(100vw - var(--from) - var(--to)); margin: 0 auto; }
 .docker-ribbon { display: flex; align-items: center; gap: 4px; padding: 5px 8px; background: var(--docker-panel); border: 1px solid var(--docker-line); border-radius: 8px; box-shadow: 0 8px 24px -10px #000c; }
 .docker-rb-round { flex: none; display: grid; justify-items: center; gap: 1px; padding: 0 8px 0 4px; white-space: nowrap; color: var(--docker-pale); }
+:is(.docker-rb-round, .docker-rb-wrap) { font-variant-numeric: tabular-nums; }
 .docker-rb-rating { font-size: 12px; font-style: normal; }
 .docker-rating-trivial { color: var(--docker-muted); } .docker-rating-low { color: var(--docker-good); } .docker-rating-moderate { color: var(--docker-warn); } .docker-rating-severe, .docker-rating-extreme { color: var(--docker-bad); }
 .docker-rating-extreme { font-weight: 700; }
@@ -1502,8 +1503,8 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb-info { display: grid; justify-items: start; gap: 2px; min-width: 0; }
 .docker-rb-info .docker-rb-name, .docker-rb-info .docker-rb-ext { justify-content: flex-start; }
 
-/* refined strip: the turn acting now wide, and runs of one side's turns on one tinted base */
-.docker-rb-refined .docker-rb.docker-rb-current { display: flex; align-items: center; gap: 8px; width: auto; max-width: 230px; margin-right: 4px; padding: 5px 10px 5px 6px; border-color: #e6c27a; }
+/* refined strip: the turn acting now wide, as wide for every name so the tracker keeps its size, and runs of one side's turns on one tinted base */
+.docker-rb-refined .docker-rb.docker-rb-current { box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 180px; margin-right: 4px; padding: 5px 10px 5px 6px; border-color: #e6c27a; }
 .docker-rb-refined .docker-rb-current .docker-face { width: 48px; height: 48px; margin: 0; }
 .docker-rb-refined .docker-rb-party { --run: var(--docker-good); }
 .docker-rb-refined .docker-rb-opposition { --run: var(--docker-bad); }
@@ -1511,7 +1512,9 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb-refined .docker-rb.docker-rb-run-start { border-radius: 8px 0 0 8px; }
 .docker-rb-refined .docker-rb.docker-rb-run-end { border-radius: 0 8px 8px 0; }
 .docker-rb-refined .docker-rb[class*="docker-rb-run-"]:hover { background: color-mix(in srgb, var(--run, var(--docker-line)) 24%, transparent); }
-.docker-rb-refined .docker-rb:not([class*="docker-rb-run-"]):not(.docker-rb-current) { margin: 0 2px; }
+/* on its own: set apart within the same room, so the tracker keeps its size */
+.docker-rb-refined .docker-rb:not([class*="docker-rb-run-"]):not(.docker-rb-current) { width: 74px; margin: 0 2px; }
+.docker-rb-refined.docker-rb-many .docker-rb:not([class*="docker-rb-run-"]):not(.docker-rb-current) { width: 56px; }
 
 /* track: the portraits threaded on a line; the line is gold for the rest of this round, dim after the round line */
 .docker-ribbon.docker-rb-track { align-items: flex-start; gap: 8px; }

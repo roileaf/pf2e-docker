@@ -11,6 +11,7 @@ import { healingFact } from "./fast-healing.js";
 import { expectedLoss } from "./iwr.js";
 import { expectLife, howOf } from "./life.js";
 import { isTracking, readRecord } from "./economy-store.js";
+import { asChatIs } from "./secret-rolls.js";
 import { runUntracked } from "./untracked.js";
 import { pay } from "./use.js";
 
@@ -334,25 +335,30 @@ export function damageRoller(card) {
   return null;
 }
 
-export const rollDamage = (card, shiftKey = false) => {
+export const rollDamage = (card, event = null) => {
   const roller = damageRoller(card);
-  return roller && press(roller.button, shiftKey);
+  return roller && press(roller.button, keysOf(event));
 };
 
-const press = (button, shiftKey = false) => button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey }));
+/** The keys the system reads from a click: Shift turns the window for modifiers around, Ctrl makes the roll secret. */
+const keysOf = (event) => ({ shiftKey: Boolean(event?.shiftKey), ctrlKey: Boolean(event?.ctrlKey), metaKey: Boolean(event?.metaKey) });
+/** The same for a roll without that window: Shift skips it only for who has it on. */
+const quickKeys = (event) => ({ ...keysOf(event), shiftKey: game.user.settings?.showCheckDialogs !== false });
+
+const press = (button, keys = {}) => button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ...keys }));
 /** The card itself, then the damage: Toolbelt moves its rows there. */
 const helperSaveButton = (card, token, action) => helperButton(card.message, token, `[data-action="${action}"]`) ?? helperButton(card.damage?.message, token, `[data-action="${action}"]`);
 
 /** Rolls a save. `quick`: without the system's window for modifiers. */
 export async function rollSave(card, row, save, { event = null, quick = false } = {}) {
-  // Shift turns the roll window around: it skips one only for who has them on.
-  if (card.affliction) return void pressPrompt(card.message, quick ? game.user.settings?.showCheckDialogs !== false : Boolean(event?.shiftKey));
+  const keys = quick ? quickKeys(event) : keysOf(event);
+  if (card.affliction) return void pressPrompt(card.message, keys.shiftKey);
   const button = helperSaveButton(card, row.token, "roll-save");
-  if (button) return void press(button, Boolean(event?.shiftKey));
+  if (button) return void press(button, keys);
   const statistic = row.token.actor?.saves?.[save.type];
   await statistic?.check.roll({
-    ...(event ? { event } : {}),
-    ...(quick ? { skipDialog: true } : {}),
+    event: keys,
+    ...asChatIs(),
     dc: { value: save.dc },
     item: card.message.item ?? null,
     origin: card.caster ?? null,

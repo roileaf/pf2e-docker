@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- "Roll for NPCs" on a save card no longer opens a roll window for each creature when PF2e Toolbelt is on. It was meant to roll straight away, as it does without Toolbelt.
+- The roll buttons on the cards follow the system's keys: Shift-click skips the roll window (or opens it, if yours are off), and Ctrl-click rolls in secret. Rolling initiative from its card, the dock or the tracker ignored both.
+- The initiative tracker keeps its size from turn to turn, so its Next button stays under the pointer. The line that marks the next round is now always there: without it, on a round's first turn, the portraits grew and the buttons moved.
+
 ## 1.44.2
 
 - When your hands are full, each choice in the menu names the whole move and shows all it costs: "Swap with" takes 1 action, "Drop, then draw" takes 1, "Put away, then change grip" takes 2. A swap looked free, as the action was only on the button that opened the menu.

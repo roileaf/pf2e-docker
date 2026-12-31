@@ -291,12 +291,12 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       lookAt: function (_event, target) {
         return this.lookAt(target.dataset.uuid);
       },
-      rollInit: (_event, target) => {
+      rollInit: (event, target) => {
         const actor = Dock.instance?.actor;
         const combatant = encounterEntry(actor);
         if (!combatant) return undefined;
-        if (target.dataset.slug) return rollInitiativeWith(combatant, target.dataset.slug);
-        openMenu(target, { title: t("Rail.Initiative"), items: initiativeChoices(actor), cls: "docker-menu-grid", onPick: (slug) => void rollInitiativeWith(combatant, slug) });
+        if (target.dataset.slug) return rollInitiativeWith(combatant, target.dataset.slug, event);
+        openMenu(target, { title: t("Rail.Initiative"), items: initiativeChoices(actor), cls: "docker-menu-grid", onPick: (slug, event) => void rollInitiativeWith(combatant, slug, event) });
         return undefined;
       },
       glyph: Dock.#glyph,

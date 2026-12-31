@@ -6,7 +6,7 @@ globalThis.CONFIG ??= {};
 CONFIG.PF2E = { ...CONFIG.PF2E, saves: { fortitude: "Fortitude", reflex: "Reflex", will: "Will" } };
 globalThis.game = { ...globalThis.game, i18n: { localize: (key) => key.split(".").slice(2).join(".") || key, format: (key, data) => `${key.split(".").slice(2).join(".")}(${Object.values(data).join("|")})` } };
 const { basicShare, blockedDamage, cardDone, dieNeeded, hitsOf, incomingCards, stepOf, undecided } = await import("../scripts/domain/incoming.js");
-const { helperRow } = await import("../scripts/foundry/incoming.js");
+const { helperRow, rollDamage, rollSave } = await import("../scripts/foundry/incoming.js");
 const { gmCard, hitCard, playerCard } = await import("../scripts/ui/incoming.js");
 
 const reflex = { type: "reflex", dc: 24, basic: true };
@@ -185,4 +185,35 @@ test("Area Fire's save card takes its own damage, not that of a Strike with the 
   const [hurt] = incomingCards([fire, save("val", "failure", { item: "gun" }), damage("d2", { item: "gun", strike: false }), strike]);
   assert.equal(hurt.damage.id, "d2");
   assert.deepEqual(steps(hurt), { val: "take", dog: "roll" });
+});
+
+/** Rolls a save under both kinds of system setting: the keys each way of rolling got. `helper`: Toolbelt has a button for it. */
+async function keysFor(t, { windows, helper, event = null, quick = false }) {
+  const got = [];
+  const only = ({ shiftKey, ctrlKey, metaKey }) => ({ shiftKey, ctrlKey, metaKey });
+  const button = { dispatchEvent: (click) => got.push(only(click)) };
+  const row = { querySelector: (selector) => (selector === ".name" ? { textContent: "Dog" } : button) };
+  const token = { uuid: "dog", name: "Dog", isOwner: true, actor: { saves: { reflex: { check: { roll: ({ event, messageMode }) => { assert.equal(messageMode, "gm", "seen by whom the chat is set to"); got.push(only(event)); } } } } } };
+  const had = { game: globalThis.game, ui: globalThis.ui, from: globalThis.fromUuidSync, MouseEvent: globalThis.MouseEvent, document: globalThis.document };
+  t.after(() => { globalThis.game = had.game; globalThis.ui = had.ui; globalThis.fromUuidSync = had.from; globalThis.MouseEvent = had.MouseEvent; globalThis.document = had.document; });
+  globalThis.game = { ...had.game, user: { isGM: true, settings: { showCheckDialogs: windows } }, settings: { get: () => "gm" }, modules: new Map([["pf2e-toolbelt", { active: true }]]) };
+  globalThis.ui = { chat: { element: { querySelectorAll: () => [row], querySelector: () => ({ querySelector: () => button }) } } };
+  globalThis.document = { querySelector: () => null };
+  globalThis.fromUuidSync = () => token;
+  globalThis.MouseEvent = class { constructor(type, init) { Object.assign(this, init); } };
+  const message = { id: "m1", flags: helper ? { "pf2e-toolbelt": { targetHelper: { targets: ["dog"] } } } : {} };
+  await rollSave({ id: "m1", message }, { token }, { type: "reflex", dc: 20 }, { event, quick });
+  rollDamage({ id: "m1" }, event);
+  return got;
+}
+
+test("a card's rolls follow Shift and Ctrl, and rolling for NPCs opens no window, with Toolbelt or without", async (t) => {
+  const none = { shiftKey: false, ctrlKey: false, metaKey: false };
+  for (const helper of [true, false]) {
+    for (const event of [none, { ...none, shiftKey: true }, { ...none, ctrlKey: true }]) {
+      assert.deepEqual(await keysFor(t, { windows: true, helper, event }), [event, event]);
+      // Shift skips the window for who has it on, and opens it for who doesn't.
+      for (const windows of [true, false]) assert.deepEqual((await keysFor(t, { windows, helper, event, quick: true }))[0], { ...event, shiftKey: windows });
+    }
+  }
 });

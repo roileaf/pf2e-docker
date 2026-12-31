@@ -35,3 +35,6 @@ export function lockSecretMode(app, html) {
 export function registerSecretMode() {
   Hooks.on("renderCheckModifiersDialog", lockSecretMode);
 }
+
+/** Who sees a roll, as the chat is set: given a click, the system would post it for everyone. Ctrl still makes it secret. */
+export const asChatIs = () => ({ messageMode: game.settings.get("core", "messageMode") });

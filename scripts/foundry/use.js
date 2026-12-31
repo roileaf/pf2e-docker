@@ -15,7 +15,7 @@ import { areaOf, storyPoints } from "./actor-data.js";
 import { withRoom } from "./hands.js";
 import { handsNeeded, npcReload, setLoaded, strikeAuxiliaries, strikeReady } from "./npc-weapons.js";
 import { rechargeOf } from "./recharge.js";
-import { recallIsSecret, rollFor } from "./secret-rolls.js";
+import { asChatIs, recallIsSecret, rollFor } from "./secret-rolls.js";
 import { combaterRecallOffer, ownAttacks, recallWithCombater, setCombaterReaction, spendInCombater, unreported } from "./combater.js";
 import { takeCoverInVisioner } from "./visioner.js";
 import { hasLinkedMacro, useActionable } from "./actionable.js";
@@ -376,15 +376,15 @@ export function initiativeChoices(actor) {
   return choices.sort((a, b) => (b.current - a.current) || (b.mod - a.mod));
 }
 
-/** Rolls initiative for a combatant with the given statistic (null: the sheet's default), a scout's bonus included. */
-export async function rollInitiativeWith(combatant, slug = null) {
+/** Rolls initiative for a combatant with the given statistic (null: the sheet's default), a scout's bonus included. `event`: the click, for its Shift and Ctrl. */
+export async function rollInitiativeWith(combatant, slug = null, event = null) {
   const actor = combatant?.actor;
   if (!actor?.initiative) return combatant?.parent?.rollInitiative([combatant.id]);
   const modifiers = scoutModifiers(actor);
-  if (!slug || slug === (actor.system?.initiative?.statistic ?? "perception")) return actor.initiative.roll({ combatant, modifiers });
+  if (!slug || slug === (actor.system?.initiative?.statistic ?? "perception")) return actor.initiative.roll({ combatant, modifiers, event, ...asChatIs() });
   const Initiative = actor.initiative.constructor;
   const initiative = new Initiative(actor, { statistic: slug, tiebreakPriority: actor.initiative.tiebreakPriority });
-  return initiative.roll({ combatant, modifiers });
+  return initiative.roll({ combatant, modifiers, event, ...asChatIs() });
 }
 
 /** Durations offered for a timed condition. */

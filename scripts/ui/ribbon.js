@@ -153,6 +153,15 @@ export function overflowFor(memo, key, measure) {
   return many;
 }
 
+/**
+ * Whether a list's cards fit in it, by where they are laid out. Its scrollWidth also counts how far cards that are still
+ * sliding stick out, which left the "+N" button on with nothing to show.
+ */
+export function cardsFit(list) {
+  const [first, last] = [list.firstElementChild, list.lastElementChild];
+  return !first || last.offsetLeft + last.offsetWidth - first.offsetLeft <= list.clientWidth + 1;
+}
+
 /** How many creatures lie beyond the list's right edge; one that is more than half in view counts as seen. */
 export function countBeyond(rects, edge) {
   return rects.filter((r) => (r.left + r.right) / 2 > edge).length;
@@ -206,6 +215,9 @@ export function ribbonHtml(view, tr = (key) => key, { bare = false, docked = nul
   if (!view) return "";
   const style = RIBBON_STYLES.includes(look.style) ? look.style : "strip";
   const runs = style === "refined" ? sideRuns(view.entries) : [];
+  // On a round's first turn the next one starts after everyone: the line stays, so the tracker keeps its width and its buttons their place.
+  const roundLine = `<li class="docker-rb-wrap">${esc(tr("RoundStart", { n: view.round + 1 }))}</li>`;
+  const lineLast = view.started && !view.entries.some((e) => e.newRound);
   const card = (e, i) => {
     const cls = [e.current && "docker-rb-current", runs[i] && `docker-rb-run-${runs[i]}`, e.nextRound && "docker-rb-later", e.delaying && "docker-rb-delaying", e.hidden && "docker-rb-hidden", e.defeated && "docker-rb-defeated", docked && e.id === docked && "docker-rb-docked", !view.isGM && e.owner && "docker-rb-own", e.name === null && e.number && "docker-rb-unnamed", `docker-rb-${e.alliance}`].filter(Boolean).join(" ");
     const title = [
@@ -221,7 +233,7 @@ export function ribbonHtml(view, tr = (key) => key, { bare = false, docked = nul
     const reaction = e.reactionUsed === null ? "" : `<span class="action-glyph docker-rb-re docker-${e.reactionUsed ? "spent" : "ready"}" role="img" aria-label="${esc(tr(e.reactionUsed ? "ReactionUsed" : "ReactionReady"))}">R</span>`;
     const aim = e.targeted && !roll && !bare ? `<i class="docker-rb-aim fa-solid fa-crosshairs"></i>` : "";
     const veil = e.nameHidden ? `<i class="docker-rb-veil fa-solid fa-signature-slash"></i>` : "";
-    const divider = e.newRound ? `<li class="docker-rb-wrap">${esc(tr("RoundStart", { n: view.round + 1 }))}</li>` : "";
+    const divider = e.newRound ? roundLine : "";
     // The GM holds a creature with an initiative and drags it to change the order.
     const movable = view.isGM && e.initiative !== null;
     // What it says on hover is the hover card's (hover-card.js).
@@ -269,7 +281,7 @@ export function ribbonHtml(view, tr = (key) => key, { bare = false, docked = nul
     ? `<div class="docker-rb-round"><b>${esc(tr("Round"))} ${view.round}</b>${ratingChip(view.rating, tr)}</div>`
     : `<div class="docker-rb-round docker-rb-prep"><b>${esc(tr("Initiative"))}</b>${ratingChip(view.rating, tr)}</div>`;
   const { cls, style: fill } = ribbonLook(look);
-  return `<div class="docker-ribbon${cls}${bare ? " docker-rb-bare" : ""}"${fill}>${round}<ol>${view.entries.map((e, i) => card(e, i)).join("")}</ol><button type="button" class="docker-rb-rest" data-action="ribbonRest" hidden></button>${controls ? `<div class="docker-rb-controls">${controls}</div>` : ""}</div>`;
+  return `<div class="docker-ribbon${cls}${bare ? " docker-rb-bare" : ""}"${fill}>${round}<ol>${view.entries.map((e, i) => card(e, i)).join("")}${lineLast ? roundLine : ""}</ol><button type="button" class="docker-rb-rest" data-action="ribbonRest" hidden></button>${controls ? `<div class="docker-rb-controls">${controls}</div>` : ""}</div>`;
 }
 
 /** The names of what ends this round, from the dock's lists of conditions and effects ({ label, remaining } in seconds). */
@@ -309,7 +321,7 @@ export class Ribbon extends Overlay {
           title: t("RollInitiative"),
           items: initiativeChoices(combatant.actor).map(({ value, label, current, cls }) => ({ value, cls, label: current ? `★ ${label}` : label })),
           cls: "docker-menu-grid",
-          onPick: (value) => void rollInitiativeWith(combatant, value),
+          onPick: (value, event) => void rollInitiativeWith(combatant, value, event),
         });
         return undefined;
       },
@@ -403,15 +415,17 @@ export class Ribbon extends Overlay {
     const button = this.element?.querySelector(".docker-rb-rest");
     if (!list || !button) return;
     const place = list.scrollLeft;
-    const fits = () => list.scrollWidth <= list.clientWidth + 1;
+    const fits = () => cardsFit(list);
     // Each measure re-styles the whole page, which is slow in a big world: a redraw of the same list reuses the answer.
-    const key = { width: this.element.clientWidth, count: list.children.length };
+    const key = { width: this.element.clientWidth, count: `${list.children.length} ${setting("ribbonStyle")}` };
     const many = overflowFor(this.#fitMemo, key, () => {
       button.hidden = true;
       list.parentElement.classList.remove("docker-rb-many");
       return !fits();
     });
     list.parentElement.classList.toggle("docker-rb-many", many);
+    // Out of the way while measuring: its own width would keep it there.
+    button.hidden = true;
     button.hidden = !many || fits();
     list.scrollLeft = place;
     this.#count();
