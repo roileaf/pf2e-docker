@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A weapon with "Ammo is Built In" ticked on its sheet no longer says "No ammo" in the dock, and no longer counts the arrows it used before.
+
 ## 1.43.3
 
 - With PF2e's "Tokens determine NPC name visibility" off, which is its default, players see creatures' names on every card. Skill actions, attacks, reactions, "You're next", Escape and the fight summary could still say "Someone". Thanks to 0utrider ([roileaf/pf2e-docker#12](https://github.com/roileaf/pf2e-docker/pull/12)).

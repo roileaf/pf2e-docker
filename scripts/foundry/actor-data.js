@@ -254,9 +254,12 @@ function strikeImage(strike) {
   return isStockArt(img) ? strikeArt({ slug: strike.slug, label: strike.label }, weaponArt) ?? img : img;
 }
 
+/** "Ammo is Built In" on a weapon's sheet: it shoots without ammunition, whatever stack was chosen for it before. */
+const ammoBuiltIn = (item) => item?.system?.ammo?.builtIn === true;
+
 /** What is left to shoot or throw: "20" arrows in it, "×3" daggers. "" when it doesn't count. */
 function countOf(item, thrown) {
-  const ammo = item?.ammo;
+  const ammo = ammoBuiltIn(item) ? null : item?.ammo;
   if (ammo && ammo !== item) return String(ammo.isOfType?.("ammo") && num(ammo.uses?.max, 0) > 1 ? num(ammo.uses.value, 0) : num(ammo.quantity, 0));
   return thrown && num(item?.quantity, 0) > 1 ? `×${num(item.quantity, 0)}` : "";
 }
@@ -291,7 +294,8 @@ function ammoInfo(strike) {
   // An NPC has nothing to load with: it is loaded or it isn't.
   const npc = npcReload(strike);
   if (npc) return { requiresReload: true, glyph: String(npc.cost), capacity: 1, loaded: Number(npc.loaded), selected: null, compatible: [{ id: "", label: "" }] };
-  if (!ammo) return null;
+  // PF2e lists built-in ammunition as nothing loaded and nothing to load, and shoots all the same.
+  if (!ammo || ammoBuiltIn(strike.item)) return null;
   const capacity = num(ammo.capacity, 0);
   return {
     requiresReload: Boolean(ammo.requiresReload),

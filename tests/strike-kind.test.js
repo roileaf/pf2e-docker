@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 globalThis.game ??= { i18n: { localize: (key) => key, format: (key) => key } };
 const { strikeList } = await import("../scripts/foundry/actor-data.js");
 const { slotFace } = await import("../scripts/domain/bar.js");
-const { slotsHtml } = await import("../scripts/ui/dock-view.js");
+const { dockHtml, slotsHtml } = await import("../scripts/ui/dock-view.js");
 
 const stock = "systems/pf2e/icons/default-icons/melee.svg";
 const arrows = { isOfType: (type) => type === "ammo", uses: { max: 1, value: 1 }, quantity: 20 };
@@ -96,4 +96,19 @@ test("the hover card says how many actions a ranged weapon takes to reload", asy
   assert.deepEqual(reloadRow({ type: "melee", system: { traits: { value: ["range-increment-30", "reload-1"] } } }, t), ["Reload", "1"], "a creature's ranged attack: from its trait");
   assert.equal(reloadRow({ isRanged: false, reload: null }, t), null, "a sword has none");
   assert.equal(reloadRow({ isRanged: true, reload: null, system: {} }, t), null);
+});
+
+test("a weapon with built-in ammo never says it has none, and counts no arrows", () => {
+  // What PF2e says of it: nothing is loaded, and nothing can be.
+  const none = (reload) => ({ compatible: [], selected: null, loaded: [], requiresReload: reload, reloadGlyph: reload ? "1" : null, capacity: reload ? 1 : 0, remaining: reload ? 1 : 0 });
+  const builtIn = { builtIn: true, baseType: null, capacity: null };
+  const strikes = (item, reload) => strikeList({ ...actor, system: { actions: [{ ...entry("Growth Gun", item), ammunition: none(reload) }] } });
+  const opened = (list) => dockHtml({ name: "", hp: { value: 1, max: 1, temp: 0, ratio: 1 }, saves: [], conditions: [], strikes: list, actions: [], basicActions: [], skills: [], spells: [], inventory: [], economy: null }, { tab: "strikes", openStrike: 0 }, (key) => key);
+  for (const reload of [false, true]) {
+    const [strike] = strikes({ ...bow, system: { ...bow.system, ammo: builtIn } }, reload);
+    assert.equal(strike.count, "", "the arrows it had before the box was ticked");
+    assert.doesNotMatch(opened([strike]), /NoAmmo/);
+    const [plain] = strikes({ ...bow, ammo: null }, reload);
+    assert.match(opened([plain]), /NoAmmo/, "any other weapon still says so");
+  }
 });
