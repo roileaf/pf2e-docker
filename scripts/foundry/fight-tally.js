@@ -3,6 +3,7 @@
 import { MODULE_ID } from "../constants.js";
 import { newTally, noteCheck, noteHp, tallyUp } from "../domain/fight-tally.js";
 import { setting } from "../settings.js";
+import { nameHidden } from "./creature.js";
 import { encounterRating } from "./gm.js";
 import { flatOf } from "./flat-check.js";
 import { REROLLED, after } from "./incoming.js";
@@ -82,7 +83,7 @@ function noteDamage(message) {
   const { token } = message;
   fight.tally.hits.push({
     id: message.id, by: creditOf(fight.combat, roll.actor).uuid, amount, foe: victim.alliance !== roll.actor.alliance,
-    what: roll.item?.name ?? "", target: token?.name ?? victim.name, known: Boolean(victim.hasPlayerOwner || !token || token.playersCanSeeName !== false),
+    what: roll.item?.name ?? "", target: token?.name ?? victim.name, known: Boolean(victim.hasPlayerOwner || !nameHidden(token)),
   });
   keep();
 }

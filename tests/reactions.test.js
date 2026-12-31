@@ -308,7 +308,10 @@ test("you're next: a line for the player, never the open card", () => {
   assert.equal(nextEntries(() => true, mine).length, 1, "another creature is on the dock");
   dockShows(null);
   goblin.token.playersCanSeeName = false;
+  assert.match(nextEntries(() => true, mine)[0].html, /after goblin/, "the system's token name setting is off");
+  globalThis.game.pf2e.settings.tokens = { nameVisibility: true };
   assert.doesNotMatch(nextEntries(() => true, mine)[0].html, /after goblin/);
+  delete globalThis.game.pf2e.settings.tokens;
   globalThis.game.combat.combatant = valeros;
   assert.deepEqual(nextEntries(() => true, mine), []);
   user.isGM = true;

@@ -109,7 +109,7 @@ const cardOf = (id) => skillCards().find((card) => card.id === id);
 const states = (id) => rowsOf(cardOf(id)).flatMap(({ parts }) => parts.map(({ key, state }) => `${key} ${state}`));
 async function press(id, key) { const card = cardOf(id), row = rowsOf(card).find(({ parts }) => parts.some((part) => part.key === key)); await doPart(card, row, row.parts.find((part) => part.key === key)); }
 
-beforeEach(() => { messages = []; tokens = {}; Object.assign(settings, ON); game.combat = null; Object.assign(user, { id: "gm", isGM: true, targets: new Set() }); });
+beforeEach(() => { game.pf2e.settings.tokens = {}; messages = []; tokens = {}; Object.assign(settings, ON); game.combat = null; Object.assign(user, { id: "gm", isGM: true, targets: new Set() }); });
 
 test("Demoralize: Frightened and the immunity, each a click, and Undo", async () => {
   const hero = creature("Seoni"), goblin = creature("Goblin");
@@ -199,6 +199,7 @@ test("only the last roll that missed can be rolled again", () => {
 test("a player sees their own creatures, no hidden name and no DC", () => {
   const hero = creature("Seoni"), goblin = creature("Goblin", { own: false, named: false });
   Object.assign(user, { id: "p", isGM: false });
+  game.pf2e.settings.tokens = { nameVisibility: true };
   const entries = () => skillEntries(() => true, (actor) => actor === hero.actor, true);
   roll("p1", goblin, hero, "trip", "success");
   const [{ html }] = entries();
@@ -206,6 +207,16 @@ test("a player sees their own creatures, no hidden name and no DC", () => {
   messages = []; roll("p2", hero, goblin, "demoralize", "success");
   assert.equal(entries().length, 0);
   assert.equal(skillEntries(() => true, () => true, false).length, 0);
+});
+
+test("a name is only kept from players while the system's token name setting is on", () => {
+  const hero = creature("Seoni"), goblin = creature("Goblin", { own: false, named: false });
+  Object.assign(user, { id: "p", isGM: false });
+  roll("n1", goblin, hero, "trip", "success");
+  const html = () => skillEntries(() => true, (actor) => actor === hero.actor, true)[0].html;
+  assert.match(html(), /Goblin/);
+  game.pf2e.settings.tokens = { nameVisibility: true };
+  assert.doesNotMatch(html(), /Goblin/);
 });
 
 test("a card goes when it is done; one nobody used stays with the GM, not with a player", async () => {

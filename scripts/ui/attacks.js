@@ -3,6 +3,7 @@
 import { I18N } from "../constants.js";
 import { attackOffer, isHit, missedBy } from "../domain/attacks.js";
 import { attacks, rollAttackDamage, rollsDamageItself } from "../foundry/attacks.js";
+import { nameHidden } from "../foundry/creature.js";
 import { countAnyway, flatOf, rollFlat } from "../foundry/flat-check.js";
 import { rerollsOf, seesDc, seesDegree } from "../foundry/incoming.js";
 import { setting } from "../settings.js";
@@ -56,7 +57,7 @@ export function attackEntries(shows, answers, linger) {
     const key = `${card.id}:${actor.uuid}`;
     const settled = !offer.reroll && !offer.damage && offer.flat !== "roll";
     if (!shows(key, settled, `${attack.outcome}${flat?.state ?? ""}`, offer.flat ? linger : undefined)) return [];
-    const nameOf = (side) => (!side ? "" : game.user.isGM || side.token.playersCanSeeName !== false ? side.token.name : "");
+    const nameOf = (side) => (!side ? "" : game.user.isGM || !nameHidden(side.token) ? side.token.name : "");
     if (attack.reaction) attack.reactionName = reactionUsedBy(actor);
     const does = (action, event, button) => {
       if (action === "rollFlat") return rollFlat(message);

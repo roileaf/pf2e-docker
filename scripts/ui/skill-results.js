@@ -4,6 +4,7 @@
 import { I18N } from "../constants.js";
 import { mainText } from "./dealt.js";
 import { signed } from "../foundry/actor-data.js";
+import { nameHidden } from "../foundry/creature.js";
 import { rerollsOf, seesDc } from "../foundry/incoming.js";
 import { burnText, typeName } from "../foundry/persistent-help.js";
 import { besides, doPart, rerollable, rerollSkill, rowsOf, skillCards, takeBack } from "../foundry/skill-results.js";
@@ -148,7 +149,7 @@ export function skillEntries(shows, answers, known) {
   return skillCards().flatMap((card) => {
     if (!known && card.kind === "skill") return [];
     const { self, target } = card.sides;
-    const nameOf = (side) => (!side ? "" : gm || side.token.playersCanSeeName !== false ? side.token.name : "");
+    const nameOf = (side) => (!side ? "" : gm || !nameHidden(side.token) ? side.token.name : "");
     const who = { roller: nameOf(self) || say("Someone"), other: nameOf(target) || say("Someone") };
     const rows = rowsOf(card).map((row) => ({ ...row, name: nameOf(card.sides[row.side]) || say("Someone"), note: noteOf(row) }))
       // A player's: their own creatures, and what their own roll gives them: its damage, an opening for their attacks.

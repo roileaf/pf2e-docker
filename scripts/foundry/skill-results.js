@@ -7,6 +7,7 @@ import { asksForSave, saveEffects } from "../domain/save-effects.js";
 import { SKILL_RESULTS, lastingTurns, partsOf, skillActionOf, textParts } from "../domain/skill-results.js";
 import { setting } from "../settings.js";
 import { readBuff, castAs } from "./buffs.js";
+import { nameHidden } from "./creature.js";
 import { besides, cleave, readCritSpec } from "./crit-spec.js";
 import { lost, undoDamage } from "./dealt.js";
 import { holdAgain, holderOf, holdOn, release } from "./escape.js";
@@ -41,7 +42,7 @@ const bactrian = (slug) => slug.split("-").map((word) => word.charAt(0).toUpperC
 const level = (actor, slug) => { const [condition] = onIt(actor, slug); return condition ? valueOf(condition) ?? 1 : 0; };
 
 /** A creature's name as everyone may read it, "" when players may not. */
-const openName = (token, actor) => (token && "playersCanSeeName" in token && !token.playersCanSeeName ? "" : token?.name ?? actor?.name ?? "");
+const openName = (token, actor) => (nameHidden(token) ? "" : token?.name ?? actor?.name ?? "");
 
 /** An action's name, without its variant. */
 function nameOf(action) {

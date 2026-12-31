@@ -5,6 +5,7 @@ import { I18N, MODULE_ID } from "../constants.js";
 import { leavesReach, maybeStep, provokes, reachBetween } from "../domain/provoke.js";
 import { setting } from "../settings.js";
 import { combaterPrompts, combaterRuns, skipCombaterPrompt, useCombaterPrompt } from "./combater.js";
+import { nameHidden } from "./creature.js";
 import { isTracking, readRecord } from "./economy-store.js";
 import { withFlatCheck } from "./flat-check.js";
 import { strikeReady } from "./npc-weapons.js";
@@ -99,7 +100,7 @@ export function noteProvoking(message) {
 }
 
 const answerOf = (combatant) => combatant.flags?.[MODULE_ID]?.[FLAG] ?? null;
-const readName = (token) => (game.user.isGM || token.playersCanSeeName !== false ? token.name : say("Someone"));
+const readName = (token) => (game.user.isGM || !nameHidden(token) ? token.name : say("Someone"));
 
 /** Docker's own, as combaterPrompts() has them. */
 function ownPrompts() {

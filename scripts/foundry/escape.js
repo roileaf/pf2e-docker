@@ -4,6 +4,7 @@
 import { MODULE_ID } from "../constants.js";
 import { freed, HOLDS, holdOf, waysOut } from "../domain/escape.js";
 import { mapIndex } from "../domain/economy.js";
+import { nameHidden } from "./creature.js";
 import { budgetFor, isTracking, readRecord } from "./economy-store.js";
 import { useBasicAction } from "./use.js";
 
@@ -32,7 +33,7 @@ export function holdOn(actor) {
   return found && { slug: found.slug, condition: found.condition };
 }
 
-const known = (actor, dc, token = actor?.token ?? actor?.getActiveTokens?.(true, true)[0]) => ({ actor, dc, name: token?.name ?? actor?.name ?? "", hidden: Boolean(token && !token.playersCanSeeName) });
+const known = (actor, dc, token = actor?.token ?? actor?.getActiveTokens?.(true, true)[0]) => ({ actor, dc, name: token?.name ?? actor?.name ?? "", hidden: nameHidden(token) });
 
 /** The effect that brought the condition says whose it is: a spell's DC, or the creature's Athletics. */
 function fromEffect(condition) {
@@ -67,7 +68,7 @@ export function candidates(actor) {
   const token = actor.getActiveTokens(true)[0];
   if (!token) return [];
   return canvas.tokens.placeables.filter((other) => other !== token && other.actor && !other.actor.isDead && !other.actor.isAllyOf?.(actor) && Number.isFinite(athletics(other.actor)))
-    .map((other) => ({ far: token.distanceTo(other), name: other.name, dc: athletics(other.actor), hidden: !other.document.playersCanSeeName }))
+    .map((other) => ({ far: token.distanceTo(other), name: other.name, dc: athletics(other.actor), hidden: nameHidden(other.document) }))
     .filter(({ far }) => far <= NEAR).sort((a, b) => a.far - b.far).slice(0, 3);
 }
 

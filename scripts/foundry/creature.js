@@ -30,6 +30,9 @@ export function tokensSetNames() {
   return Boolean(globalThis.game?.pf2e?.settings?.tokens?.nameVisibility);
 }
 
+/** Whether players may not read this token's name. `playersCanSeeName` goes by the token alone, not by the setting. */
+export const nameHidden = (token) => Boolean(token && tokensSetNames() && token.playersCanSeeName === false);
+
 // What matters most first: out of the fight, then losing actions, then what makes it easier to hit or worse at hitting.
 const WORST_FIRST = [
   "dying", "unconscious", "petrified", "paralyzed", "controlled", "confused", "stunned", "restrained", "grabbed", "slowed",

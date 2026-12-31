@@ -1,5 +1,6 @@
 // A player's turn is next: a line above the dock, in the order that player sees.
 import { I18N, MODULE_ID } from "../constants.js";
+import { nameHidden } from "../foundry/creature.js";
 import { momentOf, upNext } from "../foundry/moment.js";
 import { setting } from "../settings.js";
 import { esc } from "./dock-view.js";
@@ -46,7 +47,7 @@ export function nextEntries(shows, answers) {
   const card = { id, actor: actor.uuid, time: since(id) };
   const key = `${id}:${actor.uuid}`;
   if (!shows(key, false)) return [];
-  const after = acting.hidden || acting.token?.playersCanSeeName === false ? "" : acting.token?.name ?? "";
+  const after = acting.hidden || nameHidden(acting.token) ? "" : acting.token?.name ?? "";
   const dock = Boolean(setting("dockEnabled") && setting("dockShow"));
   const does = () => { Hooks.callAll(`${MODULE_ID}.openActions`, actor); };
   // The first to give way: it is news, nothing that waits.
