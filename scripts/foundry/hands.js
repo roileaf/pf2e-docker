@@ -30,15 +30,20 @@ export function waysToFree(actor, item, short, gone = new Map()) {
   ]);
 }
 
+const putAway = (gone) => [...gone.values()].filter((how) => how === "away").length;
+
 /** Whether taking `item` in hand is drawing it: not a second hand on it, a pick-up from the ground or out of a bag. */
 const isDrawn = (item) => !item.isHeld && !item.container && item.system?.equipped?.carryType !== "dropped";
+
+/** Whether the next thing put away for `item` is a swap: one for one, and only when drawing. */
+export const isSwap = (item, gone) => isDrawn(item) && !putAway(gone);
 
 /**
  * The cost with what is put away on the way: an Interact each, letting go is free. Drawing one thing in place of another
  * is a single Interact, a swap, so then the first costs nothing.
  */
 export function costWith(cost, gone, item) {
-  const away = [...gone.values()].filter((how) => how === "away").length;
+  const away = putAway(gone);
   return cost?.type === "action" ? { ...cost, value: cost.value + (isDrawn(item) ? Math.max(0, away - 1) : away) } : cost;
 }
 

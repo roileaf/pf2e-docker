@@ -124,14 +124,18 @@ test("from a bar slot, the question opens at the slot", () => {
   assert.match(dock, /useAuxiliary\(actor, index, draw, null, anchor\)/);
 });
 
-test("the menu names each way, with the cost of the whole move in a fight", () => {
+test("the menu names each way, with what that way itself costs in a fight", () => {
   const sword = thing("sword", 1), shield = thing("shield", 1), axe = thing("axe");
   const actor = hero([sword, shield, axe]);
   const wanted = { item: axe, cost: { type: "action", value: 1 }, short: 2 };
   assert.deepEqual(roomItems(actor, wanted, new Map(), { fighting: true }).map(({ label, glyph }) => `${label} ${glyph}`),
-    ["Put away sword 1", "Drop sword 1", "Put away shield 1", "Drop shield 1"]);
+    ["Swap with sword F", "Drop sword F", "Swap with shield F", "Drop shield F"], "the first is a swap, part of the Draw");
+  assert.deepEqual(roomItems(actor, { ...wanted, short: 1 }, new Map([[sword, "drop"]])).map(({ label }) => label), ["Swap with shield", "Drop shield"], "one was dropped: the other can still be swapped");
   assert.deepEqual(roomItems(actor, { ...wanted, short: 1 }, new Map([[sword, "away"]]), { fighting: true }).map(({ label, glyph }) => `${label} ${glyph}`),
-    ["Put away shield 2", "Drop shield 1"]);
+    ["Put away shield 1", "Drop shield F"]);
+  const staff = thing("staff", 1), other = thing("shield", 1), grip = hero([staff, other]);
+  assert.deepEqual(roomItems(grip, { item: staff, cost: { type: "action", value: 1 }, short: 1 }, new Map(), { fighting: true }).map(({ label, glyph }) => `${label} ${glyph}`),
+    ["Put away shield 1", "Drop shield F"], "a second hand on the staff isn't a swap");
   assert.ok(roomItems(actor, wanted, new Map()).every(({ glyph }) => glyph === ""));
 });
 

@@ -2632,6 +2632,7 @@
       "One": "It needs a free hand. What gives way?",
       "Two": "It needs both hands. What gives way?",
       "loosen": "Keep one hand on {name}",
+      "swap": "Swap with {name}",
       "away": "Put away {name}",
       "drop": "Drop {name}"
     },

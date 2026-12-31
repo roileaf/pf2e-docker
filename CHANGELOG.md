@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- When your hands are full, each choice in the menu shows only its own cost: dropping is free, and putting away takes an action. Putting one thing away to draw another is now called a swap, which costs nothing on top of the draw. The menu showed the cost of the whole move, so dropping looked like it took an action.
+
 ## 1.44.0
 
 - When a character draws, picks up or grips something and has no hand free, a small menu asks what gives way: put it away, drop it, or keep one hand on a two-handed weapon. In a fight each choice shows what the whole move costs. Works for Strikes, bar slots and the Inventory and Spells tabs, and can be turned off in the settings. By 0utrider.
