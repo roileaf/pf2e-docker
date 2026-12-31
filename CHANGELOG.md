@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- When your hands are full, each choice in the menu names the whole move and shows all it costs: "Swap with" takes 1 action, "Drop, then draw" takes 1, "Put away, then change grip" takes 2. A swap looked free, as the action was only on the button that opened the menu.
+
 ## 1.44.1
 
 - When your hands are full, each choice in the menu shows only its own cost: dropping is free, and putting away takes an action. Putting one thing away to draw another is now called a swap, which costs nothing on top of the draw. The menu showed the cost of the whole move, so dropping looked like it took an action.

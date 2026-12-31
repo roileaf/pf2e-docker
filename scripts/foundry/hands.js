@@ -32,8 +32,13 @@ export function waysToFree(actor, item, short, gone = new Map()) {
 
 const putAway = (gone) => [...gone.values()].filter((how) => how === "away").length;
 
-/** Whether taking `item` in hand is drawing it: not a second hand on it, a pick-up from the ground or out of a bag. */
-const isDrawn = (item) => !item.isHeld && !item.container && item.system?.equipped?.carryType !== "dropped";
+/** What taking `item` in hand is: "grip" for a second hand on it, "pickUp" from the ground, "takeOut" of a bag, else "draw". */
+export function takingOf(item) {
+  if (item.isHeld) return "grip";
+  if (item.container) return "takeOut";
+  return item.system?.equipped?.carryType === "dropped" ? "pickUp" : "draw";
+}
+const isDrawn = (item) => takingOf(item) === "draw";
 
 /** Whether the next thing put away for `item` is a swap: one for one, and only when drawing. */
 export const isSwap = (item, gone) => isDrawn(item) && !putAway(gone);

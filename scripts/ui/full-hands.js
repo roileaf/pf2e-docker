@@ -2,21 +2,21 @@
 import { I18N } from "../constants.js";
 import { actionGlyph } from "../domain/glyphs.js";
 import { isTracking } from "../foundry/economy-store.js";
-import { costWith, isSwap, waysToFree } from "../foundry/hands.js";
+import { costWith, isSwap, takingOf, waysToFree } from "../foundry/hands.js";
 import { itemHtml, openMenu } from "./menu.js";
 
 const say = (key, data) => game.i18n.format(`${I18N}.FullHands.${key}`, data);
 const ICONS = { loosen: "hand", swap: "right-left", away: "suitcase", drop: "grip-lines" };
 
-/** The menu's items, each with what it adds itself: the button that asked shows the price of the rest. */
+/** The menu's items: each names the whole move, with all it costs. */
 export function roomItems(actor, { item, cost, short }, gone, { fighting = false } = {}) {
-  const adds = (held, how) => costWith(cost, new Map([...gone, [held, how]]), item).value - costWith(cost, gone, item).value;
+  const then = say(`Then.${takingOf(item)}`);
   const called = (how) => (how === "away" && isSwap(item, gone) ? "swap" : how);
   return waysToFree(actor, item, short, gone).map(({ item: held, how, frees }) => ({
     value: `${how}:${held.id}`, frees,
     icon: `fa-solid fa-${ICONS[called(how)]}`,
-    label: say(called(how), { name: held.name }),
-    glyph: fighting && cost?.type === "action" ? actionGlyph(adds(held, how) ? { type: "action", value: adds(held, how) } : { type: "free" }) : "",
+    label: say(called(how), { name: held.name, then }),
+    glyph: fighting ? actionGlyph(costWith(cost, new Map([...gone, [held, how]]), item)) : "",
   }));
 }
 
