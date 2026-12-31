@@ -30,10 +30,16 @@ export function waysToFree(actor, item, short, gone = new Map()) {
   ]);
 }
 
-/** The cost with what is put away on the way. The first is part of the same Interact, a swap; letting go is free. */
-export function costWith(cost, gone) {
+/** Whether taking `item` in hand is drawing it: not a second hand on it, a pick-up from the ground or out of a bag. */
+const isDrawn = (item) => !item.isHeld && !item.container && item.system?.equipped?.carryType !== "dropped";
+
+/**
+ * The cost with what is put away on the way: an Interact each, letting go is free. Drawing one thing in place of another
+ * is a single Interact, a swap, so then the first costs nothing.
+ */
+export function costWith(cost, gone, item) {
   const away = [...gone.values()].filter((how) => how === "away").length;
-  return cost?.type === "action" ? { ...cost, value: cost.value + Math.max(0, away - 1) } : cost;
+  return cost?.type === "action" ? { ...cost, value: cost.value + (isDrawn(item) ? Math.max(0, away - 1) : away) } : cost;
 }
 
 const CARRIED = {
@@ -58,5 +64,5 @@ export const askForRoomWith = (how) => { ask = how; };
 export function withRoom(actor, { item, hands, cost, anchor = null }, use) {
   const short = handsShort(actor, item, hands);
   if (!short || !setting("fullHands")) return use(cost, async () => {});
-  return ask(actor, { item, hands, cost, short, anchor }, (gone) => use(costWith(cost, gone), () => freeHands(actor, gone)));
+  return ask(actor, { item, hands, cost, short, anchor }, (gone) => use(costWith(cost, gone, item), () => freeHands(actor, gone)));
 }

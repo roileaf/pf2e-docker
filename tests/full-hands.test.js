@@ -94,11 +94,34 @@ test("the bag something comes out of isn't put away for it", () => {
   assert.deepEqual(waysToFree(hero([bag, sword, potion]), potion, 1).map(({ item, how }) => `${how} ${item.id}`), ["away sword", "drop sword"]);
 });
 
-test("the first thing put away is a swap, each one after it an Interact more; dropping is free", () => {
+test("drawing: the first thing put away is a swap, each one after it an Interact more; dropping is free", () => {
   const one = { type: "action", value: 1 };
-  const cost = (...hows) => costWith(one, new Map(hows.map((how, i) => [i, how]))).value;
+  const cost = (...hows) => costWith(one, new Map(hows.map((how, i) => [i, how])), thing("axe")).value;
   assert.deepEqual([cost(), cost("away"), cost("drop"), cost("loosen"), cost("away", "drop"), cost("away", "away")], [1, 1, 1, 1, 1, 2]);
-  assert.equal(costWith(null, new Map([[1, "away"]])), null);
+  assert.equal(costWith(null, new Map([[1, "away"]]), thing("axe")), null);
+});
+
+test("only drawing is a swap: with a second hand, a pick-up or a bag, putting something away is an Interact of its own", () => {
+  const cost = (item, how, value = 1) => costWith({ type: "action", value }, new Map([[1, how]]), item).value;
+  const lying = thing("axe"), packed = thing("potion", 0, { container: thing("bag") });
+  lying.system.equipped.carryType = "dropped";
+  assert.deepEqual([cost(thing("axe", 1), "away"), cost(lying, "away"), cost(packed, "away", 2)], [2, 2, 3]);
+  assert.deepEqual([cost(thing("axe", 1), "drop"), cost(lying, "drop"), cost(packed, "loosen", 2)], [1, 1, 2]);
+});
+
+test("a second hand on the axe with a torch in the other: putting the torch away is paid for", async () => {
+  const actor = hero([thing("axe", 1), thing("torch", 1)]);
+  const spent = fight(actor);
+  answer({ torch: "away" });
+  await setCarry(actor, "axe", "held:2");
+  assert.deepEqual(actor.calls, ["torch worn 0", "axe held 2"]);
+  assert.equal(spent(), 2);
+});
+
+test("from a bar slot, the question opens at the slot", () => {
+  const dock = readFileSync(new URL("../scripts/ui/dock.js", import.meta.url), "utf8");
+  assert.match(dock, /this\.strikeAny\(Number\(target\.dataset\.index\), event, altIndex\(target\), target\)/);
+  assert.match(dock, /useAuxiliary\(actor, index, draw, null, anchor\)/);
 });
 
 test("the menu names each way, with the cost of the whole move in a fight", () => {

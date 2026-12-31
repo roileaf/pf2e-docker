@@ -305,7 +305,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
       save: (event, target) => rollSave(Dock.instance?.actor, target.dataset.slug, event),
       skill: (event, target) => rollSkill(Dock.instance?.actor, target.dataset.slug, event),
       strikeAny: function (event, target) {
-        return this.strikeAny(Number(target.dataset.index), event, altIndex(target));
+        return this.strikeAny(Number(target.dataset.index), event, altIndex(target), target);
       },
       strike: (event, target) => rollStrike(Dock.instance?.actor, Number(target.dataset.index), Number(target.dataset.variant), event, altIndex(target)),
       damage: (event, target) => rollDamage(Dock.instance?.actor, Number(target.dataset.index), Boolean(target.dataset.critical), event, altIndex(target)),
@@ -1170,12 +1170,12 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
   }
 
   /** A strike from the bar: get the weapon in hand if it isn't ready, else roll the turn's next attack. */
-  strikeAny(index, event, alt = undefined) {
+  strikeAny(index, event, alt = undefined, anchor = null) {
     const actor = this.actor;
     const strike = actor?.system?.actions?.[index];
     if (!strike) return undefined;
     const draw = drawIndex(strike);
-    if (draw >= 0) return useAuxiliary(actor, index, draw, null, event?.target?.closest?.("button") ?? null);
+    if (draw >= 0) return useAuxiliary(actor, index, draw, null, anchor);
     if (!strikeReady(strike)) return void ui.notifications.warn(game.i18n.format(`${I18N}.Warn.SlotGone`, { name: strike.label }));
     const { variants } = (alt === undefined ? strike : strike.altUsages?.[alt]) ?? {};
     return rollStrike(actor, index, nextAttack(variants, isTracking(actor) ? readRecord(actor)?.attacks : 0), event, alt);

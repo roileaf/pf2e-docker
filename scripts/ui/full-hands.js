@@ -14,7 +14,7 @@ export function roomItems(actor, { item, cost, short }, gone, { fighting = false
     value: `${how}:${held.id}`, frees,
     icon: `fa-solid fa-${ICONS[how]}`,
     label: say(how, { name: held.name }),
-    glyph: fighting ? actionGlyph(costWith(cost, new Map([...gone, [held, how]]))) : "",
+    glyph: fighting ? actionGlyph(costWith(cost, new Map([...gone, [held, how]]), item)) : "",
   }));
 }
 
