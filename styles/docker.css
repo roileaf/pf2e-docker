@@ -814,7 +814,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-compact .docker-hb-named > .docker-art { filter: brightness(0.2) saturate(0.6); }
 .docker-compact .docker-hb-named > .docker-hb-name { grid-column: 1; align-self: start; display: -webkit-box; margin-top: 14px; text-align: center; line-height: 1; letter-spacing: -0.2px; text-shadow: 0 0 3px #000, 0 0 3px #000; }
 .docker-compact .docker-hb-empty span { display: none; }
-/* a strike's kind in its corner: a sword for melee, a bow for ranged, a throw for a weapon that can be thrown; the mark itself where there is no art.
+/* a strike's kind in its corner: a sword for melee, a bow for ranged, a throw for a thrown one; the mark itself where there is no art.
    What it has left to shoot in the other corner. */
 .docker-kind-melee { --a: #b9823c; --b: #4a2e12; --kind: var(--docker-warn); }
 .docker-kind-ranged { --a: #4f86c9; --b: #1c3556; --kind: var(--docker-arcane); }

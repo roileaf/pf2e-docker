@@ -39,9 +39,14 @@ test("a strike slot's face says melee, ranged or thrown", () => {
   const face = (s) => slotFace({ now: s.dataset, ...s }, data());
   assert.equal(face(slot(0, "Bow")).kind, "ranged");
   assert.equal(face(slot(1, "Glaive")).kind, "melee");
-  assert.equal(face(slot(2, "Dagger")).kind, "thrown", "a melee weapon that can also be thrown");
+  assert.equal(face(slot(2, "Dagger")).kind, "melee", "a click on it strikes in melee, though it can also be thrown");
   assert.equal(face(slot(2, "Dagger", 0)).kind, "thrown", "the throw itself");
   assert.equal(face(slot(0, "Bow")).count, "20");
+});
+
+test("a weapon that is mainly for throwing keeps the throwing mark", () => {
+  const javelin = { ...actor, system: { actions: [entry("Javelin", thrownDagger)] } };
+  assert.equal(slotFace({ now: { index: "0" }, ...slot(0, "Javelin") }, { ...data(), strikes: strikeList(javelin) }).kind, "thrown");
 });
 
 const html = (hotbar) => slotsHtml({ ...data(), hotbar: [...hotbar, ...Array(10 - hotbar.length).fill(null)] }, (key) => key);
@@ -56,9 +61,10 @@ test("with a stock picture and no art found, a bow or a sword stands in for it, 
 });
 
 test("with its own picture, a strike keeps it and gets a small mark in the corner", () => {
-  const markup = html([slot(2, "Dagger")]);
+  const markup = html([slot(2, "Dagger"), slot(2, "Dagger", 0)]);
   assert.match(slotAt(markup, 0), /<img class="docker-art" src="dagger\.webp"/);
-  assert.match(slotAt(markup, 0), /<span class="docker-hb-kind docker-kind-thrown"><i class="fa-solid fa-reply"><\/i><\/span>/);
+  assert.match(slotAt(markup, 0), /<span class="docker-hb-kind docker-kind-melee"><i class="fa-solid fa-sword"><\/i><\/span>/);
+  assert.match(slotAt(markup, 1), /<span class="docker-hb-kind docker-kind-thrown"><i class="fa-solid fa-reply"><\/i><\/span>/);
 });
 
 test("the ammunition left is in the slot's corner", () => {

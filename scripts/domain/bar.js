@@ -103,14 +103,14 @@ const attacks = (data) => Math.min(2, data.economy?.attacks ?? 0);
 /** Which of a strike's attacks comes next after `made` this turn; the last one repeats. */
 export const nextAttack = (variants, made = 0) => Math.max(0, Math.min((variants?.length ?? 0) - 1, made));
 
-/** A strike's kind: thrown for a weapon that can be thrown, else ranged or melee. */
-const kindOf = (strike, usage) => (usage ? (usage.thrown ? "thrown" : usage.ranged ? "ranged" : "melee") : strike.thrown ? "thrown" : strike.ranged ? "ranged" : "melee");
+/** The kind of attack a click makes: thrown, ranged or melee. */
+const kindOf = (way) => (way.thrown ? "thrown" : way.ranged ? "ranged" : "melee");
 
 /** A strike's slot: the weapon (or one way to use it) and its next attack, which is what a click rolls. */
 function strikeFace(strike, alt, data, tr) {
   if (!strike) return null;
   const usage = alt === undefined ? null : strike.altUsages?.[Number(alt)];
-  const face = { label: usage?.label ? `${strike.label} (${usage.label})` : strike.label, img: strike.img, kind: kindOf(strike, usage), count: strike.count ?? "" };
+  const face = { label: usage?.label ? `${strike.label} (${usage.label})` : strike.label, img: strike.img, kind: kindOf(usage ?? strike), count: strike.count ?? "" };
   // Made with Quick Alchemy and no longer potent: said, not stopped.
   if (strike.expired) return { ...face, dim: true, text: tr("Alchemy.Expired") };
   if (strike.ready === false) {

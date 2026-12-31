@@ -366,15 +366,15 @@ export function strikeList(actor) {
   return values(actor.system?.actions)
     .map((strike, index) => ({ strike, index }))
     .filter(({ strike }) => (strike?.type === "strike" || AREA_KINDS.has(strike?.type)) && strike.visible !== false)
-    .map(({ strike, index }) => ({ strike, index, thrown: Boolean(strike.item?.isThrown) || values(strike.altUsages).some((alt) => alt.item?.isThrown) }))
-    .map(({ strike, index, thrown }) => ({
+    .map(({ strike, index }) => ({
       index,
       slug: strike.slug ?? null,
       label: strike.label,
       mod: num(strike.totalModifier),
       img: strikeImage(strike),
-      thrown,
-      count: countOf(strike.item, thrown),
+      // This use of it: a dagger's own Strike is melee, its throw is among the other usages.
+      thrown: Boolean(strike.item?.isThrown),
+      count: countOf(strike.item, [strike, ...values(strike.altUsages)].some((usage) => usage.item?.isThrown)),
       ready: strikeReady(strike),
       // A bomb from Quick Alchemy that is no longer potent.
       expired: Boolean(strike.item) && hasExpired(strike.item),
