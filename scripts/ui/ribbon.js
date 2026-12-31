@@ -228,7 +228,9 @@ export function ribbonHtml(view, tr = (key) => key, { bare = false, docked = nul
     // data-combatant-id and .combatant-controls match Foundry's tracker rows: PF2e Combater and
     // PF2e Guarder add their action, reaction and intel badges there.
     const name = `<b class="docker-rb-name"><span>${esc(e.name === null ? tr("UnknownShort") : e.npc ? e.name : shortName(e.name))}</span>${e.number ? ` <em>${e.number}</em>` : ""}</b>`;
-    const marks = `${e.defeated ? `<i class="docker-rb-skull fa-solid fa-skull"></i>` : ""}${bare ? "" : conditionIcons(e.conditions)}${roll}${aim}${veil}${reaction}${soonMark(e, tr)}`;
+    // On a plate they stand in a row over the name, in the foot's flow; elsewhere down the picture's side.
+    const conditions = bare ? "" : conditionIcons(e.conditions);
+    const marks = `${e.defeated ? `<i class="docker-rb-skull fa-solid fa-skull"></i>` : ""}${style === "plates" ? "" : conditions}${roll}${aim}${veil}${reaction}${soonMark(e, tr)}`;
     const rank = style === "banners" ? ` style="--docker-rank: ${Math.min(e.rank, 8)}"` : "";
     const open = `${divider}<li class="docker-rb ${cls}" data-combatant="${esc(e.id)}" data-combatant-id="${esc(e.id)}"${movable ? " data-movable" : ""}${rank} aria-label="${esc(title)}">`;
     const ext = `<span class="combatant-controls docker-rb-ext"></span></li>`;
@@ -247,7 +249,7 @@ export function ribbonHtml(view, tr = (key) => key, { bare = false, docked = nul
     // A plate: the picture fills it, the name and HP sit at its foot over a shade, the HP also as a bar along its
     // bottom edge. The one acting now stands taller. Other modules' badges (Combater's
     // action glyphs, which spend and give back actions) stay at the foot, in the flow, as in the strip.
-    return `${open}<span class="docker-rb-art"><img src="${esc(e.img)}" alt="">${init}</span>${marks}<span class="docker-rb-foot">${name}${entryNote(e, view.started, tr)}<span class="combatant-controls docker-rb-ext"></span></span>${hpBar(e)}</li>`;
+    return `${open}<span class="docker-rb-art"><img src="${esc(e.img)}" alt="">${init}</span>${marks}<span class="docker-rb-foot">${conditions}${name}${entryNote(e, view.started, tr)}<span class="combatant-controls docker-rb-ext"></span></span>${hpBar(e)}</li>`;
   };
   // The GM runs the encounter from here; a player gets End turn on their own turn.
   let controls = "";

@@ -1477,6 +1477,11 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb-foot .docker-rb-name { display: block; max-width: 100%; min-width: 0; line-height: 1.1; text-align: center; }
 .docker-rb-foot .docker-rb-name > span { display: inline; overflow-wrap: anywhere; white-space: normal; }
 .docker-rb-foot .docker-rb-name:has(> em) { font-size: 11px; }
+/* conditions in a row over the name; the plates grow by that row only while someone has one */
+.docker-rb-foot .docker-rb-conds { position: static; display: flex; justify-content: center; align-items: center; }
+.docker-rb-plates:has(.docker-rb-conds) .docker-rb:not(.docker-rb-current) { height: 110px; }
+.docker-rb-plates.docker-rb-many:has(.docker-rb-conds) .docker-rb:not(.docker-rb-current) { height: 104px; }
+.docker-rb-plates.docker-rb-many:has(.docker-rb-conds) .docker-rb.docker-rb-current { height: 112px; }
 /* targeted too: the hourglass stands between Combater's Intel and the target mark, off the name */
 .docker-rb-plates .docker-rb:has(.docker-rb-aim) .docker-rb-soon { top: 24px; right: auto; left: 20px; width: 13px; height: 17px; background: none; }
 .docker-rb-plates .docker-rb .docker-rb-aim { top: 24px; right: 7px; }
@@ -1616,9 +1621,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-rb-carousel .docker-rb:has(.pf2e-combater-combatant-intel, .pf2e-combater-combatant-intel-gm) .docker-rb-conds { top: 45px; }
 /* plates: the d20 takes the corner while there is one */
 /* plates: the initiative (or the d20) owns the top-left corner too; conditions and Combater's intel sit below it */
-.docker-rb-plates .docker-rb .docker-rb-conds { top: 24px; }
 .docker-ribbon.docker-rb-plates .docker-rb :is(.pf2e-combater-combatant-intel, .pf2e-combater-combatant-intel-gm) { top: 24px; left: 3px; }
-.docker-rb-plates .docker-rb:has(.pf2e-combater-combatant-intel, .pf2e-combater-combatant-intel-gm) .docker-rb-conds { top: 45px; }
 .docker-rb-plates.docker-rb-many .docker-rb-init { top: 2px; left: 2px; min-width: 16px; height: 16px; font-size: 9px; line-height: 14px; }
 .docker-rb-carousel .docker-rb-wrap { align-self: flex-start; height: 80px; margin: 0 2px; color: var(--docker-pale); text-shadow: 0 1px 2px #000, 0 0 4px #000; }
 .docker-rb-carousel.docker-rb-many .docker-rb { --art: 60px; width: 58px; }

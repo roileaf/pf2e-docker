@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- With the creature card off, the condition icons on the combat tracker's plates stand in a row over the name instead of covering it.
+
 ## 1.43.1
 
 - On the combat tracker's plates, the hourglass no longer covers part of a two-line name, and numbered creatures show their whole name ("Crocodile 2" instead of "Croc… 2").

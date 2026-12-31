@@ -132,7 +132,7 @@ test("carousel: the round and the buttons are centred on the cards, so a column 
 test("plates show the initiative in the picture's corner too, with conditions and intel below it", () => {
   const ed = row(html("plates"), "Ed");
   assert.match(ed, /<span class="docker-rb-art"><img src="Ed\.webp" alt=""><b class="docker-rb-init">22<\/b><\/span>/);
-  assert.match(css, /\.docker-rb-plates \.docker-rb \.docker-rb-conds \{ top: 24px; \}/);
+  assert.match(css, /\.docker-rb-foot \.docker-rb-conds \{ position: static; display: flex;/, "a plate's conditions stand over its name");
   assert.match(css, /\.docker-ribbon\.docker-rb-plates \.docker-rb :is\(\.pf2e-combater-combatant-intel, \.pf2e-combater-combatant-intel-gm\) \{ top: 24px;/);
   assert.doesNotMatch(row(html("strip"), "Ed"), /docker-rb-init/, "the strip as it was");
 });
