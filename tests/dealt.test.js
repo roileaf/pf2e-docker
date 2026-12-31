@@ -135,6 +135,9 @@ test("cards with only an undo left make room for those still waiting", () => {
   assert.deepEqual(foremost([at(1), at(2, true), at(3), at(4, true), at(5)]).map(({ key }) => key), [1, 3, 5]);
   assert.deepEqual(foremost([at(1), at(2), at(3), at(4)]).map(({ key }) => key), [2, 3, 4]);
   assert.deepEqual(foremost([at(1, true), at(2)]).map(({ key }) => key), [1, 2]);
+  // An activity under way keeps its place, until it is done.
+  assert.deepEqual(foremost([{ ...at(1), stays: true }, at(2), at(3), at(4)]).map(({ key }) => key), [1, 3, 4]);
+  assert.deepEqual(foremost([{ ...at(1, true), stays: true }, at(2), at(3), at(4)]).map(({ key }) => key), [2, 3, 4]);
 });
 
 test("whom to give to: their Bulk, the stash without a portrait, and those away last", () => {

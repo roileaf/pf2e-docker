@@ -13,7 +13,7 @@ const DEGREE = `${I18N}.Incoming.Degree`;
 const stateName = ({ to, ended }) => (ended ? say(ended === "dead" ? "Dead" : "Stable") : say("Dying", { n: to }));
 const oddsHtml = (life) => `<div class="docker-in-odds">${odds(life).map((span) => `<span class="${span.to > life.dying ? "docker-in-bad" : "docker-in-good"}"><small>${span.low === span.high ? span.low : `${span.low}–${span.high}`}</small> ${esc(stateName(span))}</span>`).join("")}</div>`;
 const pips = (n, max) => `<span class="docker-dying">${Array.from({ length: max }, (_, i) => `<i class="docker-dying-pip${i < n ? " docker-on" : ""}"></i>`).join("")}</span>`;
-const result = ({ outcome, total }) => `<b class="${worsens(outcome) ? "docker-in-bad" : "docker-in-good"}">${esc(total)} ${esc(game.i18n.localize(`${DEGREE}.${outcome}`))}</b>`;
+const result = ({ outcome, total }) => `<b class="${worsens(outcome) ? "docker-in-bad" : "docker-in-good"}" data-degree="${outcome}">${esc(total)} ${esc(game.i18n.localize(`${DEGREE}.${outcome}`))}</b>`;
 const points = (n) => say(n === 1 ? "OnePoint" : "AllPoints", { n });
 
 /** What became of it, in words. */

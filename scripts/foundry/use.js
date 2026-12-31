@@ -4,6 +4,7 @@ import { AID_DC } from "../domain/aid.js";
 import { consumableCost, costSpend, spellCost, itemCost } from "../domain/glyphs.js";
 import { costInside, coverOf, coverUse, mapIndex, spend, turnCharge } from "../domain/economy.js";
 import { includedActions } from "../domain/included.js";
+import { isPairOf } from "../domain/paired.js";
 import { readyingIndex } from "../domain/weapon.js";
 import { setting } from "../settings.js";
 import { openCounter } from "../ui/counter-window.js";
@@ -20,6 +21,7 @@ import { combaterRecallOffer, ownAttacks, recallWithCombater, setCombaterReactio
 import { takeCoverInVisioner } from "./visioner.js";
 import { hasLinkedMacro, useActionable } from "./actionable.js";
 import { COUNTER_SLUGS } from "./counter.js";
+import { openPair } from "./paired.js";
 import { isUntracked } from "./untracked.js";
 import { isDisrupted, withFlatCheck } from "./flat-check.js";
 import { budgetFor, isActing, isTracking, liveTurn, ownRecord, readRecord, turnFor, writeRecord } from "./economy-store.js";
@@ -334,10 +336,17 @@ export async function useItemAction(actor, itemId, event) {
   delete includes[item.slug];
   const manipulate = isManipulate(item);
   let lost = false;
-  const result = await pay(actor, cost, { attack, label: item.name, kind: item.slug, includes }, async () => {
+  const run = (price) => pay(actor, price, { attack, label: item.name, kind: item.slug, includes }, async () => {
     lost = await isDisrupted(actor, { item, manipulate }, use);
     return lost || use();
   });
+  // Flurry of Blows and its like have a card for their Strikes, and are paid for with the first. A macro of the table's own goes first.
+  if (cost.type === "action" && isPairOf(item) && !(await hasLinkedMacro(item)) && openPair(actor, item, {
+    cost,
+    spend: async (more) => ((await run({ ...cost, value: cost.value + more })) === null ? null : !lost),
+    pay: (maker, options, fn) => pay(maker, null, options, fn),
+  })) return undefined;
+  const result = await run(cost);
   if (lost) return result;
   return item.slug === EXPLOIT_VULNERABILITY ? afterExploit(actor, result) : result;
 }

@@ -62,6 +62,29 @@ export function letGoOf(combat, prior) {
   for (const token of [...game.user.targets]) token.setTarget(false, { releaseOthers: false });
 }
 
+/** Whether an attack by this creature has to be asked whom it is for: in a fight, unless that is switched off. */
+export const mustAsk = (actor) => Boolean(globalThis.canvas?.tokens && setting("askTarget") && game.combat?.started && turnFor(actor) && tokenFor(actor));
+
+/** Lets the user pick whom a Strike is for: `onPick(token)`, null for nobody. Resolves to whether something was picked. */
+export function openTargets(anchor, { actor, strike, except = [], onPick }) {
+  const from = tokenFor(actor);
+  const foes = from ? foesOf(from, strike).filter(({ token }) => !except.includes(token)) : [];
+  if (!foes.length) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    let picked = false;
+    const open = openMenu(anchor, {
+      title: say("Title", { name: strikeName(strike) }), cls: "docker-ask-menu", body: () => targetRows(foes),
+      onPick: (id) => {
+        picked = true;
+        onPick(foes.find(({ token }) => token.id === id)?.token ?? null);
+        resolve(true);
+      },
+      onClose: () => setTimeout(() => !picked && resolve(false)),
+    });
+    if (!open) resolve(false);
+  });
+}
+
 /**
  * Runs `use` once it is known whom the attack is for: at once with a living foe targeted in reach, outside a fight or with nobody to pick from,
  * else after a menu at `anchor`. Null when the menu was closed: nothing was rolled.

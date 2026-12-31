@@ -517,6 +517,10 @@
         "Name": "Roll damage after a hit",
         "Hint": "When a Strike from one of your characters, or for the GM a monster, hits, a card above the dock has its damage roll. Only for those who can see the results of rolls, and not while PF2e Workbench rolls the damage by itself. Needs the saves, hits and turn reminders."
       },
+      "pairedStrikes": {
+        "Name": "One card for Flurry of Blows and the like",
+        "Hint": "Using an action that is several Strikes from the dock (Flurry of Blows, Double Slice, Twin Takedown, Hunted Shot, Paired Shots and about twenty more) opens a card with each Strike's weapon, target and bonus. The action is spent with the first roll, each Strike counts toward the multiple attack penalty as the action says, and hits on one creature are rolled as one lot of damage, so resistances and weaknesses count once. A macro linked to the action with PF2e Toolbelt goes first. Needs the saves, hits and turn reminders."
+      },
       "askTarget": {
         "Name": "Ask for a target",
         "Hint": "A Strike made from the dock in an encounter with no target asks whom it is for, those in reach first. So does one whose target is down or out of reach. You can still roll without a target."
@@ -1935,6 +1939,7 @@
       "ModifierHint": "Without a modifier, use its DC − 10."
     },
     "Incoming": {
+      "PartCritical": "(critical)",
       "ASave": "Saving throw",
       "AHit": "Attack",
       "Open": "Open this card",
@@ -2558,6 +2563,39 @@
     "Attack": {
       "MissedBy": "Missed by {n}",
       "AsReaction": "As a reaction"
+    },
+    "Paired": {
+      "Nth": { "1": "1st", "2": "2nd", "3": "3rd", "4": "4th", "5": "5th", "6": "6th" },
+      "SameTarget": "same target",
+      "NoTarget": "No target",
+      "Someone": "Unknown creature",
+      "PickWeapon": "Strike with something else",
+      "PickTarget": "Strike someone else",
+      "WeaponFor": "{n} Strike with",
+      "Thrown": "{name} (thrown)",
+      "Roll": "Roll",
+      "RollOne": "Roll only this Strike: {name}",
+      "RollBoth": "Roll both",
+      "RollAll": "Roll all",
+      "Before": "Attacks before this",
+      "Attacks": { "None": "None", "One": "1", "More": "2+" },
+      "Third": "3rd Strike",
+      "ThirdHint": "Triple Shot: one more Strike for one more action, all at −4",
+      "MissedBy": "missed by {n}",
+      "FlatFailed": "flat check {n}: misses",
+      "Reroll": "Reroll",
+      "Damage": "Damage",
+      "Together": "Roll damage together",
+      "Creatures": "{n} creatures",
+      "Cost": { "One": "1 action", "Many": "{n} actions" },
+      "Hits": { "None": "No hits", "One": "1 hit", "Many": "{n} hits" },
+      "OnlySpend": "Only post it and spend the actions: you roll the Strikes yourself",
+      "Note": {
+        "Recharge": "Your Spellstrike is recharged",
+        "Parry": "Then Interact to parry: +1 to AC",
+        "Prone": "Both hit: the target falls prone",
+        "WeaponDie": "Both hit: add one more weapon damage die"
+      }
     },
     "StrikeTarget": {
       "Title": "{name}: who is the target?",

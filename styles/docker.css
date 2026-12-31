@@ -2024,19 +2024,26 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-in-line > span { flex: 1; min-width: 130px; }
 .docker-in-good { color: var(--docker-good); }
 .docker-in-bad { color: var(--docker-bad); }
+/* How a roll went, in the system's own colors from the chat, lightened: they are made for paper. */
+.docker-in-card { --d4: var(--color-pf-text-critical-success, rgb(0, 128, 0)); --d3: var(--color-pf-text-success, rgb(0, 0, 255)); --d2: var(--color-pf-text-failure, rgb(255, 69, 0)); --d1: var(--color-pf-text-critical-failure, rgb(255, 0, 0)); }
+.docker-in-card :is([data-degree="criticalSuccess"], [data-outcome="criticalSuccess"]) { --degree: color-mix(in srgb, var(--d4) 50%, #b9ffb9); }
+.docker-in-card :is([data-degree="success"], [data-outcome="success"]) { --degree: color-mix(in srgb, var(--d3) 38%, #d6e4ff); }
+.docker-in-card :is([data-degree="failure"], [data-outcome="failure"]) { --degree: color-mix(in srgb, var(--d2) 65%, #ffe0c0); }
+.docker-in-card [data-degree="criticalFailure"] { --degree: color-mix(in srgb, var(--d1) 65%, #ffd0d0); }
+.docker-in-card [data-degree] { color: var(--degree); }
 .docker-in-row > b:is(.docker-in-good, .docker-in-bad) { padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, currentColor 14%, var(--docker-panel)); }
 .docker-incoming .docker-in-card button { display: inline-flex; align-items: center; gap: 6px; width: auto; height: auto; min-height: 0; margin: 0; padding: 4px 10px; border: 1px solid var(--docker-line); border-radius: 6px; background: none; color: var(--docker-pale); font: inherit; font-size: 13px; cursor: pointer; }
 .docker-incoming .docker-in-card button.docker-in-go { border-color: var(--docker-line-hi); background: var(--docker-raise); color: var(--docker-fg); font-weight: 600; }
 .docker-incoming .docker-in-card button:hover { background: var(--docker-raise-hi); color: var(--docker-fg); }
-.docker-in-card :is([data-in="take"], [data-in="takeRow"], [data-in="rollDamage"], [data-in="settle"], [data-in="unblocked"], [data-in="hurt"]) { --b: var(--docker-bad); }
-.docker-in-card :is([data-in="roll"], [data-in="opening"], [data-in="npcs"], [data-in="block"]) { --b: var(--docker-arcane); }
+.docker-in-card :is([data-in="take"], [data-in="takeRow"], [data-in="rollDamage"], [data-in="settle"], [data-in="unblocked"], [data-in="hurt"], [data-in="damage"]) { --b: var(--docker-bad); }
+.docker-in-card :is([data-in="roll"], [data-in="opening"], [data-in="npcs"], [data-in="block"], [data-in="strike"], [data-in="strikes"]) { --b: var(--docker-arcane); }
 .docker-incoming .docker-in-card button.docker-in-tick { padding-left: 2px; border-color: transparent; }
 .docker-incoming .docker-in-card button.docker-in-tick.docker-on > i { color: var(--docker-good); }
 .docker-in-card [data-in="helped"] { --b: var(--docker-good); }
 .docker-in-card :is([data-in="calm"], [data-in="sustain"], [data-in="useReaction"]) { --b: var(--docker-aura); }
 .docker-in-card [data-in="openActions"] { --b: var(--docker-brass); }
 .docker-in-card :is([data-in="reroll"], [data-in="all"], [data-in="remind"], [data-in="everyone"], [data-in="give"], [data-in="undoResult"]) { --b: var(--docker-brass); }
-.docker-incoming .docker-in-card button:is([data-in="take"], [data-in="takeRow"], [data-in="rollDamage"], [data-in="everyone"], [data-in="settle"], [data-in="unblocked"], [data-in="hurt"], [data-in="roll"], [data-in="opening"], [data-in="npcs"], [data-in="block"], [data-in="helped"], [data-in="calm"], [data-in="sustain"], [data-in="reroll"], [data-in="all"], [data-in="remind"]) { border-color: color-mix(in srgb, var(--b) 55%, var(--docker-panel)); background: color-mix(in srgb, var(--b) 10%, var(--docker-panel)); color: color-mix(in srgb, var(--b) 50%, var(--docker-fg)); }
+.docker-incoming .docker-in-card button:is([data-in="damage"], [data-in="strike"], [data-in="strikes"], [data-in="take"], [data-in="takeRow"], [data-in="rollDamage"], [data-in="everyone"], [data-in="settle"], [data-in="unblocked"], [data-in="hurt"], [data-in="roll"], [data-in="opening"], [data-in="npcs"], [data-in="block"], [data-in="helped"], [data-in="calm"], [data-in="sustain"], [data-in="reroll"], [data-in="all"], [data-in="remind"]) { border-color: color-mix(in srgb, var(--b) 55%, var(--docker-panel)); background: color-mix(in srgb, var(--b) 10%, var(--docker-panel)); color: color-mix(in srgb, var(--b) 50%, var(--docker-fg)); }
 .docker-incoming .docker-in-card button.docker-in-go:is([data-in="useReaction"], [data-in="openActions"]) { border-color: color-mix(in srgb, var(--b) 55%, var(--docker-panel)); color: color-mix(in srgb, var(--b) 50%, var(--docker-fg)); }
 .docker-incoming .docker-in-card button.docker-in-go[data-in] { background: color-mix(in srgb, var(--b) 24%, var(--docker-panel)); }
 .docker-incoming .docker-in-card button[data-in]:not(.docker-in-x, [data-in="dismiss"], [data-in="letgo"]):hover { background: color-mix(in srgb, var(--b) 36%, var(--docker-panel)); color: var(--docker-fg); }
@@ -2887,6 +2894,21 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-in-hp > :is(i, u) { position: absolute; top: 0; bottom: 0; left: 0; background: var(--docker-good); }
 .docker-in-hp > u { background: repeating-linear-gradient(45deg, var(--docker-bad) 0 3px, transparent 3px 6px), color-mix(in srgb, var(--docker-bad) 35%, transparent); }
 .docker-in-grow { flex: 1; }
+/* Several Strikes in one: a row each, with what it is made with and at whom (ui/paired.js). */
+.docker-incoming .docker-pair-row { gap: 6px; }
+.docker-pair-n { flex: none; width: 24px; }
+.docker-incoming .docker-in-card button.docker-pair-pick { gap: 6px; min-width: 0; max-width: 190px; padding: 3px 8px 3px 4px; border-color: var(--docker-line-hi); background: var(--docker-panel-2); color: var(--docker-fg); white-space: nowrap; }
+.docker-pair-what { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.docker-incoming .docker-in-card :is(.docker-pair-pick, .docker-pair-what) > img { flex: none; width: 22px; height: 22px; border: 0; border-radius: 4px; object-fit: cover; }
+.docker-pair-pick > span, .docker-pair-what > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.docker-pair-pick > i, .docker-pair-to { font-size: 10px; color: var(--docker-muted); }
+.docker-pair-mod { padding: 0 10px; color: var(--docker-muted); }
+.docker-pair-seg { display: inline-flex; border: 1px solid var(--docker-line-hi); border-radius: 6px; overflow: hidden; }
+.docker-incoming .docker-in-card .docker-pair-seg button { min-height: 0; padding: 3px 10px; border: 0; border-radius: 0; background: none; color: var(--docker-muted); font-size: 13px; }
+.docker-incoming .docker-in-card .docker-pair-seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--docker-brass) 24%, var(--docker-panel)); color: var(--docker-brass-hi); font-weight: 600; }
+.docker-incoming .docker-in-card .docker-pair-seg button[data-outcome][aria-pressed="true"] { background: color-mix(in srgb, var(--degree) 20%, var(--docker-panel)); color: var(--degree); }
+.docker-incoming .docker-in-card button[data-in="more"][aria-pressed="true"] { border-color: var(--docker-brass); color: var(--docker-brass-hi); }
+.docker-in-parts { margin-top: -4px; }
 .docker-in-who { flex-wrap: nowrap; padding-top: 7px; border-top: 1px solid var(--docker-line); }
 .docker-in-who > img { width: 28px; height: 28px; border-radius: 50%; object-position: top; }
 .docker-in-who > span { flex: 1; min-width: 120px; font-size: 14px; }

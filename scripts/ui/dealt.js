@@ -89,6 +89,9 @@ const between = (card, row, caster) => (card.caster?.uuid === row.actor ? row.na
 const itself = (card, row) => [row.name, card.note].filter(Boolean).join(" · ");
 const face = (card, row) => { const img = card.own ? row.img : card.img; return img ? `<img src="${esc(img)}" alt="">` : icon("burst"); };
 
+/** Each hit's share of damage that was rolled together: "Tiger Claw 9 · Tiger Claw 14 (critical)". */
+export const partsLine = (merged) => (merged ? `<div class="docker-in-row docker-in-parts"><small>${merged.parts.map(({ name, total, critical }) => `${esc(name)} <b>${esc(total)}</b>${critical ? ` ${esc(say("PartCritical"))}` : ""}`).join(" + ")}</small></div>` : "");
+
 /** `view`: { mine, caster, rolled, rows: [{ actor, name, img, shares: [full, half, double], hp, taken, lost, undo, down, splash }] }. */
 export function dealtCard(card, view) {
   const { rows } = view;
@@ -100,7 +103,7 @@ export function dealtCard(card, view) {
   const left = rows.filter((row) => !row.taken && !row.down).length;
   const all = !single && left > 1 ? `<div class="docker-in-row">${button("applyAll", `${icon(card.heals ? "heart" : "droplet")}${esc(say("ApplyAll"))}`, { cls: "docker-in-go" })}</div>` : "";
   const close = button("dismiss", icon("xmark"), { cls: "docker-in-x", attrs: `aria-label="${esc(say("Dismiss"))}" data-tooltip="${esc(say("DismissHint"))}"` });
-  return `<article class="docker-in-card${view.mine ? " docker-in-mine" : ""}${card.heals ? " docker-in-heals" : ""}" data-kind="dealt" data-card="${esc(card.id)}"${single ? ` data-target="${esc(rows[0].name)}"` : ""}><div class="docker-in-row">${face(card, rows[0])}<div class="docker-in-name"><b>${esc(card.name || say("AHit"))}</b><small>${esc(whom)}</small></div>${chip}${close}</div>${single ? one(rows[0]) : rows.map(line).join("")}${all}</article>`;
+  return `<article class="docker-in-card${view.mine ? " docker-in-mine" : ""}${card.heals ? " docker-in-heals" : ""}" data-kind="dealt" data-card="${esc(card.id)}"${single ? ` data-target="${esc(rows[0].name)}"` : ""}><div class="docker-in-row">${face(card, rows[0])}<div class="docker-in-name"><b>${esc(card.name || say("AHit"))}</b><small>${esc(whom)}</small></div>${chip}${close}</div>${partsLine(card.merged)}${single ? one(rows[0]) : rows.map(line).join("")}${all}</article>`;
 }
 
 /** A player's damage or healing they haven't taken yet, for the GM: one line, with the rest a click away. `row`: as dealtCard() has it. */

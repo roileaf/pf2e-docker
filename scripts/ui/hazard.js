@@ -242,7 +242,7 @@ export const hazardActions = {
 /* ---------- the cards above the dock ---------- */
 
 const act = (action, words, cls = "", hint = "") => `<button type="button" class="${cls}" data-in="${action}" ${hint ? tip(hint) : ""}>${words}</button>`;
-const degree = (answer, known) => `<b class="${known && answer.outcome ? (succeeded(answer) ? "docker-in-good" : "docker-in-bad") : ""}">${esc(answer.total)}${known && answer.outcome ? ` ${esc(game.i18n.localize(`${DEGREE}.${answer.outcome}`))}` : ""}</b>`;
+const degree = (answer, known) => `<b class="${known && answer.outcome ? (succeeded(answer) ? "docker-in-good" : "docker-in-bad") : ""}"${known && answer.outcome ? ` data-degree="${answer.outcome}"` : ""}>${esc(answer.total)}${known && answer.outcome ? ` ${esc(game.i18n.localize(`${DEGREE}.${answer.outcome}`))}` : ""}</b>`;
 
 /** `view`: { gm, name, mod, known, secret, rolled, next, waiting, count }. */
 export function askCard(ask, view) {

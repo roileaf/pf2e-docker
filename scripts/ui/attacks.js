@@ -6,6 +6,7 @@ import { attacks, rollAttackDamage, rollsDamageItself } from "../foundry/attacks
 import { nameHidden } from "../foundry/creature.js";
 import { countAnyway, flatOf, rollFlat } from "../foundry/flat-check.js";
 import { rerollsOf, seesDc, seesDegree } from "../foundry/incoming.js";
+import { isPaired } from "../foundry/paired.js";
 import { setting } from "../settings.js";
 import { esc } from "./dock-view.js";
 import { countButton, flatLine, flatSay } from "./flat-check.js";
@@ -23,7 +24,7 @@ export function attackCard(card, attack, { offer, known, by, from, to, rerolls, 
   const hit = isHit(attack.outcome);
   const mark = attack.rerolled ? `<i class="fa-solid fa-${REROLL_ICONS[attack.rerolledWith] ?? "dice"} docker-in-rerolled" inert></i>` : "";
   // Its color would tell what they may not know.
-  const total = failed ? `<b class="docker-in-void">${mark}${esc(attack.total)}${known ? ` ${esc(degreeName(attack.outcome))}` : ""}</b>` : known ? `<b class="docker-in-${hit ? "good" : "bad"}">${mark}${esc(attack.total)} ${esc(degreeName(attack.outcome))}</b>` : `<b>${mark}${esc(attack.total)}</b>`;
+  const total = failed ? `<b class="docker-in-void">${mark}${esc(attack.total)}${known ? ` ${esc(degreeName(attack.outcome))}` : ""}</b>` : known ? `<b class="docker-in-${hit ? "good" : "bad"}" data-degree="${attack.outcome}">${mark}${esc(attack.total)} ${esc(degreeName(attack.outcome))}</b>` : `<b>${mark}${esc(attack.total)}</b>`;
   const left = ({ resource, left: n }) => inCards(`Left.${resource}.${n === 1 ? "One" : "Many"}`, { n });
   const does = [
     total,
@@ -45,6 +46,8 @@ export function attackEntries(shows, answers, linger) {
   const everyHit = Boolean(setting("hitDamage")) && !rollsDamageItself();
   return attacks().flatMap((found) => {
     const { actor, token, target, message } = found;
+    // Part of a Flurry of Blows or the like: it is on that card.
+    if (isPaired(message)) return [];
     const flat = flatOf(message);
     const gm = game.user.isGM;
     // The GM has the last word on a flat check that failed, a player's too.

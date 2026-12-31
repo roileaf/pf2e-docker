@@ -12,6 +12,7 @@ import { expectedLoss } from "./iwr.js";
 import { expectLife, howOf } from "./life.js";
 import { isTracking, readRecord } from "./economy-store.js";
 import { asChatIs } from "./secret-rolls.js";
+import { mergedOf } from "./merged-damage.js";
 import { runUntracked } from "./untracked.js";
 import { pay } from "./use.js";
 
@@ -183,7 +184,7 @@ function hitOf(message) {
   const token = tokenAt(context.target?.token);
   const roll = message.rolls[0];
   if (!token?.actor || !roll?.instances?.some((instance) => !instance.persistent && PHYSICAL.has(instance.type))) return null;
-  return { actor: token.actor.uuid, token, message, damage: { message }, total: roll.total, name: message.item?.name ?? "", img: message.item?.img ?? message.actor?.img ?? null, caster: message.actor, casterToken: message.token ?? null };
+  return { actor: token.actor.uuid, token, message, damage: { message }, total: roll.total, merged: mergedOf(message), name: mergedOf(message)?.name ?? message.item?.name ?? "", img: mergedOf(message)?.img ?? message.item?.img ?? message.actor?.img ?? null, caster: message.actor, casterToken: message.token ?? null };
 }
 
 /** An attack's damage and the creatures it is about, or that of a spell nobody rolls for, or healing. Null for anything else. */
@@ -200,7 +201,7 @@ function dealtFact(message, helper) {
   const rows = free ? free.rows.map((row) => ({ ...row, applied: Boolean(helper?.applied?.[row.token.id]?.[0]) })) : struck(message, { target, targets: tokens(helper?.targets), splashed: tokens(helper?.splashTargets), applied: helper?.applied, near: message.rolls.some((roll) => roll.options?.splashOnly) ? tokens(nearOf(message, target)) : null });
   if (!rows.length) return null;
   const from = message.item ?? (remedy ? usedOf(message) : null);
-  return { message, heals: Boolean(free?.heals), remedy, damage: { message }, total: message.rolls[0].total, name: from?.name ?? "", img: from?.img ?? message.actor?.img ?? null, caster: message.actor, casterToken: message.token ?? null, rows };
+  return { message, heals: Boolean(free?.heals), remedy, damage: { message }, total: message.rolls[0].total, merged: mergedOf(message), name: mergedOf(message)?.name ?? from?.name ?? "", img: mergedOf(message)?.img ?? from?.img ?? message.actor?.img ?? null, caster: message.actor, casterToken: message.token ?? null, rows };
 }
 
 function factOf(message) {

@@ -81,6 +81,8 @@ const SETTINGS = {
   strikeRerolls: { scope: "world", type: String, default: "missed", choices: ["missed", "always", "off"] },
   // A hit's damage roll, on a card: see ui/attacks.js.
   hitDamage: { scope: "client", type: Boolean, default: true },
+  // Flurry of Blows, Double Slice and other activities of several Strikes on one card: see ui/paired.js.
+  pairedStrikes: { scope: "client", type: Boolean, default: true },
   // An attack in a fight with nobody targeted asks whom it is for: see ui/strike-target.js.
   askTarget: { scope: "client", type: Boolean, default: true },
   // The GM's dock goes on to the monster whose turn it is.

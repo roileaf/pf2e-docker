@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Flurry of Blows and other activities of several Strikes open one card from the dock: each Strike's weapon, target and bonus, then one roll for the damage of the hits on a creature, so its resistances and weaknesses count once. It works for Flurry of Blows, Double Slice, Twin Takedown, Hunted Shot, Overwhelming Combination, Paired Shots, Flowing Spirit Strike, Triangle Shot, Rebounding Assault, Tandem Strike, Duo Dragon Kick and Time Dilation Cascade. Double Shot, Triple Shot, Twin Feint, Two-Weapon Flurry, Two-Weapon Fusillade, Recharging Flurry, Dual Finisher, Impossible Flurry, Haft Beatdown, Hindquarter Kick, Clan's Edge, Twin Shot Knockdown, Quick Reversal, Bullet Split and Rejoin in Flight have the card too, with separate damage rolls, as their rules say.
+- The card counts right: the activity is paid for with its first Strike, its Strikes take no more actions, and each raises the multiple attack penalty when the activity says so (after both for Double Slice, once for Bullet Split). Closing it before the first roll costs nothing. It can be turned off in the settings.
+- Hits, misses and other results on the cards have PF2e's own colors: green for a critical success, blue for a success, orange for a failure and red for a critical failure.
+
 ## 1.44.3
 
 - "Roll for NPCs" on a save card no longer opens a roll window for each creature when PF2e Toolbelt is on. It was meant to roll straight away, as it does without Toolbelt.

@@ -48,6 +48,7 @@ import { openingEntries } from "./opening.js";
 import { rechargeEntries } from "./recharge.js";
 import { registerGiven } from "../foundry/given.js";
 import { givenEntries, givenLine } from "./given.js";
+import { pairEntries } from "./paired.js";
 import { attachPointing, goToName, nameLink, whose } from "./pointing.js";
 import { nextEntries } from "./next-up.js";
 import { reactionEntries } from "./reactions.js";
@@ -89,7 +90,7 @@ const button = (action, text, { cls = "", attrs = "" } = {}) => `<button type="b
 const picture = (img) => (img ? `<img src="${esc(img)}" alt="">` : icon("burst"));
 /** Beside a result that was rerolled: with a Hero Point, a Mythic Point or otherwise. */
 const rerollMark = ({ rerolled, rerolledWith }) => (rerolled ? `<i class="fa-solid fa-${REROLL_ICONS[rerolledWith] ?? "dice"} docker-in-rerolled" role="img" aria-label="${esc(say(`Rerolled.${REROLL_ICONS[rerolledWith] ? rerolledWith : "other"}`))}" data-tooltip="${esc(say(`Rerolled.${REROLL_ICONS[rerolledWith] ? rerolledWith : "other"}`))}"></i>` : "");
-const degree = (save, known) => `<b class="${known ? (GOOD.has(save.outcome) ? "docker-in-good" : "docker-in-bad") : ""}">${rerollMark(save)}${esc(save.total)}${known && save.outcome ? ` ${esc(say(`Degree.${save.outcome}`))}` : ""}</b>`;
+const degree = (save, known) => `<b class="${known ? (GOOD.has(save.outcome) ? "docker-in-good" : "docker-in-bad") : ""}"${known && save.outcome ? ` data-degree="${save.outcome}"` : ""}>${rerollMark(save)}${esc(save.total)}${known && save.outcome ? ` ${esc(say(`Degree.${save.outcome}`))}` : ""}</b>`;
 
 /** The save a card asks for: "Reflex DC 24, basic", without the DC for those who may not know it. */
 function asks(save, dc) {
@@ -348,7 +349,7 @@ class Incoming {
     const { cards, hits, dealt, ends } = incoming();
     const at = ({ card }) => card.time ?? card.message.timestamp;
     const shows = (...args) => this.shows(...args);
-    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, NEWS_FOR), ...escapeEntries(shows, answersFor), ...aidEntries(shows, answersFor), ...(this.docked ? [] : readyEntries(shows, answersFor)), ...breakEntries(shows, actsFor, NEWS_FOR), ...repairEntries(shows, NEWS_FOR), ...refocusEntries(shows, NEWS_FOR), ...exploringEntries(shows, answersFor), ...openingEntries(shows, actsFor, NEWS_FOR), ...askEntries(shows, answersFor, NEWS_FOR), ...sinceEntries(shows, answersFor), ...nextEntries(shows, answersFor), ...fightOverEntries(shows), ...summaryEntries(shows), ...putAwayEntries(shows), ...rechargeEntries(shows, answersFor), ...givenEntries(shows, NEWS_FOR), ...reactionEntries(shows, answersFor), ...attackEntries(shows, answersFor, NEWS_FOR), ...disruptedEntries(shows, answersFor, NEWS_FOR), ...skillEntries(shows, answersFor, seesDegree())].sort((a, b) => at(a) - at(b));
+    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, NEWS_FOR), ...escapeEntries(shows, answersFor), ...aidEntries(shows, answersFor), ...(this.docked ? [] : readyEntries(shows, answersFor)), ...breakEntries(shows, actsFor, NEWS_FOR), ...repairEntries(shows, NEWS_FOR), ...refocusEntries(shows, NEWS_FOR), ...exploringEntries(shows, answersFor), ...openingEntries(shows, actsFor, NEWS_FOR), ...askEntries(shows, answersFor, NEWS_FOR), ...sinceEntries(shows, answersFor), ...nextEntries(shows, answersFor), ...fightOverEntries(shows), ...summaryEntries(shows), ...putAwayEntries(shows), ...rechargeEntries(shows, answersFor), ...givenEntries(shows, NEWS_FOR), ...reactionEntries(shows, answersFor), ...attackEntries(shows, answersFor, NEWS_FOR), ...pairEntries(shows), ...disruptedEntries(shows, answersFor, NEWS_FOR), ...skillEntries(shows, answersFor, seesDegree())].sort((a, b) => at(a) - at(b));
   }
 
   sustains() {
@@ -705,7 +706,11 @@ export function foremost(entries) {
   const settled = entries.filter((entry) => entry.settled);
   const over = Math.min(settled.length, Math.max(0, entries.length - MAX_CARDS));
   const away = new Set(settled.slice(0, over));
-  return entries.filter((entry) => !away.has(entry)).slice(-MAX_CARDS);
+  const left = entries.filter((entry) => !away.has(entry));
+  const front = left.slice(-MAX_CARDS);
+  // One in the middle of being used isn't pushed out by what comes of it: six Strikes, each with its damage.
+  const pushed = left.slice(0, -MAX_CARDS).filter(({ stays, settled }) => stays && !settled).slice(-1);
+  return pushed.length ? [...pushed, ...front.slice(1)] : front;
 }
 
 /** Every roll that is about a creature: the hit, or each kind of splash. */

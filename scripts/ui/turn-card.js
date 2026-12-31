@@ -9,7 +9,7 @@ export const inCards = (key, data) => (data ? game.i18n.format(`${I18N}.Incoming
 const GOOD = new Set(["success", "criticalSuccess"]);
 
 /** "24 success", in its color. */
-export const result = ({ outcome, total }) => `<b class="${GOOD.has(outcome) ? "docker-in-good" : "docker-in-bad"}">${esc(total ?? "")} ${esc(inCards(`Degree.${outcome}`))}</b>`;
+export const result = ({ outcome, total }) => `<b class="${GOOD.has(outcome) ? "docker-in-good" : "docker-in-bad"}" data-degree="${outcome}">${esc(total ?? "")} ${esc(inCards(`Degree.${outcome}`))}</b>`;
 export const undo = (action) => `<span class="docker-in-grow"></span>${act(action, `${icon("rotate-left")}${esc(inCards("Undo"))}`)}`;
 
 /** `tone`: "good" or "bad" once it is settled. `side`: HTML beside the title. `rows`: HTML, a row each. */

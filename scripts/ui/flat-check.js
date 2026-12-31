@@ -12,7 +12,7 @@ const conditionName = (slug) => game.i18n.localize(CONFIG.PF2E.conditionTypes[sl
 export function flatLine({ why, dc, state, total, counts }) {
   const good = state === "passed" && !counts;
   const result = state === "open" ? act("rollFlat", `${icon("dice-d20")}${esc(inCards("RollFlat"))}`, "docker-in-go")
-    : `<b class="docker-in-${good ? "good" : "bad"}">${esc(total ?? "")} ${esc(inCards(`Degree.${good ? "success" : "failure"}`))}</b>${counts ? `<small>${esc(flatSay("Counts"))}</small>` : ""}`;
+    : `<b class="docker-in-${good ? "good" : "bad"}" data-degree="${good ? "success" : "failure"}">${esc(total ?? "")} ${esc(inCards(`Degree.${good ? "success" : "failure"}`))}</b>${counts ? `<small>${esc(flatSay("Counts"))}</small>` : ""}`;
   return `<div class="docker-in-row docker-in-line docker-in-flat"><img src="systems/${game.system.id}/icons/conditions/${esc(why)}.webp" alt=""><span>${esc(flatSay("Line", { why: conditionName(why), dc }))}</span>${result}</div>`;
 }
 
