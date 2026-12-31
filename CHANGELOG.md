@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.44.0
 
 - When a character draws, picks up or grips something and has no hand free, a small menu asks what gives way: put it away, drop it, or keep one hand on a two-handed weapon. In a fight each choice shows what the whole move costs. Works for Strikes, bar slots and the Inventory and Spells tabs, and can be turned off in the settings. By 0utrider.
 
