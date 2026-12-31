@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.43.1
 
 - On the combat tracker's plates, the hourglass no longer covers part of a two-line name, and numbered creatures show their whole name ("Crocodile 2" instead of "Croc… 2").
 
