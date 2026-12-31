@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.46.0
 
 - With Dice So Nice, the cards for Strikes, damage, saves and other rolls wait until the dice have landed, so they no longer give the result away. A card already on screen shows that its dice are rolling. **Cards wait for the dice** in the settings turns it off, for each player.
 
