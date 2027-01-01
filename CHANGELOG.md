@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.47.1
 
 - When chance picks a friend for a confused creature, its Strike rolls right away. It asked who the target was. A Strike from the dock by a confused creature no longer asks about allies either.
 - On the card for a fall that does no damage, **Land** and **Hold on** no longer look like taking damage.
