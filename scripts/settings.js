@@ -54,6 +54,8 @@ const SETTINGS = {
   lowerStunned: { scope: "world", type: Boolean, default: true },
   // Rounds until an ability such as a Breath Weapon is back: see foundry/recharge.js.
   recharges: { scope: "world", type: Boolean, default: true },
+  fallCards: { scope: "world", type: Boolean, default: true },
+  confusedCards: { scope: "world", type: Boolean, default: true },
   // A monster Strikes with the weapons it holds, and draws or swaps for the rest: see foundry/npc-weapons.js.
   npcHands: { scope: "world", type: Boolean, default: true },
   // A character with full hands is asked what gives way before it draws something: see foundry/hands.js.

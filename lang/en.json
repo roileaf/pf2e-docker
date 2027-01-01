@@ -478,6 +478,14 @@
         "Name": "Recharging abilities",
         "Hint": "After an ability such as a Breath Weapon, count the rounds until it can be used again. The dock dims it and shows how many are left, the GM can change them with a right-click, and a card says when it is back. Players see it for their own characters. Uses the count PF2e Combater or PF2e Workbench keeps, if one of them does."
       },
+      "fallCards": {
+        "Name": "Falling",
+        "Hint": "A flyer that hasn't flown this turn is told so while it has one action left, as it falls when the turn ends. A card shows what a fall does, applies the damage and Prone, lowers the token and offers Grab an Edge and Arrest a Fall. It counts what softens a fall, such as Cat Fall, a leaf leshy's or a strix's immunity, worn items and resistance to falling damage, and Gentle Landing when somebody casts it. It comes up when a turn ends in the air without flying, when a flyer is knocked prone or out, when its flying effect ends, and from the Fall button on the GM's creature card. Changing a token's elevation by hand never starts it. Needs the saves, hits and turn reminders."
+      },
+      "confusedCards": {
+        "Name": "Confused",
+        "Hint": "On a confused creature's turn, chance picks who it attacks, friends too, with the Strikes that reach. The GM can pick again or someone else. After damage from an attack or a spell, a card rolls the DC 11 flat check and ends the condition on a success; that part is left to PF2e Automations when it rolls those. Needs the saves, hits and turn reminders."
+      },
       "fullHands": {
         "Name": "Ask what to let go of when hands are full",
         "Hint": "When a character draws, picks up or grips something and has no hand free for it, a menu asks what gives way: swap it, drop it, or keep one hand on a two-handed weapon. Off, the new item is held along with the rest, as on PF2e's character sheet."
@@ -1720,6 +1728,7 @@
       "Hide": "Hide from players in the tracker (the token stays as it is)",
       "Reveal": "Show to players in the tracker",
       "Defeated": "Mark defeated",
+      "Fall": "Falls from here",
       "Undefeated": "Not defeated",
       "NameHidden": "Name hidden from players",
       "HideName": "Hide name from players",
@@ -2101,6 +2110,7 @@
         "other": "Rerolled"
       },
       "Ac": "AC {ac}",
+      "FallReminder": "{name} is falling: take the damage or use a reaction.",
       "ReactionReminder": "{name} can use a reaction: {what}.",
       "MoveHint": "Drag to move the cards · Double-click to put them back above the dock",
       "SizeHint": "Drag to resize the cards · Double-click for their normal size"
@@ -2155,6 +2165,82 @@
     },
     "Dropped": {
       "Moved": "{name} was knocked out and now acts directly before {before}."
+    },
+    "Fall": {
+      "Less": "Less",
+      "More": "More",
+      "Damage": "{n} bludgeoning",
+      "NoDamage": "No damage",
+      "InAir": "Still in the air",
+      "TheirInAir": "{name} is still in the air",
+      "FlyOrFall": "Fly or hover before the turn ends, or fall",
+      "Up": "{n} feet up",
+      "Hover": "Hover",
+      "HoverHint": "Fly 0 feet, for 1 action",
+      "StaysUp": "Won't fall",
+      "StaysUpHint": "Something holds it up, such as a roof or a ledge. Not asked again at this height.",
+      "Falling": "You're falling",
+      "TheirFalling": "{name} is falling",
+      "Feet": "{n} feet",
+      "Why": {
+        "turn": "Ended the turn in the air · {feet}",
+        "down": "Knocked down in the air · {feet}",
+        "lost": "Can't fly any more · {feet}",
+        "gm": "{feet}"
+      },
+      "HoldsOn": "You hold on",
+      "TheirHoldsOn": "{name} holds on",
+      "Landed": "You've landed",
+      "TheirLanded": "{name} has landed",
+      "Unhurt": "Unhurt",
+      "Came": {
+        "grab-an-edge": {
+          "good": "Got hold of the edge: a shorter fall, and no landing",
+          "bad": "Missed the edge",
+          "worst": "Hit the edge on the way: 10 more bludgeoning for each 20 feet"
+        },
+        "arrest-a-fall": {
+          "good": "Glides down",
+          "bad": "Couldn't stop the fall"
+        }
+      },
+      "Fell": "Fell",
+      "Ft": "{n} ft",
+      "EdgeDc": "Edge DC",
+      "Help": "{name}: {what}",
+      "HelpNone": "no damage",
+      "HelpLess": "{n} feet shorter",
+      "HelpHalf": "half damage",
+      "HelpDouble": "double damage",
+      "HelpStands": "lands on its feet",
+      "Hold": "Hold on",
+      "Land": "Land",
+      "Soft": "Soft landing {n}",
+      "SoftNone": "Soft landing",
+      "SoftHint": "Into water, snow or the like: the fall counts as 20 feet shorter"
+    },
+    "Confused": {
+      "You": "You're confused",
+      "Their": "{name} is confused",
+      "YouRules": "No reactions, Delay or Ready. Everyone is a foe",
+      "TheirRules": "Chance picks who it attacks, friends too",
+      "PickOne": "Have it attack {name}",
+      "PickAgain": "Pick again",
+      "Stuck": "Can't reach",
+      "StuckAt": "Its player can't get to {name}. Who instead?",
+      "Itself": "Attacks itself",
+      "ItselfWhy": "Nobody else to attack: it hits itself, never critically",
+      "TooFar": "{name} is out of reach: move closer first",
+      "CannotReach": "Can't reach",
+      "CannotReachHint": "The GM picks someone else",
+      "Asked": "The GM is picking someone else",
+      "Attack": "Attack {name}",
+      "ShakeOff": "Shake off the confusion",
+      "HurtBy": "{name}, hurt by {by}",
+      "Odds": "50%",
+      "Flat": "Flat check DC 11",
+      "Ended": "No longer confused",
+      "GoesOn": "Still confused"
     },
     "Escape": {
       "Title": "Escape",

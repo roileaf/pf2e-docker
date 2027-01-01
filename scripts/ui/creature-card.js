@@ -10,6 +10,7 @@ import { combaterEditsIntel, combaterRecallOffer, combaterShowsIntel, editCombat
 import { namesakeNumbers, ringOf, tokensSetNames } from "../foundry/creature.js";
 import { applyHp } from "../foundry/gm.js";
 import { encounterEntry, targetFacts } from "../foundry/moment.js";
+import { fallsOn, heightOf, startFall } from "../foundry/falling.js";
 import { burning, burnOf, burnText, help, offersHelp } from "../foundry/persistent-help.js";
 import { rollRecoveryAndApply } from "../foundry/recovery.js";
 import { flankPlan, hideSpots, offGuardTo, showSpots } from "../foundry/flank.js";
@@ -67,11 +68,11 @@ const bandTone = (band) => (/low|weak/i.test(band) ? "good" : /high|extreme/i.te
 /**
  * What the card shows. The caller says what can be done: `recall` (`recallBlocked`: why not any more), `intel` (open
  * what the party learned, once something is), `editsIntel` (the GM's editor of it), `treat`, `firstAid`, `stopBleed` and `helpOut` (persistent damage), `recover` (its recovery
- * check), `adjust`, `target` (and whether it is `aimed` at), `select`, and for the GM `tools` ({ hidden, defeated,
+ * check), `adjust`, `target` (and whether it is `aimed` at), `select`, `fall` (the GM has it fall), and for the GM `tools` ({ hidden, defeated,
  * nameShown }) while it is in an encounter. `why`: through what it is off-guard; `plan`: where to flank it from
  * (foundry/flank.js). `number` tells creatures of the same name apart.
  */
-export function cardView(token, { user, from = null, shared = false, hits = [], saveDC = null, cover = null, recall = false, recallBlocked = "", intel: canOpenIntel = false, editsIntel = false, treat = false, firstAid = false, stopBleed = false, helpOut = false, recover = false, adjust = false, target = false, aimed = false, select = false, ping = false, tools = null, number = null, why = null, plan = null } = {}) {
+export function cardView(token, { user, from = null, shared = false, hits = [], saveDC = null, cover = null, recall = false, recallBlocked = "", intel: canOpenIntel = false, editsIntel = false, treat = false, firstAid = false, stopBleed = false, helpOut = false, recover = false, adjust = false, target = false, aimed = false, select = false, fall = false, ping = false, tools = null, number = null, why = null, plan = null } = {}) {
   const v = targetView(token, { user, from });
   if (!v) return null;
   const { actor } = token;
@@ -119,7 +120,7 @@ export function cardView(token, { user, from = null, shared = false, hits = [], 
     intelOpen: canOpenIntel && Boolean(v.intel?.facts?.length),
     // Without it, the creature's page in Bestiary Tracking.
     bestiaryOpen: v.bestiary?.uuid ?? null,
-    editsIntel, treat, firstAid, stopBleed, helpOut, recover, adjust, target, aimed, select, ping, tools,
+    editsIntel, treat, firstAid, stopBleed, helpOut, recover, adjust, target, aimed, select, fall, ping, tools,
   };
 }
 
@@ -219,6 +220,7 @@ function buttons(v, tr) {
     v.treat ? text("treat", "kit-medical", "Treat") : "",
     v.select ? icon("select", "arrow-pointer", "Select") : "",
     v.editsIntel ? icon("editIntel", "brain", "EditIntel") : "",
+    v.fall ? icon("fall", "person-falling", "Fall") : "",
     v.ping ? icon("ping", "signal-stream", "Ping") : "",
     x ? `<span class="docker-tc-tools">${icon("toggleHidden", x.hidden ? "eye-slash" : "eye", x.hidden ? "Reveal" : "Hide", x.hidden)}${icon("toggleDefeated", "skull", x.defeated ? "Undefeated" : "Defeated", x.defeated)}${x.nameShown === null || x.nameShown === undefined ? "" : icon("toggleName", "signature", x.nameShown ? "HideName" : "RevealName", x.nameShown)}</span>` : "",
   ].join("");
@@ -444,6 +446,7 @@ class CreatureCard {
       target: here && token !== from,
       aimed: user.targets.has(token),
       select: here && actor.isOwner && !token.controlled,
+      fall: here && Boolean(user.isGM) && !actor.isDead && fallsOn() && heightOf(token.document) > 0,
       ping: here && Boolean(combatant),
       tools: gm && combatant ? { hidden: Boolean(combatant.hidden), defeated: Boolean(combatant.isDefeated ?? combatant.defeated), nameShown: actor.hasPlayerOwner || !game.pf2e?.settings?.tokens?.nameVisibility ? null : combatant.playersCanSeeName !== false } : null,
     });
@@ -563,6 +566,7 @@ class CreatureCard {
       case "helpOut": this.helpWith(button); return;
       case "recover": await rollRecoveryAndApply(token.actor, event); break;
       case "select": this.close(); await focusToken(token); return;
+      case "fall": this.close(); await startFall(token.document); return;
       case "ping": void canvas.ping(token.center); break;
       case "damage": await this.adjust(1); break;
       case "heal": await this.adjust(-1); break;

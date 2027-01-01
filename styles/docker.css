@@ -1990,8 +1990,9 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 /* The card's color says what it is about; a line's, its damage type; a button's, what it does. */
 .docker-in-card { --in: var(--docker-arcane); }
 .docker-in-card:is([data-kind="hit"], [data-kind="dealt"]) { --in: var(--docker-bad); }
-.docker-in-card[data-kind="end"] { --in: var(--docker-warn); }
-.docker-in-card[data-kind="sustain"] { --in: var(--docker-aura); }
+.docker-in-card:is([data-kind="end"], [data-kind="confused"], [data-kind="shake"]) { --in: var(--docker-warn); }
+.docker-in-card[data-kind="fall"] { --in: var(--docker-bad); }
+.docker-in-card:is([data-kind="sustain"], [data-kind="aloft"]) { --in: var(--docker-aura); }
 .docker-in-card:is([data-kind="loot"], [data-kind="next"]) { --in: var(--docker-brass); }
 .docker-in-card[data-kind="react"] { --in: var(--docker-aura); }
 .docker-in-card[data-kind="attack"] { --in: var(--docker-bad); }
@@ -2052,6 +2053,22 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 .docker-incoming .docker-in-card button:focus-visible { outline: 2px solid var(--docker-brass); }
 .docker-incoming .docker-in-card button:disabled { opacity: 0.5; }
 .docker-incoming .docker-in-card button.docker-in-x { padding: 3px 7px; border-color: transparent; background: none; color: var(--docker-muted); }
+/* A fall, and whom a confused creature attacks */
+.docker-in-card :is([data-in="hover"], [data-in="catch"], [data-in="save"]) { --b: var(--docker-aura); }
+.docker-in-card :is([data-in="strikeSelf"], [data-in="shake"]) { --b: var(--docker-arcane); }
+.docker-incoming .docker-in-card button:is([data-in="hover"], [data-in="catch"], [data-in="save"], [data-in="strikeSelf"], [data-in="shake"]) { border-color: color-mix(in srgb, var(--b) 55%, var(--docker-panel)); background: color-mix(in srgb, var(--b) 10%, var(--docker-panel)); color: color-mix(in srgb, var(--b) 50%, var(--docker-fg)); }
+.docker-in-glyph { font-family: Pathfinder2eActions, sans-serif; font-size: 16px; line-height: 1; }
+.docker-in-lands { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--docker-warn); }
+.docker-in-lands img { width: 18px; height: 18px; border: 0; }
+.docker-in-step { display: inline-flex; align-items: center; gap: 5px; }
+.docker-incoming .docker-in-card .docker-in-step button { padding: 4px 6px; font-size: 10px; }
+.docker-in-draw { display: flex; flex-wrap: wrap; gap: 6px; }
+.docker-incoming .docker-in-card .docker-in-draw button { display: grid; justify-items: center; gap: 2px; max-width: 70px; padding: 2px 4px; border-color: transparent; opacity: 0.55; }
+.docker-in-draw img { width: 38px; height: 38px; border: 2px solid transparent; border-radius: 7px; object-fit: cover; }
+.docker-in-draw small { max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.docker-incoming .docker-in-card .docker-in-draw button:is(.docker-on, :hover, :focus-visible) { opacity: 1; }
+.docker-in-draw .docker-on img { border-color: var(--docker-brass); }
+.docker-in-draw .docker-on small { color: var(--docker-brass); font-weight: 700; }
 /* What the GM hands out after a fight */
 .docker-loot { width: 480px; }
 .docker-in-card[data-kind="loot"] > .docker-in-row > i { width: 32px; color: var(--docker-brass); font-size: 20px; text-align: center; }

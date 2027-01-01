@@ -30,6 +30,7 @@ import { keepFlat, noteDisruption, noteFlat } from "../foundry/flat-check.js";
 import { noteMove, noteProvoking } from "../foundry/reactions.js";
 import { registerSince } from "../foundry/since.js";
 import { registerAid } from "../foundry/held-actions.js";
+import { registerFalling } from "../foundry/falling.js";
 import { noteRepairRoll, registerRepair } from "../foundry/repair.js";
 import { setting, playersUseDocker, usesDocker } from "../settings.js";
 import { breakEntries } from "./break.js";
@@ -37,7 +38,9 @@ import { about as aboutDamage, cardName, dealtCard, dealtState, dealtView, forec
 import { attackEntries } from "./attacks.js";
 import { createCardsPlace } from "./cards-place.js";
 import { esc } from "./dock-view.js";
+import { confusedEntries } from "./confused.js";
 import { escapeEntries } from "./escape.js";
+import { fallEntries } from "./falling.js";
 import { exploringEntries } from "./exploring.js";
 import { downedFoes, fightOverEntries } from "./fight-over.js";
 import { hazardClick, hazardEntries, withdraw } from "./hazard.js";
@@ -73,7 +76,7 @@ const NEWS_FOR = 20000;
 const turnNow = () => (game.combat?.started ? `${game.combat.id}:${game.combat.round}:${game.combat.combatant?.id}` : null);
 const FOLLOW = 200;
 const MAX_CARDS = 3;
-const REMINDERS = ["Damage", "Recovery", "Aid", "Ready", "Break", "Initiative", "Reaction"];
+const REMINDERS = ["Damage", "Recovery", "Aid", "Ready", "Break", "Initiative", "Reaction", "Fall"];
 // How long another module gets to do its part before the card offers it.
 const AUTOMATION = 5000;
 // How long a player gets to take their damage before the GM is told it waits.
@@ -361,7 +364,7 @@ class Incoming {
     const { cards, hits, dealt, ends } = incoming();
     const at = ({ card }) => card.time ?? card.message.timestamp;
     const shows = (...args) => this.shows(...args);
-    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, NEWS_FOR), ...escapeEntries(shows, answersFor), ...aidEntries(shows, answersFor), ...(this.docked ? [] : readyEntries(shows, answersFor)), ...breakEntries(shows, actsFor, NEWS_FOR), ...repairEntries(shows, NEWS_FOR), ...refocusEntries(shows, NEWS_FOR), ...exploringEntries(shows, answersFor), ...openingEntries(shows, actsFor, NEWS_FOR), ...askEntries(shows, answersFor, NEWS_FOR), ...sinceEntries(shows, answersFor), ...nextEntries(shows, answersFor), ...fightOverEntries(shows), ...summaryEntries(shows), ...putAwayEntries(shows), ...rechargeEntries(shows, answersFor), ...givenEntries(shows, NEWS_FOR), ...reactionEntries(shows, answersFor), ...attackEntries(shows, answersFor, NEWS_FOR), ...pairEntries(shows), ...disruptedEntries(shows, answersFor, NEWS_FOR), ...skillEntries(shows, answersFor, seesDegree())].sort((a, b) => at(a) - at(b));
+    return [...this.saves(cards), ...this.hits(hits), ...this.dealt(dealt), ...this.ends(ends), ...this.sustains(), ...hazardEntries(shows), ...recoveryEntries(shows, answersFor, NEWS_FOR), ...escapeEntries(shows, answersFor), ...fallEntries(shows, answersFor), ...confusedEntries(shows, answersFor), ...aidEntries(shows, answersFor), ...(this.docked ? [] : readyEntries(shows, answersFor)), ...breakEntries(shows, actsFor, NEWS_FOR), ...repairEntries(shows, NEWS_FOR), ...refocusEntries(shows, NEWS_FOR), ...exploringEntries(shows, answersFor), ...openingEntries(shows, actsFor, NEWS_FOR), ...askEntries(shows, answersFor, NEWS_FOR), ...sinceEntries(shows, answersFor), ...nextEntries(shows, answersFor), ...fightOverEntries(shows), ...summaryEntries(shows), ...putAwayEntries(shows), ...rechargeEntries(shows, answersFor), ...givenEntries(shows, NEWS_FOR), ...reactionEntries(shows, answersFor), ...attackEntries(shows, answersFor, NEWS_FOR), ...pairEntries(shows), ...disruptedEntries(shows, answersFor, NEWS_FOR), ...skillEntries(shows, answersFor, seesDegree())].sort((a, b) => at(a) - at(b));
   }
 
   sustains() {
@@ -879,6 +882,7 @@ export function registerIncoming() {
   const cards = new Incoming();
   shownCards = cards;
   registerAid();
+  registerFalling();
   registerRepair();
   registerSince(answersFor);
   registerFightTally();
@@ -958,7 +962,7 @@ export function registerIncoming() {
   });
   // Afflictioner keeps an unlinked creature's stages on its token.
   // A hazard revealed or marked disabled is settled.
-  Hooks.on("updateToken", (_token, change) => (change.flags || "hidden" in change) && cards.box && cards.scheduleRefresh());
+  Hooks.on("updateToken", (_token, change) => (change.flags || "hidden" in change || "elevation" in change) && cards.box && cards.scheduleRefresh());
   // Before the cards are drawn again: what damage would do is worked out anew.
   for (const hook of ["updateActor", "updateToken", "createItem", "updateItem", "deleteItem", "canvasReady", "updateSetting"]) Hooks.on(hook, forgetForecasts);
   // Hero and Mythic Points left, whose creature it is, and where a recovery check stands.

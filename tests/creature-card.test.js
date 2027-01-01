@@ -106,6 +106,12 @@ test("the card lists effects with their time left; a player sees only what the t
   assert.match(read, /data-detail="condition:prone"[^>]*><img[^>]*>Prone<i class="[^"]*docker-tc-info/);
 });
 
+test("the card: the GM can have a creature in the air fall", () => {
+  setup();
+  assert.match(cardHtml(cardView(ogre(), { user: gm, from, fall: true }), tr), /data-card="fall"/);
+  assert.doesNotMatch(cardHtml(cardView(ogre(), { user: gm, from }), tr), /data-card="fall"/);
+});
+
 test("the card: the GM sees defenses with the lowest save marked, and can change hit points", () => {
   setup();
   const html = cardHtml(cardView(ogre(), { user: gm, from, recall: true, adjust: true }), tr);

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Falling**: a flyer that hasn't flown this turn is told before its turn ends, with a button to hover. When it does fall, a card shows the damage and Prone before you take them, offers Grab an Edge and Arrest a Fall, and lowers the token. It counts the feats, heritages, worn items, effects and spells that soften a fall, from Cat Fall to Gentle Landing. The GM sets how far it is, and can start a fall from the creature card (point at the token and press Alt+C). Undo takes it all back.
+- **Confused**: on a confused creature's turn, chance picks who it attacks, friends too, with the Strikes that reach. The GM can pick again or someone else. After damage from an attack or a spell, a card rolls the flat check that can end it, unless PF2e Automations does.
+- Each has a switch in the GM's settings.
+
 ## 1.46.0
 
 - With Dice So Nice, the cards for Strikes, damage, saves and other rolls wait until the dice have landed, so they no longer give the result away. A card already on screen shows that its dice are rolling. **Cards wait for the dice** in the settings turns it off, for each player.

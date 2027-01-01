@@ -67,7 +67,7 @@ Hooks.once("init", () => {
       return;
     }
     if (key === "lightSidebar") return void light?.set(setting("lightSidebar"));
-    if (key === "incomingEnabled" || key === "incomingShow" || key === "handledCards" || key === "incomingDamage" || key === "damageDying" || key === "dropHeld" || key === "putAway" || key === "skillResults" || key === "monsterFollowUps" || key === "critSpecialization" || key === "buffSpells" || key === "persistentHelp" || key === "initiativeCards" || key === "sinceTurnShow" || key === "nextTurnShow" || key === "reactionCards" || key === "strikeRerolls" || key === "flatChecks" || key === "cardOutlines" || key === "fightSummary" || key === "fightReport" || key === "loot" || key === "break") return void saves.scheduleRefresh();
+    if (key === "incomingEnabled" || key === "incomingShow" || key === "handledCards" || key === "incomingDamage" || key === "damageDying" || key === "dropHeld" || key === "putAway" || key === "skillResults" || key === "monsterFollowUps" || key === "critSpecialization" || key === "buffSpells" || key === "persistentHelp" || key === "initiativeCards" || key === "sinceTurnShow" || key === "nextTurnShow" || key === "reactionCards" || key === "strikeRerolls" || key === "flatChecks" || key === "fallCards" || key === "confusedCards" || key === "cardOutlines" || key === "fightSummary" || key === "fightReport" || key === "loot" || key === "break") return void saves.scheduleRefresh();
     if (key === "healthStates") {
       for (const overlay of [...Object.values(overlays), Dock.instance]) overlay?.scheduleRefresh();
       card?.refresh();

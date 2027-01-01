@@ -1,5 +1,5 @@
 // Runs what a dock button asks for through the PF2e system's own rolls and actions.
-import { I18N } from "../constants.js";
+import { I18N, MODULE_ID } from "../constants.js";
 import { AID_DC } from "../domain/aid.js";
 import { consumableCost, costSpend, spellCost, itemCost } from "../domain/glyphs.js";
 import { costInside, coverOf, coverUse, mapIndex, spend, turnCharge } from "../domain/economy.js";
@@ -471,6 +471,8 @@ export async function useBasicAction(actor, slug, event, statistic, mapOverride,
     }
     return cover === "active" ? null : true;
   });
+  // Flying 0 feet keeps it up, and nothing moves to show it (foundry/falling.js).
+  if (slug === "fly" && result !== null) Hooks.callAll(`${MODULE_ID}.flew`, actor);
   return slug === EXPLOIT_VULNERABILITY ? afterExploit(actor, result) : result;
 }
 
