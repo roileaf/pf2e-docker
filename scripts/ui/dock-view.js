@@ -114,7 +114,7 @@ function headsRow(data, tabs, t) {
   const heads = (data.heads ?? []).map((h) => `<button type="button" class="docker-head ${h.on ? "docker-on" : ""}" data-action="lookAt" data-uuid="${esc(h.uuid)}" aria-pressed="${h.on}">${face(h.img, h)}<span>${esc(h.name)}</span><b class="docker-tone-text-${h.tone}">${h.hp}</b>${h.now ? `<em>${esc(t("Now"))}</em>` : ""}</button>`).join("");
   // One of several selected creatures: the way back to all of them.
   const back = data.crowdSize ? `<button type="button" class="docker-head docker-crowd-back" data-action="crowdBack" ${tip(t("Crowd.Back"))}><i class="fa-solid fa-users"></i><span>${esc(t("Crowd.Selected").replace("{count}", data.crowdSize))}</span></button>` : "";
-  return `${groupsRow(data.groups)}${heads || back ? `<div class="docker-faces">${back}${heads}</div>` : ""}<div class="docker-heads">${tabs}${data.readied ?? ""}<span class="docker-grip"><i class="fa-solid fa-grip-lines"></i><i class="fa-solid fa-lock" ${tip(t("LockedHint"))}></i></span><span class="docker-zoom"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></span></div>`;
+  return `${groupsRow(data.groups)}${heads || back ? `<div class="docker-faces">${back}${heads}</div>` : ""}<div class="docker-heads">${tabs}${data.readied ?? ""}<span class="docker-grip" data-tooltip-direction="UP"><i class="fa-solid fa-up-down-left-right" data-tip-slow ${tip(t("HandleHint"))}></i><i class="fa-solid fa-lock" data-tip-slow ${tip(t("LockedHint"))}></i></span></div>`;
 }
 
 /** Control groups: a chip each, with its key, name, which of them the dock shows, and how hurt they are. */

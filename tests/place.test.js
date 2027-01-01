@@ -76,6 +76,7 @@ function page(stored = {}) {
   body.style.setProperty("--docker-left", "100px");
   body.style.setProperty("--docker-right", "320px");
   globalThis.document = { body };
+  globalThis.game = { tooltip: { deactivate() {} } };
   // Where the dock sits unmoved; the page draws it where its move puts it.
   const home = { left: 500, top: 500, width: 730, height: 572 };
   const moved = (axis) => Number.parseFloat(root.style.getPropertyValue(`--docker-move-${axis}`)) || 0;
@@ -92,7 +93,7 @@ function page(stored = {}) {
   parts[".docker-wrap"].style.setProperty("--docker-scale", "1");
   const root = styled({ addEventListener: on, querySelector: (q) => parts[q] ?? null });
   const handle = (kind, edge) => { const element = { dataset: { edge } }; element.closest = (q) => (q === kind ? element : null); return element; };
-  const fire = (type, target, x = 0, y = 0) => (heard[type] ?? []).forEach((fn) => fn({ button: 0, target, clientX: x, clientY: y, preventDefault() {}, stopPropagation() {} }));
+  const fire = (type, target, x = 0, y = 0, shiftKey = false) => (heard[type] ?? []).forEach((fn) => fn({ button: 0, shiftKey, target, clientX: x, clientY: y, preventDefault() {}, stopPropagation() {} }));
   return { root, parts, stored, handle, fire, home, rect };
 }
 
@@ -138,17 +139,17 @@ test("a right-click on a handle locks the dock: no dragging, no double-click, un
   const kept = [];
   attachPlace(root, { locked: () => locked, onLock: (on) => { locked = on; }, onScale: (scale) => kept.push(scale) }).apply();
   const right = (target) => fire("contextmenu", { ...target, closest: (q) => (q.includes(target.kind) ? target : null) });
-  const grip = { ...handle(".docker-grip"), kind: ".docker-grip" }, zoom = { ...handle(".docker-zoom"), kind: ".docker-zoom" };
+  const grip = { ...handle(".docker-grip"), kind: ".docker-grip" };
   const drag = () => {
-    for (const kind of [".docker-grip", ".docker-zoom", ".docker-resize"]) {
+    for (const [kind, shift] of [[".docker-grip"], [".docker-grip", true], [".docker-resize"]]) {
       const part = handle(kind, "n");
-      fire("pointerdown", part, 860, 520);
+      fire("pointerdown", part, 860, 520, shift);
       fire("pointermove", part, 460, 820);
       fire("pointerup", part);
-      fire("dblclick", part);
+      fire("dblclick", part, 0, 0, shift);
     }
   };
-  right(zoom);
+  right(grip);
   assert.equal(locked, true);
   drag();
   assert.equal(rect().left, 500);
@@ -180,12 +181,12 @@ test("a spot saved by an older version is kept where it shows once the screen ha
   assert.equal(rect().left, 112, "from then on by the window's edges");
 });
 
-test("dragging the size grip shows the size at once and keeps it when let go", () => {
+test("dragging the handle with Shift shows the size at once and keeps it when let go", () => {
   const { root, parts, handle, fire } = page();
   const kept = [];
   const place = attachPlace(root, { onScale: (scale) => kept.push(scale) });
-  const grip = handle(".docker-zoom");
-  fire("pointerdown", grip, 1200, 500);
+  const grip = handle(".docker-grip");
+  fire("pointerdown", grip, 1200, 500, true);
   fire("pointermove", grip, 1273, 500);
   const wrap = parts[".docker-wrap"].style;
   assert.equal(wrap.getPropertyValue("--docker-scale"), "1.2");
@@ -195,9 +196,9 @@ test("dragging the size grip shows the size at once and keeps it when let go", (
   assert.equal(wrap.getPropertyValue("--docker-scale"), "1.2", "a redraw halfway doesn't undo it");
   fire("pointerup", grip);
   assert.deepEqual(kept, [1.2]);
-  fire("dblclick", grip);
+  fire("dblclick", grip, 0, 0, true);
   assert.deepEqual(kept, [1.2, 1]);
-  fire("pointerdown", grip, 1200, 500);
+  fire("pointerdown", grip, 1200, 500, true);
   fire("pointerup", grip);
   assert.deepEqual(kept, [1.2, 1], "a click changes nothing");
 });
@@ -230,8 +231,8 @@ test("a click on an edge keeps the size it had", () => {
 
 const data = { name: "Kael", hp: { value: 5, max: 10, ratio: 0.5 }, saves: [], conditions: [], strikes: [], actions: [], basicActions: [], skills: [], spells: [], inventory: [] };
 
-test("the size grip is beside the handle, folded or open; a panel has five edges to drag", () => {
-  for (const folded of [true, false]) assert.match(dockHtml(data, { folded }), /class="docker-grip"[\s\S]*?class="docker-zoom">/);
+test("one handle, folded or open, that says what it does; a panel has five edges to drag", () => {
+  for (const folded of [true, false]) assert.match(dockHtml(data, { folded }), /class="docker-grip"[^>]*><i class="fa-solid fa-up-down-left-right" data-tip-slow data-tooltip="HandleHint">/);
   assert.deepEqual([...dockHtml(data, { tab: "strikes" }).matchAll(/class="docker-resize" data-edge="(\w+)"/g)].map((m) => m[1]), ["n", "e", "w", "ne", "nw"]);
 });
 

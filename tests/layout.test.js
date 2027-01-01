@@ -214,7 +214,7 @@ test("the dock's top edge stays one line: word tabs give way before the grip and
   const css = readFileSync(new URL("../styles/docker.css", import.meta.url), "utf8");
   assert.match(css, /\.docker-heads \{ display: flex; flex-wrap: nowrap;/);
   assert.match(css, /\.docker-wrap \.docker-tabs > button \{[^}]*min-width: 0;[^}]*text-overflow: ellipsis;/);
-  assert.match(css, /\.docker-mode-tabs, \.docker-grip, \.docker-zoom, \.docker-wrap \.docker-tabs > button:has\(> i:only-child\) \{ flex-shrink: 0; \}/);
+  assert.match(css, /\.docker-mode-tabs, \.docker-grip, \.docker-wrap \.docker-tabs > button:has\(> i:only-child\) \{ flex-shrink: 0; \}/);
 });
 
 test("with a handle, only the handle moves it, and a lock keeps even that from moving it", () => {

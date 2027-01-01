@@ -36,6 +36,17 @@ test("a Docker tooltip opens after a short pause, not Foundry's half second", ()
   assert.equal(tooltip.cleared, 1, "Foundry's own slower wait is dropped");
 });
 
+test("a handle's tooltip waits longer, also when the pointer comes straight from another control", () => {
+  const { handlers, queue, tooltip } = setup();
+  const grip = el();
+  grip.dataset.tipSlow = "";
+  let closed = 0;
+  Object.assign(tooltip, { element: grip, deactivate() { closed += 1; this.element = null; } });
+  handlers.pointerenter({ target: grip });
+  assert.equal(queue[0].ms, 900);
+  assert.deepEqual([closed, tooltip.cleared], [1, 1], "Foundry's own are dropped at once");
+});
+
 test("leaving before the pause ends opens nothing", () => {
   const { handlers, shown, run } = setup();
   const badge = el();

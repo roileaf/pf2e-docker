@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The dock has one small handle instead of two tabs. Drag it to move the dock, **Shift + drag** to resize it, and right-click it to lock both. Double-click puts the dock back, and Shift + double-click gives it its normal size. Rest the pointer on the handle to read this.
+
 ## 1.48.0
 
 - Lock the dock: right-click its handle or its size grip, and it can't be moved or resized by accident, and neither can its open tab. The size grip goes away and a lock takes the handle's place; right-click that to unlock. Also in the settings, as **Dock: lock its place and size**.

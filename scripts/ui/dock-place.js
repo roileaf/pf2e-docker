@@ -1,5 +1,5 @@
-// Where the dock sits and how big it is: its handle moves it, the grip beside that makes it bigger or smaller, and the
-// edges of an open drawer resize that drawer. Double-click any of them to put it back. Right-click the handle or the grip
+// Where the dock sits and how big it is: its handle moves it, or with Shift makes it bigger or smaller, and the edges of
+// an open drawer resize that drawer. Double-click does the same as a drag would, but puts it back. Right-click the handle
 // to lock all of it, and once more to unlock.
 import { MODULE_ID } from "../constants.js";
 import { DOCK_SCALE } from "../settings.js";
@@ -124,7 +124,7 @@ export const saveCardsSpot = (spot) => save(CARDS, spot);
 export const readCardsScale = () => clamp(Number(read(CARDS_SCALE)) || 1, DOCK_SCALE.min, DOCK_SCALE.max);
 export const saveCardsScale = (scale) => save(CARDS_SCALE, scale === 1 ? null : scale);
 
-/** The dock's size once its grip was dragged `dx` pixels. It grows from its middle, so each side gets half. */
+/** The dock's size once its handle was dragged `dx` pixels. It grows from its middle, so each side gets half. */
 export function zoomed(scale, dx, width) {
   const { min, max, step } = DOCK_SCALE;
   return Number(clamp(Math.round((scale * (1 + (2 * dx) / width)) / step) * step, min, max).toFixed(2));
@@ -250,8 +250,9 @@ export function attachPlace(root, { onChange = () => {}, onScale = () => {}, loc
     const at = (name) => event.target.closest?.(`.docker-${name}`);
     const edge = at("resize");
     const from = { x: event.clientX, y: event.clientY, scale: scaleNow() };
-    if (at("grip")) drag = { kind: "move", x: event.clientX - applied.x, y: event.clientY - applied.y };
-    else if (at("zoom")) drag = { kind: "scale", ...from, now: from.scale, width: part("wrap").getBoundingClientRect().width };
+    if (at("grip")) game.tooltip?.deactivate();
+    if (at("grip") && !event.shiftKey) drag = { kind: "move", x: event.clientX - applied.x, y: event.clientY - applied.y };
+    else if (at("grip")) drag = { kind: "scale", ...from, now: from.scale, width: part("wrap").getBoundingClientRect().width };
     else if (edge) drag = { kind: "size", ...from, edge: edge.dataset.edge, start: { width: part("drawer")?.offsetWidth ?? 0, height: part("pane")?.offsetHeight ?? 0 } };
     else return;
     event.preventDefault();
@@ -295,7 +296,8 @@ export function attachPlace(root, { onChange = () => {}, onScale = () => {}, loc
     }
   }, { signal });
   root.addEventListener("contextmenu", (event) => {
-    if (!event.target.closest?.(".docker-grip, .docker-zoom")) return;
+    if (!event.target.closest?.(".docker-grip")) return;
+    game.tooltip?.deactivate();
     event.preventDefault();
     event.stopPropagation();
     drag = null;
@@ -305,12 +307,12 @@ export function attachPlace(root, { onChange = () => {}, onScale = () => {}, loc
     if (locked()) return;
     const at = (name) => event.target.closest?.(`.docker-${name}`);
     const edge = at("resize")?.dataset.edge;
-    if (at("grip")) {
+    if (at("grip") && !event.shiftKey) {
       spot = null;
       save(SPOT, null);
       oldMove = null;
       save(OLD_MOVE, null);
-    } else if (at("zoom")) {
+    } else if (at("grip")) {
       zoom(1);
       onScale(1);
     } else if (edge) {

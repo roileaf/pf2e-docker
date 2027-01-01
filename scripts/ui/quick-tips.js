@@ -1,5 +1,7 @@
 /** How long the pointer rests on a Docker control before its tooltip opens. Foundry waits 500 ms. */
 export const QUICK_TIP_MS = 80;
+/** And on one that is there to be dragged (data-tip-slow): its tooltip is only for who wonders what it does. */
+export const SLOW_TIP_MS = 900;
 
 // Not the page's body: it carries Docker's theme, and would make every tooltip in Foundry one of Docker's.
 const DOCKER = "[class*='docker-']:not(body)";
@@ -20,7 +22,8 @@ export function tipCard(text) {
 function lookOf(element) {
   if (element.closest("[data-tooltip-class]")) return {};
   const html = tipCard(element.dataset?.tooltip);
-  return { cssClass: "docker-tip", ...(html ? { html } : {}) };
+  const high = element.dataset?.tipSlow !== undefined ? " docker-tip-high" : "";
+  return { cssClass: `docker-tip${high}`, ...(html ? { html } : {}) };
 }
 
 /**
@@ -67,6 +70,12 @@ export function quickTips(root, tooltip, { delay = QUICK_TIP_MS, timers = global
     const element = event.target;
     if (!isDockerTip(element)) return;
     cancel();
+    const slow = element.dataset?.tipSlow !== undefined;
+    if (slow) {
+      // Foundry's own wait is shorter, and straight from another control there is none.
+      tooltip.clearPending?.();
+      if (tooltip.element === element) tooltip.deactivate();
+    }
     // Moved here straight from another control: Foundry has it open already, in its own look.
     if (tooltip.element === element) {
       const look = lookOf(element);
@@ -82,7 +91,7 @@ export function quickTips(root, tooltip, { delay = QUICK_TIP_MS, timers = global
       tooltip.clearPending?.();
       tooltip.activate(target, lookOf(target));
       keepClear(tooltip);
-    }, delay);
+    }, slow ? SLOW_TIP_MS : delay);
   }, { capture: true, passive: true });
   root.addEventListener("pointerleave", (event) => {
     if (event.target === pending) cancel();

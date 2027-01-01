@@ -449,7 +449,7 @@ body.docker-dock-left #ui-left-column-1 { padding-bottom: var(--docker-corner-li
 /* tabs: the creatures one click away, and the handle that moves the dock */
 .docker-heads { display: flex; flex-wrap: nowrap; align-items: flex-end; gap: 4px; padding: 0 10px; }
 .docker-faces { display: flex; flex-wrap: nowrap; align-items: flex-end; gap: 4px; padding: 0 10px; }
-.docker-head, .docker-grip, .docker-zoom { pointer-events: auto; background: var(--docker-panel) !important; border: 1px solid var(--docker-line) !important; border-bottom: 0 !important; border-radius: 8px 8px 0 0; }
+.docker-head, .docker-grip { pointer-events: auto; background: var(--docker-panel) !important; border: 1px solid var(--docker-line) !important; border-bottom: 0 !important; border-radius: 8px 8px 0 0; }
 .docker-head { display: flex; align-items: center; gap: 7px; max-width: 190px; padding: 4px 10px 4px 6px !important; color: var(--docker-muted) !important; }
 .docker-head:hover { color: var(--docker-fg) !important; background: var(--docker-panel-2) !important; }
 .docker-head.docker-on { color: var(--docker-fg) !important; border-color: var(--docker-line-hi) !important; background: var(--docker-panel-2) !important; }
@@ -466,13 +466,15 @@ body.docker-dock-left #ui-left-column-1 { padding-bottom: var(--docker-corner-li
 .docker-cgroup > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .docker-cgroup > small { color: var(--docker-dim); font-size: 12px; }
 .docker-cgroup-hp { position: absolute; left: 0; bottom: 0; height: 2px; width: var(--hp); background: currentColor; }
-.docker-grip { margin-left: auto; display: grid; place-items: center; width: 56px; height: 18px; color: var(--docker-dim); font-size: 12px; cursor: grab; touch-action: none; }
-.docker-zoom { display: grid; place-items: center; width: 24px; height: 18px; color: var(--docker-dim); font-size: 10px; cursor: ew-resize; touch-action: none; }
-.docker-grip:hover, .docker-zoom:hover { color: var(--docker-fg); }
+.docker-grip { margin-left: auto; display: grid; place-items: center; width: 28px; height: 18px; color: var(--docker-dim); font-size: 11px; cursor: grab; touch-action: none; }
+.docker-grip:hover { color: var(--docker-fg); }
 .docker-grip:active { cursor: grabbing; }
-.docker-grip > .fa-lock, .docker-fixed :is(.docker-grip > .fa-grip-lines, .docker-zoom, .docker-resize) { display: none; }
-.docker-fixed .docker-grip { width: 28px; cursor: default; font-size: 10px; }
-.docker-fixed .docker-grip > .fa-lock { display: grid; place-items: center; width: 100%; height: 100%; }
+/* above the handle, its tooltip clears the taller tabs beside it */
+#tooltip.docker-tip-high { margin-bottom: 10px; }
+.docker-grip > i { display: grid; place-items: center; width: 100%; height: 100%; }
+.docker-wrap .docker-grip > .fa-lock, .docker-fixed .docker-grip > .fa-up-down-left-right, .docker-fixed .docker-resize { display: none; }
+.docker-fixed .docker-grip { cursor: default; font-size: 10px; }
+.docker-fixed .docker-wrap .docker-grip > .fa-lock { display: grid; }
 
 /* the turn */
 .docker-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 34px; padding: 2px 12px; border-bottom: 1px solid var(--docker-line); }
@@ -783,7 +785,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 /* the bar's modes: tabs on the top edge by the grip, lit in the mode's colour */
 .docker-mode-tabs { margin-left: auto; }
 /* one line: the word tabs and the heads give way, never the grip, the corner or the icons */
-.docker-mode-tabs, .docker-grip, .docker-zoom, .docker-wrap .docker-tabs > button:has(> i:only-child) { flex-shrink: 0; }
+.docker-mode-tabs, .docker-grip, .docker-wrap .docker-tabs > button:has(> i:only-child) { flex-shrink: 0; }
 .docker-head { min-width: 0; }
 .docker-mode-tabs + .docker-grip { margin-left: 0; }
 .docker-wrap .docker-mode-tabs > .docker-bar-mode { --k: var(--m); width: 28px; padding: 0; font-size: 13px; }
@@ -2948,7 +2950,7 @@ button.docker-def:hover { background: var(--docker-panel-2) !important; }
 }
 /* The dark looks' lines are too close to the glass to be seen on it. */
 .docker-glass:not(.docker-parchment) :is(#pf2e-docker-dock, .docker-overlay) { --docker-line: color-mix(in srgb, var(--docker-line-hi) 50%, transparent); }
-.docker-glass :is(.docker-head, .docker-grip, .docker-zoom, .docker-cgroup):not(:hover, .docker-on) {
+.docker-glass :is(.docker-head, .docker-grip, .docker-cgroup):not(:hover, .docker-on) {
   background-color: color-mix(in srgb, var(--docker-panel) var(--docker-glass), transparent) !important;
   backdrop-filter: var(--docker-frost);
 }

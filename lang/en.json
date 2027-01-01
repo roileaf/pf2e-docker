@@ -180,7 +180,7 @@
       },
       "dockLocked": {
         "Name": "Dock: lock its place and size",
-        "Hint": "The dock can't be moved or resized by accident, and neither can its open tab. The same as a right-click on the dock's handle or size grip; right-click the lock there to unlock."
+        "Hint": "The dock can't be moved or resized by accident, and neither can its open tab. The same as a right-click on the dock's handle; right-click the lock there to unlock."
       },
       "dockGlass": {
         "Name": "Frosted glass",
@@ -914,9 +914,8 @@
         "Hands": "Hands"
       },
       "Now": "Now",
-      "SizeHint": "Drag sideways to resize the dock · Double-click for its normal size",
       "LockedHint": "The dock is locked. Right-click to unlock it",
-      "MoveHint": "Drag to move the dock · Double-click to put it back",
+      "HandleHint": "Drag to move the dock\nShift + drag sideways to resize it\nRight-click to lock it\nDouble-click to put it back\nShift + double-click for its normal size",
       "OffGuard": "Off-guard",
       "DragHere": "Drag here",
       "Find": "Find",
