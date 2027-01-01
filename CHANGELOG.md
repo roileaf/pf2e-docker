@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Lock the dock: right-click its handle or its size grip, and it can't be moved or resized by accident, and neither can its open tab. The size grip goes away and a lock takes the handle's place; right-click that to unlock. Also in the settings, as **Dock: lock its place and size**.
+
 ## 1.47.1
 
 - When chance picks a friend for a confused creature, its Strike rolls right away. It asked who the target was. A Strike from the dock by a confused creature no longer asks about allies either.

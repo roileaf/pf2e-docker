@@ -722,6 +722,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     }
     super._onRender?.(context, options);
     this.element.style.setProperty("--docker-scale", String(Number(setting("dockScale")) || 1));
+    this.element.classList.toggle("docker-fixed", Boolean(setting("dockLocked")));
     // Nothing was redrawn: measuring and fitting it again would only force layouts.
     if (this.unchangedRender) {
       this.barTurning = null;
@@ -938,7 +939,7 @@ export class Dock extends foundry.applications.api.ApplicationV2 {
     });
     watch.observe(this.element);
     this.lifetime.signal.addEventListener("abort", () => watch.disconnect());
-    this.place = attachPlace(this.element, { onChange: layoutChanged, onScale: (scale) => void game.settings.set(MODULE_ID, "dockScale", scale), signal: this.lifetime.signal });
+    this.place = attachPlace(this.element, { onChange: layoutChanged, onScale: (scale) => void game.settings.set(MODULE_ID, "dockScale", scale), locked: () => Boolean(setting("dockLocked")), onLock: (on) => void game.settings.set(MODULE_ID, "dockLocked", on), signal: this.lifetime.signal });
     this.hideDetails = attachDetails(this.element, () => this.actor, (target) => showHint(this, target));
     this.keys = attachKeyboard(this.element);
     attachTabDrag(this.element, { onDrop: (shown) => void game.settings.set(MODULE_ID, "dockTabOrder", reorderedTabs(setting("dockTabOrder"), shown)), signal: this.lifetime.signal });

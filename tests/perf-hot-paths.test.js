@@ -18,7 +18,7 @@ test("an unchanged dock redraw skips measuring and fitting", () => {
   const dock = Object.assign(Object.create(Dock.prototype), { actor: { name: "Kael" }, ui: { tab: null }, verdicts: new Map(), wasEmpty: false });
   let applied = 0;
   dock.place = { apply: () => { applied += 1; } };
-  dock.element = { style: { setProperty() {} } };
+  dock.element = { classList: { toggle() {} }, style: { setProperty() {} } };
   const content = page();
   dock._replaceHTML("a", content);
   dock._replaceHTML("a", content);

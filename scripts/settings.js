@@ -17,6 +17,7 @@ const SETTINGS = {
   // Several creatures selected: the dock shows them together, not only the first.
   dockGroupView: { scope: "client", type: Boolean, default: true },
   dockScale: { scope: "client", type: Number, default: 1, range: DOCK_SCALE },
+  dockLocked: { scope: "client", type: Boolean, default: false },
   dockTheme: { scope: "client", type: String, default: "slate", choices: ["slate", "charcoal", "crimson", "verdant", "midnight", "ember", "arcane", "glacier", "starfield", "abyssal", "parchment", "contrast"] },
   // Frosted glass: the map shows through, blurred. How solid the panels stay, in percent.
   dockGlass: { scope: "client", type: Boolean, default: false },

@@ -1,5 +1,6 @@
 // Where the dock sits and how big it is: its handle moves it, the grip beside that makes it bigger or smaller, and the
-// edges of an open drawer resize that drawer. Double-click any of them to put it back.
+// edges of an open drawer resize that drawer. Double-click any of them to put it back. Right-click the handle or the grip
+// to lock all of it, and once more to unlock.
 import { MODULE_ID } from "../constants.js";
 import { DOCK_SCALE } from "../settings.js";
 
@@ -162,9 +163,9 @@ export function dockArea(root) {
 
 /**
  * Wire the dock's handles. Returns { apply }, to run after every redraw. `onChange`: while dragging. `onScale`: keeps
- * the size that was dragged to.
+ * the size that was dragged to. `locked()`: whether all of it has to stay as it is; `onLock`: changes that.
  */
-export function attachPlace(root, { onChange = () => {}, onScale = () => {}, signal } = {}) {
+export function attachPlace(root, { onChange = () => {}, onScale = () => {}, locked = () => false, onLock = () => {}, signal } = {}) {
   let spot = isSpot(read(SPOT)) ? read(SPOT) : null;
   let oldMove = spot ? null : read(OLD_MOVE);
   let migrating = null;
@@ -245,7 +246,7 @@ export function attachPlace(root, { onChange = () => {}, onScale = () => {}, sig
   };
 
   root.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || locked()) return;
     const at = (name) => event.target.closest?.(`.docker-${name}`);
     const edge = at("resize");
     const from = { x: event.clientX, y: event.clientY, scale: scaleNow() };
@@ -293,7 +294,15 @@ export function attachPlace(root, { onChange = () => {}, onScale = () => {}, sig
       save(WIDTH, width);
     }
   }, { signal });
+  root.addEventListener("contextmenu", (event) => {
+    if (!event.target.closest?.(".docker-grip, .docker-zoom")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    drag = null;
+    onLock(!locked());
+  });
   root.addEventListener("dblclick", (event) => {
+    if (locked()) return;
     const at = (name) => event.target.closest?.(`.docker-${name}`);
     const edge = at("resize")?.dataset.edge;
     if (at("grip")) {

@@ -470,6 +470,9 @@ body.docker-dock-left #ui-left-column-1 { padding-bottom: var(--docker-corner-li
 .docker-zoom { display: grid; place-items: center; width: 24px; height: 18px; color: var(--docker-dim); font-size: 10px; cursor: ew-resize; touch-action: none; }
 .docker-grip:hover, .docker-zoom:hover { color: var(--docker-fg); }
 .docker-grip:active { cursor: grabbing; }
+.docker-grip > .fa-lock, .docker-fixed :is(.docker-grip > .fa-grip-lines, .docker-zoom, .docker-resize) { display: none; }
+.docker-fixed .docker-grip { width: 28px; cursor: default; font-size: 10px; }
+.docker-fixed .docker-grip > .fa-lock { display: grid; place-items: center; width: 100%; height: 100%; }
 
 /* the turn */
 .docker-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 34px; padding: 2px 12px; border-bottom: 1px solid var(--docker-line); }

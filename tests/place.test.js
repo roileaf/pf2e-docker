@@ -92,7 +92,7 @@ function page(stored = {}) {
   parts[".docker-wrap"].style.setProperty("--docker-scale", "1");
   const root = styled({ addEventListener: on, querySelector: (q) => parts[q] ?? null });
   const handle = (kind, edge) => { const element = { dataset: { edge } }; element.closest = (q) => (q === kind ? element : null); return element; };
-  const fire = (type, target, x = 0, y = 0) => (heard[type] ?? []).forEach((fn) => fn({ button: 0, target, clientX: x, clientY: y, preventDefault() {} }));
+  const fire = (type, target, x = 0, y = 0) => (heard[type] ?? []).forEach((fn) => fn({ button: 0, target, clientX: x, clientY: y, preventDefault() {}, stopPropagation() {} }));
   return { root, parts, stored, handle, fire, home, rect };
 }
 
@@ -130,6 +130,35 @@ test("the dock comes back where it was dragged after a reload, a resize or the s
 
   fire("dblclick", grip);
   assert.equal(stored["pf2e-docker.dockSpot"], undefined, "a double-click puts it home");
+});
+
+test("a right-click on a handle locks the dock: no dragging, no double-click, until the next one", () => {
+  const { root, stored, handle, fire, rect } = page();
+  let locked = false;
+  const kept = [];
+  attachPlace(root, { locked: () => locked, onLock: (on) => { locked = on; }, onScale: (scale) => kept.push(scale) }).apply();
+  const right = (target) => fire("contextmenu", { ...target, closest: (q) => (q.includes(target.kind) ? target : null) });
+  const grip = { ...handle(".docker-grip"), kind: ".docker-grip" }, zoom = { ...handle(".docker-zoom"), kind: ".docker-zoom" };
+  const drag = () => {
+    for (const kind of [".docker-grip", ".docker-zoom", ".docker-resize"]) {
+      const part = handle(kind, "n");
+      fire("pointerdown", part, 860, 520);
+      fire("pointermove", part, 460, 820);
+      fire("pointerup", part);
+      fire("dblclick", part);
+    }
+  };
+  right(zoom);
+  assert.equal(locked, true);
+  drag();
+  assert.equal(rect().left, 500);
+  assert.deepEqual([stored, kept], [{}, []]);
+  right(grip);
+  assert.equal(locked, false);
+  drag();
+  assert.ok(kept.length, "free again");
+  right({ kind: ".docker-tabs" });
+  assert.equal(locked, false, "elsewhere a right-click is not ours");
 });
 
 test("a spot saved by an older version is kept where it shows once the screen has settled", (t) => {
