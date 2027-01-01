@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.49.0
 
 - The dock has one small handle instead of two tabs. Drag it to move the dock, **Shift + drag** to resize it, and right-click it to lock both. Double-click puts the dock back, and Shift + double-click gives it its normal size. Rest the pointer on the handle to read this.
 
