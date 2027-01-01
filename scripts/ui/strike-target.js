@@ -14,6 +14,9 @@ const NOBODY = "nobody";
 // Further away than this many, they are quicker to click on the map.
 const MOST = 8;
 
+/** Confused, a creature has no allies: whoever it is to attack is as good a target as any. */
+const isFriend = (from, token) => Boolean(!from.actor.hasCondition?.("confused") && from.actor.isAllyOf?.(token.actor));
+
 /**
  * Whom an attack would go to as things stand: { dead, asks }. `dead`: targets that are down, to let go of. `asks`: none is
  * left, or the one left is an ally or out of reach, as after a monster's turn when the next one attacks.
@@ -21,14 +24,14 @@ const MOST = 8;
 export function aimOf(from, targets, inReach) {
   const dead = targets.filter(({ actor }) => actor?.isDead);
   const [aimed] = targets.filter((token) => !dead.includes(token));
-  return { dead, asks: !aimed || Boolean(aimed.actor && (from.actor.isAllyOf?.(aimed.actor) || !inReach(aimed))) };
+  return { dead, asks: !aimed || Boolean(aimed.actor && (isFriend(from, aimed) || !inReach(aimed))) };
 }
 
 /** The foes on the scene this user can see and whoever is targeted, those the attack reaches first, then by distance: [{ token, name, img, distance, near }]. */
 function foesOf(from, strike, index) {
   const numbers = namesakeNumbers(game.combat, game.user, { tokenNames: tokensSetNames() });
   return canvas.tokens.placeables
-    .filter((token) => token !== from && token.visible && !token.document.hidden && token.actor && !token.actor.isDead && (token.isTargeted || from.actor.isEnemyOf?.(token.actor)))
+    .filter((token) => token !== from && token.visible && !token.document.hidden && token.actor && !token.actor.isDead && (token.isTargeted || from.actor.hasCondition?.("confused") || from.actor.isEnemyOf?.(token.actor)))
     .map((token) => {
       const { name, distance } = targetView(token, { user: game.user, from });
       const number = numbers.get(encounterEntry(token.actor)?.id);

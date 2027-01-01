@@ -40,7 +40,7 @@ export function fallCard(card, { record, result: comes }, view) {
   const helped = view.helps.length ? row(`<small>${esc(helpText(view.helps))}</small>`) : "";
   if (!view.own) return turnCard({ ...base, rows: [row(said), helped, sets, row(act("remind", `${icon("bell")}${esc(inCards("Remind", { name: view.name }))}`, "", `data-actor="${esc(card.actor)}"`))] });
   const change = view.what ? forecast(view.what, card.actor).replace(/<\/div>$/, `${comes.prone ? proneChip() : ""}</div>`) : "";
-  const take = act("take", comes.damage ? `${icon("droplet")}${esc(mainText(view.what.total))}` : esc(say(comes.holds ? "Hold" : "Land")), "docker-in-go");
+  const take = act(comes.damage ? "take" : "land", comes.damage ? `${icon("droplet")}${esc(mainText(view.what.total))}` : esc(say(comes.holds ? "Hold" : "Land")), "docker-in-go");
   const ways = (comes.damage ? view.ways : []).map(({ slug, mod }) => act("catch", `${glyph("R")}${esc(actionName(slug))}`, "", `data-slug="${esc(slug)}" ${tip(`${signed(mod)}`)}`)).join("");
   const saves = comes.damage ? view.saves.map(({ id, name, free }) => act("save", `${glyph(free ? "F" : "R")}${esc(name)}`, "", `data-item="${esc(id)}"`)).join("") : "";
   const soft = comes.damage && !comes.holds && view.soft !== null ? act("soft", esc(view.soft ? say("Soft", { n: view.soft }) : say("SoftNone")), "", tip(say("SoftHint"))) : "";
@@ -82,7 +82,7 @@ export function fallEntries(shows, answers) {
     };
     const card = { id, actor: actor.uuid, time: record.at, name: say("Falling"), reminder: "Fall", message: { id } };
     const does = (action, event, button) => {
-      if (action === "take" || action === "soft") return land(actor, token, { soft: action === "soft", mark: id });
+      if (action === "take" || action === "land" || action === "soft") return land(actor, token, { soft: action === "soft", mark: id });
       if (action === "catch") return catchWith(actor, button.dataset.slug, event);
       if (action === "save") return saveWith(actor, button.dataset.item, event);
       if (action === "undoFall") return undoFall(actor, token);

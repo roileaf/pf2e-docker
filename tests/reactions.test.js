@@ -148,6 +148,14 @@ test("a target that is down, out of reach or an ally asks again, a living foe in
   assert.equal(aimOf(from, [token("goblin", { side: "gm" })], near).asks, true);
 });
 
+test("a confused creature is not asked again about an ally in reach", () => {
+  const from = { actor: { isAllyOf: () => true, hasCondition: (slug) => slug === "confused" } };
+  const friend = { id: "fumbus", near: true, actor: {} };
+  const near = (one) => one.near;
+  assert.equal(aimOf(from, [friend], near).asks, false);
+  assert.equal(aimOf(from, [{ ...friend, near: false }], near).asks, true, "out of reach still asks");
+});
+
 test("the GM's targets don't outlast a monster's turn, a player's and those for a character do", () => {
   const goblin = creature("goblin", "opposition", at(4, 5)), valeros = creature("valeros", "party", at(5, 5));
   valeros.actor.hasPlayerOwner = true;

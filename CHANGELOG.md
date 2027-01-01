@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- When chance picks a friend for a confused creature, its Strike rolls right away. It asked who the target was. A Strike from the dock by a confused creature no longer asks about allies either.
+- On the card for a fall that does no damage, **Land** and **Hold on** no longer look like taking damage.
+
 ## 1.47.0
 
 - **Falling**: a flyer that hasn't flown this turn is told before its turn ends, with a button to hover. When it does fall, a card shows the damage and Prone before you take them, offers Grab an Edge and Arrest a Fall, and lowers the token. It counts the feats, heritages, worn items, effects and spells that soften a fall, from Cat Fall to Gentle Landing. The GM sets how far it is, and can start a fall from the creature card (point at the token and press Alt+C). Undo takes it all back.
