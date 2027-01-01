@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.48.0
 
 - Lock the dock: right-click its handle or its size grip, and it can't be moved or resized by accident, and neither can its open tab. The size grip goes away and a lock takes the handle's place; right-click that to unlock. Also in the settings, as **Dock: lock its place and size**.
 
