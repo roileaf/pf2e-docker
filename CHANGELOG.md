@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.49.1
 
 - The Spells tab shows spells added to a monster's sidebar actor while its token is on the map. It kept saying "No spells prepared or known".
 - **Pick Up** has the + that adds it to PF2e Combater's plan, like Draw, Sheathe and Drop. Needs Combater 3.25.0.
