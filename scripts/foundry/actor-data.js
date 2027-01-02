@@ -544,21 +544,26 @@ export const entryStats = (entry) => ({
 const maybe = (value) => (value == null ? null : num(value, null));
 
 // getSheetData per spellcasting entry is the slowest part of a dock redraw, and combat, token and time changes
-// redraw the dock without touching spells. Kept per actor until it or one of its items changes.
+// redraw the dock without touching spells. Kept per actor until it or one of its items changes, or the sidebar actor
+// an unlinked token takes them from: nothing says that the token's own actor changed along with it.
 const spellCache = new WeakMap();
+const spellChanges = new WeakMap();
+const changesBehind = (actor) => spellChanges.get((actor.isToken && actor.token?.baseActor) || actor) ?? 0;
 
 export function spellEntries(actor) {
-  let entries = spellCache.get(actor);
-  if (!entries) {
-    entries = readSpellEntries(actor);
-    spellCache.set(actor, entries);
-    entries.catch(() => spellCache.delete(actor));
-  }
+  const changes = changesBehind(actor);
+  const kept = spellCache.get(actor);
+  if (kept?.changes === changes) return kept.entries;
+  const entries = readSpellEntries(actor);
+  spellCache.set(actor, { entries, changes });
+  entries.catch(() => forgetSpellEntries(actor));
   return entries;
 }
 
 export function forgetSpellEntries(actor) {
-  if (actor) spellCache.delete(actor);
+  if (!actor) return;
+  spellCache.delete(actor);
+  spellChanges.set(actor, (spellChanges.get(actor) ?? 0) + 1);
 }
 
 /** Drops an actor's spells whenever the actor, one of its items or its token's own data changes. */

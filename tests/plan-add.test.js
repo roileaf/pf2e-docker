@@ -27,6 +27,9 @@ test("a bar slot plans its strike, or drawing the weapon first; its damage roll 
   assert.deepEqual(planKey(slot("strikeAny"), actor), { kind: "strike", itemId: "d1", slug: "dagger", altUsage: null });
   assert.equal(planKey(control({ hotbar: "0", does: "strikeAny", detail: "strike:0", alt: "0" }), actor).altUsage, "thrown");
   assert.deepEqual(planKey(slot("strikeAny"), worn), { kind: "weapon", itemId: "d1", slug: "draw" });
+  const dropped = { system: { actions: [{ slug: "dagger", ready: false, item: { id: "d1" }, auxiliaryActions: [{ annotation: "pick-up", hands: 1 }] }] } };
+  assert.deepEqual(planKey(slot("strikeAny"), dropped), { kind: "weapon", itemId: "d1", slug: "pick-up" });
+  assert.deepEqual(planKey(control({ action: "auxiliary", index: "0", aux: "0" }), dropped), { kind: "weapon", itemId: "d1", slug: "pick-up" });
   assert.equal(planKey(slot("damage"), actor), null);
 });
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The Spells tab shows spells added to a monster's sidebar actor while its token is on the map. It kept saying "No spells prepared or known".
+- **Pick Up** has the + that adds it to PF2e Combater's plan, like Draw, Sheathe and Drop. Needs Combater 3.25.0.
+
 ## 1.49.0
 
 - The dock has one small handle instead of two tabs. Drag it to move the dock, **Shift + drag** to resize it, and right-click it to lock both. Double-click puts the dock back, and Shift + double-click gives it its normal size. Rest the pointer on the handle to read this.

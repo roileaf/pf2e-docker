@@ -13,7 +13,7 @@ const PLANNABLE = [
   ".docker-pane .docker-chip[data-detail]",
   ".docker-slots .docker-hb[data-detail]",
 ].join(",");
-const WEAPON_STEPS = { draw: "draw", sheathe: "sheathe", drop: "release" };
+const WEAPON_STEPS = { draw: "draw", "pick-up": "pick-up", sheathe: "sheathe", drop: "release" };
 
 /** "thrown" or "melee" for another way to use a weapon, null for its usual one. */
 function altUsage(strike, alt) {
@@ -41,11 +41,12 @@ export function planKey(element, actor) {
   const [kind, id] = String(element.dataset.detail ?? "").split(":");
   if (kind === "cast" && id) return { kind: "item", itemId: id, rank: null };
   if (kind === "item" && id) return { kind, itemId: id, rank: Number(element.dataset.group) || null };
-  // A bar slot: its strike, or drawing the weapon while it isn't in hand.
+  // A bar slot: its strike, or drawing the weapon or picking it up while it isn't in hand.
   if (kind === "strike" && element.dataset.does === "strikeAny") {
     const strike = strikes[Number(id)];
     if (!strike?.item?.id) return null;
-    return strikeAuxiliaries(strike)[drawIndex(strike)]?.annotation === "draw" ? { kind: "weapon", itemId: weaponBehind(strike.item)?.id ?? strike.item.id, slug: "draw" } : { kind: "strike", itemId: strike.item.id, slug: strike.slug, altUsage: altUsage(strike, element.dataset.alt) };
+    const ready = strikeAuxiliaries(strike)[drawIndex(strike)]?.annotation;
+    return ["draw", "pick-up"].includes(ready) ? { kind: "weapon", itemId: weaponBehind(strike.item)?.id ?? strike.item.id, slug: ready } : { kind: "strike", itemId: strike.item.id, slug: strike.slug, altUsage: altUsage(strike, element.dataset.alt) };
   }
   return kind === "action" && id ? { kind, slug: id } : null;
 }

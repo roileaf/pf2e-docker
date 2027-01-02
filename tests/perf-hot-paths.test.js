@@ -43,6 +43,19 @@ test("spellcasting entries are read once until the actor changes", async () => {
   assert.equal(reads, 2);
 });
 
+test("an unlinked token's spells are read again when its sidebar actor changes", async () => {
+  let spells = [];
+  const entry = { id: "e", name: "Innate", getSheetData: async () => ({ groups: [{ id: 2, label: "2nd", active: spells }] }) };
+  const baseActor = {};
+  const actor = { isToken: true, token: { baseActor }, spellcasting: { regular: [entry] } };
+  assert.equal((await spellEntries(actor)).length, 0);
+
+  spells = [{ spell: { id: "s", name: "Silence" } }];
+  assert.equal((await spellEntries(actor)).length, 0, "kept until something changes");
+  forgetSpellEntries(baseActor);
+  assert.equal((await spellEntries(actor))[0]?.groups[0].spells[0].name, "Silence");
+});
+
 test("the dock's window listeners end with the dock", () => {
   const added = [];
   globalThis.window = { innerWidth: 1600, addEventListener: (type, _fn, options) => added.push([type, options?.signal]) };
